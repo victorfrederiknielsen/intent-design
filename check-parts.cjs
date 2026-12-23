@@ -14,7 +14,27 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
   };
   const clipboard = (ok) => `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => ${ok} ? Promise.resolve() : Promise.reject(new Error('refused')) } })`;
   const shell = `h(Intent.Shell, { brand: 'X', remember: 'test', groups: [{ label: 'Now', items: [{ label: 'Invite links', tone: 'you', count: 1 }, { label: 'Search', icon: 'search' }] }] }, 'page')`;
+  const board = (more = '') => `h(Intent.Board, { ${more} columns: [{ id: 'you', title: 'Needs you', yours: true, cards: [{ id: 'a', href: '#a', onClick: (e) => { e.preventDefault(); window.OPENED = 'a'; }, title: 'A', done: 1, tickets: [{ id: 1, title: 'one', state: 'done' }, { id: 2, title: 'two', state: 'todo' }], actions: h(Intent.Button, { onClick: () => { window.PRESSED = 1; } }, 'Decide') }, { id: 'b', href: '#b', onClick: (e) => { e.preventDefault(); window.OPENED = 'b'; }, title: 'B' }] }, { id: 'none', title: 'Waiting', cards: [] }, { id: 'run', title: 'Running', cards: [{ id: 'c', href: '#c', onClick: (e) => { e.preventDefault(); window.OPENED = 'c'; }, title: 'C', tickets: [{ id: 3, title: 'three', state: 'doing' }], done: 0 }] }, { id: 'done', title: 'Done', folded: true, cards: [{ id: 'd', href: '#d', onClick: (e) => { e.preventDefault(); window.OPENED = 'd'; }, title: 'D' }] }], onFold: (id, v) => { window.FOLD = [id, v]; } })`;
   const tests = [
+    async () => {
+      const p = await open(board()), at = () => p.evaluate(() => document.activeElement.dataset.card ?? null), after = async (k) => { await p.keyboard.press(k); return at(); };
+      await p.focus('.in-board-link'); is('Arrows go from card to card, past an empty column to the nearest one, and stop at the ends', [await after('ArrowDown'), await after('ArrowDown'), await after('ArrowRight'), await after('ArrowRight'), await after('ArrowLeft'), await after('ArrowUp')], ['b', 'b', 'c', 'c', 'a', 'a']);
+      await p.click('text=Decide'); is('A button on a card does not open the card', await p.evaluate(() => [window.PRESSED, window.OPENED ?? null]), [1, null]);
+      const plans = () => p.$$eval('.in-plan', (l) => l.length); is('Tickets are closed at first', await plans(), 0);
+      await p.click('.in-board-tickets'); is('A card opens its own tickets', [await plans(), await p.$eval('.in-board-tickets', (e) => e.getAttribute('aria-expanded')), await p.evaluate(() => window.OPENED ?? null)], [1, 'true', null]);
+      const box = await p.locator('.in-board-card').nth(1).boundingBox(); await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole card opens it', await p.evaluate(() => window.OPENED), 'b');
+      is('A folded column shows its name only', [await p.locator('text=D').filter({ hasText: /^D$/ }).count(), await p.getAttribute('.is-folded', 'aria-label')], [0, 'Done, 1. Show them']);
+      await p.click('.is-folded'); is('It asks to be opened', await p.evaluate(() => window.FOLD), ['done', false]);
+    },
+    async () => { const p = await open(board('tickets: true,')); is('Tickets of all cards', await p.$$eval('.in-plan', (l) => l.length), 2); await p.click('.in-board-tickets'); is('One of them closes', await p.$$eval('.in-plan', (l) => l.length), 1); },
+    async () => {
+      const p = await open(board(), 390), shown = () => p.$$eval('.in-board-link', (l) => l.map((e) => e.textContent)); is('One column at a time on a phone', await shown(), ['A', 'B']);
+      await p.click('text=Done 1'); is('Another one', await shown(), ['D']); is('No sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth), 390);
+    },
+    async () => {
+      const p = await open(`h(() => { const [to, set] = React.useState('one'); window.move = () => set('two'); return h(Intent.Board, { columns: ['one', 'two'].map((id) => ({ id, title: id, cards: id === to ? [{ id: 'x', href: '#x', title: 'X' }] : [] })) }); })`);
+      await p.focus('.in-board-link'); await p.evaluate(() => move()); is('The focus goes with a card that moves', await p.evaluate(() => [document.activeElement.dataset.card, document.activeElement.closest('section').dataset.column]), ['x', 'two']);
+    },
     async () => {
       const p = await open(`h(Intent.Markdown, { html: ${JSON.stringify('<h1>One</h1><p onclick="window.RAN=1">a <strong>b</strong> <a href="https://x.y/">ok</a> <a href="java&#10;script:alert(1)">bad</a> <a href="#d12">here</a></p><img src=x alt="a chart" onerror="window.RAN=1"><script>window.RAN=1</script><svg><a href="javascript:1">s</a></svg><iframe srcdoc="x"></iframe><form><p>kept</p></form><table><tr><th>K</th></tr><tr><td>V</td></tr></table><style>*{display:none}</style>')} })`);
       await p.waitForTimeout(150);

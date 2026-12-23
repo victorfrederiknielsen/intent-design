@@ -1,7 +1,7 @@
 /* The parts of the Intent system, on plain controls. */
 (function () {
   var R = window.React, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-  var ICONS = {"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-right":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]],"ban":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"circle":[["circle",{"cx":"12","cy":"12","r":"10"}]],"circle-alert":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]],"circle-help":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"folder-git-2":[["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]],"git-branch":[["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":"18","cy":"6","r":"3"}],["circle",{"cx":"6","cy":"18","r":"3"}]],"git-pull-request":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["line",{"x1":"6","x2":"6","y1":"9","y2":"21"}]],"git-merge":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M6 21V9a9 9 0 0 0 9 9"}]],"inbox":[["polyline",{"points":"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{"d":"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"menu":[["path",{"d":"M4 5h16"}],["path",{"d":"M4 12h16"}],["path",{"d":"M4 19h16"}]],"message-square":[["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],"moon":[["path",{"d":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radio":[["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"settings":[["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"square-pen":[["path",{"d":"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"}],["path",{"d":"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"milestone":[["path",{"d":"M12 13v8"}],["path",{"d":"M12 3v3"}],["path",{"d":"M18.172 6a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]]};
+  var ICONS = {"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-right":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]],"ban":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"circle":[["circle",{"cx":"12","cy":"12","r":"10"}]],"circle-alert":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]],"circle-help":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"folder-git-2":[["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]],"git-branch":[["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":"18","cy":"6","r":"3"}],["circle",{"cx":"6","cy":"18","r":"3"}]],"git-pull-request":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["line",{"x1":"6","x2":"6","y1":"9","y2":"21"}]],"git-merge":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M6 21V9a9 9 0 0 0 9 9"}]],"inbox":[["polyline",{"points":"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{"d":"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"menu":[["path",{"d":"M4 5h16"}],["path",{"d":"M4 12h16"}],["path",{"d":"M4 19h16"}]],"message-square":[["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],"moon":[["path",{"d":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"pause":[["rect",{"x":"14","y":"3","width":"5","height":"18","rx":"1"}],["rect",{"x":"5","y":"3","width":"5","height":"18","rx":"1"}]],"play":[["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],"columns":[["path",{"d":"M6 5v11"}],["path",{"d":"M12 5v6"}],["path",{"d":"M18 5v14"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radio":[["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"settings":[["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"square-pen":[["path",{"d":"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"}],["path",{"d":"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"milestone":[["path",{"d":"M12 13v8"}],["path",{"d":"M12 3v3"}],["path",{"d":"M18.172 6a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]]};
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
   // A choice is a word, or { value, label } when the app's word differs from the one you read.
   function choice(o) { return typeof o === 'object' ? o : { value: o, label: o }; }
@@ -143,12 +143,68 @@
   function Facts(p) {
     return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
+  /* One thing on a board. The whole card opens it; what is pressed on it stands above that.
+     over: where it belongs. mark: its state, when the column does not say it. corner: small buttons. tickets: hidden until asked for. */
+  function Card(p) {
+    var c = p.card, own = useState(null), open = own[0] === null ? p.tickets : own[0], id = R.useId();
+    useEffect(function () { own[1](null); }, [p.tickets]);
+    return h('li', { className: cx('in-board-card', c.past && 'is-past') },
+      (c.over || c.mark || c.corner) && h('div', { className: 'in-board-over' }, c.over && h('span', { className: 'in-board-where' }, c.over), c.mark, c.corner && h('span', { className: 'in-board-corner' }, c.corner)),
+      h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
+      c.text && h('div', { className: cx('in-board-text', c.asks && 'is-asks') }, c.text),
+      c.badges && h('div', { className: 'in-board-badges' }, c.badges),
+      c.tickets && c.tickets.length > 0 && h('button', { type: 'button', 'aria-expanded': open, 'aria-controls': open ? id : undefined, 'aria-label': (open ? 'Hide' : 'Show') + ' tickets, ' + c.done + ' of ' + c.tickets.length + ' done', className: 'in-board-tickets', onClick: function () { own[1](!open); } }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h(Progress, { done: c.done, total: c.tickets.length, label: 'Tickets' })),
+      open && c.tickets && c.tickets.length > 0 && h('div', { id: id }, h(Plan, { small: true, label: 'Tickets of ' + c.title, tickets: c.tickets })),
+      c.actions && h('div', { className: 'in-board-actions' }, c.actions));
+  }
+  /* columns: [{ id, title, about, yours, folded, empty, cards }]. A folded column is a narrow bar that says how much is in it; onFold(id, folded) opens and closes it.
+     rows: [{ id, title, href, status, right, cards: { <column id>: [...] } }] cuts the same columns into bands. tickets: show them on every card. */
   function Board(p) {
-    return h('div', { className: 'in-board', style: { gridTemplateColumns: 'repeat(' + p.columns.length + ', minmax(15.5rem, 1fr))' } }, p.columns.map(function (c) {
-      return h('section', { key: c.title, 'aria-label': c.title, className: 'in-board-col' }, h('div', { className: cx('in-board-head', c.yours && 'is-yours') }, h('h2', null, c.title, h('span', null, c.cards.length)), c.about && h('p', null, c.about)),
-        c.cards.map(function (d, i) { return h('a', Object.assign({ key: i }, follow(d, d.onClick), { className: 'in-board-card' }), h('strong', null, d.title), d.text && h('span', null, d.text), d.badges && h('span', { className: 'in-board-badges' }, d.badges)); }),
-        !c.cards.length && h('p', { className: 'in-board-empty' }, c.empty || 'Nothing here.'));
-    }));
+    var phone = usePhone(), chosen = useState(null), box = useRef(null), held = useRef(null);
+    var cols = p.columns.map(function (c) { return Object.assign({}, c, { id: c.id || c.title }); });
+    var rows = p.rows || [{ id: 'all', cards: cols.reduce(function (o, c) { o[c.id] = c.cards || []; return o; }, {}) }];
+    function count(c) { return rows.reduce(function (n, r) { return n + (r.cards[c.id] || []).length; }, 0); }
+    var shown = phone ? cols.filter(function (c) { return c.id === (chosen[0] || cols[0].id); }) : cols, grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : shown.map(function (c) { return c.folded ? 'var(--board-bar)' : c.yours ? 'minmax(var(--board-yours), 1.35fr)' : 'minmax(var(--board-column), 1fr)'; }).join(' ') };
+    // A card that moves to another column is a new element. The focus goes with it.
+    useLayoutEffect(function () {
+      if (!held.current || document.activeElement !== document.body) return;
+      var el = Array.prototype.filter.call(box.current.querySelectorAll('.in-board-link'), function (x) { return x.dataset.card === held.current; })[0];
+      if (el) el.focus();
+    });
+    function key(e) {
+      var step = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[e.key];
+      if (!step || !e.target.classList.contains('in-board-link') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      var by = shown.map(function (c) { return Array.prototype.slice.call(box.current.querySelectorAll('[data-column="' + c.id + '"] .in-board-link')); });
+      var x = by.map(function (l) { return l.indexOf(e.target) >= 0; }).indexOf(true), to;
+      if (step[1]) to = by[x][by[x].indexOf(e.target) + step[1]];
+      else {
+        do { x += step[0]; } while (by[x] && !by[x].length);
+        var top = e.target.getBoundingClientRect().top, off = function (el) { return Math.abs(el.getBoundingClientRect().top - top); };
+        to = by[x] && by[x].reduce(function (a, b) { return off(b) < off(a) ? b : a; });
+      }
+      if (to) { to.focus(); to.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    }
+    function head(c) {
+      var n = count(c), loud = c.yours && n > 0;
+      if (c.folded && !phone) return h('button', { key: c.id, type: 'button', 'aria-expanded': false, 'aria-label': c.title + ', ' + n + '. Show them', title: 'Show ' + c.title, className: 'in-board-head is-folded', onClick: function () { p.onFold && p.onFold(c.id, false); } }, h(Icon, { name: 'chevron-right', size: 14 }), h('span', null, c.title), h('span', { className: 'in-bar-count' }, n));
+      return h('div', { key: c.id, className: cx('in-board-head', loud && 'is-yours') }, h('h2', null, c.title, h('span', null, n)), c.folded === false && !phone && h(IconButton, { icon: 'panel-left-close', label: 'Fold ' + c.title, onClick: function () { p.onFold && p.onFold(c.id, true); } }), c.about && h('p', null, c.about));
+    }
+    function cell(r, c) {
+      var cards = r.cards[c.id] || [];
+      return h('section', { key: c.id, 'data-column': c.id, 'aria-label': c.title + (r.title ? ', ' + r.title : ''), className: cx('in-board-col', c.yours && cards.length > 0 && 'is-yours') },
+        !(c.folded && !phone) && (cards.length ? h('ul', null, cards.map(function (d, i) { return h(Card, { key: d.id || i, card: d, tickets: !!p.tickets }); })) : !p.rows && h('p', { className: 'in-board-empty' }, c.empty || 'Nothing here.')));
+    }
+    return h('div', { ref: box, className: 'in-board', onKeyDown: key,
+        onFocus: function (e) { held.current = e.target.dataset.card || null; }, onBlur: function (e) { if (e.target.isConnected) held.current = null; } },
+      phone && h('div', { className: 'in-board-pick' }, h(Segmented, { label: 'Column', value: shown[0].id, onChange: chosen[1], options: cols.map(function (c) { return { value: c.id, label: c.title + ' ' + count(c) }; }) })),
+      h('div', { className: 'in-board-wide' },
+        !phone && h('div', { className: 'in-board-heads', style: grid }, shown.map(head)),
+        rows.map(function (r) {
+          if (phone && p.rows && !(r.cards[shown[0].id] || []).length) return null;
+          return h(R.Fragment, { key: r.id }, r.title && h('div', { className: 'in-board-row' }, h('h3', null, r.href || r.onClick ? h('a', follow(r, r.onClick), r.title) : r.title), r.status, h('span', { className: 'in-spacer' }), r.right), h('div', { className: cx('in-board-cells', !p.rows && 'is-all'), style: grid }, shown.map(function (c) { return cell(r, c); })));
+        }),
+        phone && p.rows && !count(shown[0]) && h('p', { className: 'in-board-empty' }, shown[0].empty || 'Nothing here.')));
   }
 
   // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
@@ -156,10 +212,11 @@
   /* The browser's own modal: the page behind cannot be reached, and the focus goes back where it was.
      `loose` also closes when you press beside it. */
   function Modal(p) {
-    var ref = useRef(null), close = useRef(null);
+    // Where you were is read before anything is drawn: a field with autoFocus has the focus before the effect runs.
+    var ref = useRef(null), close = useRef(null), from = useState(function () { return document.activeElement; })[0];
     close.current = p.onClose;
     useLayoutEffect(function () {
-      var el = ref.current, back = document.activeElement, leaving = false, began = false;
+      var el = ref.current, back = from, leaving = false, began = false;
       function ask() { close.current && close.current(); }
       // The app decides whether it closes, so its state and the screen stay the same.
       function cancel(e) { if (e.target === el) { e.preventDefault(); ask(); } }
@@ -177,15 +234,20 @@
       function press(e) { if (p.loose && began && beside(e)) ask(); }
       el.addEventListener('cancel', cancel); el.addEventListener('close', closed); el.addEventListener('keydown', tab); el.addEventListener('pointerdown', down); el.addEventListener('click', press);
       el.showModal();
+      // At the side the way out comes first, so the focus goes on to what you came to fill in.
+      var field = p.fields && el.querySelector('input, textarea, select');
+      if (field) field.focus();
       return function () { leaving = true; if (el.open) el.close(); if (back && back.isConnected && back !== document.body) back.focus(); };
     }, []);
     return h('dialog', { ref: ref, 'aria-label': p.label, className: p.className }, p.children);
   }
   function dialogParts(p) { return [h('h2', { key: 'h' }, p.title), h('div', { key: 'b', className: 'in-dialog-body' }, p.children), p.actions && h('div', { key: 'a', className: 'in-dialog-actions' }, p.actions)]; }
-  /* open, onClose. Without `open` it is drawn in place. */
+  /* open, onClose. Without `open` it is drawn in place. `side` lets it stand at the side of the page, with room to read, and `over` says what it belongs to. */
   function Dialog(p) {
-    if (p.open === undefined) return h('div', { role: 'dialog', 'aria-label': p.title, className: 'in-dialog' }, dialogParts(p));
-    return p.open ? h(Modal, { label: p.title, onClose: p.onClose, className: 'in-dialog' }, dialogParts(p)) : null;
+    var look = cx('in-dialog', p.side && 'is-side'), parts = dialogParts(p);
+    if (p.side) parts.unshift(h('div', { key: 'x', className: 'in-dialog-out' }, p.over && h('span', { className: 'in-row-meta' }, p.over), h('span', { className: 'in-spacer' }), h(IconButton, { icon: 'x', label: 'Close', onClick: p.onClose })));
+    if (p.open === undefined) return h('div', { role: 'dialog', 'aria-label': p.title, className: look }, parts);
+    return p.open ? h(Modal, { label: p.title, onClose: p.onClose, fields: p.side, className: look }, parts) : null;
   }
 
   /* What stands under a heading, up to the next rule or heading, is one group. */
@@ -360,21 +422,33 @@
     }));
   }
 
-  // The three parts of a stream (new for this app)
-  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], blocked: ['ban', 'Blocked'], you: [null, 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['circle-help', 'Merged. Is it live?'], dropped: ['x', 'Dropped'] };
+  // The parts of a stream (new for this app)
+  /* An icon, or a dot where a colour has to say it. The word is read out. */
+  function mark(k) { return h('span', { className: 'in-path-mark' }, k[0] ? h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: 'in-tone-' + (k[2] || 'running') }, h('span', { className: 'in-dot' }))); }
+  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], blocked: ['ban', 'Blocked'], you: [null, 'Needs you', 'you'], review: ['git-pull-request', 'In review'], confirm: ['circle-help', 'Is it true?'], dropped: ['x', 'Dropped'] };
   function Path(p) {
     return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
       if (s.milestone) return h('li', { key: i, className: 'in-path-milestone' }, h('span', null, s.milestone), s.note && h('span', { className: 'in-bar-note' }, s.note));
       var k = STEP[s.state] || STEP.ready;
       return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state) },
-        h('span', { className: 'in-path-mark' }, k[0] ? h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: cx('in-dot-wrap', s.state === 'you' ? 'in-tone-you' : 'in-tone-running') }, h('span', { className: 'in-dot' }))),
+        mark(k),
         h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
         h('span', { className: 'in-path-proof' }, s.proof || (s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
+    }));
+  }
+  /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do.
+     `small` is for a card or an earlier version: the titles, and their links. */
+  var TICKET = { todo: ['circle', 'To do'], doing: [null, 'In progress'], open: ['git-pull-request', 'Pull request open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
+  function Plan(p) {
+    return h('ol', { className: cx('in-plan', p.small && 'is-small'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
+      return h('li', { key: t.id || i, className: 'is-' + t.state }, mark(TICKET[t.state] || TICKET.todo),
+        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), t.links && h('div', { className: 'in-plan-links' }, t.links)),
+        !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
     }));
   }
   function Decision(p) {
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Decision: Decision };
+  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Decision: Decision };
 })();

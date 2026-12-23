@@ -60,5 +60,4 @@ The check measures the contrast of every theme, tries what the parts promise in 
 ## Still open
 
 - `Path` and `Decision` are first proposals. The screens in `content.js` are drafts.
-- `Board` cannot change the order yet, not with the mouse and not with the keyboard.
 - `Menu` has one level. A menu in a menu is left out until a screen needs it.
