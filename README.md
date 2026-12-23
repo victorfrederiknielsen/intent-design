@@ -22,10 +22,19 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
+## Review with it
+
+`.claude/skills/intent-design-review` is a Claude Code skill that checks a screen, a part or a diff against this system. It reads the rules from the files above, so it cannot fall behind them. Here it works as it is: ask for a design review. In an app that has this repository as the submodule `design`, link it once:
+
+```sh
+mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-review .claude/skills/intent-design-review
+```
+
 ## Change it
 
 - Start from the goal a change serves. If no goal fits, talk about the goal first.
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
+- What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - If you change a relation in `theme.js`, change the same line in `system.css`. The check fails when they differ.
 
@@ -34,7 +43,7 @@ npm install && npx playwright install chromium
 npm run check
 ```
 
-The check measures the contrast of every theme and opens every page at three widths.
+The check measures the contrast of every theme, tries what the parts promise in a browser, and opens every page at three widths.
 
 ## Still open
 
