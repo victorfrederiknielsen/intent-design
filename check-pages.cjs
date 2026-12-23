@@ -1,0 +1,12 @@
+// Opens every page in several themes and widths; reports errors, sideways scroll and clipped text.
+// Pictures: node check-pages.cjs "zinc#button,390#path" full   (theme or width, then the page) writes to shots/.
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const D=__dirname+'/',M={html:'text/html',js:'text/javascript',css:'text/css'};
+const srv=http.createServer((q,s)=>{const f=D+(q.url==='/'?'index.html':q.url.split('?')[0].slice(1));if(!fs.existsSync(f)){s.writeHead(404);return s.end()}s.setHeader('content-type',M[path.extname(f).slice(1)]||'text/plain');s.end(fs.readFileSync(f))}).listen(0,async()=>{
+const U='http://localhost:'+srv.address().port+'/',b=await chromium.launch();const themes=['zinc','zinc-dark','butter','blueprint'];const bad=[];
+const p0=await b.newPage();await p0.goto(U);const pages=(await p0.evaluate(()=>PAGES.map(p=>p.h))).concat('#start','#goals','#foundations','#components','#screens','#themes');await p0.close();
+const jobs=[];for(const w of [1440,1000,390])for(const t of (w===1440?themes:['zinc']))jobs.push((async()=>{const cx=await b.newContext({viewport:{width:w,height:900},colorScheme:t==='zinc-dark'?'dark':'light'}),p=await cx.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));p.on('console',m=>m.type()==='error'&&e.push(m.text()));
+await p.goto(U);if(!/zinc/.test(t)){await p.evaluate(t=>localStorage.setItem('intent-theme',JSON.stringify(Theme.THEMES.find(x=>x.id===t))),t);await p.reload()}
+for(const h of pages){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(60);const r=await p.evaluate(()=>{const o=[];const W=document.documentElement.clientWidth;if(document.documentElement.scrollWidth>W)o.push('scroll '+document.documentElement.scrollWidth);for(const el of document.querySelectorAll('.s-hero-text h1,.s-sec-text h2,.s-tile-text h3,.s-prose,.s-goal,.s-rel td')){const q=el.getBoundingClientRect();if(q.right>W+1||el.scrollWidth>el.clientWidth+2)o.push('clip '+el.textContent.slice(0,30))}return o});if(r.length||e.length)bad.push([w,t,h,...r,...e.splice(0)].join(' | '));
+const want=(process.argv[2]||'').split(',');if(want.includes(w+h)||want.includes(t+h))await p.screenshot({path:`${__dirname}/shots/${w}-${t}-${h.slice(1)}.png`,fullPage:process.argv[3]==='full'})}await cx.close()})());
+await Promise.all(jobs);console.log(pages.length,'pages checked;',bad.length,'problems');bad.forEach(x=>console.log(x));await b.close();srv.close();process.exitCode=bad.length?1:0});

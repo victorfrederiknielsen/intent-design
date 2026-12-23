@@ -1,0 +1,51 @@
+/* The system: relations that never change. A theme: the few values below. Works in a browser and in Node. */
+(function (root) {
+  // name, share of the first colour, first, second, what it is
+  var RELATIONS = [
+    ['band', 3, 'ink', 'ground', 'A band on the page: just off the ground.'],
+    ['hover', 6, 'ink', 'ground', 'Under the pointer, and the ground of a quiet mark. Further off than a band.'],
+    ['fill', 11, 'ink', 'ground', 'Where you are now, and the empty part of a bar.'],
+    ['line', 13, 'ink', 'ground', 'Every rule between parts. Seen, not noticed.'],
+    ['edge', 60, 'ink', 'ground', 'The edge of a field, the focus ring and a resting dot. Clear on any ground.'],
+    ['ink-faint', 68, 'ink', 'ground', 'Times, ids and hints: the quietest text there is.'],
+    ['ink-soft', 80, 'ink', 'ground', 'Second rank: between main text and hints.']
+  ];
+  var STATES = { active: 'Work in progress. Also links and progress.', asks: 'Waits for a person.', done: 'Finished and true.', failed: 'Went wrong.' };
+  Object.keys(STATES).forEach(function (s) {
+    RELATIONS.push([s + '-ink', 52, s, 'ink', 'The word for this state. The state colour, pulled to the ink until it reads as text.']);
+    RELATIONS.push([s + '-line', 32, s, 'ground', 'The edge of a mark in this state.']);
+    RELATIONS.push([s + '-wash', 9, s, 'ground', 'Behind something in this state.']);
+  });
+  // The pairs that must hold in every theme: text, ground, least contrast.
+  var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3]];
+  Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
+  var L = { active: '#155dfc', asks: '#d97706', done: '#16a34a', failed: '#dc2626' }, D = { active: '#6ea0fb', asks: '#f5b13d', done: '#4ade80', failed: '#f28587' };
+  function t(id, name, dark, ground, ink, states) { return { id: id, name: name, dark: dark, values: Object.assign({ ground: ground, ink: ink }, states || (dark ? D : L)) }; }
+  var THEMES = [
+    t('zinc', 'Zinc', false, '#ffffff', '#09090b'),
+    t('zinc-dark', 'Zinc dark', true, '#0f0f11', '#f7f7f8'),
+    t('stroopwafel', 'Stroopwafel', false, '#fdf8f0', '#1c1206', { active: '#1f5fd0', asks: '#c2620a', done: '#4d7c0f', failed: '#c62f1d' }),
+    t('stroopwafel-dark', 'Stroopwafel dark', true, '#17120b', '#faf3e8', { active: '#8fb4f5', asks: '#f0a63c', done: '#a3c95a', failed: '#f0907a' }),
+    t('sage', 'Sage', false, '#f8fbf8', '#0a140e', { active: '#1d64c8', asks: '#b7700b', done: '#1c8a4c', failed: '#c53232' }),
+    t('blueprint', 'Blueprint', true, '#0a2a5e', '#f2f7ff', { active: '#7cc4ff', asks: '#ffc83d', done: '#7ee2a8', failed: '#ffa3a0' }),
+    t('butter', 'Butter', false, '#ffe88a', '#1f1700', { active: '#0b4fc4', asks: '#b03a00', done: '#0d6b35', failed: '#b3131f' }),
+    t('contrast', 'High contrast', false, '#ffffff', '#000000', { active: '#0033a0', asks: '#7a3e00', done: '#005c2e', failed: '#a00000' })
+  ];
+  function lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function gam(c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return lin(parseInt(h.slice(i, i + 2), 16) / 255); }); }
+  function lab(h) {
+    var r = rgb(h), l = Math.cbrt(0.4122214708 * r[0] + 0.5363325363 * r[1] + 0.0514459929 * r[2]), m = Math.cbrt(0.2119034982 * r[0] + 0.6806995451 * r[1] + 0.1073969566 * r[2]), s = Math.cbrt(0.0883024619 * r[0] + 0.2817188376 * r[1] + 0.6299787005 * r[2]);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  }
+  function hex(v) {
+    var l = Math.pow(v[0] + 0.3963377774 * v[1] + 0.2158037573 * v[2], 3), m = Math.pow(v[0] - 0.1055613458 * v[1] - 0.0638541728 * v[2], 3), s = Math.pow(v[0] - 0.0894841775 * v[1] - 1.291485548 * v[2], 3);
+    return '#' + [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(function (c) { return Math.round(Math.min(1, Math.max(0, gam(Math.max(0, c)))) * 255).toString(16).padStart(2, '0'); }).join('');
+  }
+  function resolve(values) { var o = Object.assign({}, values); RELATIONS.forEach(function (r) { var a = lab(o[r[2]]), b = lab(o[r[3]]), p = r[1] / 100; o[r[0]] = hex(a.map(function (x, i) { return x * p + b[i] * (1 - p); })); }); return o; }
+  function lum(h) { var r = rgb(h); return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function check(values) { var c = resolve(values); return CHECKS.map(function (k) { var n = contrast(c[k[0]], c[k[1]]); return { text: k[0], on: k[1], least: k[2], is: n, ok: n >= k[2] }; }); }
+  var css = function () { return ':root, [data-theme] {\n' + RELATIONS.map(function (r) { return '  --' + r[0] + ': color-mix(in oklab, var(--' + r[2] + ') ' + r[1] + '%, var(--' + r[3] + '));'; }).join('\n') + '\n}\n'; };
+  root.Theme = { RELATIONS: RELATIONS, STATES: STATES, CHECKS: CHECKS, THEMES: THEMES, resolve: resolve, contrast: contrast, check: check, css: css };
+})(typeof window === 'undefined' ? globalThis : window);
