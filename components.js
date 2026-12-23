@@ -9,6 +9,19 @@
   function follow(p, call) { return { href: p.href || '#', onClick: function (e) { if (!p.href) e.preventDefault(); call && call(e); } }; }
   function rest(p, omit) { var o = {}; for (var k in p) if (omit.indexOf(k) < 0) o[k] = p[k]; return o; }
 
+  // What a person chose, kept for the next time. Without a name nothing is kept. Storage may be off; then it starts as given.
+  function useKept(name, start) {
+    var key = name && 'intent:' + name;
+    var s = useState(function () { try { var v = key && localStorage.getItem(key); return v ? v === 'yes' : start; } catch (e) { return start; } });
+    return [s[0], function (v) { s[1](v); try { if (key) localStorage.setItem(key, v ? 'yes' : 'no'); } catch (e) {} }];
+  }
+  var PHONE = '(max-width: 767px)';
+  function usePhone() {
+    var s = useState(function () { return matchMedia(PHONE).matches; });
+    R.useEffect(function () { var m = matchMedia(PHONE), f = function () { s[1](m.matches); }; f(); m.addEventListener('change', f); return function () { m.removeEventListener('change', f); }; }, []);
+    return s[0];
+  }
+
   function Icon(p) {
     var nodes = ICONS[p.name] || [];
     return h('svg', { viewBox: '0 0 24 24', width: p.size || 16, height: p.size || 16, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', className: cx('in-icon', p.className), 'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label },
@@ -82,17 +95,20 @@
   }
 
   // Layout
+  var TONE_WORD = { running: 'in progress', you: 'needs you', done: 'done', fail: 'failed' };
   function Shell(p) {
-    var s = useState(!!p.folded), folded = s[0];
-    function fold() { s[1](!folded); p.onFold && p.onFold(!folded); }
+    // On a phone the sidebar starts folded, and open it takes the whole width until you choose.
+    var phone = usePhone(), kept = useKept(p.remember, !!p.folded), open = useState(false), folded = phone ? !open[0] : kept[0];
+    function fold(v) { if (phone) open[1](!v); else kept[1](v); p.onFold && p.onFold(v); }
     function item(it) {
-      return h('a', Object.assign({ key: it.href || it.label }, follow(it, function (e) { p.onNavigate && p.onNavigate(it.label, it, e); }), { 'aria-current': it.current ? 'page' : undefined, 'aria-label': it.label + (it.count ? ', ' + it.count : ''), title: folded ? it.label : undefined, className: 'in-nav-item' }),
+      var name = [it.label, TONE_WORD[it.tone], it.count].filter(Boolean).join(', ');
+      return h('a', { key: it.href || it.label, href: it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); open[1](false); p.onNavigate && p.onNavigate(it.label, it, e); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': name, title: folded ? name : undefined, className: 'in-nav-item' },
         it.icon ? h(Icon, { name: it.icon }) : it.tone ? h('span', { className: cx('in-nav-dot', 'in-tone-' + it.tone) }, h('span', { className: 'in-dot' })) : null,
-        !folded && h('span', { className: 'in-nav-label' }, it.label), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
+        folded ? !it.icon && h('span', { 'aria-hidden': true }, it.label[0]) : h('span', { className: 'in-nav-label' }, it.label), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
     }
     return h('div', { className: cx('in-shell', folded && 'is-folded') },
       h('aside', { 'aria-label': 'Sidebar', className: 'in-sidebar' },
-        h('div', { className: 'in-brand' }, !folded && h('span', { className: 'in-brand-name' }, p.brand), h(IconButton, { icon: folded ? 'panel-left-open' : 'panel-left-close', label: folded ? 'Show the sidebar' : 'Hide the sidebar', onClick: fold })),
+        h('div', { className: 'in-brand' }, !folded && h('span', { className: 'in-brand-name' }, p.brand), h(IconButton, { icon: folded ? 'panel-left-open' : 'panel-left-close', label: folded ? 'Show the sidebar' : 'Hide the sidebar', 'aria-expanded': !folded, onClick: function () { fold(!folded); } })),
         h('nav', { 'aria-label': 'Main', className: 'in-nav' }, p.groups.map(function (g, i) {
           return h('div', { key: i, role: 'group', 'aria-label': g.label, className: 'in-nav-group' }, g.label && !folded && h('span', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.items.map(item));
         }))),
@@ -107,10 +123,11 @@
     return h('div', { className: cx('in-bar', p.className) }, h('h2', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.children, p.right !== undefined && h(R.Fragment, null, h('span', { className: 'in-spacer' }), h('span', { className: 'in-bar-right' }, p.right)));
   }
   function BarDetails(p) {
-    return h('details', { open: p.open === undefined ? p.defaultOpen : p.open, className: 'in-details', onToggle: function (e) { p.onToggle && p.onToggle(e.currentTarget.open); } }, h('summary', { className: 'in-bar' }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h('span', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.note && h('span', { className: 'in-bar-note' }, p.note)), p.children);
+    var kept = useKept(p.remember, !!p.defaultOpen), open = p.open === undefined ? kept[0] : p.open;
+    function turn(e) { if (e.target !== e.currentTarget) return; var now = e.currentTarget.open; if (now !== kept[0]) kept[1](now); p.onToggle && p.onToggle(now); }
+    return h('details', { open: open, onToggle: turn, className: 'in-details' }, h('summary', { className: 'in-bar' }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h('span', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.note && h('span', { className: 'in-bar-note' }, p.note)), p.children);
   }
-  /* Room for prose or a form between two bars, in line with their words. */
-  function Block(p) { return h('div', { className: 'in-block' }, p.children); }
+  function Inset(p) { return h('div', { className: 'in-inset' }, p.children); }
   function LineNote(p) { return h('div', { role: p.tone === 'fail' ? 'alert' : p.tone ? 'status' : undefined, className: cx('in-linenote', p.tone && 'in-linenote-' + p.tone) }, h('span', null, p.children), p.action); }
   function WithAside(p) { return h('div', { className: 'in-withaside' }, h('div', { className: 'in-withaside-main' }, p.children), h('aside', { 'aria-label': p.label, className: 'in-aside' }, p.aside)); }
   function AsideSection(p) { return h('section', { className: 'in-aside-section' }, p.title && h('h3', null, p.title), p.children); }
@@ -283,7 +300,7 @@
         }));
       })),
       !all.length && h('p', { 'aria-hidden': true, className: 'in-palette-none' }, none),
-      h('span', { role: 'status', className: 'in-unseen' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
+      h('span', { role: 'status', className: 'in-heard' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
   }
   /* open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
   function Palette(p) {
@@ -305,10 +322,36 @@
   }
 
   // Content
-  function Markdown(p) { return h('div', { className: cx('in-md', p.size === 'block' && 'in-md-block'), dangerouslySetInnerHTML: p.html ? { __html: p.html } : undefined }, p.html ? undefined : p.children); }
+  // Written text comes from people and agents, so nothing in it is trusted: it is read into a page that never runs,
+  // and only the elements below are built again. Anything else keeps its words and loses its element.
+  var TAGS = { H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h4', H5: 'h4', H6: 'h4', P: 'p', UL: 'ul', OL: 'ol', LI: 'li', STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', DEL: 'del', S: 'del', CODE: 'code', PRE: 'pre', BLOCKQUOTE: 'blockquote', BR: 'br', HR: 'hr', THEAD: 'thead', TBODY: 'tbody', TR: 'tr', TH: 'th', TD: 'td' };
+  var DROPPED = /^(script|style|template|iframe|object|embed|noscript|svg|math|title|textarea|select|button)$/i;
+  function safeHref(v) { try { return /^(https?|mailto):$/.test(new URL(v, 'https://relative.invalid/').protocol) ? v : undefined; } catch (e) { return undefined; } }
+  function build(node, key) {
+    if (node.nodeType === 3) return node.data;
+    if (node.nodeType !== 1 || DROPPED.test(node.nodeName)) return null;
+    var name = node.nodeName, kids = Array.prototype.map.call(node.childNodes, build);
+    if (/^(TABLE|THEAD|TBODY|TR|UL|OL)$/.test(name)) kids = kids.filter(function (k) { return typeof k !== 'string' || k.trim(); });
+    if (name === 'IMG') return node.getAttribute('alt') || null;
+    if (name === 'A') { var href = safeHref(node.getAttribute('href') || ''); return node.hasAttribute('href') && href !== undefined ? h('a', { key: key, href: href, rel: 'noopener noreferrer' }, kids) : h(R.Fragment, { key: key }, kids); }
+    if (name === 'TABLE') return h('div', { key: key, className: 'in-table-wrap' }, h('table', { className: 'in-table' }, kids));
+    var tag = Object.prototype.hasOwnProperty.call(TAGS, name) && TAGS[name];
+    if (tag === 'br' || tag === 'hr') return h(tag, { key: key });
+    return tag ? h(tag, { key: key }, kids) : h(R.Fragment, { key: key }, kids);
+  }
+  function Markdown(p) {
+    var made = R.useMemo(function () { return p.html ? Array.prototype.map.call(new DOMParser().parseFromString(p.html, 'text/html').body.childNodes, build) : null; }, [p.html]);
+    return h('div', { className: cx('in-md', p.size === 'block' && 'in-md-block') }, made || p.children);
+  }
   function Command(p) {
-    var s = useState(false);
-    return h('span', { className: 'in-command' }, h('code', null, p.children), h(Button, { variant: 'outline', size: 'xs', icon: s[0] ? 'check' : 'copy', 'aria-label': 'Copy ' + p.children, onClick: function () { navigator.clipboard && navigator.clipboard.writeText(p.children).catch(function () {}); s[1](true); setTimeout(function () { s[1](false); }, 2000); } }, s[0] ? 'Copied' : 'Copy'));
+    var s = useState(''), code = R.useRef(null), timer = R.useRef(0);
+    R.useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
+    function say(v) { s[1](v); clearTimeout(timer.current); timer.current = setTimeout(function () { s[1](''); }, v === 'Copied' ? 2000 : 6000); }
+    function copy() {
+      Promise.resolve().then(function () { return navigator.clipboard.writeText(p.children); }).then(function () { say('Copied'); }, function () { if (code.current) getSelection().selectAllChildren(code.current); say('Not copied'); });
+    }
+    return h(R.Fragment, null, h('button', { type: 'button', className: 'in-command', 'aria-label': 'Copy ' + p.children, title: s[0] === 'Not copied' ? 'It is selected: copy it with your keyboard' : s[0] || 'Copy', onClick: copy }, h('code', { ref: code }, p.children), h('span', { className: 'in-command-do' }, h(Icon, { name: s[0] === 'Copied' ? 'check' : s[0] ? 'x' : 'copy', size: 16 }), s[0] === 'Not copied' && s[0])),
+      h('span', { role: 'status', className: 'in-heard' }, s[0] === 'Not copied' ? 'Not copied. It is selected: copy it with your keyboard.' : s[0]));
   }
   function EventLog(p) {
     return h('ol', { className: 'in-log', 'aria-label': p.label || 'Events' }, p.events.map(function (e, i) {
@@ -330,8 +373,8 @@
     }));
   }
   function Decision(p) {
-    return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
+    return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Block: Block, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Decision: Decision };
+  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Decision: Decision };
 })();
