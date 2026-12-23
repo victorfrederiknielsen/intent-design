@@ -80,9 +80,10 @@ function measure() {
       if (el.disabled || st.textDecorationLine.includes('underline') || el.matches('.in-seg button:not([aria-pressed=true]), .in-composer textarea')) continue;
       const box = el.closest('.in-select') ?? el;
       if (!round) add('shape', el, 'for the hand, but square');
-      if (getComputedStyle(box).boxShadow === 'none') add('shape', el, 'for the hand, but flat');
+      if (getComputedStyle(box).boxShadow === 'none' && !el.matches('.in-iconbtn, .in-send')) add('shape', el, 'for the hand, but flat');
       const edge = parseFloat(st.borderTopWidth) ? contrast(over(rgba(st.borderTopColor), ground(el.parentElement)), ground(el.parentElement)) : 1, fill = contrast(ground(el), ground(el.parentElement));
-      if (Math.max(edge, fill) < 3 && !el.matches('.in-btn-ghost')) add('shape', el, `for the hand, but its edge is hard to see: ${Math.max(edge, fill).toFixed(1)}, needs 3`);
+      const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'; // there a lighter ground shows a button
+      if (Math.max(edge, fill) < 3 && !(dark && fill >= 1.15) && !el.matches('.in-btn-ghost, .in-iconbtn')) add('shape', el, `for the hand, but its edge is hard to see: ${Math.max(edge, fill).toFixed(1)}, needs 3`);
     } else if (!el.closest(HAND) && !el.closest(GROUPS) && Math.max(r.width, r.height) > 16) {
       if (round) add('shape', el, 'rounded, but there is nothing to press');
       if (high) add('shape', el, 'casts a shadow, but there is nothing to press');

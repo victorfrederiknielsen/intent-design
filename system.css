@@ -48,6 +48,8 @@
   --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-2xl: calc(var(--corner) * 2); --radius-full: 999px;
   /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
+  /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */
+  --raised-edge: light-dark(var(--edge), transparent);
   --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over));
   /* On a dark ground a shadow hardly shows. There a raised thing is lighter instead, and its top edge catches the light. */
   --shadow-glint: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .14));
@@ -74,10 +76,10 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. */
-.in-btn, .in-iconbtn, .in-send, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { :is(.in-btn, .in-iconbtn, .in-send, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-:is(.in-btn, .in-iconbtn, .in-send, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
-:is(.in-btn, .in-iconbtn, .in-send):disabled, .in-select:has(:disabled) { box-shadow: none; }
+.in-btn, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { :is(.in-btn, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+:is(.in-btn, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
+.in-btn:disabled, .in-select:has(:disabled) { box-shadow: none; }
 .in-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--text); font-weight: 500; }
 .in-btn:disabled { opacity: .5; cursor: default; }
 .in-btn-md { height: var(--control); padding: 0 calc(var(--unit) * 3.5); }
@@ -85,15 +87,18 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-btn-xs { height: var(--control-xs); padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); gap: calc(var(--unit) * 1.5); }
 .in-btn-default { background: var(--ink); color: var(--ground); }
 .in-btn-default:hover:not(:disabled) { background: var(--ink-soft); }
-.in-btn-outline { background: var(--raised); border-color: var(--edge); }
-.in-btn-ghost { background: light-dark(var(--hover), var(--fill)); border-color: var(--line); }
+.in-btn-outline { background: var(--raised); border-color: var(--raised-edge); }
+.in-btn-ghost { background: var(--hover); border-color: light-dark(var(--line), transparent); }
 .in-btn-outline:hover:not(:disabled) { background: var(--raised-over); }
-.in-btn-ghost:hover:not(:disabled) { background: light-dark(var(--fill), var(--raised-over)); }
+.in-btn-ghost:hover:not(:disabled) { background: var(--fill); }
 .in-textbtn { font-size: var(--small); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .in-textbtn:hover { color: var(--ink); text-decoration-thickness: 2px; }
 .in-textbtn:disabled { opacity: .5; cursor: default; }
-.in-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: var(--control-sm); height: var(--control-sm); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); color: var(--ink-soft); }
-.in-iconbtn:hover { background: light-dark(var(--fill), var(--raised-over)); color: var(--ink); }
+.in-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: var(--control-sm); height: var(--control-sm); border-radius: var(--radius-md); color: var(--ink); }
+.in-iconbtn:hover { background: var(--fill); }
+.in-iconbtn:active { background: var(--lit-over); }
+/* An icon alone is a small mark: only the icon, in the ink, the same in every theme. A ground comes under the pointer. */
+.in-iconbtn, .in-send { transition: background-color var(--duration-fast); }
 
 .in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
 .in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
@@ -142,13 +147,15 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--hover); box-shadow: var(--shadow-sunk); }
 .in-seg button { height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg button:hover { background: var(--fill); color: var(--ink); }
-.in-seg button[aria-pressed="true"] { border-color: var(--edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
+.in-seg button[aria-pressed="true"] { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
 .in-composer { display: block; border: 1px solid var(--edge); border-radius: var(--radius-2xl); background: var(--ground); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-sunk); }
 .in-composer:focus-within { outline: 2px solid var(--edge); outline-offset: 2px; }
 .in-composer textarea { display: block; width: 100%; padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); }
 .in-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
 .in-composer-note { padding-left: var(--space-1); font-size: var(--tiny); color: var(--ink-faint); }
 .in-send { display: grid; place-items: center; width: calc(var(--unit) * 8); height: calc(var(--unit) * 8); border-radius: var(--radius-md); background: var(--ink); color: var(--ground); }
+.in-send:hover { background: var(--ink-soft); }
+.in-send:active { background: var(--ink); }
 .in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
 
 .in-shell { display: flex; min-height: 100vh; }
@@ -267,7 +274,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-md blockquote { padding: 2px 0 2px calc(var(--unit) * 3.5); border-left: 3px solid var(--line); color: var(--ink-soft); }
 .in-md .in-table tr > :first-child { padding-left: 0; }
 /* A command is there to be copied, so the whole of it is one button. */
-.in-command { display: inline-flex; align-items: stretch; max-width: 100%; min-height: var(--control); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); font-size: var(--text); }
+.in-command { display: inline-flex; align-items: stretch; max-width: 100%; min-height: var(--control); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); font-size: var(--text); }
 .in-command:hover { background: var(--raised-over); }
 .in-command code { align-self: center; min-width: 0; padding: var(--space-1) var(--space-3); font: 400 var(--text)/1.5 var(--mono); overflow-wrap: anywhere; user-select: text; }
 .in-command-do { display: flex; flex-shrink: 0; align-items: center; gap: calc(var(--unit) * 1.5); padding-right: var(--space-3); font-size: var(--small); font-weight: 500; white-space: nowrap; color: var(--ink-soft); }

@@ -68,9 +68,16 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const against = (id) => p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light';
         const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), light = (v) => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((a, b) => a + b); };
         const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'var(--hover)'; const around = light(getComputedStyle(probe).backgroundColor); probe.remove();
-        return ['.in-btn', '.in-iconbtn', '.in-select select', '.in-command'].map((s) => light(getComputedStyle(document.querySelector(s)).backgroundColor) > around); }, id);
+        return ['.in-btn', '.in-select select', '.in-command'].map((s) => light(getComputedStyle(document.querySelector(s)).backgroundColor) > around); }, id);
       await p.addStyleTag({ content: '* { transition: none !important; }' });
-      for (const id of ['zinc-dark', 'stroopwafel-dark', 'blueprint', 'zinc']) is(`What you press is lighter than what is around it in ${id}`, await against(id), [true, true, true, true]);
+      for (const id of ['zinc-dark', 'stroopwafel-dark', 'blueprint']) is(`What you press is lighter than what is around it in ${id}`, await against(id), [true, true, true]);
+      const stroke = () => p.$$eval('.in-btn, .in-command', (l) => l.map((e) => !/, 0\)|\/ 0\)/.test(getComputedStyle(e).borderTopColor)));
+      is('A button has no stroke in a dark theme', await stroke(), [false, false]); await against('zinc'); is('It has one in a light theme', await stroke(), [true, true]);
+    },
+    async () => {
+      const p = await open(`h('div', { style: { padding: 40 } }, h(Intent.IconButton, { icon: 'copy', label: 'b' }))`), look = () => p.$eval('.in-iconbtn', (e) => { const c = getComputedStyle(e); return [c.boxShadow, c.transform, c.backgroundColor]; });
+      const rest = await look(); await p.hover('.in-iconbtn'); await p.waitForTimeout(250); const over = await look();
+      is('An icon button lies flat and does not move', [rest.slice(0, 2), over.slice(0, 2)], [['none', 'none'], ['none', 'none']]); is('It has a ground only under the pointer', [rest[2], over[2] === rest[2]], ['rgba(0, 0, 0, 0)', false]);
     },
     async () => { const p = await open(`h(Intent.Decision, { open: true, title: 'Names or a count?', suggestion: 'Only a count', why: 'Personal data' })`); is('Decision shows what the agent would choose', await p.innerText('.in-decision-suggestion'), 'The agent would choose: Only a count'); },
     async () => {
