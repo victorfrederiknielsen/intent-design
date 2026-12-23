@@ -173,6 +173,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-withaside-main { display: flex; flex-direction: column; flex: 999 1 calc(var(--unit) * 130); min-width: 0; }
 .in-aside { flex: 1 1 calc(var(--unit) * 75); min-width: 0; max-width: var(--aside); border-left: 1px solid var(--line); font-size: var(--small); }
 .in-aside-section { display: flex; flex-direction: column; gap: var(--space-2); padding: calc(var(--unit) * 3.5) var(--space-5); border-bottom: 1px solid var(--line); }
+.in-aside-section .in-row-meta { margin-left: 0; }
 .in-aside-section h3 { font-size: var(--small); font-weight: 600; }
 .in-aside .in-bar, .in-aside .in-decision, .in-aside .in-linenote { padding-left: var(--space-5); padding-right: var(--space-5); }
 .in-table-wrap { width: 100%; overflow-x: auto; }
