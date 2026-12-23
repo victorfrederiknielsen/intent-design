@@ -437,18 +437,25 @@
     }));
   }
   /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do.
-     `small` is for a card or an earlier version: the titles, and their links. */
+     `small` is for a card or an earlier version: the titles, and their links. `why` and `when` say how it became this. */
   var TICKET = { todo: ['circle', 'To do'], doing: [null, 'In progress'], open: ['git-pull-request', 'Pull request open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
   function Plan(p) {
-    return h('ol', { className: cx('in-plan', p.small && 'is-small'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
+    var list = h('ol', { className: cx('in-plan', p.small && 'is-small'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
       return h('li', { key: t.id || i, className: 'is-' + t.state }, mark(TICKET[t.state] || TICKET.todo),
         h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), t.links && h('div', { className: 'in-plan-links' }, t.links)),
         !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
+    }));
+    return p.why || p.when ? h('div', null, h('p', { className: 'in-plan-why' }, p.why, ' ', h('span', { className: 'in-row-meta' }, p.when)), list) : list;
+  }
+  /* What was said, oldest first. mine: you said it. about: what it is about, such as a link. */
+  function Talk(p) {
+    return h('ol', { className: 'in-talk', 'aria-label': p.label || 'Conversation' }, p.messages.map(function (m, i) {
+      return h('li', { key: m.id || i, className: m.mine ? 'is-mine' : undefined }, h('div', { className: 'in-talk-head' }, h('strong', null, m.who), h('span', { className: 'in-row-meta' }, m.when)), m.about && h('div', { className: 'in-talk-about' }, m.about), h('p', null, m.text));
     }));
   }
   function Decision(p) {
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Decision: Decision };
+  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Decision: Decision };
 })();
