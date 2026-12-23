@@ -1,8 +1,12 @@
-/* The parts of the Intent system, on plain controls. Dialog, Menu and Palette do not handle focus and keys yet. */
+/* The parts of the Intent system, on plain controls. */
 (function () {
-  var R = window.React, h = R.createElement, useState = R.useState;
+  var R = window.React, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
   var ICONS = {"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-right":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]],"ban":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"circle":[["circle",{"cx":"12","cy":"12","r":"10"}]],"circle-alert":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]],"circle-help":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"folder-git-2":[["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]],"git-branch":[["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":"18","cy":"6","r":"3"}],["circle",{"cx":"6","cy":"18","r":"3"}]],"git-pull-request":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["line",{"x1":"6","x2":"6","y1":"9","y2":"21"}]],"git-merge":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M6 21V9a9 9 0 0 0 9 9"}]],"inbox":[["polyline",{"points":"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{"d":"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"menu":[["path",{"d":"M4 5h16"}],["path",{"d":"M4 12h16"}],["path",{"d":"M4 19h16"}]],"message-square":[["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],"moon":[["path",{"d":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radio":[["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"settings":[["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"square-pen":[["path",{"d":"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"}],["path",{"d":"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"milestone":[["path",{"d":"M12 13v8"}],["path",{"d":"M12 3v3"}],["path",{"d":"M18.172 6a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]]};
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
+  // A choice is a word, or { value, label } when the app's word differs from the one you read.
+  function choice(o) { return typeof o === 'object' ? o : { value: o, label: o }; }
+  // A link without an address does nothing but call back.
+  function follow(p, call) { return { href: p.href || '#', onClick: function (e) { if (!p.href) e.preventDefault(); call && call(e); } }; }
   function rest(p, omit) { var o = {}; for (var k in p) if (omit.indexOf(k) < 0) o[k] = p[k]; return o; }
 
   function Icon(p) {
@@ -39,52 +43,65 @@
       (p.error || p.hint) && h('span', { id: id + 'h', className: cx('in-hint', p.error && 'is-error') }, p.error || p.hint));
   }
   function Select(p) {
-    return h('span', { className: 'in-select' }, h('select', Object.assign({}, rest(p, ['options', 'label']), { 'aria-label': p.label }), p.options.map(function (o) { return h('option', { key: o, value: o }, o); })), h(Icon, { name: 'chevron-down' }));
+    return h('span', { className: 'in-select' }, h('select', Object.assign({}, rest(p, ['options', 'label']), { 'aria-label': p.label }), p.options.map(function (o) { o = choice(o); return h('option', { key: o.value, value: o.value }, o.label); })), h(Icon, { name: 'chevron-down' }));
   }
   function Switch(p) {
     var s = useState(!!p.defaultChecked), on = p.checked === undefined ? s[0] : p.checked;
     return h('label', { className: cx('in-switch', p.disabled && 'is-off') }, h('input', { type: 'checkbox', role: 'switch', checked: on, disabled: p.disabled, onChange: function (e) { s[1](e.target.checked); p.onChange && p.onChange(e.target.checked); } }), p.children);
   }
   function Segmented(p) {
-    var s = useState(p.defaultValue || p.options[0]), v = p.value === undefined ? s[0] : p.value;
+    var s = useState(p.defaultValue || choice(p.options[0]).value), v = p.value === undefined ? s[0] : p.value;
     return h('div', { role: 'group', 'aria-label': p.label, className: 'in-seg' }, p.options.map(function (o) {
-      return h('button', { key: o, type: 'button', 'aria-pressed': v === o, onClick: function () { s[1](o); p.onChange && p.onChange(o); } }, o);
+      o = choice(o);
+      return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
+  /* onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
   function Composer(p) {
-    var s = useState(p.defaultValue || ''), ready = !!s[0].trim();
-    function send(e) { e.preventDefault(); if (ready) { p.onSend && p.onSend(s[0].trim()); s[1](''); } }
+    var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null);
+    var text = p.value === undefined ? s[0] : p.value, ready = !!text.trim() && !b[0];
+    function set(t) { s[1](t); p.onChange && p.onChange(t); }
+    function send(e) {
+      e.preventDefault();
+      if (!ready) return;
+      box.current && box.current.focus();
+      var kept = p.onSend && p.onSend(text.trim());
+      if (!kept || !kept.then) return set('');
+      b[1](true);
+      kept.then(function () { set(''); b[1](false); }, function () { b[1](false); });
+    }
     return h('form', { className: 'in-composer', onSubmit: send },
-      h('textarea', { 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); } }),
+      h('textarea', { ref: box, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); } }),
       h('div', { className: 'in-composer-foot' }, h('span', { className: 'in-composer-note' }, p.note), h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
   }
 
   // Layout
   function Shell(p) {
     var s = useState(!!p.folded), folded = s[0];
+    function fold() { s[1](!folded); p.onFold && p.onFold(!folded); }
     function item(it) {
-      return h('a', { key: it.label, href: it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); p.onNavigate && p.onNavigate(it.label); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': folded ? it.label : undefined, title: folded ? it.label : undefined, className: 'in-nav-item' },
+      return h('a', Object.assign({ key: it.href || it.label }, follow(it, function (e) { p.onNavigate && p.onNavigate(it.label, it, e); }), { 'aria-current': it.current ? 'page' : undefined, 'aria-label': it.label + (it.count ? ', ' + it.count : ''), title: folded ? it.label : undefined, className: 'in-nav-item' }),
         it.icon ? h(Icon, { name: it.icon }) : it.tone ? h('span', { className: cx('in-nav-dot', 'in-tone-' + it.tone) }, h('span', { className: 'in-dot' })) : null,
         !folded && h('span', { className: 'in-nav-label' }, it.label), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
     }
     return h('div', { className: cx('in-shell', folded && 'is-folded') },
       h('aside', { 'aria-label': 'Sidebar', className: 'in-sidebar' },
-        h('div', { className: 'in-brand' }, !folded && h('span', { className: 'in-brand-name' }, p.brand), h(IconButton, { icon: folded ? 'panel-left-open' : 'panel-left-close', label: folded ? 'Show the sidebar' : 'Hide the sidebar', onClick: function () { s[1](!folded); } })),
+        h('div', { className: 'in-brand' }, !folded && h('span', { className: 'in-brand-name' }, p.brand), h(IconButton, { icon: folded ? 'panel-left-open' : 'panel-left-close', label: folded ? 'Show the sidebar' : 'Hide the sidebar', onClick: fold })),
         h('nav', { 'aria-label': 'Main', className: 'in-nav' }, p.groups.map(function (g, i) {
           return h('div', { key: i, role: 'group', 'aria-label': g.label, className: 'in-nav-group' }, g.label && !folded && h('span', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.items.map(item));
         }))),
-      h('main', { className: 'in-main' }, p.children));
+      h('main', { className: 'in-main', tabIndex: -1 }, p.children));
   }
   function PageHeader(p) {
     return h('header', { className: 'in-header' },
-      p.up ? h(R.Fragment, null, h('a', { href: p.upHref || '#', className: 'in-crumb', onClick: function (e) { if (!p.upHref) e.preventDefault(); p.onUp && p.onUp(); } }, p.up), h('span', { 'aria-hidden': true, className: 'in-slash' }, '/'), h('h1', { className: 'in-crumb-title' }, p.title)) : h('h1', { className: 'in-title' }, p.title),
+      p.up ? h(R.Fragment, null, h('a', Object.assign({ className: 'in-crumb' }, follow({ href: p.upHref }, p.onUp)), p.up), h('span', { 'aria-hidden': true, className: 'in-slash' }, '/'), h('h1', { className: 'in-crumb-title' }, p.title)) : h('h1', { className: 'in-title' }, p.title),
       p.children, h('span', { className: 'in-spacer' }), p.right);
   }
   function SectionBar(p) {
     return h('div', { className: cx('in-bar', p.className) }, h('h2', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.children, p.right !== undefined && h(R.Fragment, null, h('span', { className: 'in-spacer' }), h('span', { className: 'in-bar-right' }, p.right)));
   }
   function BarDetails(p) {
-    return h('details', { open: p.defaultOpen, className: 'in-details' }, h('summary', { className: 'in-bar' }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h('span', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.note && h('span', { className: 'in-bar-note' }, p.note)), p.children);
+    return h('details', { open: p.open === undefined ? p.defaultOpen : p.open, className: 'in-details', onToggle: function (e) { p.onToggle && p.onToggle(e.currentTarget.open); } }, h('summary', { className: 'in-bar' }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h('span', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.note && h('span', { className: 'in-bar-note' }, p.note)), p.children);
   }
   function LineNote(p) { return h('div', { role: p.tone === 'fail' ? 'alert' : p.tone ? 'status' : undefined, className: cx('in-linenote', p.tone && 'in-linenote-' + p.tone) }, h('span', null, p.children), p.action); }
   function WithAside(p) { return h('div', { className: 'in-withaside' }, h('div', { className: 'in-withaside-main' }, p.children), h('aside', { 'aria-label': p.label, className: 'in-aside' }, p.aside)); }
@@ -93,32 +110,186 @@
     return h('div', { className: 'in-table-wrap' }, h('table', { className: 'in-table' }, h('thead', null, h('tr', null, p.columns.map(function (c, i) { return h('th', { key: i, scope: 'col' }, c); }))), h('tbody', null, p.rows.map(function (r, i) { return h('tr', { key: i }, r.map(function (c, j) { return h('td', { key: j }, c); })); }))));
   }
   function Row(p) {
-    return h('a', { href: p.href || '#', onClick: function (e) { if (!p.href) e.preventDefault(); p.onClick && p.onClick(); }, 'aria-current': p.current ? 'true' : undefined, className: 'in-row' },
+    return h('a', Object.assign(follow(p, p.onClick), { 'aria-current': p.current ? 'true' : undefined, className: 'in-row' }),
       h('span', { className: 'in-row-main' }, h('span', { className: 'in-row-title' }, p.title), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
       p.status && h('span', { className: 'in-row-status' }, p.status), p.reason && h('span', { className: cx('in-row-reason', p.failed && 'is-fail') }, p.reason), p.age && h('span', { className: 'in-row-age' }, p.age));
   }
   function Board(p) {
     return h('div', { className: 'in-board', style: { gridTemplateColumns: 'repeat(' + p.columns.length + ', minmax(15.5rem, 1fr))' } }, p.columns.map(function (c) {
       return h('section', { key: c.title, 'aria-label': c.title, className: 'in-board-col' }, h('div', { className: cx('in-board-head', c.yours && 'is-yours') }, h('h2', null, c.title, h('span', null, c.cards.length)), c.about && h('p', null, c.about)),
-        c.cards.map(function (d, i) { return h('a', { key: i, href: '#', onClick: function (e) { e.preventDefault(); }, className: 'in-board-card' }, h('strong', null, d.title), d.text && h('span', null, d.text), d.badges && h('span', { className: 'in-board-badges' }, d.badges)); }),
+        c.cards.map(function (d, i) { return h('a', Object.assign({ key: i }, follow(d, d.onClick), { className: 'in-board-card' }), h('strong', null, d.title), d.text && h('span', null, d.text), d.badges && h('span', { className: 'in-board-badges' }, d.badges)); }),
         !c.cards.length && h('p', { className: 'in-board-empty' }, c.empty || 'Nothing here.'));
     }));
   }
 
-  // Overlays. These are the surfaces only, without focus and keys.
-  function Dialog(p) { return h('div', { role: 'dialog', 'aria-modal': p.inline ? undefined : true, 'aria-label': p.title, className: 'in-dialog' }, h('h2', null, p.title), h('div', { className: 'in-dialog-body' }, p.children), p.actions && h('div', { className: 'in-dialog-actions' }, p.actions)); }
-  function Menu(p) {
-    return h('div', { role: 'menu', 'aria-label': p.label, className: 'in-menu' }, p.items.map(function (it, i) {
-      if (it === '-') return h('div', { key: i, role: 'separator', className: 'in-menu-sep' });
-      if (it.heading) return h('div', { key: i, className: 'in-menu-label' }, it.heading);
-      return h('button', { key: i, type: 'button', role: it.checked === undefined ? 'menuitem' : 'menuitemradio', 'aria-checked': it.checked, className: cx('in-menu-item', it.danger && 'is-danger') }, h('span', { className: 'in-menu-mark' }, it.checked ? h(Icon, { name: 'check', size: 14 }) : it.icon && h(Icon, { name: it.icon, size: 14 })), it.label, it.hint && h('kbd', null, it.hint));
-    }));
+  // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
+
+  /* The browser's own modal: the page behind cannot be reached, and the focus goes back where it was.
+     `loose` also closes when you press beside it. */
+  function Modal(p) {
+    var ref = useRef(null), close = useRef(null);
+    close.current = p.onClose;
+    useLayoutEffect(function () {
+      var el = ref.current, back = document.activeElement, leaving = false, began = false;
+      function ask() { close.current && close.current(); }
+      // The app decides whether it closes, so its state and the screen stay the same.
+      function cancel(e) { if (e.target === el) { e.preventDefault(); ask(); } }
+      function closed(e) { if (e.target === el && !leaving) ask(); }
+      function tab(e) {
+        if (e.key !== 'Tab' || e.defaultPrevented) return;
+        var all = Array.prototype.filter.call(el.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'), function (n) { return !n.disabled && n.tabIndex >= 0 && n.getClientRects().length; });
+        if (!all.length) return e.preventDefault();
+        var at = document.activeElement, edge = e.shiftKey ? all[0] : all[all.length - 1];
+        if (at === edge || !el.contains(at) || at === el) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+      }
+      function beside(e) { var b = el.getBoundingClientRect(); return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); }
+      // Both ends of the press, so that selecting text out of the box does not close it.
+      function down(e) { began = beside(e); }
+      function press(e) { if (p.loose && began && beside(e)) ask(); }
+      el.addEventListener('cancel', cancel); el.addEventListener('close', closed); el.addEventListener('keydown', tab); el.addEventListener('pointerdown', down); el.addEventListener('click', press);
+      el.showModal();
+      return function () { leaving = true; if (el.open) el.close(); if (back && back.isConnected && back !== document.body) back.focus(); };
+    }, []);
+    return h('dialog', { ref: ref, 'aria-label': p.label, className: p.className }, p.children);
   }
+  function dialogParts(p) { return [h('h2', { key: 'h' }, p.title), h('div', { key: 'b', className: 'in-dialog-body' }, p.children), p.actions && h('div', { key: 'a', className: 'in-dialog-actions' }, p.actions)]; }
+  /* open, onClose. Without `open` it is drawn in place. */
+  function Dialog(p) {
+    if (p.open === undefined) return h('div', { role: 'dialog', 'aria-label': p.title, className: 'in-dialog' }, dialogParts(p));
+    return p.open ? h(Modal, { label: p.title, onClose: p.onClose, className: 'in-dialog' }, dialogParts(p)) : null;
+  }
+
+  /* What stands under a heading, up to the next rule or heading, is one group. */
+  function menuGroups(items) {
+    var out = [], now = null;
+    items.forEach(function (it, i) {
+      if (it === '-') { now = null; out.push({ rule: true, key: i }); }
+      else if (it.heading) { now = { heading: it.heading, items: [], key: i }; out.push(now); }
+      else { if (!now) { now = { items: [], key: i }; out.push(now); } now.items.push(it); }
+    });
+    return out;
+  }
+  function menuBody(p, live, choose) {
+    return menuGroups(p.items).map(function (g) {
+      if (g.rule) return h('div', { key: g.key, role: 'separator', className: 'in-menu-sep' });
+      var list = g.items.map(function (it, i) {
+        return h('button', { key: i, type: 'button', role: it.checked === undefined ? 'menuitem' : 'menuitemradio', 'aria-checked': it.checked, 'aria-disabled': it.disabled || undefined, tabIndex: live ? -1 : undefined, onClick: function (e) { choose(it, e); }, className: cx('in-menu-item', it.danger && 'is-danger') }, h('span', { className: 'in-menu-mark' }, it.checked ? h(Icon, { name: 'check', size: 14 }) : it.icon && h(Icon, { name: it.icon, size: 14 })), h('span', { className: 'in-menu-name' }, it.label), it.hint && h('kbd', null, it.hint));
+      });
+      return g.heading ? h('div', { key: g.key, role: 'group', 'aria-label': g.heading }, h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.heading), list) : h(R.Fragment, { key: g.key }, list);
+    });
+  }
+  /* The list that a trigger opens. It lies in the top layer, so nothing on the page can cut it off. */
+  function MenuList(p) {
+    var ref = useRef(null), typed = useRef({ text: '', at: 0 });
+    function items() { return Array.prototype.slice.call(ref.current.querySelectorAll('[role^="menuitem"]')); }
+    function go(i) { var all = items(); if (all.length) all[(i + all.length) % all.length].focus(); }
+    useLayoutEffect(function () {
+      var el = ref.current, button = p.button;
+      function place() {
+        var b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, gap = 4;
+        var left = p.align === 'end' ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
+        el.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap)) + 'px';
+        el.style.top = (under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))) + 'px';
+      }
+      function outside(e) {
+        if (el.contains(e.target) || button.contains(e.target)) return;
+        p.close();
+        // What you pressed gets the focus. If it takes none, the trigger has it back.
+        setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) button.focus(); }, 0);
+      }
+      if (el.showPopover) el.showPopover();
+      place(); go(p.from);
+      document.addEventListener('pointerdown', outside, true); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
+      return function () { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    }, []);
+    function key(e) {
+      var all = items(), at = all.indexOf(document.activeElement), k = e.key;
+      if (k === 'Tab') { p.button.focus(); p.close(); return; }
+      if (k === 'ArrowDown') go(at + 1);
+      else if (k === 'ArrowUp') go(at < 0 ? -1 : at - 1);
+      else if (k === 'Home') go(0);
+      else if (k === 'End') go(-1);
+      else if (k === 'Escape') { p.button.focus(); p.close(); }
+      else if (k.length === 1 && k !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        var t = typed.current, now = Date.now();
+        t.text = (now - t.at < 700 ? t.text : '') + k.toLowerCase(); t.at = now;
+        // The same letter again goes to the next one that starts with it.
+        var same = t.text.split('').every(function (c) { return c === t.text[0]; }), want = same ? t.text[0] : t.text, from = same ? at + 1 : Math.max(at, 0);
+        for (var i = 0; i < all.length; i++) { var n = (from + i) % all.length; if (all[n].querySelector('.in-menu-name').textContent.toLowerCase().indexOf(want) === 0) { go(n); break; } }
+      } else return;
+      e.preventDefault(); e.stopPropagation();
+    }
+    return h('div', { ref: ref, id: p.id, role: 'menu', 'aria-label': p.label, popover: 'manual', className: 'in-menu', onKeyDown: key }, p.children);
+  }
+  /* trigger: a Button, TextButton or IconButton. An item takes onSelect, disabled. */
+  function Menu(p) {
+    var s = useState(null), id = R.useId(), wrap = useRef(null), live = !!p.trigger;
+    function close() { s[1](null); }
+    function button() { return wrap.current.querySelector('button, a'); }
+    function choose(it, e) {
+      if (it.disabled) return e.preventDefault();
+      // The focus is back first, so a dialog that opens from here can return it too.
+      if (live) { button().focus(); close(); }
+      it.onSelect && it.onSelect(it); p.onSelect && p.onSelect(it);
+    }
+    if (!live) return h('div', { role: 'menu', 'aria-label': p.label, className: 'in-menu' }, menuBody(p, false, choose));
+    var t = p.trigger;
+    return h('span', { ref: wrap, className: 'in-menu-anchor' },
+      R.cloneElement(t, { 'aria-haspopup': 'menu', 'aria-expanded': !!s[0], 'aria-controls': s[0] ? id : undefined,
+        onClick: function (e) { t.props.onClick && t.props.onClick(e); if (s[0]) e.currentTarget.focus(); s[1](s[0] ? null : { from: 0 }); },
+        onKeyDown: function (e) { t.props.onKeyDown && t.props.onKeyDown(e); if (!s[0] && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); s[1]({ from: e.key === 'ArrowDown' ? 0 : -1 }); } } }),
+      s[0] && h(MenuList, { id: id, label: p.label, align: p.align, from: s[0].from, button: button(), close: close }, menuBody(p, true, choose)));
+  }
+
+  function PaletteBox(p) {
+    var s = useState(''), a = useState(0), id = R.useId(), list = useRef(null), moved = useRef(false), q = s[0].trim().toLowerCase(), n = 0;
+    // An app that searches by itself gives the results that match, and sets `filter` to false. `busy` and `note` say why there are none.
+    var groups = p.groups.map(function (g) { return { label: g.label, items: p.filter === false ? g.items : g.items.filter(function (i) { return i.label.toLowerCase().indexOf(q) >= 0; }) }; }).filter(function (g) { return g.items.length; });
+    var all = groups.reduce(function (o, g) { return o.concat(g.items); }, []), on = Math.min(a[0], all.length - 1);
+    useEffect(function () { var el = list.current.querySelector('.is-on'); if (el && moved.current) el.scrollIntoView({ block: 'nearest' }); moved.current = true; }, [on]);
+    function choose(it) {
+      if (!it) return;
+      p.onClose && p.onClose();
+      it.onSelect && it.onSelect(it); p.onSelect && p.onSelect(it);
+      if (it.href) window.location.assign(it.href);
+    }
+    function key(e) {
+      if (e.nativeEvent.isComposing) return;
+      if (e.key === 'ArrowDown' && all.length) a[1]((on + 1) % all.length);
+      else if (e.key === 'ArrowUp' && all.length) a[1]((on - 1 + all.length) % all.length);
+      else if (e.key === 'Enter') choose(all[on]);
+      else return;
+      e.preventDefault();
+    }
+    var none = p.note || p.busy && 'Searching…' || 'Nothing matches “' + s[0] + '”.';
+    return h(R.Fragment, null,
+      h('div', { className: 'in-palette-search' }, h(Icon, { name: 'search' }), h('input', { role: 'combobox', 'aria-label': p.label || 'Search', 'aria-expanded': all.length > 0, 'aria-controls': id, 'aria-autocomplete': 'list', 'aria-activedescendant': all.length ? id + on : undefined, autoComplete: 'off', spellCheck: false, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); a[1](0); p.onQuery && p.onQuery(e.target.value); }, onKeyDown: key })),
+      h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'Results', className: 'in-palette-list' }, groups.map(function (g) {
+        return h('div', { key: g.label, role: 'group', 'aria-label': g.label }, h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.label), g.items.map(function (it) {
+          var i = n++;
+          return h('button', { key: i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) a[1](i); }, onClick: function () { choose(it); }, className: cx('in-menu-item', i === on && 'is-on') }, h('span', { className: 'in-menu-mark' }, it.icon && h(Icon, { name: it.icon, size: 14 })), h('span', { className: 'in-nav-label' }, it.label), it.meta && h('span', { className: 'in-row-meta' }, it.meta));
+        }));
+      })),
+      !all.length && h('p', { 'aria-hidden': true, className: 'in-palette-none' }, none),
+      h('span', { role: 'status', className: 'in-unseen' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
+  }
+  /* open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
   function Palette(p) {
-    var s = useState(''), q = s[0].toLowerCase();
-    var groups = p.groups.map(function (g) { return { label: g.label, items: g.items.filter(function (i) { return i.label.toLowerCase().indexOf(q) >= 0; }) }; }).filter(function (g) { return g.items.length; });
-    return h('div', { className: 'in-palette' }, h('div', { className: 'in-palette-search' }, h(Icon, { name: 'search' }), h('input', { 'aria-label': 'Search', placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); } })),
-      groups.length ? groups.map(function (g, gi) { return h('div', { key: g.label, role: 'group', 'aria-label': g.label }, h('div', { className: 'in-menu-label' }, g.label), g.items.map(function (it, i) { return h('button', { key: it.label, type: 'button', className: cx('in-menu-item', gi === 0 && i === 0 && 'is-on') }, h('span', { className: 'in-menu-mark' }, it.icon && h(Icon, { name: it.icon, size: 14 })), h('span', { className: 'in-nav-label' }, it.label), it.meta && h('span', { className: 'in-row-meta' }, it.meta)); })); }) : h('p', { className: 'in-palette-none' }, 'Nothing matches “' + s[0] + '”.'));
+    var now = useRef(p); now.current = p;
+    useEffect(function () {
+      function key(e) {
+        var q = now.current;
+        if (!q.onOpen || e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (q.open) q.onClose && q.onClose();
+        // A question that is open comes first.
+        else if (!document.querySelector('dialog[open]')) q.onOpen();
+      }
+      window.addEventListener('keydown', key);
+      return function () { window.removeEventListener('keydown', key); };
+    }, []);
+    if (p.open === undefined) return h('div', { className: 'in-palette' }, h(PaletteBox, p));
+    return p.open ? h(Modal, { label: p.label || 'Search', onClose: p.onClose, loose: true, className: 'in-palette' }, h(PaletteBox, p)) : null;
   }
 
   // Content
@@ -135,14 +306,14 @@
   }
 
   // The three parts of a stream (new for this app)
-  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], blocked: ['ban', 'Blocked'], you: [null, 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['circle-help', 'Merged. Is it live?'] };
+  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], blocked: ['ban', 'Blocked'], you: [null, 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['circle-help', 'Merged. Is it live?'], dropped: ['x', 'Dropped'] };
   function Path(p) {
     return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
       if (s.milestone) return h('li', { key: i, className: 'in-path-milestone' }, h('span', null, s.milestone), s.note && h('span', { className: 'in-bar-note' }, s.note));
       var k = STEP[s.state] || STEP.ready;
-      return h('li', { key: i, className: cx('in-path-step', 'is-' + s.state) },
+      return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state) },
         h('span', { className: 'in-path-mark' }, k[0] ? h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: cx('in-dot-wrap', s.state === 'you' ? 'in-tone-you' : 'in-tone-running') }, h('span', { className: 'in-dot' }))),
-        h('span', { className: 'in-path-main' }, h('span', { className: 'in-path-title' }, s.title), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question)),
+        h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions)),
         h('span', { className: 'in-path-proof' }, s.proof || (s.state === 'done' || s.waits || s.question ? null : k[1])));
     }));
   }

@@ -1,0 +1,145 @@
+// Uses the parts with the keyboard and the mouse in a real browser. Reports each line that is not true.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const PAGE = `<!DOCTYPE html><meta charset="utf-8"><title>Keys</title><link rel="stylesheet" href="system.css"><div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="components.js"></script><script>(${harness})()</script>`;
+
+/* Runs in the page: every part that needs behaviour, held by an app. */
+function harness() {
+  const I = window.Intent, h = React.createElement; window.said = [];
+  const say = w => window.said.push(w);
+  function App() {
+    const [ask, setAsk] = React.useState(false), [find, setFind] = React.useState(false), [text, setText] = React.useState('one'), [pick, setPick] = React.useState('now');
+    const items = [{ heading: 'Priority' }, { label: 'Now', checked: true }, { label: 'Next', checked: false }, { label: 'Not yet', disabled: true, onSelect: () => say('disabled') }, '-', { label: 'Copy brief', onSelect: () => say('copy') }, { label: 'Drop stream', danger: true, onSelect: () => setAsk(true) }];
+    return h('div', { style: { padding: 40 } },
+      h('button', { id: 'before' }, 'Before'),
+      h(I.Menu, { label: 'Stream', trigger: h(I.Button, { id: 'menu' }, 'Stream'), items }),
+      h('button', { id: 'after' }, 'After'), h('p', { id: 'text' }, 'Some text'),
+      h(I.Button, { id: 'ask', onClick: () => setAsk(true) }, 'Ask'),
+      h(I.Dialog, { open: ask, onClose: () => { say('closed'); setAsk(false); }, title: 'Drop this stream?', actions: [h(I.Button, { key: 1, onClick: () => setAsk(false) }, 'Keep it'), h(I.Button, { key: 2 }, 'Drop stream')] },
+        h(I.Field, { label: 'Why' }), h(I.Menu, { label: 'Inner', trigger: h(I.Button, { id: 'inner' }, 'More'), items: [{ label: 'One' }] })),
+      h(I.Palette, { open: find, onOpen: () => setFind(true), onClose: () => setFind(false), onSelect: it => say(it.label), groups: [{ label: 'Streams', items: [{ label: 'Invite links' }, { label: 'Search in docs', href: '#/search' }] }, { label: 'Decisions', items: [{ label: 'Links end after 30 days' }] }] }),
+      h(I.Field, { label: 'Design', multiline: true, value: text, onChange: e => setText(e.target.value.toUpperCase()) }),
+      h(I.Select, { label: 'Priority', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: e => setPick(e.target.value) }),
+      h(I.Segmented, { label: 'Same', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: setPick }),
+      h(I.Composer, { label: 'Note', onSend: t => t === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve() }),
+      h(I.Row, { title: 'Invite links', href: '#/invite-links', onClick: () => say('row') }),
+      h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+}
+
+const server = http.createServer((q, s) => {
+  const name = q.url.split('?')[0].slice(1) || 'index.html', file = path.join(__dirname, name);
+  if (name === 'keys.html') { s.setHeader('content-type', 'text/html'); return s.end(PAGE); }
+  if (!fs.existsSync(file)) { s.writeHead(404); return s.end(); }
+  s.setHeader('content-type', TYPES[path.extname(file).slice(1)] || 'text/plain'); s.end(fs.readFileSync(file));
+}).listen(0, '127.0.0.1', async () => {
+  const url = 'http://localhost:' + server.address().port + '/', browser = await chromium.launch();
+  let count = 0; const bad = [];
+  const is = (what, got, want) => { count++; if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); };
+  async function open(address) {
+    const p = await browser.newPage(); p.setDefaultTimeout(5000);
+    p.on('pageerror', e => bad.push('script error: ' + e.message)); p.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && bad.push('console: ' + m.text()));
+    await p.goto(address); return p;
+  }
+  // What has the focus, by its id or its words.
+  const at = p => p.evaluate(() => { const e = document.activeElement; return e === document.body ? 'body' : e.id && !/^:/.test(e.id) ? '#' + e.id : (e.querySelector('.in-menu-name') || e).textContent || e.getAttribute('aria-label') || e.tagName; });
+  const said = p => p.evaluate(() => window.said.splice(0));
+  const has = (p, s) => p.locator(s).count();
+  const keys = async (p, ...all) => { for (const k of all) await p.keyboard.press(k); };
+
+  async function menu() {
+    const p = await open(url + 'keys.html'), M = '[role=menu]'; await p.focus('#menu');
+    is('a closed menu says so', await p.getAttribute('#menu', 'aria-expanded'), 'false');
+    is('the button says it opens a menu', await p.getAttribute('#menu', 'aria-haspopup'), 'menu');
+    await keys(p, 'Enter'); is('Enter opens at the first', await at(p), 'Now');
+    is('an open menu says so', await p.getAttribute('#menu', 'aria-expanded'), 'true');
+    is('roles', await p.$$eval(M + ' [role]', n => n.map(e => e.getAttribute('role'))), ['group', 'menuitemradio', 'menuitemradio', 'menuitem', 'separator', 'menuitem', 'menuitem']);
+    is('checked', await p.$$eval(M + ' [aria-checked]', n => n.map(e => e.getAttribute('aria-checked'))), ['true', 'false']);
+    await keys(p, 'ArrowDown'); is('down', await at(p), 'Next');
+    await keys(p, 'End'); is('End', await at(p), 'Drop stream');
+    await keys(p, 'ArrowDown'); is('down goes round', await at(p), 'Now');
+    await keys(p, 'ArrowUp'); is('up goes round', await at(p), 'Drop stream');
+    await keys(p, 'Home'); is('Home', await at(p), 'Now');
+    await keys(p, 'n'); is('a letter', await at(p), 'Next');
+    await keys(p, 'n'); is('the letter again', await at(p), 'Not yet');
+    await keys(p, 'Enter'); is('a choice that is off does nothing', [await said(p), await has(p, M)], [[], 1]);
+    await p.waitForTimeout(750); await keys(p, 'c', 'o'); is('more letters', await at(p), 'Copy brief');
+    await keys(p, 'Enter'); is('Enter chooses once', await said(p), ['copy']);
+    is('closed after choosing', await has(p, M), 0); is('focus is back', await at(p), '#menu');
+    await keys(p, 'ArrowUp'); is('up opens at the last', await at(p), 'Drop stream');
+    await keys(p, 'Escape'); is('Escape closes', [await has(p, M), await at(p)], [0, '#menu']);
+    await keys(p, 'Space', 'Tab'); is('Tab closes and goes on', [await has(p, M), await at(p)], [0, '#after']);
+    await p.focus('#menu'); await keys(p, 'Enter', 'Shift+Tab'); is('Shift and Tab goes back', [await has(p, M), await at(p)], [0, '#before']);
+    await p.click('#menu'); is('a click opens', [await has(p, M), await at(p)], [1, 'Now']);
+    await p.click('#menu'); is('a click closes', [await has(p, M), await at(p)], [0, '#menu']);
+    await p.click('#menu'); await p.click('#text', { force: true }); await p.waitForTimeout(30); is('a press beside it closes', [await has(p, M), await at(p)], [0, '#menu']);
+    await p.click('#menu'); await p.click('#after'); await p.waitForTimeout(30); is('a press on a button gives it the focus', [await has(p, M), await at(p)], [0, '#after']);
+    await p.click('#menu'); const b = await p.locator('#menu').boundingBox(), m = await p.locator(M).boundingBox(); is('it lies under its button', [Math.round(m.x - b.x), Math.round(m.y - b.y - b.height)], [0, 4]);
+    await p.setViewportSize({ width: 200, height: 300 }); await p.waitForTimeout(100); const s = await p.locator(M).boundingBox(); is('it stays on a small screen', s.x >= 0 && s.y >= 0 && s.x + s.width <= 200 && s.y + s.height <= 300, true);
+    await p.close();
+  }
+  async function dialog() {
+    const p = await open(url + 'keys.html'), D = 'dialog[open]'; await p.focus('#ask'); await keys(p, 'Enter');
+    is('it is modal', await p.$eval(D, e => e.matches(':modal')), true); is('focus goes in', await p.evaluate(() => document.activeElement.tagName), 'INPUT');
+    is('it has a name', await p.getAttribute(D, 'aria-label'), 'Drop this stream?');
+    await p.keyboard.type('Because');
+    await keys(p, 'Tab', 'Tab', 'Tab'); is('the last button', await at(p), 'Drop stream');
+    await keys(p, 'Tab'); is('Tab goes round', await p.evaluate(() => document.activeElement.value), 'Because');
+    await keys(p, 'Shift+Tab'); is('and back', await at(p), 'Drop stream');
+    await p.mouse.click(5, 5); is('a press beside it does nothing', await has(p, D), 1);
+    await p.focus('#after'); is('the page behind cannot be reached', await p.evaluate(() => !!document.activeElement.closest('dialog') || document.activeElement === document.body), true);
+    await p.focus('#inner'); await keys(p, 'Enter'); is('a menu in a dialog', await at(p), 'One');
+    await keys(p, 'Escape'); is('Escape closes only the menu', [await has(p, '[role=menu]'), await has(p, D), await at(p)], [0, 1, '#inner']);
+    await keys(p, 'Escape'); is('Escape closes', [await has(p, D), await said(p), await at(p)], [0, ['closed'], '#ask']);
+    await keys(p, 'Enter'); await p.click('text=Keep it'); is('a button closes', [await has(p, D), await at(p)], [0, '#ask']);
+    for (let i = 0; i < 3; i++) { await keys(p, 'Enter', 'Escape'); } is('again and again', [await has(p, D), (await said(p)).length, await at(p)], [0, 3, '#ask']);
+    await p.focus('#menu'); await keys(p, 'ArrowUp', 'Enter'); is('opened from a menu', await has(p, D), 1);
+    await keys(p, 'Escape'); is('the menu button has the focus again', await at(p), '#menu');
+    await p.close();
+  }
+  async function palette() {
+    const p = await open(url + 'keys.html'), D = 'dialog[open]', chosen = () => p.$eval('[aria-selected=true]', e => e.textContent), status = () => p.textContent('dialog [role=status]'); await p.focus('#after');
+    await keys(p, 'Control+k'); is('Control and K opens', [await has(p, D), await p.evaluate(() => document.activeElement.getAttribute('role'))], [1, 'combobox']);
+    await keys(p, 'Control+k'); is('and closes', [await has(p, D), await at(p)], [0, '#after']);
+    await keys(p, 'Meta+k'); is('Command and K opens', await has(p, D), 1);
+    is('the first is chosen', await chosen(), 'Invite links');
+    await keys(p, 'ArrowDown', 'ArrowDown'); is('down, over a heading', await chosen(), 'Links end after 30 days');
+    is('the field names the chosen one', await p.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-activedescendant')).textContent), 'Links end after 30 days');
+    await keys(p, 'ArrowDown'); is('goes round', await chosen(), 'Invite links'); await keys(p, 'ArrowUp'); is('and back', await chosen(), 'Links end after 30 days');
+    await p.keyboard.type('links'); is('typing chooses the first', await chosen(), 'Invite links'); is('the number is said', await status(), '2 results');
+    await p.keyboard.type('zz'); is('nothing is said too', await status(), 'Nothing matches “linkszz”.'); await keys(p, 'Enter'); is('Enter on nothing', [await said(p), await has(p, D)], [[], 1]);
+    await keys(p, 'Tab'); is('Tab stays in', await p.evaluate(() => document.activeElement.tagName), 'INPUT');
+    await p.fill('dialog input', 'docs'); await keys(p, 'Enter'); is('Enter opens the result', [await said(p), await has(p, D), await p.evaluate(() => location.hash)], [['Search in docs'], 0, '#/search']);
+    is('focus is back', await at(p), '#after');
+    await keys(p, 'Control+k', 'Escape'); is('Escape closes', [await has(p, D), await at(p)], [0, '#after']);
+    await keys(p, 'Control+k'); await p.mouse.click(5, 700); is('a press beside it closes', await has(p, D), 0);
+    await p.click('#ask'); await keys(p, 'Control+k'); is('not over a question', [await has(p, D), await has(p, 'dialog.in-palette')], [1, 0]);
+    await p.close();
+  }
+  async function rest() {
+    const p = await open(url + 'keys.html');
+    await p.fill('textarea >> nth=0', 'two'); is('a long field is controlled', await p.inputValue('textarea >> nth=0'), 'TWO');
+    await p.selectOption('select', 'next'); is('select and segmented share a value', await p.textContent('[aria-pressed=true]'), 'Next');
+    const note = p.getByLabel('Note'); await note.fill('bad'); await keys(p, 'Enter'); await p.waitForTimeout(30); is('a note that was not kept stays', await note.inputValue(), 'bad');
+    await note.fill('good'); await p.click('[aria-label=Send]'); await p.waitForTimeout(30); is('a note that was kept is gone, the focus stays', [await note.inputValue(), await at(p)], ['', 'Note']);
+    await p.focus('.in-row'); await keys(p, 'Enter'); is('a row is a link', [await said(p), await p.evaluate(() => location.hash)], [['row'], '#/invite-links']);
+    await p.click('text=It is live'); is('a step can hold an action', [await said(p), await p.evaluate(() => location.hash)], [['live'], '#/invite-links']);
+    await p.click('text=Stop a link'); is('a step is a link', await p.evaluate(() => location.hash), '#/step');
+    await p.close();
+  }
+  async function guide() {
+    for (const [page, button, box] of [['dialog', 'Drop stream', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
+      const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
+      if (!await b.count()) b = p.locator('button', { hasText: button });
+      for (const one of await b.all()) { await one.click(); if (await has(p, box)) break; }
+      is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
+    }
+  }
+  await Promise.all([menu, dialog, palette, rest, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
+  await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
+});
