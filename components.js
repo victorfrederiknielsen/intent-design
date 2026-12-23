@@ -42,6 +42,12 @@
         : h('input', Object.assign({ id: id }, rest(p, ['label', 'hint', 'error', 'multiline']), { className: 'in-input', 'aria-invalid': p.error ? true : undefined, 'aria-describedby': (p.hint || p.error) ? id + 'h' : undefined })),
       (p.error || p.hint) && h('span', { id: id + 'h', className: cx('in-hint', p.error && 'is-error') }, p.error || p.hint));
   }
+  /* Fields, then what can be done with them. The main action comes first and is what Enter does. */
+  function Form(p) {
+    return h('form', { className: 'in-form', 'aria-label': p.label, onSubmit: function (e) { e.preventDefault(); if (!p.busy) p.onSubmit && p.onSubmit(e); }, onKeyDown: function (e) { if (e.key === 'Escape' && p.onCancel && !e.nativeEvent.isComposing) { e.stopPropagation(); e.preventDefault(); p.onCancel(); } } },
+      p.children, p.error && h('p', { role: 'alert', className: 'in-hint is-error' }, p.error),
+      h('div', { className: 'in-form-actions' }, h(Button, { type: 'submit', size: p.size || 'sm', disabled: p.disabled || p.busy }, p.submit || 'Save'), p.onCancel && h(Button, { variant: 'ghost', size: p.size || 'sm', onClick: p.onCancel }, p.cancel || 'Cancel')));
+  }
   function Select(p) {
     return h('span', { className: 'in-select' }, h('select', Object.assign({}, rest(p, ['options', 'label']), { 'aria-label': p.label }), p.options.map(function (o) { o = choice(o); return h('option', { key: o.value, value: o.value }, o.label); })), h(Icon, { name: 'chevron-down' }));
   }
@@ -103,6 +109,8 @@
   function BarDetails(p) {
     return h('details', { open: p.open === undefined ? p.defaultOpen : p.open, className: 'in-details', onToggle: function (e) { p.onToggle && p.onToggle(e.currentTarget.open); } }, h('summary', { className: 'in-bar' }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h('span', { className: 'in-bar-title' }, p.title, p.count !== undefined && h('span', { className: 'in-bar-count' }, p.count)), p.note && h('span', { className: 'in-bar-note' }, p.note)), p.children);
   }
+  /* Room for prose or a form between two bars, in line with their words. */
+  function Block(p) { return h('div', { className: 'in-block' }, p.children); }
   function LineNote(p) { return h('div', { role: p.tone === 'fail' ? 'alert' : p.tone ? 'status' : undefined, className: cx('in-linenote', p.tone && 'in-linenote-' + p.tone) }, h('span', null, p.children), p.action); }
   function WithAside(p) { return h('div', { className: 'in-withaside' }, h('div', { className: 'in-withaside-main' }, p.children), h('aside', { 'aria-label': p.label, className: 'in-aside' }, p.aside)); }
   function AsideSection(p) { return h('section', { className: 'in-aside-section' }, p.title && h('h3', null, p.title), p.children); }
@@ -113,6 +121,10 @@
     return h('a', Object.assign(follow(p, p.onClick), { 'aria-current': p.current ? 'true' : undefined, className: 'in-row' }),
       h('span', { className: 'in-row-main' }, h('span', { className: 'in-row-title' }, p.title), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
       p.status && h('span', { className: 'in-row-status' }, p.status), p.reason && h('span', { className: cx('in-row-reason', p.failed && 'is-fail') }, p.reason), p.age && h('span', { className: 'in-row-age' }, p.age));
+  }
+  /* items: [name, value]. A fact without a value is left out. */
+  function Facts(p) {
+    return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
   function Board(p) {
     return h('div', { className: 'in-board', style: { gridTemplateColumns: 'repeat(' + p.columns.length + ', minmax(15.5rem, 1fr))' } }, p.columns.map(function (c) {
@@ -313,13 +325,13 @@
       var k = STEP[s.state] || STEP.ready;
       return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state) },
         h('span', { className: 'in-path-mark' }, k[0] ? h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: cx('in-dot-wrap', s.state === 'you' ? 'in-tone-you' : 'in-tone-running') }, h('span', { className: 'in-dot' }))),
-        h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions)),
-        h('span', { className: 'in-path-proof' }, s.proof || (s.state === 'done' || s.waits || s.question ? null : k[1])));
+        h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
+        h('span', { className: 'in-path-proof' }, s.proof || (s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
     }));
   }
   function Decision(p) {
-    return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions));
+    return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Decision: Decision };
+  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Block: Block, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Decision: Decision };
 })();
