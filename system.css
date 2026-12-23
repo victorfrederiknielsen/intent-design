@@ -1,13 +1,13 @@
 /* The Intent system. Nothing here is a fixed colour or size: a theme gives a few values, the rest is a relation.
    The relations are written in theme.js; check.mjs tests that this block matches it, and that every theme can be read. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('fonts/fonts.css');
 
 /* The default theme. Any element with data-scope can carry another one. */
 :root {
   color-scheme: light;
   --ground: #ffffff; --ink: #09090b;
   --active: #155dfc; --asks: #d97706; --done: #16a34a; --failed: #dc2626;
-  --face: Inter, system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --face: 'IBM Plex Sans', system-ui, sans-serif; --face-read: 'IBM Plex Serif', Georgia, serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --text: 14px; --ratio: 1.25; --unit: 4px; --corner: 8px;
 }
 
@@ -16,6 +16,8 @@
   --band: color-mix(in oklab, var(--ink) 3%, var(--ground));
   --hover: color-mix(in oklab, var(--ink) 6%, var(--ground));
   --fill: color-mix(in oklab, var(--ink) 11%, var(--ground));
+  --lit: color-mix(in oklab, var(--ink) 14%, var(--ground));
+  --lit-over: color-mix(in oklab, var(--ink) 20%, var(--ground));
   --line: color-mix(in oklab, var(--ink) 13%, var(--ground));
   --edge: color-mix(in oklab, var(--ink) 60%, var(--ground));
   --ink-faint: color-mix(in oklab, var(--ink) 68%, var(--ground));
@@ -46,8 +48,13 @@
   --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-2xl: calc(var(--corner) * 2); --radius-full: 999px;
   /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
-  --shadow-sunk: inset 0 1px 3px rgb(0 0 0 / .14); --shadow-raised: 0 1px 1px rgb(0 0 0 / .12), 0 2px 5px rgb(0 0 0 / .16); --shadow-lifted: 0 2px 2px rgb(0 0 0 / .1), 0 6px 14px -2px rgb(0 0 0 / .28);
-  --shadow-md: 0 4px 10px -2px rgb(0 0 0 / .16); --shadow-lg: 0 12px 28px -6px rgb(0 0 0 / .24);
+  --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over));
+  /* On a dark ground a shadow hardly shows. There a raised thing is lighter instead, and its top edge catches the light. */
+  --shadow-glint: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .14));
+  --shadow-sunk: inset 0 1px 3px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .5));
+  --shadow-raised: var(--shadow-glint), 0 1px 1px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4)), 0 2px 5px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .45));
+  --shadow-lifted: var(--shadow-glint), 0 2px 2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .4)), 0 6px 14px -2px light-dark(rgb(0 0 0 / .28), rgb(0 0 0 / .7));
+  --shadow-md: 0 4px 10px -2px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .6)); --shadow-lg: 0 12px 28px -6px light-dark(rgb(0 0 0 / .24), rgb(0 0 0 / .75));
   --lift: calc(var(--unit) * .25);
   --duration-fast: 150ms; --duration-slide: 180ms; --ease-slide: cubic-bezier(.2, 0, 0, 1);
 }
@@ -67,9 +74,9 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. */
-.in-btn, .in-iconbtn, .in-send, .in-select { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { :is(.in-btn, .in-iconbtn, .in-send, .in-select):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-:is(.in-btn, .in-iconbtn, .in-send, .in-select):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
+.in-btn, .in-iconbtn, .in-send, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { :is(.in-btn, .in-iconbtn, .in-send, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+:is(.in-btn, .in-iconbtn, .in-send, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
 :is(.in-btn, .in-iconbtn, .in-send):disabled, .in-select:has(:disabled) { box-shadow: none; }
 .in-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--text); font-weight: 500; }
 .in-btn:disabled { opacity: .5; cursor: default; }
@@ -78,15 +85,15 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-btn-xs { height: var(--control-xs); padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); gap: calc(var(--unit) * 1.5); }
 .in-btn-default { background: var(--ink); color: var(--ground); }
 .in-btn-default:hover:not(:disabled) { background: var(--ink-soft); }
-.in-btn-outline { background: var(--ground); border-color: var(--edge); }
-.in-btn-ghost { background: var(--hover); border-color: var(--line); }
-.in-btn-outline:hover:not(:disabled) { background: var(--hover); }
-.in-btn-ghost:hover:not(:disabled) { background: var(--fill); }
+.in-btn-outline { background: var(--raised); border-color: var(--edge); }
+.in-btn-ghost { background: light-dark(var(--hover), var(--fill)); border-color: var(--line); }
+.in-btn-outline:hover:not(:disabled) { background: var(--raised-over); }
+.in-btn-ghost:hover:not(:disabled) { background: light-dark(var(--fill), var(--raised-over)); }
 .in-textbtn { font-size: var(--small); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .in-textbtn:hover { color: var(--ink); text-decoration-thickness: 2px; }
 .in-textbtn:disabled { opacity: .5; cursor: default; }
-.in-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: var(--control-sm); height: var(--control-sm); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--ground); color: var(--ink-soft); }
-.in-iconbtn:hover { background: var(--fill); color: var(--ink); }
+.in-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: var(--control-sm); height: var(--control-sm); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); color: var(--ink-soft); }
+.in-iconbtn:hover { background: light-dark(var(--fill), var(--raised-over)); color: var(--ink); }
 
 .in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
 .in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
@@ -120,13 +127,13 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-hint { font-size: var(--small); color: var(--ink-soft); }
 .in-hint.is-error { color: var(--failed-ink); }
 .in-select { position: relative; display: inline-flex; border-radius: var(--radius-md); align-items: center; min-width: calc(var(--unit) * 36); }
-.in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--ground); font-size: var(--text); }
+.in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-glint); font-size: var(--text); }
 .in-select .in-icon { position: absolute; right: calc(var(--unit) * 2.5); color: var(--ink-soft); pointer-events: none; }
 .in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--edge); --slide: calc(var(--unit) * 4); }
 .in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: var(--hover); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
-.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: var(--ground); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
+.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: var(--raised); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
 .in-switch input:checked { --off: var(--ink); background: var(--ink); }
-.in-switch input:checked::before { transform: translateX(var(--slide)); }
+.in-switch input:checked::before { background: var(--ground); transform: translateX(var(--slide)); }
 .in-switch:hover input:not(:disabled) { --off: var(--ink); }
 .in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
 .in-switch:active input:not(:disabled)::before { box-shadow: none; }
@@ -135,7 +142,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--hover); box-shadow: var(--shadow-sunk); }
 .in-seg button { height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg button:hover { background: var(--fill); color: var(--ink); }
-.in-seg button[aria-pressed="true"] { border-color: var(--edge); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-raised); }
+.in-seg button[aria-pressed="true"] { border-color: var(--edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
 .in-composer { display: block; border: 1px solid var(--edge); border-radius: var(--radius-2xl); background: var(--ground); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-sunk); }
 .in-composer:focus-within { outline: 2px solid var(--edge); outline-offset: 2px; }
 .in-composer textarea { display: block; width: 100%; padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); }
@@ -244,7 +251,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-palette-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--text); color: var(--ink); }
 .in-palette-none { padding: var(--space-3); font-size: var(--small); color: var(--ink-soft); }
 
-.in-md { max-width: var(--measure); font-size: var(--prose); line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
+.in-md { max-width: var(--measure); font-family: var(--face-read); font-size: var(--prose); line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
 .in-md-block { font-size: var(--prose-in); line-height: 1.65; }
 .in-md > * { margin: 0 0 calc(var(--unit) * 4); }
 .in-md > :last-child { margin-bottom: 0; }
@@ -255,11 +262,16 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-md ul { list-style: disc; padding-left: calc(var(--unit) * 5.5); } .in-md ol { list-style: decimal; padding-left: calc(var(--unit) * 5.5); }
 .in-md li { margin: 3px 0; } .in-md li::marker { color: var(--ink-faint); }
 .in-md a { color: var(--active-ink); } .in-md a:hover { text-decoration: underline; }
-.in-md :not(pre) > code, .in-log code, .in-command code { font-family: var(--mono); font-size: .86em; padding: 1px calc(var(--unit) * 1.25); background: var(--hover); color: var(--ink); }
+.in-md :not(pre) > code, .in-log code { font-family: var(--mono); font-size: .86em; padding: 1px calc(var(--unit) * 1.25); background: var(--hover); color: var(--ink); }
 .in-md pre { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); background: var(--band); font: 400 var(--text)/1.6 var(--mono); overflow-x: auto; }
 .in-md blockquote { padding: 2px 0 2px calc(var(--unit) * 3.5); border-left: 3px solid var(--line); color: var(--ink-soft); }
 .in-md .in-table tr > :first-child { padding-left: 0; }
-.in-command { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text); }
+/* A command is there to be copied, so the whole of it is one button. */
+.in-command { display: inline-flex; align-items: stretch; max-width: 100%; min-height: var(--control); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); font-size: var(--text); }
+.in-command:hover { background: var(--raised-over); }
+.in-command code { align-self: center; min-width: 0; padding: var(--space-1) var(--space-3); font: 400 var(--text)/1.5 var(--mono); overflow-wrap: anywhere; user-select: text; }
+.in-command-do { display: flex; flex-shrink: 0; align-items: center; gap: calc(var(--unit) * 1.5); padding-right: var(--space-3); font-size: var(--small); font-weight: 500; white-space: nowrap; color: var(--ink-soft); }
+.in-command:hover .in-command-do { color: var(--ink); }
 .in-log { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: var(--small); }
 .in-log-row { display: grid; grid-template-columns: 3.75rem calc(var(--unit) * 3.5) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-6); color: var(--ink); }
 .in-log time { font: 400 var(--tiny) var(--mono); color: var(--ink-faint); }

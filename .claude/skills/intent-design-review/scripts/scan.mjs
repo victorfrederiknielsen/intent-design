@@ -40,7 +40,7 @@ for (const [f, s] of text) {
   const before = (i, n = 60) => s.slice(Math.max(0, i - n), i);
 
   if (path.basename(f) !== 'theme.js' || !isSystem) for (const m of s.matchAll(COLOUR)) {
-    if (GIVEN.test(before(m.index)) || /--shadow-[\w-]+:[^;]*$/.test(before(m.index, 120))) continue;
+    if (GIVEN.test(before(m.index)) || /--shadow-[\w-]+:[^;]*$/.test(before(m.index, 400))) continue;
     if (/href=["']?$|href: ["']$|url\([^)]*$/.test(before(m.index))) continue;
     add('BREAK', m.index, 'any-theme', `fixed colour ${m[0]}`);
   }

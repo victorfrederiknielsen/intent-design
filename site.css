@@ -99,6 +99,18 @@ body { overflow-x: clip; }
 .s-theme-name { display: flex; justify-content: space-between; padding: 0 calc(var(--unit) * 6) calc(var(--unit) * 5); font-size: 26px; letter-spacing: -.02em; font-weight: 600; } .s-theme-name small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink-soft); align-self: center; }
 .s-theme .in-row { grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid var(--line); border-bottom: 0; } .s-theme .in-row-reason, .s-theme .in-row-age { display: none; }
 .s-theme:focus-visible { outline-offset: -4px; }
+/* A typeface to try, drawn in itself. */
+.s-face { display: flex; flex-direction: column; gap: calc(var(--unit) * 4); padding: calc(var(--unit) * 7) calc(var(--unit) * 6); }
+.s-themes > .s-face { flex-basis: min(100%, 360px); }
+.s-face:hover { background: var(--band); } .s-face[aria-pressed=true] { background: var(--fill); }
+.s-face > .s-theme-name { width: 100%; padding: 0; }
+.s-face-read { font-family: var(--face-read); font-size: calc(var(--prose) * 1.15); line-height: 1.6; }
+.s-face-ui { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * 3); font-size: var(--text); } .s-face-ui strong { font-weight: 500; } .s-face-ui code { font-family: var(--mono); }
+.s-face-note { margin-top: auto; font: 400 var(--text)/1.5 var(--face); color: var(--ink-soft); }
+.s-sec > .s-val:last-child { border-bottom: 0; } .s-val > .in-select { grid-column: 3; }
+/* The bar of a trial. */
+.s-try { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * 2) calc(var(--unit) * 4); padding: calc(var(--unit) * 2.5) var(--in); border-bottom: 1px solid var(--line); background: var(--band); font: 400 var(--text)/1.45 var(--face); }
+.s-try > :last-child { margin-left: auto; }
 .s-make { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .s-make > :first-child { border-right: 1px solid var(--line); }
 .s-val { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: calc(var(--unit) * 4); min-height: calc(var(--unit) * 16); padding: 0 var(--in); border-bottom: 1px solid var(--line); font-size: 19px; }

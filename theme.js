@@ -5,6 +5,8 @@
     ['band', 3, 'ink', 'ground', 'A band on the page: just off the ground.'],
     ['hover', 6, 'ink', 'ground', 'Under the pointer, and the ground of a quiet mark. Further off than a band.'],
     ['fill', 11, 'ink', 'ground', 'Where you are now, and the empty part of a bar.'],
+    ['lit', 14, 'ink', 'ground', 'What you press in a dark theme. It is nearer the light, so it is lighter than the page.'],
+    ['lit-over', 20, 'ink', 'ground', 'The same, under the pointer.'],
     ['line', 13, 'ink', 'ground', 'Every rule between parts. Seen, not noticed.'],
     ['edge', 60, 'ink', 'ground', 'The edge of a field, the focus ring and a resting dot. Clear on any ground.'],
     ['ink-faint', 68, 'ink', 'ground', 'Times, ids and hints: the quietest text there is.'],
@@ -17,7 +19,7 @@
     RELATIONS.push([s + '-wash', 9, s, 'ground', 'Behind something in this state.']);
   });
   // The pairs that must hold in every theme: text, ground, least contrast.
-  var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3]];
+  var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5]];
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   var L = { active: '#155dfc', asks: '#d97706', done: '#16a34a', failed: '#dc2626' }, D = { active: '#6ea0fb', asks: '#f5b13d', done: '#4ade80', failed: '#f28587' };
   function t(id, name, dark, ground, ink, states) { return { id: id, name: name, dark: dark, values: Object.assign({ ground: ground, ink: ink }, states || (dark ? D : L)) }; }

@@ -169,7 +169,7 @@
     function copy() {
       Promise.resolve().then(function () { return navigator.clipboard.writeText(p.children); }).then(function () { say('Copied'); }, function () { if (code.current) getSelection().selectAllChildren(code.current); say('Not copied'); });
     }
-    return h('span', { className: 'in-command' }, h('code', { ref: code }, p.children), h(Button, { variant: 'outline', size: 'xs', icon: s[0] === 'Copied' ? 'check' : s[0] ? 'x' : 'copy', 'aria-label': (s[0] || 'Copy') + ' ' + p.children, title: s[0] === 'Not copied' ? 'It is selected: copy it with your keyboard' : undefined, onClick: copy }, s[0] || 'Copy'),
+    return h(R.Fragment, null, h('button', { type: 'button', className: 'in-command', 'aria-label': 'Copy ' + p.children, title: s[0] === 'Not copied' ? 'It is selected: copy it with your keyboard' : s[0] || 'Copy', onClick: copy }, h('code', { ref: code }, p.children), h('span', { className: 'in-command-do' }, h(Icon, { name: s[0] === 'Copied' ? 'check' : s[0] ? 'x' : 'copy', size: 16 }), s[0] === 'Not copied' && s[0])),
       h('span', { role: 'status', className: 'in-heard' }, s[0] === 'Not copied' ? 'Not copied. It is selected: copy it with your keyboard.' : s[0]));
   }
   function EventLog(p) {

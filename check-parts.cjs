@@ -23,8 +23,8 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Markdown drops the rest', await p.$$eval('.in-md :is(img,script,svg,iframe,form,style,[onclick])', (a) => a.length), 0);
       is('Markdown keeps the words', await p.innerText('.in-md').then((t) => ['One', 'bad', 'a chart', 'kept', 'V'].every((w) => t.includes(w))), true);
     },
-    async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(true)); await p.click('.in-btn'); await p.waitForTimeout(80); is('Command says copied', [await p.innerText('.in-btn'), await p.innerText('[role=status]')], ['Copied', 'Copied']); },
-    async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(false)); await p.click('.in-btn'); await p.waitForTimeout(80); is('Command says when it was refused, and selects the text', [await p.innerText('.in-btn'), await p.evaluate(() => String(getSelection()))], ['Not copied', 'intent next']); },
+    async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(true)); await p.click('.in-command code'); await p.waitForTimeout(80); is('Command says copied', [await p.getAttribute('.in-command', 'title'), await p.innerText('[role=status]')], ['Copied', 'Copied']); is('Command is one button, named by what it does', await p.$$eval('button', (b) => b.map((x) => x.getAttribute('aria-label'))), ['Copy intent next']); },
+    async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(false)); await p.click('.in-command code'); await p.waitForTimeout(80); is('Command says when it was refused, and selects the text', [await p.innerText('.in-command-do'), await p.evaluate(() => String(getSelection()))], ['Not copied', 'intent next']); },
     async () => {
       const p = await open(`h(Intent.Composer, { onSend: (t) => { window.SENT = t; } })`); await p.fill('textarea', ' a thought '); await p.click('.in-send');
       is('Composer sends, empties and keeps the focus', await p.evaluate(() => [window.SENT, document.querySelector('textarea').value, document.activeElement.tagName]), ['a thought', '', 'TEXTAREA']);
@@ -61,6 +61,16 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('A fact is square and flat', await p.$eval('.in-badge', (e) => [getComputedStyle(e).borderRadius, getComputedStyle(e).boxShadow]), ['0px', 'none']);
       await p.click('text=Check'); await p.waitForTimeout(250); is('A switch slides', await p.$eval('.in-switch input', (e) => [e.checked, new DOMMatrix(getComputedStyle(e, '::before').transform).e]), [true, 16]);
       await p.emulateMedia({ reducedMotion: 'reduce' }); await p.hover('.in-btn'); await p.waitForTimeout(50); is('Nothing moves when less motion is asked for', (await look('.in-btn'))[0], 0);
+    },
+    async () => { const p = await open(`h('div', { className: 'in-md' }, 'words')`), out = []; p.on('request', (r) => { if (/fonts\.g/.test(r.url())) out.push(r.url()); }); await p.draw(); is('The faces come with the system', await p.evaluate(async () => { const f = await Promise.all(['Sans', 'Serif', 'Mono'].map((n) => document.fonts.load(`16px 'IBM Plex ${n}'`))); return f.map((x) => x.length > 0); }), [true, true, true]); is('Nothing is fetched from Google', out, []); is('Prose has the reading face', await p.$eval('.in-md', (e) => getComputedStyle(e).fontFamily.split(',')[0]), '"IBM Plex Serif"'); },
+    async () => {
+      const p = await open(`h('div', null, h(Intent.Button, { variant: 'outline' }, 'a'), h(Intent.IconButton, { icon: 'copy', label: 'b' }), h(Intent.Select, { label: 'c', options: ['c'] }), h(Intent.Command, null, 'd'))`);
+      const against = (id) => p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light';
+        const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), light = (v) => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((a, b) => a + b); };
+        const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'var(--hover)'; const around = light(getComputedStyle(probe).backgroundColor); probe.remove();
+        return ['.in-btn', '.in-iconbtn', '.in-select select', '.in-command'].map((s) => light(getComputedStyle(document.querySelector(s)).backgroundColor) > around); }, id);
+      await p.addStyleTag({ content: '* { transition: none !important; }' });
+      for (const id of ['zinc-dark', 'stroopwafel-dark', 'blueprint', 'zinc']) is(`What you press is lighter than what is around it in ${id}`, await against(id), [true, true, true, true]);
     },
     async () => { const p = await open(`h(Intent.Decision, { open: true, title: 'Names or a count?', suggestion: 'Only a count', why: 'Personal data' })`); is('Decision shows what the agent would choose', await p.innerText('.in-decision-suggestion'), 'The agent would choose: Only a count'); },
     async () => {

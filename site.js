@@ -47,6 +47,56 @@ function Tile(p) { return h('a', { className: 's-tile', href: p.href }, h('div',
 function Mini(p) { var el = p.d.x(); return h('div', { className: 's-mini', ref: function (n) { if (n) n.inert = true; }, 'aria-hidden': true }, h('div', { className: isBand(el) ? 'is-band' : '' }, el)); }
 /* Links inside samples would be links in links: draw them as spans there. */
 
+/* ---- typefaces to try, all free to use, from Google Fonts. Name: [what comes after the name, weights it has] */
+var SANS = 'ital,wght@0,400;0,500;0,600;0,700;1,400', PLAIN = 'wght@400;500;600;700', CODE = 'wght@400;500';
+var FONTS = {
+  'Inter': ['system-ui, sans-serif', SANS], 'Geist': ['system-ui, sans-serif', PLAIN], 'IBM Plex Sans': ['system-ui, sans-serif', SANS], 'Atkinson Hyperlegible Next': ['system-ui, sans-serif', SANS], 'Instrument Sans': ['system-ui, sans-serif', SANS], 'Figtree': ['system-ui, sans-serif', SANS], 'Hanken Grotesk': ['system-ui, sans-serif', SANS], 'Source Sans 3': ['system-ui, sans-serif', SANS],
+  'Source Serif 4': ['Georgia, serif', SANS], 'Newsreader': ['Georgia, serif', SANS], 'Literata': ['Georgia, serif', SANS], 'IBM Plex Serif': ['Georgia, serif', SANS],
+  'JetBrains Mono': ['ui-monospace, monospace', CODE], 'Geist Mono': ['ui-monospace, monospace', CODE], 'IBM Plex Mono': ['ui-monospace, monospace', CODE], 'Atkinson Hyperlegible Mono': ['ui-monospace, monospace', CODE], 'Source Code Pro': ['ui-monospace, monospace', CODE]
+};
+var isMono = function (n) { return /monospace/.test(FONTS[n][0]); }, isSerif = function (n) { return /Georgia/.test(FONTS[n][0]); };
+/* Name, interface, reading, code, what it is like */
+var FACES = [
+  ['Plex family', 'IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono', 'The faces of Intent: three, drawn as one family.'],
+  ['Inter', 'Inter', 'Inter', 'JetBrains Mono', 'Neutral and clear. Many products use it.'],
+  ['Geist', 'Geist', 'Geist', 'Geist Mono', 'Tighter and more technical. Made as a pair.'],
+  ['Plex', 'IBM Plex Sans', 'IBM Plex Sans', 'IBM Plex Mono', 'More character, a little engineered.'],
+  ['Atkinson', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Mono', 'Made so that no two letters look alike.'],
+  ['Inter and a book', 'Inter', 'Source Serif 4', 'JetBrains Mono', 'The interface stays. What agents write reads like a book.'],
+  ['Newspaper', 'Instrument Sans', 'Newsreader', 'JetBrains Mono', 'A sharp interface around an editorial text.'],
+  ['Friendly book', 'Figtree', 'Literata', 'Source Code Pro', 'Rounder and warmer, made for long reading.']
+];
+var stack = function (n) { return "'" + n + "', " + FONTS[n][0]; }, nameOf = function (v, or) { var m = /^'([^']+)'/.exec(v || ''); return m && FONTS[m[1]] ? m[1] : or; };
+var OWN = ['IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono']; // these come with the system, from fonts/
+function facesOf(v) { return [nameOf(v.face, OWN[0]), nameOf(v['face-read'], v.face ? nameOf(v.face, OWN[1]) : OWN[1]), nameOf(v.mono, OWN[2])]; }
+function fontUrl(n) { return 'https://fonts.googleapis.com/css2?family=' + n.replace(/ /g, '+') + ':' + FONTS[n][1] + '&display=swap'; }
+function load(n) { if (OWN.indexOf(n) >= 0) return; var id = 'font-' + n.replace(/ /g, '-'); if (document.getElementById(id)) return; var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = fontUrl(n); document.head.appendChild(l); }
+function Faces(p) {
+  var now = facesOf(p.theme.values);
+  useEffect(function () { Object.keys(FONTS).forEach(load); }, []);
+  function put(f) { p.set(Object.assign({}, p.theme, { values: Object.assign({}, p.theme.values, { face: stack(f[0]), 'face-read': stack(f[1]), mono: stack(f[2]) }) })); }
+  function one(i, label, names) { return h('div', { key: label, className: 's-val' }, label, null, E('Select', { label: label, options: names, value: now[i], onChange: function (e) { var f = now.slice(); f[i] = e.target.value; put(f); } })); }
+  var all = Object.keys(FONTS), text = all.filter(function (n) { return !isMono(n); });
+  return h('section', { className: 's-sec' }, h('div', { className: 's-sec-text' }, h('h2', null, 'Try a typeface'), h('p', { className: 's-prose' }, 'Pick one and the whole guide changes with it, in any theme. Look at it on the Stream screen, where most of the text is written by agents. All are free to use.')),
+    h('div', { className: 's-themes', style: { borderTop: '1px solid var(--line)' } }, FACES.map(function (f) {
+      var on = f.slice(1, 4).join() === now.join();
+      return h('button', { key: f[0], type: 'button', className: 's-theme s-face', 'aria-pressed': on, onClick: function () { put(f.slice(1, 4)); }, style: { fontFamily: stack(f[1]), '--face-read': stack(f[2]), '--mono': stack(f[3]) } },
+        h('span', { className: 's-theme-name' }, f[0], h('small', null, on ? 'In use' : 'Use it')),
+        h('span', { className: 's-face-read' }, h('strong', null, 'Done when '), 'a link works in a private window, and stopping it works at once.'),
+        h('span', { className: 's-face-ui' }, h('strong', null, 'Invite links'), G.S('1 question', 'you'), h('code', null, 'invite-links/3')),
+        h('span', { className: 's-face-note' }, f[4], h('br'), f.slice(1, 4).filter(function (n, i, l) { return l.indexOf(n) === i; }).join(', ')));
+    })),
+    one(0, 'Interface', text.filter(function (n) { return !isSerif(n); })), one(1, 'Reading', text), one(2, 'Code and times', all.filter(isMono)),
+    h('div', { className: 's-val' }, h('span', null, 'Compare them: every page in another set'), null, h('a', { className: 'in-btn in-btn-md in-btn-outline', style: { gridColumn: 3 }, href: '?try#screen-stream' }, 'Start the trial')));
+}
+/* ---- a trial: with ?try in the address every page wears a set of its own, and you can change it there */
+var TRY = /[?&]try\b/.test(location.search), TRIED = 'intent-faces', SETS = ['Plex family', 'Inter and a book', 'Atkinson', 'Friendly book'];
+function tried() { try { return JSON.parse(localStorage.getItem(TRIED)) || {}; } catch (e) { return {}; } }
+function setFor(page, mine) { var own = PAGES.filter(function (x) { return x.kind === page.kind; }); return FACES.filter(function (f) { return f[0] === mine[page.h]; })[0] || FACES.filter(function (f) { return f[0] === SETS[own.indexOf(page) % SETS.length]; })[0]; }
+function Trial(p) {
+  return h('div', { className: 's-try' }, h('strong', null, 'Typefaces on this page'), E('Select', { label: 'Typefaces on this page', options: FACES.map(function (f) { return f[0]; }), value: p.now[0], onChange: function (e) { p.pick(e.target.value); } }), h('span', null, p.now.slice(1, 4).filter(function (n, i, l) { return l.indexOf(n) === i; }).join(', ')), h('a', { className: 'in-btn in-btn-sm in-btn-ghost', href: location.pathname + location.hash }, 'Stop the trial'));
+}
+
 function scope(v) { var s = {}; Object.keys(v).forEach(function (k) { s['--' + k] = v[k]; }); return s; }
 function ThemePanel(p) { var t = p.t, ok = T.check(t.values).every(function (x) { return x.ok; }); return h('button', { type: 'button', className: 's-theme', 'data-scope': '', style: Object.assign(scope(t.values), { colorScheme: t.dark ? 'dark' : 'light' }), onClick: function () { p.pick(t); }, 'aria-pressed': p.on }, h('span', { className: 's-theme-name' }, t.name, h('small', null, p.on ? 'In use' : ok ? 'Use it' : 'Hard to read')), G.STEPS.length && [['Invite links', '1 question', 'you'], ['Search in docs', '12 min', 'running'], ['Email design', 'Live', 'done']].map(function (x) { return h('span', { key: x[0], className: 'in-row' }, h('span', { className: 'in-row-title' }, x[0]), G.S(x[1], x[2])); })); }
 function Themes(p) { return h('div', { className: 's-themes' }, T.THEMES.map(function (t) { return h(ThemePanel, { key: t.id, t: t, on: p.theme.id === t.id, pick: p.set }); })); }
@@ -91,13 +141,13 @@ var VIEW = {
     h(Sec, { t: 'What has to hold', p: 'These pairs are measured for the theme you are looking at now. The bars are WCAG contrast: 4.5 for text, 3 for edges.' }, h(Checks, { values: p.theme.values }))); },
   type: function () { return h(F, null, h('div', { className: 's-lead' }, h('p', null, 'Prose is always clearly larger than the interface around it. You read the one and scan the other.')),
     h(Sec, { t: 'From one size', p: 'A theme gives the interface size and a ratio. Everything else is counted from those two.' }, h('div', { className: 's-scale' }, [['prose-1', 'prose × ratio × ratio', 600], ['prose-2', 'prose × ratio', 600], ['prose', 'text × 1.29'], ['prose-in', 'text × 1.22, beside other parts'], ['strong', 'text × 1.07'], ['text', 'given by the theme'], ['small', 'text × 0.93'], ['tiny', 'text × 0.86, the smallest']].map(function (x) { return h('div', { key: x[0] }, h('small', null, x[1]), h('span', { style: { fontSize: 'calc(var(--' + x[0] + ') * 1.5)', fontWeight: x[2] || 400, lineHeight: 1.3 } }, 'Anyone with the link can open the lab')); })), h('p', { className: 's-foot' }, 'Drawn at one and a half times their size, to compare them.')),
-    h(Sec, { t: 'Two faces', p: 'One face for people. A fixed-width one for commands, names of code and times, so you can tell at once what can be pasted.' }, h(Show, { draw: function () { return h('div', { className: 'x-col' }, h('span', { style: { fontSize: 30, fontWeight: 600, letterSpacing: '-.02em' } }, 'Stop a link'), h('span', { style: { font: '400 26px var(--mono)' } }, 'invite-links/3')); } }))); },
+    h(Sec, { t: 'Three faces, one family', p: 'A plain face for what you use. A book face for what you read, which is mostly written by agents. A fixed-width face for commands, names of code and times.' }, h(Show, { draw: function () { return h('div', { className: 'x-col' }, h('span', { style: { fontSize: 30, fontWeight: 600, letterSpacing: '-.02em' } }, 'Stop a link'), h('span', { style: { font: '400 26px/1.5 var(--face-read)' } }, 'Stopping a link works at once, for everyone who has it.'), h('span', { style: { font: '400 26px var(--mono)' } }, 'invite-links/3')); } }))); },
   space: function () { return h(F, null, h('div', { className: 's-lead' }, h('p', null, 'Every distance is a number of units. Change the unit and the whole product gets roomier or denser, in proportion.')),
     h(Sec, { t: 'Counted, not chosen', p: 'Small steps inside a part, large steps between parts.' }, h('div', { className: 's-units', style: { paddingBottom: 48 } }, [1, 2, 3, 4, 6, 8, 12, 16].map(function (n) { return h('div', { key: n }, h('span', null, n), h('i', { style: { width: 'calc(var(--unit) * ' + n * 4 + ')', maxWidth: '100%' } })); })), h('p', { className: 's-foot' }, 'Drawn at four times their size.')),
     h(Sec, { t: 'The frame', p: 'Lines that should meet have the same height. That is why a page has one grid without drawing one.' }, h('table', { className: 's-rel' }, h('tbody', null, [['Page header and brand', '12 units'], ['Section bar', '10 units'], ['Field and main button', '9 units, 8 in a header, 7 in a line'], ['Page inset', '6 units, 4 on a phone'], ['Sidebar', '64 units, 14 when folded'], ['Side column', 'at most 95 units'], ['A line of prose', '42 times its own size']].map(function (x) { return h('tr', { key: x[0] }, h('th', { scope: 'row' }, x[0]), h('td', null, x[1])); }))))); },
   shape: function () { return h(F, null, h('div', { className: 's-lead' }, h('p', null, 'What you read is square and flat. What your hand can use is rounded and stands off the page.')),
     h(Sec, { t: 'One corner, in proportion', p: 'A theme gives one corner. A small thing inside a larger one gets a smaller corner, so the curves stay parallel.' }, h('div', { className: 's-shapes', style: { borderTop: '1px solid var(--line)' } }, [['0', '0: all you read'], ['var(--radius-sm)', '¾: inside a menu'], ['var(--radius-md)', '1: buttons and fields'], ['var(--radius-lg)', '1¼: what floats'], ['var(--radius-2xl)', '2: the composer'], ['50%', 'Only the dot of a state']].map(function (x) { return h('div', { key: x[1] }, h('i', { style: { borderRadius: x[0] === '0' || x[0] === '50%' ? x[0] : 'calc(' + x[0] + ' * 3)' } }), x[1]); })), h('p', { className: 's-foot' }, 'Corners drawn at three times their size.')),
-    h(Sec, { t: 'Height is for your hand', p: 'What you read lies flat. What you type in is sunk, what you press is raised, and it lifts under the pointer. Menus and dialogs lie highest. A shadow always comes with a line or a ground of its own, so it also works on a dark ground.' }, h('div', { className: 's-grid', style: { borderTop: '1px solid var(--line)' } }, [['Sunk: type here', 'sunk'], ['Raised: press here', 'raised'], ['Lifted: under your pointer', 'lifted'], ['Close by: a menu', 'md'], ['On top: a dialog', 'lg']].map(function (x) { return h('div', { key: x[0], className: 's-cell' }, h('div', { className: 's-cell-show', style: { background: 'var(--ground)' } }, h('div', { style: { width: 180, height: 110, background: 'var(--ground)', border: '1px solid var(--' + (x[1].length > 2 ? 'edge' : 'line') + ')', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-' + x[1] + ')' } })), h('div', { className: 's-cell-text' }, h('h3', null, x[0]))); })))); },
+    h(Sec, { t: 'Height is for your hand', p: 'What you read lies flat. What you type in is sunk, what you press is raised, and it lifts under the pointer. Menus and dialogs lie highest. In a dark theme a shadow hardly shows, so there what you press is also lighter than the page.' }, h('div', { className: 's-grid', style: { borderTop: '1px solid var(--line)' } }, [['Sunk: type here', 'sunk'], ['Raised: press here', 'raised'], ['Lifted: under your pointer', 'lifted'], ['Close by: a menu', 'md'], ['On top: a dialog', 'lg']].map(function (x) { return h('div', { key: x[0], className: 's-cell' }, h('div', { className: 's-cell-show', style: { background: 'var(--ground)' } }, h('div', { style: { width: 180, height: 110, background: /raised|lifted/.test(x[1]) ? 'var(--raised)' : 'var(--ground)', border: '1px solid var(--' + (x[1].length > 2 ? 'edge' : 'line') + ')', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-' + x[1] + ')' } })), h('div', { className: 's-cell-text' }, h('h3', null, x[0]))); })))); },
   motion: function () { return h(F, null, h('div', { className: 's-lead' }, h('p', null, 'Motion does two jobs: it answers what you just did, and it shows that work goes on.')),
     h(Sec, { t: 'Under your hand', p: 'A control rises to the pointer and sinks when you press it. What has nothing to press stays still. Try them.' }, h(Show, { draw: function () { return G.row(G.B('Start work'), G.B('Edit design', { variant: 'outline' }), E('IconButton', { icon: 'copy', label: 'Copy' }), E('Switch', {}, 'Check GitHub every 5 minutes')); } })),
     h(Sec, { t: 'An answer', p: 'A change under the pointer takes about as long as a blink. The sidebar takes a little longer, because it moves further. Try both.' }, h('div', { className: 's-show' }, h('div', { className: 's-band x-shell' }, h(I.Shell, { brand: 'Intent', groups: [{ items: [{ label: 'Overview', icon: 'inbox', current: true }, { label: 'Search', icon: 'search' }] }] }, E('PageHeader', { title: 'Overview' }), G.rows())))),
@@ -110,10 +160,10 @@ function BasePage(p) { return h(F, null, h(Hero, { title: p.page.d.t, goal: p.pa
 
 function Checks(p) { return h('div', { style: { borderTop: '1px solid var(--line)' } }, T.check(p.values).map(function (x) { return h('div', { key: x.text + x.on, className: 's-check' }, h('span', null, h('code', null, x.text), ' on ', h('code', null, x.on)), h('b', null, (Math.floor(x.is * 10) / 10).toFixed(1) + ' of ' + x.least), G.S(x.ok ? 'Holds' : 'Too close', x.ok ? 'done' : 'fail')); })); }
 var SIZES = [['text', 'Text size', 12, 18, 1, 'px', 14], ['ratio', 'Ratio of headings', 1.1, 1.5, .05, '', 1.25], ['unit', 'Unit', 3, 6, .5, 'px', 4], ['corner', 'Corner', 0, 16, 1, 'px', 8]];
-function cssOf(t) { return ':root {\n  color-scheme: ' + (t.dark ? 'dark' : 'light') + ';\n' + Object.keys(t.values).map(function (k) { return '  --' + k + ': ' + t.values[k] + ';'; }).join('\n') + '\n}'; }
+function cssOf(t) { var f = facesOf(t.values), own = t.values.face ? f.filter(function (n, i) { return f.indexOf(n) === i && OWN.indexOf(n) < 0; }) : []; return (own.length ? '/* Keep these lines first in their file. */\n' + own.map(function (n) { return "@import url('" + fontUrl(n) + "');"; }).join('\n') + '\n' : '') + ':root {\n  color-scheme: ' + (t.dark ? 'dark' : 'light') + ';\n' + Object.keys(t.values).map(function (k) { return '  --' + k + ': ' + t.values[k] + ';'; }).join('\n') + '\n}'; }
 function ThemesPage(p) { var t = p.theme, s = useState(''), css = cssOf(t);
   function put(k, v) { var o = Object.assign({}, t.values); o[k] = v; p.set({ id: 'mine', name: 'Mine', dark: T.contrast(o.ground, '#ffffff') > T.contrast(o.ground, '#000000'), values: o }); }
-  return h(F, null, h(Hero, { title: 'Themes', goal: 'The relations stay. The rest is yours to choose.' }, POSTER.themes()), h(Themes, p),
+  return h(F, null, h(Hero, { title: 'Themes', goal: 'The relations stay. The rest is yours to choose.' }, POSTER.themes()), h(Themes, p), h(Faces, p),
     h('section', { className: 's-sec' }, h('div', { className: 's-sec-text' }, h('h2', null, 'Make your own'), h('p', { className: 's-prose' }, 'These values are the whole theme. Change one and the guide follows. The checks tell you whether it can still be read.')),
       h('div', { className: 's-make', style: { borderTop: '1px solid var(--line)' } }, h('div', null,
         ['ground', 'ink', 'active', 'asks', 'done', 'failed'].map(function (k) { return h('label', { key: k, className: 's-val' }, k[0].toUpperCase() + k.slice(1), h('code', null, t.values[k]), h('input', { id: 'v-' + k, type: 'color', value: t.values[k], onChange: function (e) { put(k, e.target.value); } })); }),
@@ -137,9 +187,15 @@ function App() {
   var a = useState(read), b = useState(start), d = useState(hostDark);
   useEffect(function () { function f() { a[1](read()); scrollTo(0, 0); } addEventListener('hashchange', f); return function () { removeEventListener('hashchange', f); }; }, []);
   useEffect(function () { var f = function () { d[1](hostDark()); }, m = matchMedia('(prefers-color-scheme: dark)'), o = new MutationObserver(f); m.addEventListener('change', f); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); return function () { m.removeEventListener('change', f); o.disconnect(); }; }, []);
-  var theme = b[0] || T.THEMES[d[0] ? 1 : 0]; React.useLayoutEffect(function () { wear(theme); }, [theme]);
-  function set(t) { b[1](t); try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) {} }
-  var at = a[0], page = PAGES.filter(function (x) { return x.h === at; })[0], q = { page: page, theme: theme, set: set };
+  var theme = b[0] || T.THEMES[d[0] ? 1 : 0], at = a[0], page = PAGES.filter(function (x) { return x.h === at; })[0];
+  var c = useState(tried), trial = TRY && page ? setFor(page, c[0]) : null, trialId = trial && trial[0];
+  React.useLayoutEffect(function () { var v = trial ? Object.assign({}, theme.values, { face: stack(trial[1]), 'face-read': stack(trial[2]), mono: stack(trial[3]) }) : theme.values; wear(Object.assign({}, theme, { values: v })); facesOf(v).forEach(load); }, [theme, trialId]);
+  function pick(name) { var m = Object.assign({}, c[0]); m[at] = name; c[1](m); try { localStorage.setItem(TRIED, JSON.stringify(m)); } catch (e) {} }
+  function set(t) {
+    // A typeface you picked stays when you change the colours.
+    var v = theme.values; if (v.face && !t.values.face) t = Object.assign({}, t, { values: Object.assign({}, t.values, { face: v.face, 'face-read': v['face-read'], mono: v.mono }) });
+    b[1](t); try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) {} }
+  var q = { page: page, theme: theme, set: set };
   var tab = page ? { rule: 'goals', base: 'foundations', part: 'components', screen: 'screens' }[page.kind] : ['#goals', '#foundations', '#components', '#screens', '#themes'].indexOf(at) >= 0 ? at.slice(1) : 'start';
   useEffect(function () { if (at !== '#start') document.querySelector('.s-main').focus({ preventScroll: true }); }, [at]);
   var body = page ? h({ rule: RulePage, base: BasePage, part: PartPage, screen: ScreenPage }[page.kind], q) : tab === 'themes' ? h(ThemesPage, q) : tab === 'start' ? h(Home, q) : h(Index, { what: tab });
@@ -148,7 +204,7 @@ function App() {
     h('nav', { className: 's-rail', 'aria-label': 'Guide' }, [['start', 'Intent', 'layers'], ['goals', 'Goals', 'target'], ['foundations', 'Foundations', 'square'], ['components', 'Components', 'inbox'], ['screens', 'Screens', 'file-text'], ['themes', 'Themes', 'sun']].map(function (x) { return h('a', { key: x[0], href: '#' + x[0], 'aria-current': tab === x[0] ? 'page' : undefined }, E('Icon', { name: x[2], size: 20 }), x[1]); }),
       h('button', { type: 'button', className: 's-end', title: 'Next theme', onClick: function () { var i = T.THEMES.findIndex(function (t) { return t.id === theme.id; }); set(T.THEMES[(i + 1) % T.THEMES.length]); } }, h('span', { className: 's-swatch' }), theme.name)),
     list ? h('nav', { className: 's-list', 'aria-label': 'Pages' }, list.map(function (g) { return h(F, { key: g[0] }, h('h2', null, g[0]), g[1].map(function (x) { return h('a', { key: x.h, href: x.h, 'aria-current': x === page ? 'page' : undefined }, x.name); })); })) : null,
-    h('main', { className: 's-main', tabIndex: -1, style: { outline: 0 }, key: at }, body));
+    h('main', { className: 's-main', tabIndex: -1, style: { outline: 0 }, key: at }, trial && h(Trial, { now: trial, pick: pick }), body));
 }
 window.PAGES = PAGES;
 ReactDOM.createRoot(document.getElementById('root')).render(h(App));
