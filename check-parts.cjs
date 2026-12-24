@@ -86,6 +86,11 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await box.fill('and /pr'); is('only at the beginning', await list.count(), 0);
     },
     async () => {
+      const p = await open(`h('div', null, h(Intent.Loading), h(Intent.Working, { label: 'Works' }))`), moves = () => p.$eval('.in-working i', (i) => getComputedStyle(i).animationName);
+      is('Loading waits a second before it shows', await p.innerText('.in-loading'), ''); await p.waitForTimeout(1100); is('and then says so', await p.innerText('.in-loading'), 'Loading');
+      is('Working moves', await moves(), 'in-working'); await p.emulateMedia({ reducedMotion: 'reduce' }); is('and stands still for who wants that', await moves(), 'none');
+    },
+    async () => {
       const p = await open(`h(Intent.BarDetails, { title: 'Done', remember: 'test' }, 'x')`), is_open = () => p.$eval('details', (d) => d.open);
       await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'yes'); await p.draw(); is('BarDetails stays open', await is_open(), true);
       await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'no'); await p.draw(); is('BarDetails stays closed', await is_open(), false);
