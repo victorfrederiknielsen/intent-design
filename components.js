@@ -46,7 +46,8 @@
   }
   function Place(p) { var at = placeOf(p.url); return at && placeMark(at, p.size, 'Kept in ' + at.name); }
   /* The way to a text that is kept elsewhere. */
-  function Source(p) { var at = placeOf(p.url); return at && h('a', { className: 'in-source', href: p.url, title: p.title, target: '_blank', rel: 'noopener noreferrer' }, placeMark(at, 16), h('span', null, 'Open in ' + at.name)); }
+  /* The way to where something is kept. With words inside, such as web#412, it is small enough for the end of a line. */
+  function Source(p) { var at = placeOf(p.url); return at && h('a', { className: cx('in-source', p.children && 'is-small'), href: p.url, title: p.title, target: '_blank', rel: 'noopener noreferrer' }, placeMark(at, p.children ? 14 : 16), h('span', null, p.children || 'Open in ' + at.name)); }
 
   // Actions
   function Button(p) {
