@@ -587,15 +587,39 @@
         h('span', { className: 'in-path-proof' }, s.proof || (s.number || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
     }));
   }
-  /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do.
+  /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do, `stages` the way it goes, as Stages takes them.
      `wide` lets it run from side to side. `on` says that a pull request builds on the one before it, and `end` where it is, such as web#412.
      `small` is for a card or an earlier version: the titles, and their links. `why` and `when` say how it became this. */
   var TICKET = { todo: ['circle', 'To do'], working: [WORKS, 'An agent works on it'], doing: ['circle-half', 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
+  /* The stages that a piece of work goes through, on one line. stages: [{ name, state, times, aside }].
+     state: `now`, `past`, or nothing for later. When none has a state it is only the way, without marks. times: how often it was there.
+     `aside` is beside the way, and stands after the stage that sends work there. */
+  var STAGE = { now: ['circle-half', 'Now'], past: ['check', 'Been'] };
+  function Stages(p) {
+    var live = p.stages.some(function (s) { return s.state; });
+    return h('ol', { className: 'in-stages', 'aria-label': p.label || 'Stages' }, p.stages.map(function (s, i) {
+      var m = STAGE[s.state] || ['circle', 'Later'];
+      return h('li', { key: s.name, 'aria-current': s.state === 'now' ? 'step' : undefined, className: cx('in-stage', s.state && 'is-' + s.state) },
+        i > 0 && h('span', { 'aria-hidden': true, className: 'in-stage-way' }, s.aside ? '\u21C4' : '\u2192'), live && h(Icon, { name: m[0], size: 12, label: m[1] }), h('span', null, s.name),
+        s.times > 1 && h('span', { className: 'in-stage-times' }, h('span', { 'aria-hidden': true }, s.times + '\u00D7'), h('span', { className: 'in-heard' }, s.times + ' times')));
+    }));
+  }
+  /* How something goes, one line for each thing that you can set. rows: [{ id, title, number, note, choices, more, actions, detail }].
+     choices: what you set, beside the name. more: { label, choice }, a second line for what happens otherwise. actions: moving it or taking it out.
+     note: what you should know about what is set. detail: a form that opens under it. With numbers the order counts, and it is an ordered list. */
+  function Setup(p) {
+    var order = p.rows.some(function (r) { return r.number; }), ends = p.rows.some(function (r) { return r.actions; });
+    return h(order ? 'ol' : 'ul', { className: cx('in-setup', order && 'is-order'), 'aria-label': p.label }, p.rows.map(function (r, i) {
+      return h('li', { key: r.id || i, className: 'in-setup-row' }, h('div', { className: 'in-setup-name' }, order && h('span', { 'aria-hidden': true, className: 'in-setup-number' }, r.number), h('strong', null, r.title)),
+        h('div', { className: 'in-setup-choices' }, r.choices), ends && h('div', { className: 'in-setup-actions' }, r.actions),
+        r.more && h('div', { className: 'in-setup-more' }, h('span', null, r.more.label), r.more.choice), r.note && h('p', { className: 'in-setup-more' }, r.note), r.detail && h('div', { className: 'in-setup-detail' }, r.detail));
+    }));
+  }
   function Plan(p) {
     var list = h('ol', { className: cx('in-plan', p.small && 'is-small', p.wide && 'is-wide'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
       var on = !p.small && t.on && i > 0, next = p.tickets[i + 1];
       return h('li', { key: t.id || i, className: cx('is-' + t.state, on && 'is-on', !p.small && next && next.on && 'is-under') }, mark(TICKET[t.state] || TICKET.todo),
-        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), t.links && h('div', { className: 'in-plan-links' }, t.links)),
+        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), !p.small && t.stages && h(Stages, { stages: t.stages }), t.links && h('div', { className: 'in-plan-links' }, t.links)),
         t.end && h('span', { className: 'in-row-meta' }, t.end),
         !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
     }));
@@ -769,5 +793,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(Button, { size: 'sm', variant: 'outline', onClick: fit }, 'Show all'), !still && h(Button, { size: 'sm', variant: 'outline', icon: 'pencil', onClick: add }, 'Add a note'), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
