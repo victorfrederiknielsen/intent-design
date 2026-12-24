@@ -537,7 +537,7 @@
   /* Everything that happens while an agent works, in one flow, oldest first. Each of `items` is one of these:
        { mine, when, text }                 what you said
        { says }                             what it says
-       { icon, title, meta, tone, open, body, items }   what it does. now: it does this now. tone: 'fail'. body, or the items of a helper, open under it
+       { icon, title, meta, tone, open, body, items }   what it does. now: it does this now. tone: 'fail'. body, or items such as those of a helper (label: their name), open under it
        { note, tone, action }               what happened to the session itself */
   function Flow(p) {
     return h('ol', { className: 'in-flow', 'aria-label': p.label || 'What happens' }, p.items.map(function (x, i) { return h('li', { key: x.id || i }, flowItem(x)); }));
@@ -546,7 +546,7 @@
     if (x.mine) return h('div', { className: 'in-flow-mine' }, h('div', { className: 'in-talk-head' }, h('strong', null, 'You'), h('span', { className: 'in-row-meta' }, x.when)), h('p', null, x.text));
     if (x.says) return h('div', { className: 'in-flow-says' }, x.says);
     if (x.note) return h(LineNote, { tone: x.tone || 'info', action: x.action }, x.note);
-    var inner = x.items && x.items.length ? h(Flow, { label: 'What the helper does', items: x.items }) : x.body, name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
+    var inner = x.items && x.items.length ? h(Flow, { label: x.label || 'What the helper does', items: x.items }) : x.body, name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
     var line = h(R.Fragment, null, x.now ? mark(STEP.running) : h(Icon, { name: x.icon, size: 14 }), h('span', { className: 'in-flow-title' }, x.title), x.meta && h('span', { className: 'in-row-meta' }, x.meta));
     return inner ? h('details', { open: x.open || undefined, className: 'in-flow-act' }, h('summary', { className: name }, line, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' })), inner) : h('div', { className: 'in-flow-act' }, h('div', { className: name }, line));
   }
