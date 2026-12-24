@@ -105,6 +105,7 @@
     }));
   }
   /* `about` says what the words are about, and `onDropAbout` lets you leave that out.
+     tools: what you choose along with the words, such as a model. onStop and onGo, when there is something to stop or to let go on.
      onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
   function Composer(p) {
     var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null);
@@ -119,9 +120,14 @@
       b[1](true);
       kept.then(function () { set(''); b[1](false); }, function () { b[1](false); });
     }
-    return h('form', { className: 'in-composer', onSubmit: send },
-      h('textarea', { ref: box, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); } }),
-      h('div', { className: 'in-composer-foot' }, h('div', { className: 'in-composer-about' }, (p.about || p.note) && h('span', { className: 'in-composer-note' }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, { icon: 'x', label: 'Leave out: ' + p.about, onClick: function () { p.onDropAbout(); box.current && box.current.focus(); } })), h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
+    function hear(e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); }
+    var note = (p.about || p.note) && h('div', { className: 'in-composer-about' }, h('span', { className: 'in-composer-note' }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, { icon: 'x', label: 'Leave out: ' + p.about, onClick: function () { p.onDropAbout(); box.current && box.current.focus(); } }));
+    return h('form', { className: 'in-composer', onSubmit: send, onClick: function (e) { if (e.target === e.currentTarget || e.target.classList.contains('in-composer-foot')) box.current && box.current.focus(); } },
+      h('textarea', { ref: box, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: hear }),
+      h('div', { className: 'in-composer-foot' }, p.tools, note, h('span', { className: 'in-spacer' }),
+        p.onStop && h('button', { type: 'button', 'aria-label': p.stop || 'Stop', title: p.stop || 'Stop', onClick: p.onStop, className: 'in-send is-quiet' }, h(Icon, { name: 'square', size: 14, className: 'is-full' })),
+        p.onGo && h('button', { type: 'button', 'aria-label': p.go || 'Go on', title: p.go || 'Go on', onClick: p.onGo, className: 'in-send is-quiet' }, h(Icon, { name: 'play', size: 14, className: 'is-full' })),
+        h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
   }
 
   // Layout
@@ -240,13 +246,20 @@
       return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.items.map(function (it) { return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: 'in-nav-item' }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.end); }));
     }));
   }
-  /* menu, children, aside: three columns that scroll by themselves, and one under the other on a phone. `write` stays under the aside. A new `at` starts the middle at its top. */
+  /* menu, children, aside: three columns that scroll by themselves, and one under the other on a phone. `write` stays under the aside. A new `at` starts the middle at its top.
+     With a `foot` the middle is a conversation: the foot stays under it, and it opens and stays at its end, unless you went back to read. */
   function Workspace(p) {
     var mid = useRef(null), side = useRef(null), last = useRef(null);
-    useLayoutEffect(function () { mid.current.scrollTop = 0; }, [p.at]);
+    var end = useRef(true);
+    function low(el) { return el.scrollHeight - el.scrollTop - el.clientHeight < 40; }
+    useLayoutEffect(function () { mid.current.scrollTop = 0; end.current = true; }, [p.at]);
+    // On a phone the whole page scrolls, so there it is the page that stays at its end.
+    var whole = usePhone() && !!p.foot;
+    useEffect(function () { if (!whole) return; function f() { end.current = low(document.documentElement); } window.addEventListener('scroll', f, { passive: true }); return function () { window.removeEventListener('scroll', f); }; }, [whole]);
+    useLayoutEffect(function () { if (!p.foot || !end.current) return; var el = whole ? document.documentElement : mid.current; el.scrollTop = el.scrollHeight; });
     // The newest words are the last ones, so that is where the conversation opens, and where it stays unless you went back to read.
     useLayoutEffect(function () { var el = side.current; if (!el) return; if (last.current === null || last.current) el.scrollTop = el.scrollHeight; last.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; });
-    return h('div', { className: 'in-work' }, p.menu && h('div', { className: 'in-work-menu' }, p.menu), h('div', { ref: mid, tabIndex: -1, className: 'in-work-main' }, p.children),
+    return h('div', { className: 'in-work' }, p.menu && h('div', { className: 'in-work-menu' }, p.menu), h('div', { ref: mid, tabIndex: -1, className: cx('in-work-main', p.foot && 'has-foot'), onScroll: p.foot && !whole ? function (e) { end.current = low(e.currentTarget); } : undefined }, p.foot ? h('div', { className: 'in-work-flow' }, p.children) : p.children, p.foot && h('div', { className: 'in-work-foot' }, p.foot)),
       (p.aside || p.write) && h('aside', { ref: side, 'aria-label': p.label || 'Conversation', className: 'in-work-aside', onScroll: function (e) { var el = e.currentTarget; last.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; } }, p.aside, p.write && h('div', { className: 'in-work-write' }, p.write)));
   }
 
@@ -521,6 +534,29 @@
       return h('li', { key: m.id || i, className: m.mine ? 'is-mine' : undefined }, h('div', { className: 'in-talk-head' }, h('strong', null, m.who), h('span', { className: 'in-row-meta' }, m.when)), m.about && h('div', { className: 'in-talk-about' }, m.about), h('p', null, m.text));
     }));
   }
+  /* Everything that happens while an agent works, in one flow, oldest first. Each of `items` is one of these:
+       { mine, when, text }                 what you said
+       { says }                             what it says
+       { icon, title, meta, tone, open, body, items }   what it does. now: it does this now. tone: 'fail'. body, or the items of a helper, open under it
+       { note, tone, action }               what happened to the session itself */
+  function Flow(p) {
+    return h('ol', { className: 'in-flow', 'aria-label': p.label || 'What happens' }, p.items.map(function (x, i) { return h('li', { key: x.id || i }, flowItem(x)); }));
+  }
+  function flowItem(x) {
+    if (x.mine) return h('div', { className: 'in-flow-mine' }, h('div', { className: 'in-talk-head' }, h('strong', null, 'You'), h('span', { className: 'in-row-meta' }, x.when)), h('p', null, x.text));
+    if (x.says) return h('div', { className: 'in-flow-says' }, x.says);
+    if (x.note) return h(LineNote, { tone: x.tone || 'info', action: x.action }, x.note);
+    var inner = x.items && x.items.length ? h(Flow, { label: 'What the helper does', items: x.items }) : x.body, name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
+    var line = h(R.Fragment, null, x.now ? mark(STEP.running) : h(Icon, { name: x.icon, size: 14 }), h('span', { className: 'in-flow-title' }, x.title), x.meta && h('span', { className: 'in-row-meta' }, x.meta));
+    return inner ? h('details', { open: x.open || undefined, className: 'in-flow-act' }, h('summary', { className: name }, line, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' })), inner) : h('div', { className: 'in-flow-act' }, h('div', { className: name }, line));
+  }
+  /* What a program printed. */
+  function Output(p) { return h('pre', { className: 'in-output', tabIndex: 0, 'aria-label': p.label || 'What it printed' }, p.text); }
+  /* The lines of a change, each beginning with +, - or a space. */
+  var DIFF = { '+': ['is-more', '+', 'Added: '], '-': ['is-less', '−', 'Removed: '] };
+  function Diff(p) {
+    return h('div', { className: 'in-diff', role: 'group', 'aria-label': p.label || 'What changed' }, p.lines.map(function (l, i) { var k = DIFF[l[0]] || [undefined, '', '']; return h('div', { key: i, className: k[0] }, h('i', { 'aria-hidden': true }, k[1]), h('span', null, k[2] && h('span', { className: 'in-heard' }, k[2]), l.slice(1) || '\u00a0')); }));
+  }
   /* Something only you can answer: the claim or the question, and its two answers beside it. text: what helps you answer. children: more to fill in, in the same place. */
   function Ask(p) {
     return h('section', { className: 'in-ask', 'aria-label': p.label || 'Needs you' }, h('div', { className: 'in-ask-line' }, h('div', { className: 'in-ask-words' }, h('p', { className: 'in-ask-title' }, p.title), p.text && h('p', null, p.text)), p.actions && h('div', { className: 'in-ask-answers' }, p.actions)), p.children);
@@ -530,5 +566,5 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
