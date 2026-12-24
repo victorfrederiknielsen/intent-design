@@ -193,15 +193,14 @@
     // What goes on comes first, with more room.
     return [true, false].map(function (card) { var l = p.items.filter(function (i) { return !!i.card === card; }); return l.length > 0 && h('ol', { key: String(card), className: card ? undefined : 'in-path' }, l.map(function (i, n) { return h(BoardItem, { key: i.id || n, item: i, prs: p.prs }); })); });
   }
-  /* lanes: [{ id, title, href, right, items, done, narrow, asks }]. `done` is a closed bar that says how much is in it.
+  /* lanes: [{ id, title, href, right, items, done, asks }]. Every lane has the same width; the board scrolls when they do not fit. `done` is a closed bar that says how much is in it.
      tiles: { title, items } stands above the lanes, for work that goes on in all of them. Then a lane is a state, not a project.
      prs: show the pull requests under the blocks. On a phone there is one lane at a time; `chosen` and `onChoose` let the app keep which. */
   function Board(p) {
     var phone = usePhone(), own = useState(null), box = useRef(null), held = useRef(null), tiles = p.tiles && p.tiles.items.length ? p.tiles : null;
     var all = (phone && tiles ? [Object.assign({ id: 'tiles' }, tiles)] : []).concat(p.lanes), want = p.chosen === undefined ? own[0] : p.chosen;
     var one = phone && (all.filter(function (l) { return l.id === want; })[0] || all[0]), shown = one ? [one] : p.lanes;
-    var free = p.lanes.some(function (l) { return !l.narrow; }), least = 'calc(var(--unit) * ' + (p.tiles ? 60 : 64) + ')';
-    var grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : shown.map(function (l) { return l.narrow && free ? least : 'minmax(' + least + ', 1fr)'; }).join(' ') };
+    var grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : 'repeat(' + shown.length + ', var(--lane))' };
     // What moves to another lane is a new element. The focus goes with it.
     useLayoutEffect(function () {
       if (!held.current || document.activeElement !== document.body) return;
