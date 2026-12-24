@@ -104,13 +104,27 @@
       return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
-  /* `about` says what the words are about, and `onDropAbout` lets you leave that out.
+  /* Something you turn on or off, with what it is. text: what it does. meta: what more there is to know. */
+  function Setting(p) {
+    return h('div', { className: 'in-setting' }, h('div', { className: 'in-setting-words' }, h('strong', null, p.title), p.text && h('p', null, p.text), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
+      h(Switch, { checked: p.checked, defaultChecked: p.defaultChecked, disabled: p.disabled, onChange: p.onChange }, h('span', { className: 'in-heard' }, p.title)));
+  }
+  /* What fits what you typed: first what begins with it, then what has it somewhere. */
+  function fitting(choices, typed) {
+    var q = typed.slice(1).toLowerCase(), rank = function (c) { var n = c.name.slice(1).toLowerCase(), at = n.indexOf(q); return at < 0 ? 3 : at === 0 ? 0 : n[at - 1] === ':' ? 1 : 2; };
+    return choices.map(function (c, i) { return [rank(c), i, c]; }).filter(function (x) { return x[0] < 3; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
+  }
+  /* choices: [{ name, says }], what you can type after a slash. They show as soon as you type one.
+     `about` says what the words are about, and `onDropAbout` lets you leave that out.
      tools: what you choose along with the words, such as a model. onStop and onGo, when there is something to stop or to let go on.
      onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
   function Composer(p) {
-    var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null);
+    var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null), at = useState(0), shut = useState(null), id = R.useId(), list = useRef(null);
     var text = p.value === undefined ? s[0] : p.value, ready = !!text.trim() && !b[0];
-    function set(t) { s[1](t); p.onChange && p.onChange(t); }
+    var fits = p.choices && /^\/\S*$/.test(text) && shut[0] !== text ? fitting(p.choices, text) : [], on = Math.min(at[0], fits.length - 1);
+    useEffect(function () { var el = list.current && list.current.querySelector('.is-on'); if (el) el.scrollIntoView({ block: 'nearest' }); }, [on, text]);
+    function pick(c) { set(c.name + ' '); box.current && box.current.focus(); }
+    function set(t) { at[1](0); shut[1](null); s[1](t); p.onChange && p.onChange(t); }
     function send(e) {
       e.preventDefault();
       if (!ready) return;
@@ -120,10 +134,22 @@
       b[1](true);
       kept.then(function () { set(''); b[1](false); }, function () { b[1](false); });
     }
-    function hear(e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); }
+    function hear(e) {
+      if (fits.length && !e.nativeEvent.isComposing) {
+        var k = e.key, step = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
+        if (step) { e.preventDefault(); at[1]((on + step + fits.length) % fits.length); return; }
+        // Written in full it is ready to go.
+        if (k === 'Tab' && !e.shiftKey || k === 'Enter' && !e.shiftKey && fits[on].name !== text) { e.preventDefault(); pick(fits[on]); return; }
+        if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); shut[1](text); return; }
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
+    }
     var note = (p.about || p.note) && h('div', { className: 'in-composer-about' }, h('span', { className: 'in-composer-note' }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, { icon: 'x', label: 'Leave out: ' + p.about, onClick: function () { p.onDropAbout(); box.current && box.current.focus(); } }));
     return h('form', { className: 'in-composer', onSubmit: send, onClick: function (e) { if (e.target === e.currentTarget || e.target.classList.contains('in-composer-foot')) box.current && box.current.focus(); } },
-      h('textarea', { ref: box, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: hear }),
+      fits.length > 0 && h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'What you can run', className: 'in-menu in-composer-choices' }, fits.map(function (c, i) {
+        return h('button', { key: c.name + i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) at[1](i); }, onClick: function () { pick(c); }, className: cx('in-menu-item', i === on && 'is-on') }, h('code', null, c.name), h('span', { title: c.says }, c.says));
+      })),
+      h('textarea', { ref: box, 'aria-autocomplete': p.choices ? 'list' : undefined, 'aria-controls': fits.length ? id : undefined, 'aria-activedescendant': fits.length ? id + on : undefined, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: hear }),
       h('div', { className: 'in-composer-foot' }, p.tools, note, h('span', { className: 'in-spacer' }),
         p.onStop && h('button', { type: 'button', 'aria-label': p.stop || 'Stop', title: p.stop || 'Stop', onClick: p.onStop, className: 'in-send is-quiet' }, h(Icon, { name: 'square', size: 14, className: 'is-full' })),
         p.onGo && h('button', { type: 'button', 'aria-label': p.go || 'Go on', title: p.go || 'Go on', onClick: p.onGo, className: 'in-send is-quiet' }, h(Icon, { name: 'play', size: 14, className: 'is-full' })),
@@ -259,16 +285,18 @@
   }
   /* Keeps a column at its end while more comes. `whole`: it is the page that scrolls. */
   function useEnd(box, at, on, whole) {
-    var end = useRef(true), scroller = function () { return whole ? document.documentElement : box.current; };
+    var end = useRef(true), was = useRef(0), scroller = function () { return whole ? document.documentElement : box.current; };
     useLayoutEffect(function () { if (box.current) { if (!whole) box.current.scrollTop = 0; end.current = true; } }, [at]);
     useEffect(function () {
       if (!on) return;
-      var el = whole ? window : box.current; var was = 0;
+      var el = whole ? window : box.current; was.current = 0;
       // More may have come since it was put at its end, so only going back counts as leaving it.
-      function f() { var s = scroller(); if (!s) return; if (s.scrollHeight - s.scrollTop - s.clientHeight < 40) end.current = true; else if (s.scrollTop < was) end.current = false; was = s.scrollTop; }
+      function f() { var s = scroller(); if (!s) return; if (s.scrollHeight - s.scrollTop - s.clientHeight < 40) end.current = true; else if (s.scrollTop < was.current) end.current = false; was.current = s.scrollTop; }
       el.addEventListener('scroll', f, { passive: true }); return function () { el.removeEventListener('scroll', f); };
     }, [on, whole]);
-    useLayoutEffect(function () { var s = on && end.current && scroller(); if (s) s.scrollTop = s.scrollHeight; });
+    useLayoutEffect(function () { var s = on && end.current && scroller(); if (!s) return; s.scrollTop = s.scrollHeight;
+      // When something above gets shorter the browser goes back by itself, and that is not the person leaving.
+      was.current = s.scrollTop; });
   }
 
   // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
@@ -574,5 +602,5 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();

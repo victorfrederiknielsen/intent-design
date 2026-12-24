@@ -155,19 +155,24 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
 .in-switch:active input:not(:disabled)::before { box-shadow: none; }
 .in-switch input:disabled, .in-switch input:disabled::before { box-shadow: none; opacity: .5; }
+.in-setting { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
+.in-setting-words { flex: 0 1 calc(var(--unit) * 160); min-width: 0; } .in-setting-words strong { font-size: var(--strong); font-weight: 600; } .in-setting-words p { color: var(--ink-soft); } .in-setting-words .in-row-meta { margin: 0; }
 .in-switch.is-off { color: var(--ink-faint); cursor: default; }
 .in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--hover); box-shadow: var(--shadow-sunk); }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
 .in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
 /* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */
-.in-composer { display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+.in-composer { position: relative; display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
 @media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
 .in-composer:active:not(:focus-within) { box-shadow: none; transform: translateY(var(--lift)); }
 .in-composer:focus-within { cursor: text; }
 .in-composer textarea::placeholder { color: var(--ink-soft); }
 .in-composer textarea { display: block; width: 100%; min-height: calc(var(--unit) * 8); max-height: calc(var(--unit) * 48); padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); cursor: inherit; field-sizing: content; }
 .in-composer:not(:focus-within) textarea::placeholder { color: var(--ink); font-weight: 500; }
+.in-composer-choices { position: absolute; z-index: 3; left: -1px; right: -1px; bottom: calc(100% + var(--space-2)); max-height: min(calc(var(--unit) * 72), 50vh); overflow-y: auto; cursor: default; }
+.in-composer-choices .in-menu-item { flex-wrap: wrap; gap: 0 var(--space-3); } .in-composer-choices code { flex: 0 0 auto; min-width: calc(var(--unit) * 40); font: 500 var(--small)/1.5 var(--mono); }
+.in-composer-choices .in-menu-item > span { flex: 1 1 calc(var(--unit) * 40); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--small); color: var(--ink-soft); }
 .in-composer-foot { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--unit) * 8); margin-top: var(--space-2); }
 .in-composer-note { min-width: 0; padding-left: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
 .in-composer-about { display: flex; align-items: center; gap: var(--space-0\.5); min-width: 0; }
@@ -472,7 +477,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 @media (max-width: 767px) {
-  .in-header, .in-bar, .in-inset, .in-linenote, .in-row, .in-log-row, .in-log-divider, .in-path-milestone, .in-path-step, .in-decision, .in-ask { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .in-header, .in-bar, .in-inset, .in-linenote, .in-setting, .in-row, .in-log-row, .in-log-divider, .in-path-milestone, .in-path-step, .in-decision, .in-ask { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-plan-action { grid-column: 2; }
   .in-table tr > :first-child { padding-left: var(--space-4); } .in-table tr > :last-child { padding-right: var(--space-4); }
   .in-inset { padding-top: var(--space-4); padding-bottom: var(--space-4); }

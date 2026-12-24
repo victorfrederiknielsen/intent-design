@@ -77,6 +77,15 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Composer sends, empties and keeps the focus', await p.evaluate(() => [window.SENT, document.querySelector('textarea').value, document.activeElement.tagName]), ['a thought', '', 'TEXTAREA']);
     },
     async () => {
+      const p = await open(`h('div', { style: { paddingTop: 300 } }, h(Intent.Composer, { choices: [{ name: '/dev:pr', says: 'a' }, { name: '/dev:review', says: 'b' }, { name: '/x:prune', says: 'c' }], onSend: (t) => { window.SENT = t; } }))`), box = p.locator('textarea'), list = p.locator('[role=option] code');
+      await box.fill('/pr'); is('A slash shows what fits, the nearest first', await list.allInnerTexts(), ['/dev:pr', '/x:prune']);
+      await box.press('ArrowDown'); is('the arrows choose', await p.$eval('textarea', (t) => document.getElementById(t.getAttribute('aria-activedescendant')).innerText.includes('/x:prune')), true);
+      await box.press('Escape'); is('Escape puts it away and keeps the words', [await list.count(), await box.inputValue()], [0, '/pr']);
+      await box.fill('/dev:rev'); await box.press('Enter'); is('Enter takes it, and does not send', [await box.inputValue(), await p.evaluate(() => window.SENT ?? null), await list.count()], ['/dev:review ', null, 0]);
+      await box.press('Enter'); is('then it goes', await p.evaluate(() => window.SENT), '/dev:review');
+      await box.fill('and /pr'); is('only at the beginning', await list.count(), 0);
+    },
+    async () => {
       const p = await open(`h(Intent.BarDetails, { title: 'Done', remember: 'test' }, 'x')`), is_open = () => p.$eval('details', (d) => d.open);
       await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'yes'); await p.draw(); is('BarDetails stays open', await is_open(), true);
       await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'no'); await p.draw(); is('BarDetails stays closed', await is_open(), false);
