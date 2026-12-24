@@ -160,11 +160,11 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
 .in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
-/* A place to press that becomes a place to write: raised like a button. Once you are in it, only a ring says so; its ground stays. */
+/* A place to press that becomes a place to write: raised like a button. Once you are in it, only its own edge says so; its ground stays. */
 .in-composer { display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
 @media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
 .in-composer:active:not(:focus-within) { box-shadow: none; transform: translateY(var(--lift)); }
-.in-composer:focus-within { outline: 2px solid var(--edge); outline-offset: 2px; border-color: var(--edge); cursor: text; }
+.in-composer:focus-within { border-color: var(--ink-soft); cursor: text; }
 .in-composer textarea::placeholder { color: var(--ink-soft); }
 .in-composer textarea { display: block; width: 100%; min-height: calc(var(--unit) * 8); max-height: calc(var(--unit) * 48); padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); cursor: inherit; field-sizing: content; }
 .in-composer:not(:focus-within) textarea::placeholder { color: var(--ink); font-weight: 500; }
