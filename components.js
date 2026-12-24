@@ -582,6 +582,19 @@
       return h('li', { key: m.id || i, className: m.mine ? 'is-mine' : undefined }, h('div', { className: 'in-talk-head' }, h('strong', null, m.who), h('span', { className: 'in-row-meta' }, m.when)), m.about && h('div', { className: 'in-talk-about' }, m.about), h('p', null, m.text));
     }));
   }
+  /* Who works here, and who works for whom. Each of `groups` is { title, items }, and each item:
+       { id, title, state, works, end, href, onClick, current, lead, items, past }
+     works: at it now. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time, or what it asks of you. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
+  var TEAM = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
+  function Team(p) {
+    function one(x) {
+      return h('li', { key: x.id }, h('a', Object.assign(follow(x, x.onClick), { 'aria-current': x.current ? 'true' : undefined, className: cx('in-team-line', x.lead && 'is-lead') }),
+        x.works ? h(Working, { label: 'Works' }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.end && h('span', { className: 'in-row-meta' }, x.end)),
+        (x.items && x.items.length > 0 || x.past) && h('div', { className: 'in-team-under' }, x.items && x.items.length > 0 && h('ul', { 'aria-label': 'Works for ' + x.title }, x.items.map(one)),
+          x.past && h('details', { open: x.past.items.some(function (y) { return y.current; }) || undefined }, h('summary', { className: 'in-team-line' }, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' }), x.past.label), h('ul', { 'aria-label': x.past.label }, x.past.items.map(one)))));
+    }
+    return h('nav', { className: 'in-team', 'aria-label': p.label || 'Agents' }, p.groups.filter(function (g) { return g.items.length; }).map(function (g, i) { return h(R.Fragment, { key: i }, g.title && h('h3', null, g.title), h('ul', { 'aria-label': g.title }, g.items.map(one))); }));
+  }
   /* Everything that happens while an agent works, in one flow, oldest first. Each of `items` is one of these:
        { mine, when, about, text }          what you said
        { says }                             what it says
@@ -614,5 +627,5 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
