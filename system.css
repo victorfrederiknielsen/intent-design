@@ -160,11 +160,12 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
 .in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
-/* A place to press that becomes a place to write: raised like a button, and sunk like a field once you are in it. */
+/* A place to press that becomes a place to write: raised like a button. Once you are in it, only a ring says so; its ground stays. */
 .in-composer { display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { .in-composer:hover:not(:focus-within) { background: var(--raised-over); box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+@media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
 .in-composer:active:not(:focus-within) { box-shadow: none; transform: translateY(var(--lift)); }
-.in-composer:focus-within { outline: 2px solid var(--edge); outline-offset: 2px; border-color: var(--edge); background: var(--ground); box-shadow: var(--shadow-sunk); cursor: text; }
+.in-composer:focus-within { outline: 2px solid var(--edge); outline-offset: 2px; border-color: var(--edge); cursor: text; }
+.in-composer textarea::placeholder { color: var(--ink-soft); }
 .in-composer textarea { display: block; width: 100%; min-height: calc(var(--unit) * 8); max-height: calc(var(--unit) * 48); padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); cursor: inherit; field-sizing: content; }
 .in-composer:not(:focus-within) textarea::placeholder { color: var(--ink); font-weight: 500; }
 .in-composer-foot { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--unit) * 8); margin-top: var(--space-2); }
@@ -396,21 +397,21 @@ a.in-path-title:hover { text-decoration: underline; }
 .in-aside .in-talk li { padding-left: var(--space-5); padding-right: var(--space-5); }
 /* What happens while an agent works. Yours are on the ground of a bar; what it does is one line, open when you want to see it. */
 .in-flow { padding-bottom: var(--space-3); }
-.in-flow-says, .in-flow-mine { padding: var(--space-2) var(--space-6); font-size: var(--strong); line-height: 1.5; } .in-flow-says .in-md { font-size: inherit; line-height: inherit; }
+.in-flow-says, .in-flow-mine { padding: var(--space-2) var(--gutter, var(--space-6)); font-size: var(--strong); line-height: 1.5; } .in-flow-says .in-md { font-size: inherit; line-height: inherit; }
 .in-flow-says > *, .in-flow-mine p { max-width: var(--measure); overflow-wrap: anywhere; } .in-flow-mine p { white-space: pre-wrap; }
 .in-flow-mine { margin: var(--space-2) 0; padding-top: var(--space-3); padding-bottom: var(--space-3); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--band); }
 .in-flow > li:first-child > .in-flow-mine { margin-top: 0; border-top: 0; }
 .in-flow-act { font-size: var(--small); }
-.in-flow-line { display: flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: var(--control-sm); padding: var(--space-1) var(--space-6); color: var(--ink-soft); list-style: none; } .in-flow-line::-webkit-details-marker { display: none; }
+.in-flow-line { display: flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: var(--control-sm); padding: var(--space-1) var(--gutter, var(--space-6)); color: var(--ink-soft); list-style: none; } .in-flow-line::-webkit-details-marker { display: none; }
 summary.in-flow-line { cursor: pointer; } summary.in-flow-line:hover { background: var(--hover); color: var(--ink); } summary.in-flow-line:focus-visible { outline-offset: -2px; }
 .in-flow-line > :is(.in-icon, .in-path-mark) { flex: 0 0 auto; width: calc(var(--unit) * 3.5); margin: 0; }
 .in-flow-title { flex: 1; min-width: 0; overflow-wrap: anywhere; } .in-flow-title code { font: 400 .95em/1.4 var(--mono); color: var(--ink); } .in-flow-line .in-row-meta { flex: none; margin: 0; } .in-flow-line .in-chevron { margin-left: calc(var(--unit) * -1); }
 details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-flow-line.is-now { color: var(--ink); font-weight: 500; } .in-flow-line.is-fail, .in-flow-line.is-fail .in-row-meta { color: var(--failed-ink); }
-.in-flow .in-flow { margin-left: calc(var(--space-6) + var(--unit) * 1.5); padding: 0; border-left: 1px solid var(--line); } .in-flow .in-flow :is(.in-flow-line, .in-flow-says) { padding-left: var(--space-4); } .in-flow .in-flow .in-flow-says { font-size: var(--small); }
-.in-output { max-height: calc(var(--unit) * 90); margin: 0 0 var(--space-2); padding: var(--space-3) var(--space-6) var(--space-3) calc(var(--space-6) + var(--unit) * 6); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--band); font: 400 var(--tiny)/1.6 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; } .in-output:focus-visible { outline-offset: -2px; }
+.in-flow .in-flow { margin-right: var(--gutter, var(--space-6)); margin-left: calc(var(--gutter, var(--space-6)) + var(--unit) * 1.5); padding: 0; border-left: 1px solid var(--line); } .in-flow .in-flow > li { --gutter: var(--space-4); } .in-flow .in-flow :is(.in-flow-line, .in-flow-says) { padding-right: 0; } .in-flow .in-flow .in-flow-says { font-size: var(--small); }
+.in-output { max-height: calc(var(--unit) * 90); margin: 0 0 var(--space-2); padding: var(--space-3) var(--gutter, var(--space-6)) var(--space-3) calc(var(--gutter, var(--space-6)) + var(--unit) * 6); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--band); font: 400 var(--tiny)/1.6 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; } .in-output:focus-visible { outline-offset: -2px; }
 .in-diff { margin-bottom: var(--space-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 400 var(--tiny)/1.7 var(--mono); }
-.in-diff > div { display: flex; padding: 0 var(--space-6); white-space: pre-wrap; overflow-wrap: anywhere; } .in-diff > div > span { min-width: 0; } .in-diff i { flex: 0 0 calc(var(--unit) * 6); font-style: normal; color: var(--ink-soft); }
+.in-diff > div { display: flex; padding: 0 var(--gutter, var(--space-6)); white-space: pre-wrap; overflow-wrap: anywhere; } .in-diff > div > span { min-width: 0; } .in-diff i { flex: 0 0 calc(var(--unit) * 6); font-style: normal; color: var(--ink-soft); }
 .in-diff .is-more { background: var(--done-wash); } .in-diff .is-less { background: var(--failed-wash); } .in-diff .is-more i { color: var(--done-ink); } .in-diff .is-less i { color: var(--failed-ink); }
 .in-path-detail .in-talk { border-top: 1px solid var(--line); } .in-path-detail .in-talk li { padding-left: var(--space-3); padding-right: var(--space-3); }
 .in-plan-links code { font: 400 var(--tiny) var(--mono); }
@@ -440,14 +441,19 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 /* A project on one page: what it has, the part you chose, and what you and the agent say. Each scrolls by itself. */
 .in-main:has(> :is(.in-work, .in-board)) { height: 100vh; }
 .in-work { display: flex; flex: 1; min-width: 0; min-height: 0; }
+/* What scrolls also holds the words that only a screen reader hears. Else they make the page itself longer. */
+.in-work > *, .in-board { position: relative; }
 .in-work > * { overflow-y: auto; }
 .in-work-menu { flex: 0 0 calc(var(--unit) * 74); border-right: 1px solid var(--line); }
 .in-work-main { flex: 1; min-width: 0; } .in-work-main:focus { outline: 0; }
 .in-work-main > .in-bar .in-bar-title { font-size: var(--strong); }
 .in-work-aside { display: flex; flex-direction: column; flex: 0 0 calc(var(--unit) * 84); border-left: 1px solid var(--line); }
 .in-work-aside .in-talk li { padding-left: var(--space-5); padding-right: var(--space-5); }
+/* A conversation is one column in the middle, no wider than you read well. The grounds behind it still go from edge to edge. */
+.in-work-main.has-foot { --gutter: max(var(--space-6), calc((100% - 42 * var(--strong)) / 2)); }
+.has-foot :is(.in-bar, .in-ask, .in-linenote, .in-inset) { padding-left: var(--gutter); padding-right: var(--gutter); }
 .in-work-main.has-foot { display: flex; flex-direction: column; } .in-work-flow { flex: 1 0 auto; }
-.in-work-foot { position: sticky; bottom: 0; z-index: 1; background: var(--ground); } .in-work-foot > .in-ask { border: 0; } .in-work-foot > .in-composer { margin: var(--space-3) var(--space-6) var(--space-4); }
+.in-work-foot { position: sticky; bottom: 0; z-index: 1; background: var(--ground); } .in-work-foot > .in-ask { border: 0; } .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter) var(--space-4); }
 .in-work-write { position: sticky; bottom: 0; margin-top: auto; padding: var(--space-4); background: var(--ground); }
 .in-contents-group { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); } .in-contents-group:last-child { border-bottom: 0; }
 .in-contents .in-nav-item { align-items: flex-start; height: auto; min-height: var(--control-sm); padding-top: calc(var(--unit) * 1.75); padding-bottom: calc(var(--unit) * 1.75); color: var(--ink); }
@@ -470,7 +476,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
   .in-work { flex-direction: column; } .in-work > * { flex: none; border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .in-work-aside .in-talk li { padding-left: var(--space-4); padding-right: var(--space-4); } .in-work-write { position: static; }
   .in-plan.is-wide { --side: var(--space-4); }
-  .in-flow-line, .in-flow-says, .in-flow-mine, .in-diff > div { padding-left: var(--space-4); padding-right: var(--space-4); } .in-output { padding-left: var(--space-4); padding-right: var(--space-4); } .in-work-foot > .in-composer { margin-left: var(--space-4); margin-right: var(--space-4); }
+  .in-flow, .in-work-main.has-foot { --gutter: var(--space-4); }
   .in-shell :is(.in-main, .in-work-main) > .in-aside-section { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-row { grid-template-columns: minmax(0, 1fr) auto; } .in-row-reason { grid-column: 1; } .in-row-age { grid-column: 2; }
 }

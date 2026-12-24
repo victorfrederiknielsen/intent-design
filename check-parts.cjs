@@ -78,8 +78,8 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     },
     async () => {
       const p = await open(`h(Intent.BarDetails, { title: 'Done', remember: 'test' }, 'x')`), is_open = () => p.$eval('details', (d) => d.open);
-      await p.click('summary'); await p.waitForTimeout(80); await p.draw(); is('BarDetails stays open', await is_open(), true);
-      await p.click('summary'); await p.waitForTimeout(80); await p.draw(); is('BarDetails stays closed', await is_open(), false);
+      await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'yes'); await p.draw(); is('BarDetails stays open', await is_open(), true);
+      await p.click('summary'); await p.waitForFunction(() => localStorage.getItem('intent:test') === 'no'); await p.draw(); is('BarDetails stays closed', await is_open(), false);
     },
     async () => {
       const p = await open(shell), folded = () => p.$eval('.in-shell', (s) => s.classList.contains('is-folded'));
