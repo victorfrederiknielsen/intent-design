@@ -14,26 +14,53 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
   };
   const clipboard = (ok) => `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => ${ok} ? Promise.resolve() : Promise.reject(new Error('refused')) } })`;
   const shell = `h(Intent.Shell, { brand: 'X', remember: 'test', groups: [{ label: 'Now', items: [{ label: 'Invite links', tone: 'you', count: 1 }, { label: 'Search', icon: 'search' }] }] }, 'page')`;
-  const board = (more = '') => `h(Intent.Board, { ${more} columns: [{ id: 'you', title: 'Needs you', yours: true, cards: [{ id: 'a', href: '#a', onClick: (e) => { e.preventDefault(); window.OPENED = 'a'; }, title: 'A', done: 1, tickets: [{ id: 1, title: 'one', state: 'done' }, { id: 2, title: 'two', state: 'todo' }], actions: h(Intent.Button, { onClick: () => { window.PRESSED = 1; } }, 'Decide') }, { id: 'b', href: '#b', onClick: (e) => { e.preventDefault(); window.OPENED = 'b'; }, title: 'B' }] }, { id: 'none', title: 'Waiting', cards: [] }, { id: 'run', title: 'Running', cards: [{ id: 'c', href: '#c', onClick: (e) => { e.preventDefault(); window.OPENED = 'c'; }, title: 'C', tickets: [{ id: 3, title: 'three', state: 'doing' }], done: 0 }] }, { id: 'done', title: 'Done', folded: true, cards: [{ id: 'd', href: '#d', onClick: (e) => { e.preventDefault(); window.OPENED = 'd'; }, title: 'D' }] }], onFold: (id, v) => { window.FOLD = [id, v]; } })`;
+  const go = (id) => `href: '#${id}', onClick: (e) => { e.preventDefault(); window.OPENED = '${id}'; }`;
+  const board = (more = '') => `h(Intent.Board, { pick: 'Project', ${more} lanes: [
+    { id: 'one', title: 'First', asks: true, right: h(Intent.IconButton, { icon: 'pause', label: 'Pause x' }), items: [{ id: 'b', state: 'blocked', ${go('b')}, title: 'B', waits: 'A' }, { id: 'a', card: true, ${go('a')}, title: 'A', text: 'now', blocks: [{ id: 1, title: 'one', state: 'done', end: 'web#1' }, { id: 2, title: 'two', state: 'open' }, { id: 3, title: 'three', state: 'doing' }, { id: 4, title: 'four', state: 'todo' }], ask: { label: 'Decide', ${go('ask')} } }], done: [{ id: 'd', state: 'done', ${go('d')}, title: 'D' }] },
+    { id: 'none', title: 'Second', items: [] }, { id: 'two', title: 'Third', items: [{ id: 'c', card: true, ${go('c')}, title: 'C' }] }] })`;
   const tests = [
     async () => {
-      const p = await open(board()), at = () => p.evaluate(() => document.activeElement.dataset.card ?? null), after = async (k) => { await p.keyboard.press(k); return at(); };
-      await p.focus('.in-board-link'); is('Arrows go from card to card, past an empty column to the nearest one, and stop at the ends', [await after('ArrowDown'), await after('ArrowDown'), await after('ArrowRight'), await after('ArrowRight'), await after('ArrowLeft'), await after('ArrowUp')], ['b', 'b', 'c', 'c', 'a', 'a']);
-      await p.click('text=Decide'); is('A button on a card does not open the card', await p.evaluate(() => [window.PRESSED, window.OPENED ?? null]), [1, null]);
-      const plans = () => p.$$eval('.in-plan', (l) => l.length); is('Tickets are closed at first', await plans(), 0);
-      await p.click('.in-board-tickets'); is('A card opens its own tickets', [await plans(), await p.$eval('.in-board-tickets', (e) => e.getAttribute('aria-expanded')), await p.evaluate(() => window.OPENED ?? null)], [1, 'true', null]);
-      const box = await p.locator('.in-board-card').nth(1).boundingBox(); await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole card opens it', await p.evaluate(() => window.OPENED), 'b');
-      is('A folded column shows its name only', [await p.locator('text=D').filter({ hasText: /^D$/ }).count(), await p.getAttribute('.is-folded', 'aria-label')], [0, 'Done, 1. Show them']);
-      await p.click('.is-folded'); is('It asks to be opened', await p.evaluate(() => window.FOLD), ['done', false]);
+      const p = await open(board()), at = () => p.evaluate(() => document.activeElement.dataset.card ?? null), after = async (k) => { await p.keyboard.press(k); return at(); }, opened = () => p.evaluate(() => window.OPENED ?? null);
+      is('Work in progress comes first', await p.$$eval('[data-card]', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.textContent)), ['A', 'B', 'C']);
+      await p.focus('[data-card]'); is('Arrows go through a lane, past an empty one, and stop at the ends', [await after('ArrowUp'), await after('ArrowDown'), await after('ArrowDown'), await after('ArrowRight'), await after('ArrowRight'), await after('ArrowLeft')], ['a', 'b', 'b', 'c', 'c', 'a']);
+      is('Blocks say their states in words', await p.getAttribute('.in-blocks', 'aria-label'), '4 PRs: 1 merged, 1 open, 1 in progress, 1 planned');
+      is('Blocks differ in shape', await p.$$eval('.in-blocks i', (l) => new Set(l.map((e) => { const s = getComputedStyle(e); return s.backgroundColor + s.backgroundImage + s.borderColor; })).size), 4);
+      is('The titles of pull requests are closed at first', await p.$$eval('.in-plan', (l) => l.length), 0);
+      await p.click('text=Decide'); is('What a card asks opens the answer, not the card', await opened(), 'ask');
+      const box = await p.locator('.in-board-card').first().boundingBox(); await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole card opens it', await opened(), 'a');
+      is('A step that waits says for what', await p.innerText('.in-path-step.is-blocked').then((t) => t.replace(/\s+/g, ' ')), 'B Waits for A');
+      is('What is done is closed and says how much', [await p.innerText('.in-bar').then((t) => t.replace(/\s+/g, ' ')), await p.isVisible('[data-card=d]')], ["Done1", false]);
+      await p.click('.in-bar'); is('It opens', await p.isVisible('[data-card=d]'), true);
     },
-    async () => { const p = await open(board('tickets: true,')); is('Tickets of all cards', await p.$$eval('.in-plan', (l) => l.length), 2); await p.click('.in-board-tickets'); is('One of them closes', await p.$$eval('.in-plan', (l) => l.length), 1); },
+    async () => { const p = await open(board('prs: true,')); is('The titles of the pull requests', await p.$$eval('.in-plan-title', (l) => l.length), 4); },
     async () => {
-      const p = await open(board(), 390), shown = () => p.$$eval('.in-board-link', (l) => l.map((e) => e.textContent)); is('One column at a time on a phone', await shown(), ['A', 'B']);
-      await p.click('text=Done 1'); is('Another one', await shown(), ['D']); is('No sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth), 390);
+      const p = await open(board(), 390), shown = () => p.$$eval('[data-card]', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.textContent)); is('One lane at a time on a phone', await shown(), ['A', 'B']);
+      is('The choice says which lanes need you', await p.$$eval('.in-board-pick option', (l) => l.map((e) => e.textContent)), ['First, needs you', 'Second', 'Third']);
+      await p.selectOption('.in-board-pick select', 'two'); is('Another one', await shown(), ['C']); is('No sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth), 390);
     },
     async () => {
-      const p = await open(`h(() => { const [to, set] = React.useState('one'); window.move = () => set('two'); return h(Intent.Board, { columns: ['one', 'two'].map((id) => ({ id, title: id, cards: id === to ? [{ id: 'x', href: '#x', title: 'X' }] : [] })) }); })`);
-      await p.focus('.in-board-link'); await p.evaluate(() => move()); is('The focus goes with a card that moves', await p.evaluate(() => [document.activeElement.dataset.card, document.activeElement.closest('section').dataset.column]), ['x', 'two']);
+      const p = await open(`h(Intent.Board, { pick: 'State', tiles: { title: 'Running', items: [{ id: 't', card: true, title: 'T', href: '#t' }] }, lanes: [{ id: 'w', title: 'Waiting', items: [{ id: 'w1', state: 'blocked', title: 'W', href: '#w' }] }] })`);
+      await p.focus('[data-card=t]'); await p.keyboard.press('ArrowRight'); is('Arrows go from the tiles to the lanes', await p.evaluate(() => document.activeElement.dataset.card), 'w1');
+    },
+    async () => {
+      const p = await open(`h(() => { const [to, set] = React.useState('one'); window.move = () => set('two'); return h(Intent.Board, { lanes: ['one', 'two'].map((id) => ({ id, title: id, items: id === to ? [{ id: 'x', href: '#x', title: 'X' }] : [] })) }); })`);
+      await p.focus('[data-card]'); await p.evaluate(() => move()); is('The focus goes with what moves', await p.evaluate(() => [document.activeElement.dataset.card, document.activeElement.closest('section').dataset.lane]), ['x', 'two']);
+    },
+    async () => {
+      const p = await open(`h('div', { style: { padding: 40 } }, h('button', null, 'before'), h(Intent.Popover, { label: 'New project', trigger: h(Intent.Button, null, 'New') }, h(Intent.Command, null, '/intent:add')), h('button', null, 'after'))`), box = p.getByRole('dialog', { name: 'New project' }), on = () => p.evaluate(() => document.activeElement.textContent);
+      await p.click('text=New'); is('A popover opens on its first thing to press', [await box.count(), await p.evaluate(() => !!document.activeElement.closest('[role=dialog]'))], [1, true]);
+      await p.keyboard.press('Escape'); is('Escape closes it and gives the focus back', [await box.count(), await on()], [0, 'New']);
+      await p.click('text=New'); await p.click('text=after'); is('A press beside it closes it', [await box.count(), await on()], [0, 'after']);
+      await p.click('text=New'); await p.click('text=New'); is('Its button closes it too', await box.count(), 0);
+    },
+    async () => {
+      const p = await open(`h('div', null, ['https://linear.app/a', 'https://github.com/a', 'https://docs.example.com/a', 'https://github.com.evil.test/a', 'https://notlinear.app/a', 'javascript:alert(1)', 'nothing'].map((url) => h('p', { key: url }, h(Intent.Source, { url }))))`), asked = [];
+      p.on('request', (r) => asked.push(r.url())); await p.waitForTimeout(100);
+      is('A source is known by its address only', await p.$$eval('p', (l) => l.map((e) => e.textContent)), ['Open in Linear', 'Open in GitHub', 'Open in docs.example.com', 'Open in github.com.evil.test', 'Open in notlinear.app', '', '']); is('And nothing is asked', asked, []);
+    },
+    async () => {
+      const p = await open(`h(Intent.Plan, { wide: true, tickets: [{ id: 1, title: 'one', state: 'open' }, { id: 2, title: 'two', state: 'doing', on: true, end: 'web#2' }] })`);
+      is('A stacked pull request says so in words', await p.innerText('.is-on').then((t) => t.replace(/\s+/g, ' ')).then((t) => t.includes('Builds on the one before it: two') && t.includes('web#2')), true);
     },
     async () => {
       const p = await open(`h(Intent.Markdown, { html: ${JSON.stringify('<h1>One</h1><p onclick="window.RAN=1">a <strong>b</strong> <a href="https://x.y/">ok</a> <a href="java&#10;script:alert(1)">bad</a> <a href="#d12">here</a></p><img src=x alt="a chart" onerror="window.RAN=1"><script>window.RAN=1</script><svg><a href="javascript:1">s</a></svg><iframe srcdoc="x"></iframe><form><p>kept</p></form><table><tr><th>K</th></tr><tr><td>V</td></tr></table><style>*{display:none}</style>')} })`);

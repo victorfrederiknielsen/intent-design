@@ -12,15 +12,15 @@ function harness() {
   const say = w => window.said.push(w);
   function App() {
     const [ask, setAsk] = React.useState(false), [find, setFind] = React.useState(false), [text, setText] = React.useState('one'), [pick, setPick] = React.useState('now');
-    const items = [{ heading: 'Priority' }, { label: 'Now', checked: true }, { label: 'Next', checked: false }, { label: 'Not yet', disabled: true, onSelect: () => say('disabled') }, '-', { label: 'Copy brief', onSelect: () => say('copy') }, { label: 'Drop stream', danger: true, onSelect: () => setAsk(true) }];
+    const items = [{ heading: 'Priority' }, { label: 'Now', checked: true }, { label: 'Next', checked: false }, { label: 'Not yet', disabled: true, onSelect: () => say('disabled') }, '-', { label: 'Copy brief', onSelect: () => say('copy') }, { label: 'Drop project', danger: true, onSelect: () => setAsk(true) }];
     return h('div', { style: { padding: 40 } },
       h('button', { id: 'before' }, 'Before'),
-      h(I.Menu, { label: 'Stream', trigger: h(I.Button, { id: 'menu' }, 'Stream'), items }),
+      h(I.Menu, { label: 'Project', trigger: h(I.Button, { id: 'menu' }, 'Project'), items }),
       h('button', { id: 'after' }, 'After'), h('p', { id: 'text' }, 'Some text'),
       h(I.Button, { id: 'ask', onClick: () => setAsk(true) }, 'Ask'),
-      h(I.Dialog, { open: ask, onClose: () => { say('closed'); setAsk(false); }, title: 'Drop this stream?', actions: [h(I.Button, { key: 1, onClick: () => setAsk(false) }, 'Keep it'), h(I.Button, { key: 2 }, 'Drop stream')] },
+      h(I.Dialog, { open: ask, onClose: () => { say('closed'); setAsk(false); }, title: 'Drop this project?', actions: [h(I.Button, { key: 1, onClick: () => setAsk(false) }, 'Keep it'), h(I.Button, { key: 2 }, 'Drop project')] },
         h(I.Field, { label: 'Why' }), h(I.Menu, { label: 'Inner', trigger: h(I.Button, { id: 'inner' }, 'More'), items: [{ label: 'One' }] })),
-      h(I.Palette, { open: find, onOpen: () => setFind(true), onClose: () => setFind(false), onSelect: it => say(it.label), groups: [{ label: 'Streams', items: [{ label: 'Invite links' }, { label: 'Search in docs', href: '#/search' }] }, { label: 'Decisions', items: [{ label: 'Links end after 30 days' }] }] }),
+      h(I.Palette, { open: find, onOpen: () => setFind(true), onClose: () => setFind(false), onSelect: it => say(it.label), groups: [{ label: 'Projects', items: [{ label: 'Invite links' }, { label: 'Search in docs', href: '#/search' }] }, { label: 'Decisions', items: [{ label: 'Links end after 30 days' }] }] }),
       h(I.Field, { label: 'Design', multiline: true, value: text, onChange: e => setText(e.target.value.toUpperCase()) }),
       h(I.Select, { label: 'Priority', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: e => setPick(e.target.value) }),
       h(I.Segmented, { label: 'Same', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: setPick }),
@@ -60,9 +60,9 @@ const server = http.createServer((q, s) => {
     is('roles', await p.$$eval(M + ' [role]', n => n.map(e => e.getAttribute('role'))), ['group', 'menuitemradio', 'menuitemradio', 'menuitem', 'separator', 'menuitem', 'menuitem']);
     is('checked', await p.$$eval(M + ' [aria-checked]', n => n.map(e => e.getAttribute('aria-checked'))), ['true', 'false']);
     await keys(p, 'ArrowDown'); is('down', await at(p), 'Next');
-    await keys(p, 'End'); is('End', await at(p), 'Drop stream');
+    await keys(p, 'End'); is('End', await at(p), 'Drop project');
     await keys(p, 'ArrowDown'); is('down goes round', await at(p), 'Now');
-    await keys(p, 'ArrowUp'); is('up goes round', await at(p), 'Drop stream');
+    await keys(p, 'ArrowUp'); is('up goes round', await at(p), 'Drop project');
     await keys(p, 'Home'); is('Home', await at(p), 'Now');
     await keys(p, 'n'); is('a letter', await at(p), 'Next');
     await keys(p, 'n'); is('the letter again', await at(p), 'Not yet');
@@ -70,7 +70,7 @@ const server = http.createServer((q, s) => {
     await p.waitForTimeout(750); await keys(p, 'c', 'o'); is('more letters', await at(p), 'Copy brief');
     await keys(p, 'Enter'); is('Enter chooses once', await said(p), ['copy']);
     is('closed after choosing', await has(p, M), 0); is('focus is back', await at(p), '#menu');
-    await keys(p, 'ArrowUp'); is('up opens at the last', await at(p), 'Drop stream');
+    await keys(p, 'ArrowUp'); is('up opens at the last', await at(p), 'Drop project');
     await keys(p, 'Escape'); is('Escape closes', [await has(p, M), await at(p)], [0, '#menu']);
     await keys(p, 'Space', 'Tab'); is('Tab closes and goes on', [await has(p, M), await at(p)], [0, '#after']);
     await p.focus('#menu'); await keys(p, 'Enter', 'Shift+Tab'); is('Shift and Tab goes back', [await has(p, M), await at(p)], [0, '#before']);
@@ -85,11 +85,11 @@ const server = http.createServer((q, s) => {
   async function dialog() {
     const p = await open(url + 'keys.html'), D = 'dialog[open]'; await p.focus('#ask'); await keys(p, 'Enter');
     is('it is modal', await p.$eval(D, e => e.matches(':modal')), true); is('focus goes in', await p.evaluate(() => document.activeElement.tagName), 'INPUT');
-    is('it has a name', await p.getAttribute(D, 'aria-label'), 'Drop this stream?');
+    is('it has a name', await p.getAttribute(D, 'aria-label'), 'Drop this project?');
     await p.keyboard.type('Because');
-    await keys(p, 'Tab', 'Tab', 'Tab'); is('the last button', await at(p), 'Drop stream');
+    await keys(p, 'Tab', 'Tab', 'Tab'); is('the last button', await at(p), 'Drop project');
     await keys(p, 'Tab'); is('Tab goes round', await p.evaluate(() => document.activeElement.value), 'Because');
-    await keys(p, 'Shift+Tab'); is('and back', await at(p), 'Drop stream');
+    await keys(p, 'Shift+Tab'); is('and back', await at(p), 'Drop project');
     await p.mouse.click(5, 5); is('a press beside it does nothing', await has(p, D), 1);
     await p.focus('#after'); is('the page behind cannot be reached', await p.evaluate(() => !!document.activeElement.closest('dialog') || document.activeElement === document.body), true);
     await p.focus('#inner'); await keys(p, 'Enter'); is('a menu in a dialog', await at(p), 'One');
@@ -132,7 +132,7 @@ const server = http.createServer((q, s) => {
     await p.close();
   }
   async function guide() {
-    for (const [page, button, box] of [['dialog', 'Drop stream', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
+    for (const [page, button, box] of [['dialog', 'Drop project', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
       const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
       if (!await b.count()) b = p.locator('button', { hasText: button });
       for (const one of await b.all()) { await one.click(); if (await has(p, box)) break; }

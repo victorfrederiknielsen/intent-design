@@ -24,12 +24,12 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `check.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
-`Dialog`, `Menu` and `Palette` are drawn in place when you give them only their content, as the guide does. They become real when an app controls them:
+`Dialog`, `Menu`, `Popover` and `Palette` are drawn in place when you give them only their content, as the guide does. They become real when an app controls them:
 
 ```js
-h(Intent.Dialog, { open: asking, onClose: stopAsking, title: 'Drop this stream?', actions: [...] }, ...)
-h(Intent.Menu, { label: 'Stream', trigger: h(Intent.IconButton, {...}), items: [{ label: 'Copy brief', onSelect: copy }] })
-h(Intent.Palette, { open: finding, onOpen: find, onClose: stopFinding, groups: [{ label: 'Streams', items: [{ label: 'Invite links', href: '#/invite-links' }] }] })
+h(Intent.Dialog, { open: asking, onClose: stopAsking, title: 'Drop this project?', actions: [...] }, ...)
+h(Intent.Menu, { label: 'Project', trigger: h(Intent.IconButton, {...}), items: [{ label: 'Copy brief', onSelect: copy }] })
+h(Intent.Palette, { open: finding, onOpen: find, onClose: stopFinding, groups: [{ label: 'Projects', items: [{ label: 'Invite links', href: '#/invite-links' }] }] })
 ```
 
 They need a browser from 2024 or later, for `<dialog>` and `popover`.
@@ -59,5 +59,5 @@ The check measures the contrast of every theme, tries what the parts promise in 
 
 ## Still open
 
-- `Path` and `Decision` are first proposals. The screens in `content.js` are drafts.
+- The parts of a project are first proposals. The screens in `content.js` are drafts.
 - `Menu` has one level. A menu in a menu is left out until a screen needs it.

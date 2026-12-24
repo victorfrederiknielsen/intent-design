@@ -28,6 +28,26 @@
       nodes.map(function (n, i) { return h(n[0], Object.assign({ key: i }, n[1])); }));
   }
 
+  /* Tools where a text may be kept. The address alone says which: nothing is asked of them. The marks are from Simple Icons. */
+  var PLACES = [
+    { name: 'Linear', host: 'linear.app', d: 'M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z' },
+    { name: 'GitHub', host: 'github.com', d: 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12' }
+  ];
+  /* { name, mark } of an address, or null when it is not a page on the web. */
+  function placeOf(url) {
+    try { var u = new URL(url); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    var host = u.hostname.toLowerCase(), known = PLACES.filter(function (x) { return host === x.host || host.slice(-x.host.length - 1) === '.' + x.host; })[0];
+    return { name: known ? known.name : host, mark: known ? known.d : null };
+  }
+  function placeMark(at, size, name) {
+    if (!at.mark) return h(Icon, { name: 'link-2', size: size, label: name });
+    return h('svg', { viewBox: '0 0 24 24', width: size || 16, height: size || 16, fill: 'currentColor', className: 'in-icon in-place', 'aria-hidden': name ? undefined : true, role: name ? 'img' : undefined, 'aria-label': name }, name && h('title', null, name), h('path', { d: at.mark }));
+  }
+  function Place(p) { var at = placeOf(p.url); return at && placeMark(at, p.size, 'Kept in ' + at.name); }
+  /* The way to a text that is kept elsewhere. */
+  function Source(p) { var at = placeOf(p.url); return at && h('a', { className: 'in-source', href: p.url, title: p.title, target: '_blank', rel: 'noopener noreferrer' }, placeMark(at, 16), h('span', null, 'Open in ' + at.name)); }
+
   // Actions
   function Button(p) {
     var el = p.href ? 'a' : 'button';
@@ -39,12 +59,21 @@
 
   // Status
   function Badge(p) { return h('span', { className: cx('in-badge', 'in-badge-' + (p.tone || 'idle'), p.className) }, p.spin && h(Icon, { name: 'loader-circle', size: 12, className: 'in-spin' }), p.children); }
-  function Status(p) { return h('span', { className: cx('in-status', 'in-tone-' + (p.tone || 'idle')) }, h('span', { 'aria-hidden': true, className: 'in-dot' }), h('span', { className: 'in-status-word' }, p.children)); }
+  /* With an `href` or `onClick` it is a link to what it says. */
+  function Status(p) { var go = p.href || p.onClick; return h(go ? 'a' : 'span', Object.assign({ className: cx('in-status', 'in-tone-' + (p.tone || 'idle')) }, go && follow(p, p.onClick), p.label && { 'aria-label': p.label }, p.card && { 'data-card': p.card }), h('span', { 'aria-hidden': true, className: 'in-dot' }), h('span', { className: 'in-status-word' }, p.children)); }
   function Progress(p) {
     var pct = p.total > 0 ? Math.min(100, Math.round(p.done / p.total * 100)) : 0;
     return h('span', { className: 'in-progress' },
       h('span', { role: 'progressbar', 'aria-label': p.label || 'Progress', 'aria-valuemin': 0, 'aria-valuemax': p.total, 'aria-valuenow': p.done, className: 'in-progress-track' }, h('span', { className: cx('in-progress-bar', p.done >= p.total && 'is-done'), style: { width: pct + '%' } })),
       h('span', { className: 'in-progress-text' }, p.done + ' of ' + p.total));
+  }
+
+  var BLOCK = [['done', 'merged'], ['open', 'open'], ['doing', 'in progress'], ['todo', 'planned']];
+  /* items: [{ state }], one for each pull request, in the order of the plan. */
+  function Blocks(p) {
+    var said = BLOCK.map(function (b) { var n = p.items.filter(function (i) { return i.state === b[0]; }).length; return n && n + ' ' + b[1]; }).filter(Boolean);
+    var name = p.items.length + (p.items.length === 1 ? ' PR: ' : ' PRs: ') + said.join(', ');
+    return p.items.length ? h('span', { role: 'img', 'aria-label': name, title: name, className: 'in-blocks' }, p.items.map(function (i, n) { return h('i', { key: n, className: 'is-' + i.state }); })) : null;
   }
 
   // Forms
@@ -75,7 +104,8 @@
       return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
-  /* onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
+  /* `about` says what the words are about, and `onDropAbout` lets you leave that out.
+     onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
   function Composer(p) {
     var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null);
     var text = p.value === undefined ? s[0] : p.value, ready = !!text.trim() && !b[0];
@@ -91,7 +121,7 @@
     }
     return h('form', { className: 'in-composer', onSubmit: send },
       h('textarea', { ref: box, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); } }),
-      h('div', { className: 'in-composer-foot' }, h('span', { className: 'in-composer-note' }, p.note), h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
+      h('div', { className: 'in-composer-foot' }, h('div', { className: 'in-composer-about' }, (p.about || p.note) && h('span', { className: 'in-composer-note' }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, { icon: 'x', label: 'Leave out: ' + p.about, onClick: function () { p.onDropAbout(); box.current && box.current.focus(); } })), h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
   }
 
   // Layout
@@ -102,7 +132,8 @@
     function fold(v) { if (phone) open[1](!v); else kept[1](v); p.onFold && p.onFold(v); }
     function item(it) {
       var name = [it.label, TONE_WORD[it.tone], it.count].filter(Boolean).join(', ');
-      return h('a', { key: it.href || it.label, href: it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); open[1](false); p.onNavigate && p.onNavigate(it.label, it, e); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': name, title: folded ? name : undefined, className: 'in-nav-item' },
+      // What has an `onSelect` opens something here. The rest are places.
+      return h(it.onSelect ? 'button' : 'a', { key: it.href || it.label, type: it.onSelect ? 'button' : undefined, href: it.onSelect ? undefined : it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); open[1](false); it.onSelect ? it.onSelect(it) : p.onNavigate && p.onNavigate(it.label, it, e); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': name, title: folded ? name : undefined, className: 'in-nav-item' },
         it.icon ? h(Icon, { name: it.icon }) : it.tone ? h('span', { className: cx('in-nav-dot', 'in-tone-' + it.tone) }, h('span', { className: 'in-dot' })) : null,
         folded ? !it.icon && h('span', { 'aria-hidden': true }, it.label[0]) : h('span', { className: 'in-nav-label' }, it.label), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
     }
@@ -143,39 +174,45 @@
   function Facts(p) {
     return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
-  /* One thing on a board. The whole card opens it; what is pressed on it stands above that.
-     over: where it belongs. mark: its state, when the column does not say it. corner: small buttons. tickets: hidden until asked for. */
-  function Card(p) {
-    var c = p.card, own = useState(null), open = own[0] === null ? p.tickets : own[0], id = R.useId();
-    useEffect(function () { own[1](null); }, [p.tickets]);
-    return h('li', { className: cx('in-board-card', c.past && 'is-past') },
-      (c.over || c.mark || c.corner) && h('div', { className: 'in-board-over' }, c.over && h('span', { className: 'in-board-where' }, c.over), c.mark, c.corner && h('span', { className: 'in-board-corner' }, c.corner)),
-      h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
-      c.text && h('div', { className: cx('in-board-text', c.asks && 'is-asks') }, c.text),
-      c.badges && h('div', { className: 'in-board-badges' }, c.badges),
-      c.tickets && c.tickets.length > 0 && h('button', { type: 'button', 'aria-expanded': open, 'aria-controls': open ? id : undefined, 'aria-label': (open ? 'Hide' : 'Show') + ' tickets, ' + c.done + ' of ' + c.tickets.length + ' done', className: 'in-board-tickets', onClick: function () { own[1](!open); } }, h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' }), h(Progress, { done: c.done, total: c.tickets.length, label: 'Tickets' })),
-      open && c.tickets && c.tickets.length > 0 && h('div', { id: id }, h(Plan, { small: true, label: 'Tickets of ' + c.title, tickets: c.tickets })),
-      c.actions && h('div', { className: 'in-board-actions' }, c.actions));
+  /* One thing on a board. With `card` it is work that goes on, and the whole of it opens it. Without, it is a line with a mark.
+     over: where it belongs. mark: a word about its state. text: what goes on now. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do. */
+  function BoardItem(p) {
+    var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h(Status, { tone: 'you', href: c.ask.href, onClick: c.ask.onClick, card: c.title ? undefined : c.id, label: c.ask.label + (c.title ? ': ' + c.title : '') }, c.ask.label);
+    if (c.card) return h('li', { className: 'in-board-card' },
+      (c.over || c.mark) && h('div', { className: 'in-board-over' }, c.over && h('span', null, c.over), c.mark),
+      c.title && h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
+      c.text && h('div', { className: 'in-board-text' }, c.text),
+      c.blocks && c.blocks.length > 0 && h(Blocks, { items: c.blocks }),
+      p.prs && c.blocks && c.blocks.length > 0 && h(Plan, { small: true, label: 'PRs of ' + c.title, tickets: c.blocks }),
+      c.more, ask);
+    return h('li', { className: cx('in-path-step', 'is-' + (c.state || 'ready')) }, mark(k),
+      h('span', { className: 'in-path-main' }, h('a', Object.assign(follow(c, c.onClick), { className: 'in-path-title', 'data-card': c.id }), c.title),
+        c.over && h('span', { className: 'in-path-waits' }, c.over), c.text && h('span', { className: 'in-path-waits' }, c.text), c.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', c.waits), ask, c.more));
   }
-  /* columns: [{ id, title, about, yours, folded, empty, cards }]. A folded column is a narrow bar that says how much is in it; onFold(id, folded) opens and closes it.
-     rows: [{ id, title, href, status, right, cards: { <column id>: [...] } }] cuts the same columns into bands. tickets: show them on every card. */
+  function BoardList(p) {
+    // What goes on comes first, with more room.
+    return [true, false].map(function (card) { var l = p.items.filter(function (i) { return !!i.card === card; }); return l.length > 0 && h('ol', { key: String(card), className: card ? undefined : 'in-path' }, l.map(function (i, n) { return h(BoardItem, { key: i.id || n, item: i, prs: p.prs }); })); });
+  }
+  /* lanes: [{ id, title, href, right, items, done, narrow, asks }]. `done` is a closed bar that says how much is in it.
+     tiles: { title, items } stands above the lanes, for work that goes on in all of them. Then a lane is a state, not a project.
+     prs: show the pull requests under the blocks. On a phone there is one lane at a time; `chosen` and `onChoose` let the app keep which. */
   function Board(p) {
-    var phone = usePhone(), chosen = useState(null), box = useRef(null), held = useRef(null);
-    var cols = p.columns.map(function (c) { return Object.assign({}, c, { id: c.id || c.title }); });
-    var rows = p.rows || [{ id: 'all', cards: cols.reduce(function (o, c) { o[c.id] = c.cards || []; return o; }, {}) }];
-    function count(c) { return rows.reduce(function (n, r) { return n + (r.cards[c.id] || []).length; }, 0); }
-    var shown = phone ? cols.filter(function (c) { return c.id === (chosen[0] || cols[0].id); }) : cols, grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : shown.map(function (c) { return c.folded ? 'var(--board-bar)' : c.yours ? 'minmax(var(--board-yours), 1.35fr)' : 'minmax(var(--board-column), 1fr)'; }).join(' ') };
-    // A card that moves to another column is a new element. The focus goes with it.
+    var phone = usePhone(), own = useState(null), box = useRef(null), held = useRef(null), tiles = p.tiles && p.tiles.items.length ? p.tiles : null;
+    var all = (phone && tiles ? [Object.assign({ id: 'tiles' }, tiles)] : []).concat(p.lanes), want = p.chosen === undefined ? own[0] : p.chosen;
+    var one = phone && (all.filter(function (l) { return l.id === want; })[0] || all[0]), shown = one ? [one] : p.lanes;
+    var free = p.lanes.some(function (l) { return !l.narrow; }), least = 'calc(var(--unit) * ' + (p.tiles ? 60 : 64) + ')';
+    var grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : shown.map(function (l) { return l.narrow && free ? least : 'minmax(' + least + ', 1fr)'; }).join(' ') };
+    // What moves to another lane is a new element. The focus goes with it.
     useLayoutEffect(function () {
       if (!held.current || document.activeElement !== document.body) return;
-      var el = Array.prototype.filter.call(box.current.querySelectorAll('.in-board-link'), function (x) { return x.dataset.card === held.current; })[0];
+      var el = Array.prototype.filter.call(box.current.querySelectorAll('[data-card]'), function (x) { return x.dataset.card === held.current; })[0];
       if (el) el.focus();
     });
     function key(e) {
       var step = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[e.key];
-      if (!step || !e.target.classList.contains('in-board-link') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (!step || !e.target.dataset.card || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       e.preventDefault();
-      var by = shown.map(function (c) { return Array.prototype.slice.call(box.current.querySelectorAll('[data-column="' + c.id + '"] .in-board-link')); });
+      var by = Array.prototype.map.call(box.current.querySelectorAll('[data-lane]'), function (l) { return Array.prototype.filter.call(l.querySelectorAll('[data-card]'), function (x) { return x.checkVisibility(); }); });
       var x = by.map(function (l) { return l.indexOf(e.target) >= 0; }).indexOf(true), to;
       if (step[1]) to = by[x][by[x].indexOf(e.target) + step[1]];
       else {
@@ -183,28 +220,35 @@
         var top = e.target.getBoundingClientRect().top, off = function (el) { return Math.abs(el.getBoundingClientRect().top - top); };
         to = by[x] && by[x].reduce(function (a, b) { return off(b) < off(a) ? b : a; });
       }
-      if (to) { to.focus(); to.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (to) { to.focus({ preventScroll: true }); to.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     }
-    function head(c) {
-      var n = count(c), loud = c.yours && n > 0;
-      if (c.folded && !phone) return h('button', { key: c.id, type: 'button', 'aria-expanded': false, 'aria-label': c.title + ', ' + n + '. Show them', title: 'Show ' + c.title, className: 'in-board-head is-folded', onClick: function () { p.onFold && p.onFold(c.id, false); } }, h(Icon, { name: 'chevron-right', size: 14 }), h('span', null, c.title), h('span', { className: 'in-bar-count' }, n));
-      return h('div', { key: c.id, className: cx('in-board-head', loud && 'is-yours') }, h('h2', null, c.title, h('span', null, n)), c.folded === false && !phone && h(IconButton, { icon: 'panel-left-close', label: 'Fold ' + c.title, onClick: function () { p.onFold && p.onFold(c.id, true); } }), c.about && h('p', null, c.about));
-    }
-    function cell(r, c) {
-      var cards = r.cards[c.id] || [];
-      return h('section', { key: c.id, 'data-column': c.id, 'aria-label': c.title + (r.title ? ', ' + r.title : ''), className: cx('in-board-col', c.yours && cards.length > 0 && 'is-yours') },
-        !(c.folded && !phone) && (cards.length ? h('ul', null, cards.map(function (d, i) { return h(Card, { key: d.id || i, card: d, tickets: !!p.tickets }); })) : !p.rows && h('p', { className: 'in-board-empty' }, c.empty || 'Nothing here.')));
+    function lane(l) {
+      return h('section', { key: l.id, 'data-lane': l.id, 'aria-label': l.title, className: 'in-board-col' }, h(BoardList, { items: l.items || [], prs: p.prs }),
+        l.done && l.done.length > 0 && h(BarDetails, { title: 'Done', count: l.done.length }, h(BoardList, { items: l.done })));
     }
     return h('div', { ref: box, className: 'in-board', onKeyDown: key,
         onFocus: function (e) { held.current = e.target.dataset.card || null; }, onBlur: function (e) { if (e.target.isConnected) held.current = null; } },
-      phone && h('div', { className: 'in-board-pick' }, h(Segmented, { label: 'Column', value: shown[0].id, onChange: chosen[1], options: cols.map(function (c) { return { value: c.id, label: c.title + ' ' + count(c) }; }) })),
+      one && h('div', { className: 'in-board-pick' }, h(Select, { label: p.pick || 'Show', value: one.id, onChange: function (e) { own[1](e.target.value); p.onChoose && p.onChoose(e.target.value); }, options: all.map(function (l) { return { value: l.id, label: l.title + (l.asks ? ', needs you' : '') }; }) }),
+        one.right, (one.href || one.onClick) && h('a', Object.assign(follow(one, one.onClick), { className: 'in-iconbtn', 'aria-label': 'Open ' + one.title, title: 'Open ' + one.title }), h(Icon, { name: 'arrow-right' }))),
+      !phone && tiles && h('section', { 'aria-label': tiles.title, 'data-lane': 'tiles' }, h(SectionBar, { title: tiles.title }), h('ol', { className: 'in-board-tiles' }, tiles.items.map(function (i, n) { return h(BoardItem, { key: i.id || n, item: i, prs: p.prs }); }))),
       h('div', { className: 'in-board-wide' },
-        !phone && h('div', { className: 'in-board-heads', style: grid }, shown.map(head)),
-        rows.map(function (r) {
-          if (phone && p.rows && !(r.cards[shown[0].id] || []).length) return null;
-          return h(R.Fragment, { key: r.id }, r.title && h('div', { className: 'in-board-row' }, h('h3', null, r.href || r.onClick ? h('a', follow(r, r.onClick), r.title) : r.title), r.status, h('span', { className: 'in-spacer' }), r.right), h('div', { className: cx('in-board-cells', !p.rows && 'is-all'), style: grid }, shown.map(function (c) { return cell(r, c); })));
-        }),
-        phone && p.rows && !count(shown[0]) && h('p', { className: 'in-board-empty' }, shown[0].empty || 'Nothing here.')));
+        !phone && h('div', { className: 'in-board-heads', style: grid }, shown.map(function (l) { return h('div', { key: l.id, className: cx('in-board-head', !p.tiles && 'is-lane') }, h('h2', null, l.href || l.onClick ? h('a', follow(l, l.onClick), l.title) : l.title), l.right); })),
+        h('div', { className: 'in-board-cells', style: grid }, shown.map(lane))));
+  }
+  /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place, or what it asks of you. */
+  function Contents(p) {
+    return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length; }).map(function (g, i) {
+      return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.items.map(function (it) { return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: 'in-nav-item' }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.end); }));
+    }));
+  }
+  /* menu, children, aside: three columns that scroll by themselves, and one under the other on a phone. `write` stays under the aside. A new `at` starts the middle at its top. */
+  function Workspace(p) {
+    var mid = useRef(null), side = useRef(null), last = useRef(null);
+    useLayoutEffect(function () { mid.current.scrollTop = 0; }, [p.at]);
+    // The newest words are the last ones, so that is where the conversation opens, and where it stays unless you went back to read.
+    useLayoutEffect(function () { var el = side.current; if (!el) return; if (last.current === null || last.current) el.scrollTop = el.scrollHeight; last.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; });
+    return h('div', { className: 'in-work' }, p.menu && h('div', { className: 'in-work-menu' }, p.menu), h('div', { ref: mid, tabIndex: -1, className: 'in-work-main' }, p.children),
+      (p.aside || p.write) && h('aside', { ref: side, 'aria-label': p.label || 'Conversation', className: 'in-work-aside', onScroll: function (e) { var el = e.currentTarget; last.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; } }, p.aside, p.write && h('div', { className: 'in-work-write' }, p.write)));
   }
 
   // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
@@ -269,11 +313,8 @@
       return g.heading ? h('div', { key: g.key, role: 'group', 'aria-label': g.heading }, h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.heading), list) : h(R.Fragment, { key: g.key }, list);
     });
   }
-  /* The list that a trigger opens. It lies in the top layer, so nothing on the page can cut it off. */
-  function MenuList(p) {
-    var ref = useRef(null), typed = useRef({ text: '', at: 0 });
-    function items() { return Array.prototype.slice.call(ref.current.querySelectorAll('[role^="menuitem"]')); }
-    function go(i) { var all = items(); if (all.length) all[(i + all.length) % all.length].focus(); }
+  /* Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
+  function usePlaced(ref, p, begin) {
     useLayoutEffect(function () {
       var el = ref.current, button = p.button;
       function place() {
@@ -289,10 +330,33 @@
         setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) button.focus(); }, 0);
       }
       if (el.showPopover) el.showPopover();
-      place(); go(p.from);
+      place(); begin();
       document.addEventListener('pointerdown', outside, true); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
       return function () { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
     }, []);
+  }
+  function PopoverBox(p) {
+    var ref = useRef(null);
+    usePlaced(ref, p, function () { var first = ref.current.querySelector('button, a[href], input, textarea, select'); (first || ref.current).focus(); });
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p.button.focus(); p.close(); } }
+    // The way out goes back to the page, not to its end, where the top layer stands.
+    function leave(e) { if (e.relatedTarget && !ref.current.contains(e.relatedTarget) && e.relatedTarget !== p.button) p.close(); }
+    return h('div', { ref: ref, id: p.id, role: 'dialog', 'aria-label': p.label, popover: 'manual', tabIndex: -1, className: 'in-menu in-popover', onKeyDown: key, onBlur: leave }, p.children);
+  }
+  /* A few words and one thing to do, beside the button that opens it. trigger: a Button or IconButton. Without one it is drawn in place. */
+  function Popover(p) {
+    var s = useState(false), id = R.useId(), wrap = useRef(null), t = p.trigger;
+    if (!t) return h('div', { role: 'group', 'aria-label': p.label, className: 'in-menu in-popover' }, p.children);
+    return h('span', { ref: wrap, className: 'in-menu-anchor' },
+      R.cloneElement(t, { 'aria-haspopup': 'dialog', 'aria-expanded': s[0], 'aria-controls': s[0] ? id : undefined, onClick: function (e) { t.props.onClick && t.props.onClick(e); if (s[0]) e.currentTarget.focus(); s[1](!s[0]); } }),
+      s[0] && h(PopoverBox, { id: id, label: p.label, align: p.align, button: wrap.current.querySelector('button, a'), close: function () { s[1](false); } }, p.children));
+  }
+  /* The list that a trigger opens. */
+  function MenuList(p) {
+    var ref = useRef(null), typed = useRef({ text: '', at: 0 });
+    function items() { return Array.prototype.slice.call(ref.current.querySelectorAll('[role^="menuitem"]')); }
+    function go(i) { var all = items(); if (all.length) all[(i + all.length) % all.length].focus(); }
+    usePlaced(ref, p, function () { go(p.from); });
     function key(e) {
       var all = items(), at = all.indexOf(document.activeElement), k = e.key;
       if (k === 'Tab') { p.button.focus(); p.close(); return; }
@@ -356,15 +420,16 @@
     return h(R.Fragment, null,
       h('div', { className: 'in-palette-search' }, h(Icon, { name: 'search' }), h('input', { role: 'combobox', 'aria-label': p.label || 'Search', 'aria-expanded': all.length > 0, 'aria-controls': id, 'aria-autocomplete': 'list', 'aria-activedescendant': all.length ? id + on : undefined, autoComplete: 'off', spellCheck: false, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); a[1](0); p.onQuery && p.onQuery(e.target.value); }, onKeyDown: key })),
       h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'Results', className: 'in-palette-list' }, groups.map(function (g) {
-        return h('div', { key: g.label, role: 'group', 'aria-label': g.label }, h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.label), g.items.map(function (it) {
+        return h('div', { key: g.label || '', role: g.label ? 'group' : undefined, 'aria-label': g.label }, g.label && h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.label), g.items.map(function (it) {
           var i = n++;
-          return h('button', { key: i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) a[1](i); }, onClick: function () { choose(it); }, className: cx('in-menu-item', i === on && 'is-on') }, h('span', { className: 'in-menu-mark' }, it.icon && h(Icon, { name: it.icon, size: 14 })), h('span', { className: 'in-nav-label' }, it.label), it.meta && h('span', { className: 'in-row-meta' }, it.meta));
+          return h('button', { key: i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) a[1](i); }, onClick: function () { choose(it); }, className: cx('in-menu-item', i === on && 'is-on') }, it.state ? mark(STEP[it.state] || STEP.ready) : h('span', { className: 'in-menu-mark' }, it.icon && h(Icon, { name: it.icon })), h('span', { className: 'in-palette-hit' }, it.label, it.meta && ' ', it.meta && h('span', { className: 'in-row-meta' }, it.meta)), it.hint && h('kbd', null, it.hint));
         }));
       })),
       !all.length && h('p', { 'aria-hidden': true, className: 'in-palette-none' }, none),
       h('span', { role: 'status', className: 'in-heard' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
   }
-  /* open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
+  /* An item takes a label, meta beside it, an icon or the state of a step, and a hint at the end, such as a key.
+     open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
   function Palette(p) {
     var now = useRef(p); now.current = p;
     useEffect(function () {
@@ -422,27 +487,31 @@
     }));
   }
 
-  // The parts of a stream (new for this app)
+  // The parts of a project
   /* An icon, or a dot where a colour has to say it. The word is read out. */
   function mark(k) { return h('span', { className: 'in-path-mark' }, k[0] ? h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: 'in-tone-' + (k[2] || 'running') }, h('span', { className: 'in-dot' }))); }
-  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], blocked: ['ban', 'Blocked'], you: [null, 'Needs you', 'you'], review: ['git-pull-request', 'In review'], confirm: ['circle-help', 'Is it true?'], dropped: ['x', 'Dropped'] };
+  var STEP = { done: ['check', 'Done'], running: [null, 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: [null, 'Needs you', 'you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
+  /* number: its place, for a plan of which nothing has begun. text: a line under the title. */
   function Path(p) {
     return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
       if (s.milestone) return h('li', { key: i, className: 'in-path-milestone' }, h('span', null, s.milestone), s.note && h('span', { className: 'in-bar-note' }, s.note));
       var k = STEP[s.state] || STEP.ready;
       return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state) },
-        mark(k),
-        h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ' + s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
-        h('span', { className: 'in-path-proof' }, s.proof || (s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
+        s.number ? h('span', { 'aria-hidden': true, className: 'in-path-number' }, s.number) : mark(k),
+        h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.text && h('span', { className: 'in-path-waits' }, s.text), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
+        h('span', { className: 'in-path-proof' }, s.proof || (s.number || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
     }));
   }
   /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do.
+     `wide` lets it run from side to side. `on` says that a pull request builds on the one before it, and `end` where it is, such as web#412.
      `small` is for a card or an earlier version: the titles, and their links. `why` and `when` say how it became this. */
-  var TICKET = { todo: ['circle', 'To do'], doing: [null, 'In progress'], open: ['git-pull-request', 'Pull request open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
+  var TICKET = { todo: ['circle', 'To do'], doing: [null, 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
   function Plan(p) {
-    var list = h('ol', { className: cx('in-plan', p.small && 'is-small'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
-      return h('li', { key: t.id || i, className: 'is-' + t.state }, mark(TICKET[t.state] || TICKET.todo),
-        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), t.links && h('div', { className: 'in-plan-links' }, t.links)),
+    var list = h('ol', { className: cx('in-plan', p.small && 'is-small', p.wide && 'is-wide'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
+      var on = !p.small && t.on && i > 0, next = p.tickets[i + 1];
+      return h('li', { key: t.id || i, className: cx('is-' + t.state, on && 'is-on', !p.small && next && next.on && 'is-under') }, mark(TICKET[t.state] || TICKET.todo),
+        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), t.links && h('div', { className: 'in-plan-links' }, t.links)),
+        t.end && h('span', { className: 'in-row-meta' }, t.end),
         !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
     }));
     return p.why || p.when ? h('div', null, h('p', { className: 'in-plan-why' }, p.why, ' ', h('span', { className: 'in-row-meta' }, p.when)), list) : list;
@@ -453,9 +522,14 @@
       return h('li', { key: m.id || i, className: m.mine ? 'is-mine' : undefined }, h('div', { className: 'in-talk-head' }, h('strong', null, m.who), h('span', { className: 'in-row-meta' }, m.when)), m.about && h('div', { className: 'in-talk-about' }, m.about), h('p', null, m.text));
     }));
   }
+  /* Something only you can answer: the claim or the question, and its two answers beside it. text: what helps you answer. children: more to fill in, in the same place. */
+  function Ask(p) {
+    return h('section', { className: 'in-ask', 'aria-label': p.label || 'Needs you' }, h('div', { className: 'in-ask-line' }, h('div', { className: 'in-ask-words' }, h('p', { className: 'in-ask-title' }, p.title), p.text && h('p', null, p.text)), p.actions && h('div', { className: 'in-ask-answers' }, p.actions)), p.children);
+  }
+  /* Its state and time stand above it when you give `when`. answer: what was decided, under its question. */
   function Decision(p) {
-    return h('div', { className: cx('in-decision', p.open && 'is-open') }, h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
+    return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Decision: Decision };
 })();
