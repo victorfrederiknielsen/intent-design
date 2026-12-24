@@ -423,6 +423,17 @@
       R.cloneElement(t, { 'aria-haspopup': 'dialog', 'aria-expanded': s[0], 'aria-controls': s[0] ? id : undefined, onClick: function (e) { t.props.onClick && t.props.onClick(e); if (s[0]) e.currentTarget.focus(); s[1](!s[0]); } }),
       s[0] && h(PopoverBox, { id: id, label: p.label, align: p.align, button: wrap.current.querySelector('button, a'), close: function () { s[1](false); } }, p.children));
   }
+  /* One, several or all of something, where a select would let you choose only one. It says what is chosen.
+     value: what is chosen, and nothing means `all`, which is also the words for it. many: the words for more than two. action: what stands under it. */
+  function Several(p) {
+    var v = p.value, named = p.options.map(choice).filter(function (o) { return v.indexOf(o.value) >= 0; }).map(function (o) { return o.label; });
+    var says = !named.length ? p.all : named.length < 3 ? named.join(' and ') : named.length + ' ' + p.many;
+    function turn(o) { return function (on) { p.onChange(on ? v.concat(o.value) : v.filter(function (x) { return x !== o.value; })); }; }
+    // Enter turns it too, and does not send the form around it.
+    function key(e) { if (e.key === 'Enter' && e.target.type === 'checkbox') { e.preventDefault(); e.target.click(); } }
+    return h(Popover, { label: p.label, trigger: h('button', { type: 'button', className: 'in-several', 'aria-label': p.label + ': ' + says }, h('span', null, says), h(Icon, { name: 'chevron-down' })) },
+      h('div', { className: 'in-several-list', onKeyDown: key }, h(Switch, { checked: !named.length, disabled: !named.length, onChange: function () { p.onChange([]); } }, p.all), p.options.map(function (o) { o = choice(o); return h(Switch, { key: o.value, checked: v.indexOf(o.value) >= 0, onChange: turn(o) }, o.label); })), p.action);
+  }
   /* The list that a trigger opens. */
   function MenuList(p) {
     var ref = useRef(null), typed = useRef({ text: '', at: 0 });
@@ -640,5 +651,5 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();

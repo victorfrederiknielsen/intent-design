@@ -333,6 +333,9 @@ dialog::backdrop { background: var(--veil); }
 .in-menu-item kbd { margin-left: auto; font: 400 var(--tiny) var(--mono); color: var(--ink-soft); }
 .in-menu-name { overflow-wrap: anywhere; }
 .in-popover { width: calc(var(--unit) * 64); max-width: 100%; padding: var(--space-3); }
+.in-several { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-sm); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-size: var(--small); cursor: pointer; } .in-several:hover, .in-several[aria-expanded=true] { background: var(--hover); }
+.in-several > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-several > .in-icon { flex: none; }
+.in-several-list { display: grid; margin: calc(-1 * var(--space-1)); padding: var(--space-1); max-height: 40vh; overflow-y: auto; } .in-several-list .in-switch { overflow-wrap: anywhere; }
 .in-popover > .in-command { width: 100%; justify-content: space-between; } .in-popover > * + * { margin-top: var(--space-2); }
 .in-palette { width: 100%; max-width: calc(var(--unit) * 140); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-lg); }
 .in-palette-search { position: relative; display: flex; align-items: center; gap: var(--space-2); height: calc(var(--unit) * 10); margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-1); padding: 0 var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink-soft); }
