@@ -363,7 +363,9 @@ dialog::backdrop { background: var(--veil); }
 .in-md .in-table tr > :first-child { padding-left: 0; }
 .in-source { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; }
 .in-source span { text-decoration: underline; text-underline-offset: 3px; } .in-source:hover span { text-decoration-thickness: 2px; }
-.in-inset > .in-source { margin-bottom: var(--space-4); }
+.in-source.is-small { gap: calc(var(--unit) * 1.5); font-size: var(--small); font-weight: 400; color: var(--ink); white-space: nowrap; }
+strong:has(> .in-source) { display: inline-flex; } strong > .in-source.is-small { font-weight: 600; }
+.in-inset > .in-source:not(.is-small) { margin-bottom: var(--space-4); }
 .in-place { display: block; flex-shrink: 0; }
 /* A command is there to be copied, so the whole of it is one button. */
 .in-command { display: inline-flex; align-items: stretch; max-width: 100%; min-height: var(--control); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); font-size: var(--text); }
@@ -453,7 +455,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-path-detail .in-talk { border-top: 1px solid var(--line); } .in-path-detail .in-talk li { padding-left: var(--space-3); padding-right: var(--space-3); }
 .in-plan-links code { font: 400 var(--tiny) var(--mono); }
 .in-plan.is-small li { gap: var(--space-0\.5) var(--space-2); padding: var(--space-1) 0; border: 0; font-size: var(--small); } .in-plan.is-small .in-plan-title { font-weight: 400; } .in-plan.is-small .in-path-mark { margin-top: 1px; }
-:is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a { text-decoration: underline; text-underline-offset: 3px; }
+:is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
 .in-decision { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
 .in-decision-head { display: flex; align-items: center; gap: var(--space-2); }
 .in-decision-title { margin-top: var(--space-1); font-size: var(--strong); font-weight: 500; }
@@ -468,7 +470,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-facts > div { display: grid; grid-template-columns: calc(var(--unit) * 24) minmax(0, 1fr); gap: var(--space-3); }
 .in-facts dt { color: var(--ink-soft); }
 .in-facts dd { margin: 0; overflow-wrap: anywhere; }
-.in-facts a { text-decoration: underline; text-underline-offset: 3px; }
+.in-facts a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
 .in-ask { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--asks-line); background: var(--asks-wash); }
 .in-ask-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .in-ask-words { flex: 1 1 calc(var(--unit) * 60); min-width: 0; font-size: var(--strong); overflow-wrap: anywhere; }
