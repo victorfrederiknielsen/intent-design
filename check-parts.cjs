@@ -146,6 +146,27 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.setContent(`<link rel="stylesheet" href="${url}system.css"><style>${css}</style>`); await p.waitForLoadState('load');
       is('A copied theme works as it is', await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(255, 232, 138)');
     },
+    async () => {
+      const draw = `h(function () { const s = React.useState(null), n = React.useState([{ id: 'n1', who: 'claude', text: 'Why', x: 600, y: 0 }]); window.LOG = window.LOG || [];
+        return h('div', { style: { height: 600, display: 'flex' } }, h(Intent.Canvas, { label: 'Flow', picked: s[0], onPick: s[1], screens: [{ id: 'a', title: 'First', src: 'about:blank', x: 0, y: 0, w: 390, h: 400 }], notes: n[0], arrows: [['n1', 'a']],
+          onMove: s[0] === 'a' && window.STILL ? undefined : (...m) => { LOG.push(m); return window.REFUSE ? Promise.reject(new Error('no')) : Promise.resolve(); }, onNote: (x) => { LOG.push(x); n[1]((o) => o.filter((y) => y.id !== x.id).concat({ who: 'You', ...x, id: x.id || 'y1' })); return Promise.resolve(); }, onDrop: (id) => { LOG.push(id); n[1]((o) => o.filter((y) => y.id !== id)); } })); })`;
+      const p = await open(draw), log = () => p.evaluate(() => LOG.splice(0)), size = () => p.innerText('.in-canvas-size'), left = () => p.$eval('.in-canvas-screen', (e) => e.style.left);
+      const box = await p.locator('.in-canvas-screen').boundingBox(), all = await p.locator('.in-canvas').boundingBox(), z = parseInt(await size()) / 100;
+      is('Everything is in sight at first', box.x >= all.x && box.y >= all.y && box.x + box.width <= all.x + all.width && box.y + box.height <= all.y + all.height, true);
+      await p.mouse.move(box.x + 50, box.y + 50); await p.mouse.down(); await p.mouse.move(box.x + 150, box.y + 50, { steps: 4 }); await p.mouse.up();
+      const moved = await log(); is('A screen goes where you drag it, and that is told once', [moved.length, moved[0][0], Math.abs(moved[0][1] - 100 / z) < 3, moved[0][2]], [1, 'a', true, 0]);
+      is('It is the chosen one', await p.getAttribute('.in-canvas-title', 'aria-pressed'), 'true');
+      const was = parseInt(await left()); await p.focus('.in-canvas-title'); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700); const keyed = await log(); is('Arrow keys move it, and that is one move', [keyed.length, keyed[0][1] - was], [1, 30]);
+      await p.evaluate(() => { window.REFUSE = true; }); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700); is('What is refused goes back', await left(), '0px'); await log();
+      await p.click('text=Add a note'); is('You can read what you write, however far away', await p.locator('[data-note=new]').evaluate((e) => Math.round(e.getBoundingClientRect().width) >= 208), true); await p.keyboard.type('Larger'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); const note = (await log())[0]; is('A new note', [note.id, note.text, await p.locator('.in-canvas-note').count()], [null, 'Larger', 2]);
+      await p.click('text=Add a note'); await p.keyboard.press('Escape'); await p.waitForTimeout(50); is('An empty one is none', [await log(), await p.locator('.in-canvas-note').count()], [[], 2]);
+      await p.locator('[data-note=n1] textarea').fill('Because'); await p.click('.in-canvas-size'); await p.locator('[data-note=n1] textarea').blur(); is('Other words on a note', (await log()).map((n) => [n.id, n.text]), [['n1', 'Because']]);
+      await p.locator('[data-note=n1]').getByLabel('Take this note away').click(); is('A note goes away', await log(), ['n1']);
+      const before = await size(); await p.keyboard.down('Control'); await p.mouse.move(400, 300); await p.mouse.wheel(0, -100); await p.keyboard.up('Control'); await p.waitForTimeout(50); is('Ctrl and the wheel zoom', parseInt(await size()) > parseInt(before), true); await p.click('text=Show all');
+      await p.click('text=Add a note'); await p.keyboard.type('Half'); await p.evaluate(() => { window.STILL = true; document.querySelector('.in-canvas-title').click(); }); await p.waitForTimeout(50);
+      is('Without onMove you can only look, but you finish what you were writing', await p.$$eval('.in-canvas-note textarea', (l) => l.map((e) => [e.value, e.readOnly])), [['Larger', true], ['Half', false]]); await p.keyboard.type(' way'); await p.keyboard.press('Escape'); await p.waitForTimeout(50); is('And it is kept', (await log()).map((x) => x.text), ['Half way']);
+      is('A page is shut in', await p.getAttribute('.in-canvas iframe', 'sandbox'), 'allow-scripts');
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));
