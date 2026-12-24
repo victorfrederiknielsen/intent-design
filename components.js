@@ -164,6 +164,19 @@
         h('button', { type: 'submit', 'aria-label': 'Send', title: 'Send (Enter)', disabled: !ready, className: 'in-send' }, h(Icon, { name: 'arrow-up' }))));
   }
 
+  /* Where something begins with your own words: one question, and the field under it. `text` says what comes of it.
+     groups: [{ title, items: [{ id, text, action }] }], other ways in, or what has to be there first. */
+  function Start(p) {
+    return h('div', { className: 'in-start' }, h('h2', null, p.title), p.children, p.text && h('p', { className: 'in-start-text' }, p.text),
+      (p.groups || []).filter(function (g) { return g && g.items.length; }).map(function (g) {
+        return h('section', { key: g.title, className: 'in-start-group' }, h('h3', null, g.title), h('ul', null, g.items.map(function (x, i) { return h('li', { key: x.id || i }, h('span', null, x.text), x.action); })));
+      }));
+  }
+  /* A page that cannot be read from here. Its words can still come along: children are the field for them. */
+  function Unread(p) {
+    return h('section', { className: 'in-unread', 'aria-label': p.title }, h('div', { className: 'in-unread-head' }, h(Place, { url: p.url }), h('strong', null, p.title), h('span', { className: 'in-spacer' }), p.action), p.text && h('p', null, p.text), p.children);
+  }
+
   // Layout
   var TONE_WORD = { running: 'works', you: 'needs you', done: 'done', fail: 'failed' };
   function Shell(p) {
@@ -627,5 +640,5 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
