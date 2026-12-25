@@ -68,8 +68,8 @@
     return h('div', { role: 'status', className: 'in-loading' }, (s[0] || p.now) && h(R.Fragment, null, h(Icon, { name: 'loader-circle', size: 14, className: 'in-spin' }), p.children || 'Loading'));
   }
   function Badge(p) { return h('span', { className: cx('in-badge', 'in-badge-' + (p.tone || 'idle'), p.className) }, p.works && h(Working), p.children); }
-  /* With an `href` or `onClick` it is a link to what it says. */
-  function Status(p) { var go = p.href || p.onClick; return h(go ? 'a' : 'span', Object.assign({ className: cx('in-status', 'in-tone-' + (p.tone || 'idle')) }, go && follow(p, p.onClick), p.label && { 'aria-label': p.label }, p.card && { 'data-card': p.card }), p.tone === 'running' ? h(Working) : h('span', { 'aria-hidden': true, className: 'in-dot' }), h('span', { className: 'in-status-word' }, p.children)); }
+  /* With an `href` or `onClick` it is a link to what it says. What waits for you has no dot: its word stands on the colour. */
+  function Status(p) { var go = p.href || p.onClick; return h(go ? 'a' : 'span', Object.assign({ className: cx('in-status', 'in-tone-' + (p.tone || 'idle')) }, go && follow(p, p.onClick), p.label && { 'aria-label': p.label }, p.card && { 'data-card': p.card }), p.tone === 'running' ? h(Working) : p.tone !== 'you' && h('span', { 'aria-hidden': true, className: 'in-dot' }), h('span', { className: 'in-status-word' }, p.children)); }
   function Progress(p) {
     var pct = p.total > 0 ? Math.min(100, Math.round(p.done / p.total * 100)) : 0;
     return h('span', { className: 'in-progress' },
@@ -246,11 +246,11 @@
     var phone = usePhone(), kept = useKept(p.remember, !!p.folded), open = useState(false), folded = phone ? !open[0] : kept[0];
     function fold(v) { if (phone) open[1](!v); else kept[1](v); p.onFold && p.onFold(v); }
     function item(it) {
-      var name = [it.label, TONE_WORD[it.tone], it.count].filter(Boolean).join(', ');
+      var name = [it.label, TONE_WORD[it.tone], it.count].filter(Boolean).join(', '), asks = it.tone === 'you';
       // What has an `onSelect` opens something here. The rest are places.
-      return h(it.onSelect ? 'button' : 'a', { key: it.href || it.label, type: it.onSelect ? 'button' : undefined, href: it.onSelect ? undefined : it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); open[1](false); it.onSelect ? it.onSelect(it) : p.onNavigate && p.onNavigate(it.label, it, e); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': name, title: folded ? name : undefined, className: 'in-nav-item' },
-        it.icon ? h(Icon, { name: it.icon }) : it.tone ? h('span', { className: cx('in-nav-dot', 'in-tone-' + it.tone) }, it.tone === 'running' ? h(Working) : h('span', { className: 'in-dot' })) : null,
-        folded ? !it.icon && h('span', { 'aria-hidden': true }, it.label[0]) : h('span', { className: 'in-nav-label' }, it.label), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
+      return h(it.onSelect ? 'button' : 'a', { key: it.href || it.label, type: it.onSelect ? 'button' : undefined, href: it.onSelect ? undefined : it.href || '#', onClick: function (e) { if (!it.href) e.preventDefault(); open[1](false); it.onSelect ? it.onSelect(it) : p.onNavigate && p.onNavigate(it.label, it, e); }, 'aria-current': it.current ? 'page' : undefined, 'aria-label': name, title: folded ? name : undefined, className: cx('in-nav-item', asks && 'is-asking') },
+        it.icon ? h(Icon, { name: it.icon }) : it.tone ? h('span', { className: cx('in-nav-dot', 'in-tone-' + it.tone) }, it.tone === 'running' ? h(Working) : asks ? h(Icon, { name: 'circle', size: 14 }) : h('span', { className: 'in-dot' })) : null,
+        folded ? !it.icon && h('span', { 'aria-hidden': true }, it.label[0]) : h('span', { className: 'in-nav-label' }, it.label), !folded && asks && h('span', { className: 'in-nav-asks' }, 'Needs you'), !folded && it.count ? h('span', { className: 'in-nav-count' }, it.count) : null);
     }
     return h('div', { className: cx('in-shell', folded && 'is-folded') },
       h('aside', { 'aria-label': 'Sidebar', className: 'in-sidebar' },
@@ -290,17 +290,17 @@
     return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
   /* One thing on a board. With `card` it is work that goes on, and the whole of it opens it. Without, it is a line with a mark.
-     over: where it belongs. mark: a word about its state. text: what goes on now. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do. */
+     over: where it belongs. mark: a word about its state. text: what goes on now. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do; the whole of it then takes the colour of asks. */
   function BoardItem(p) {
     var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h(Status, { tone: 'you', href: c.ask.href, onClick: c.ask.onClick, card: c.title ? undefined : c.id, label: c.ask.label + (c.title ? ': ' + c.title : '') }, c.ask.label);
-    if (c.card) return h('li', { className: 'in-board-card' },
+    if (c.card) return h('li', { className: cx('in-board-card', ask && 'is-asking') },
       (c.over || c.mark) && h('div', { className: 'in-board-over' }, c.over && h('span', null, c.over), c.mark),
       c.title && h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
       c.text && h('div', { className: 'in-board-text' }, c.text),
       c.blocks && c.blocks.length > 0 && h(Blocks, { items: c.blocks }),
       p.prs && c.blocks && c.blocks.length > 0 && h(Plan, { small: true, label: 'PRs of ' + c.title, tickets: c.blocks }),
       c.more, ask);
-    return h('li', { className: cx('in-path-step', 'is-' + (c.state || 'ready')) }, mark(k),
+    return h('li', { className: cx('in-path-step', 'is-' + (c.state || 'ready'), ask && 'is-asking') }, mark(k),
       h('span', { className: 'in-path-main' }, h('a', Object.assign(follow(c, c.onClick), { className: 'in-path-title', 'data-card': c.id }), c.title),
         c.over && h('span', { className: 'in-path-waits' }, c.over), c.text && h('span', { className: 'in-path-waits' }, c.text), c.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', c.waits), ask, c.more));
   }
@@ -354,8 +354,7 @@
   function Contents(p) {
     return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length || g.right; }).map(function (g, i) {
       return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { className: 'in-contents-head' }, h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.right), g.items.map(function (it) {
-        var k = STEP[it.state] || STEP.ready; if (it.asks && !k[0]) k = ['circle', k[1]]; // The row has the colour, so its mark is not a dot as well.
-        return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: cx('in-nav-item', it.asks && 'is-asking') }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(k), h('span', { className: 'in-nav-label' }, it.label), it.asks ? h('span', { className: 'in-nav-asks' }, it.asks) : it.end);
+        return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: cx('in-nav-item', it.asks && 'is-asking') }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.asks ? h('span', { className: 'in-nav-asks' }, it.asks) : it.end);
       }));
     }));
   }
@@ -723,19 +722,19 @@
   }
 
   // The parts of a project
-  /* An icon, the sign of an agent at work, or a dot where a colour has to say it. The word is read out. */
-  function mark(k) { return h('span', { className: 'in-path-mark' }, k[0] ? k[0] === WORKS ? h(Working, { label: k[1] }) : h(Icon, { name: k[0], size: 14, label: k[1] }) : h('span', { role: 'img', 'aria-label': k[1], className: 'in-tone-' + k[2] }, h('span', { className: 'in-dot' }))); }
+  /* An icon, or the sign of an agent at work. The word is read out. */
+  function mark(k) { return h('span', { className: 'in-path-mark' }, k[0] === WORKS ? h(Working, { label: k[1] }) : h(Icon, { name: k[0], size: 14, label: k[1] })); }
   /* `working` is `running` or `doing` with an agent on it at this moment. */
-  var WORKS = 'works', STEP = { done: ['check', 'Done'], working: [WORKS, 'An agent works on it'], running: ['circle-half', 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: [null, 'Needs you', 'you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
-  /* number: its place, for a plan of which nothing has begun. text: a line under the title. */
+  var WORKS = 'works', STEP = { done: ['check', 'Done'], working: [WORKS, 'An agent works on it'], running: ['circle-half', 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: ['circle', 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
+  /* number: its place, for a plan of which nothing has begun. text: a line under the title. A step in the state `you` takes the colour of asks. */
   function Path(p) {
     return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
       if (s.milestone) return h('li', { key: i, className: 'in-path-milestone' }, h('span', null, s.milestone), s.note && h('span', { className: 'in-bar-note' }, s.note));
       var k = STEP[s.state] || STEP.ready;
-      return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state) },
+      return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state, s.state === 'you' && 'is-asking') },
         s.number ? h('span', { 'aria-hidden': true, className: 'in-path-number' }, s.number) : mark(k),
         h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.text && h('span', { className: 'in-path-waits' }, s.text), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
-        h('span', { className: 'in-path-proof' }, s.proof || (s.number || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
+        h('span', { className: 'in-path-proof' }, s.proof || (s.number && s.state !== 'you' || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
     }));
   }
   /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do, `stages` the way it goes, as Stages takes them.
@@ -813,13 +812,13 @@
     }));
   }
   /* Who works here, and who works for whom. Each of `groups` is { title, items }, and each item:
-       { id, title, state, works, end, href, onClick, current, lead, items, past }
-     works: at it now. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time, or what it asks of you. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
+       { id, title, state, works, end, asks, href, onClick, current, lead, items, past }
+     works: at it now. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time or a count. asks: what it waits for from you, in words, as in Contents; it stands instead of `end`. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
   var TEAM = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
   function Team(p) {
     function one(x) {
-      return h('li', { key: x.id }, h('a', Object.assign(follow(x, x.onClick), { 'aria-current': x.current ? 'true' : undefined, className: cx('in-team-line', x.lead && 'is-lead') }),
-        x.works ? h(Working, { label: 'Works' }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.end && h('span', { className: 'in-row-meta' }, x.end)),
+      return h('li', { key: x.id }, h('a', Object.assign(follow(x, x.onClick), { 'aria-current': x.current ? 'true' : undefined, className: cx('in-team-line', x.lead && 'is-lead', x.asks && 'is-asking') }),
+        x.works ? h(Working, { label: 'Works' }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.asks ? h('span', { className: 'in-nav-asks' }, x.asks) : x.end && h('span', { className: 'in-row-meta' }, x.end)),
         (x.items && x.items.length > 0 || x.past) && h('div', { className: 'in-team-under' }, x.items && x.items.length > 0 && h('ul', { 'aria-label': 'Works for ' + x.title }, x.items.map(one)),
           x.past && h('details', { open: x.past.items.some(function (y) { return y.current; }) || undefined }, h('summary', { className: 'in-team-line' }, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' }), x.past.label), h('ul', { 'aria-label': x.past.label }, x.past.items.map(one)))));
     }
@@ -852,9 +851,9 @@
   function Ask(p) {
     return h('section', { className: 'in-ask', 'aria-label': p.label || 'Needs you' }, h('div', { className: 'in-ask-line' }, h('div', { className: 'in-ask-words' }, h('p', { className: 'in-ask-title' }, p.title), p.text && h('p', null, p.text)), p.actions && h('div', { className: 'in-ask-answers' }, p.actions)), p.children);
   }
-  /* Its state and time stand above it when you give `when`. answer: what was decided, under its question. */
+  /* Its state and time stand above it when you give `when`. An open one then takes the colour of asks. answer: what was decided, under its question. */
   function Decision(p) {
-    return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
+    return h('div', { className: cx('in-decision', p.open && 'is-open', p.open && p.when && 'is-asking') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
   /* A page that someone else made, as large as the place it gets. It is shut in: it can run, and reach nothing.

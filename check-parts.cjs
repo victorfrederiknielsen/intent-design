@@ -10,6 +10,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     if (init) await p.addInitScript(init);
     p.on('pageerror', (e) => bad.push(`${draw.slice(0, 40)}: ${e.message}`));
     p.draw = async () => { await p.goto(url); await p.waitForFunction(() => window.PAGES); await p.evaluate((d) => { document.body.innerHTML = '<div id="t"></div>'; window.h = React.createElement; ReactDOM.createRoot(document.getElementById('t')).render(eval(d)); }, draw); await p.waitForSelector('#t > *', { state: 'attached' }); };
+    // The colour that a name stands for here, how something looks, and the end of a change under the pointer.
+    p.token = (v) => p.evaluate((x) => { const e = document.body.appendChild(document.createElement('i')); e.style.color = 'var(--' + x + ')'; const c = getComputedStyle(e).color; e.remove(); return c; }, v);
+    p.look = (at, css = 'backgroundColor') => at.evaluate((e, k) => getComputedStyle(e)[k], css);
+    p.still = () => p.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition)));
     await p.draw(); return p;
   };
   const clipboard = (ok) => `Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => ${ok} ? Promise.resolve() : Promise.reject(new Error('refused')) } })`;
@@ -171,7 +175,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const p = await open(shell, 390), see = () => p.evaluate(() => [document.querySelector('.in-sidebar').offsetWidth, document.querySelector('.in-main').offsetWidth]);
       is('Shell is a rail on a phone', await see(), [56, 334]);
       await p.click('.in-iconbtn'); await p.waitForTimeout(300); is('Shell opens over the whole phone', await see(), [390, 0]);
-      is('Shell shows names on a phone', await p.innerText('.in-nav-item'), 'Invite links\n1');
+      is('Shell shows names on a phone', await p.innerText('.in-nav-item'), 'Invite links\nNeeds you\n1');
       await p.click('.in-nav-item'); await p.waitForTimeout(300); is('Shell folds after choosing', await see(), [56, 334]);
       await p.setViewportSize({ width: 1200, height: 800 }); await p.waitForTimeout(300); is('Shell on a phone does not change the wide one', (await see())[0], 256);
     },
@@ -364,10 +368,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       const place = `h(Intent.Place, { url: 'https://linear.app/a/document/b', size: 14 })`;
       const p = await open(`h('div', { style: { width: 296 } }, h(Intent.Contents, { groups: [[{ id: 'a', label: 'Design', icon: 'file-text', asks: 'Read it', end: ${place} }, { id: 'b', label: 'Stop a link', state: 'confirm', asks: 'Check it', current: true }, { id: 'c', label: 'Names', state: 'you', asks: 'Decide' }, { id: 'd', label: 'Tests', state: 'working', asks: 'Look at it' }], [{ id: 'e', label: 'Intent', icon: 'target', end: ${place} }, { id: 'f', label: 'Mail', state: 'done', current: true }, { id: 'g', label: 'Labs', state: 'you' }]] }))`);
-      const row = p.locator('.in-nav-item'), look = (i, of, css) => row.nth(i).evaluate((e, [q, k]) => getComputedStyle(q ? e.querySelector(q) : e)[k], [of, css]), ground = (i) => look(i, '', 'backgroundColor');
-      const token = (v) => p.evaluate((x) => { const e = document.body.appendChild(document.createElement('i')); e.style.color = 'var(--' + x + ')'; const c = getComputedStyle(e).color; e.remove(); return c; }, v), still = () => p.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition)));
+      const row = p.locator('.in-nav-item'), look = (i, of, css) => p.look(of ? row.nth(i).locator(of).first() : row.nth(i), css), ground = (i) => look(i, '', 'backgroundColor');
+      const { token, still } = p;
       const wait = await token('asks-ground'), here = await token('asks-fill'), over = await token('asks-over'), icon = await token('asks-icon'), clear = 'rgba(0, 0, 0, 0)';
-      is('A row that waits has no dot, whatever its state; another keeps its own', [await p.locator('.is-asking .in-dot').count(), await row.nth(6).locator('.in-dot').count()], [0, 1]);
+      is('No row has a dot; one that needs you and does not say for what has a plain circle', [await p.locator('.in-dot').count(), await row.nth(6).getByRole('img', { name: 'Needs you' }).count(), await ground(6)], [0, 1, clear]);
       is('What it asks is in the name of the link, after the state and the title', (await p.locator('.in-contents').ariaSnapshot()).match(/link "[^"]*"/g).slice(0, 4), ['link "Design Read it"', 'link "Finished Stop a link Check it"', 'link "Needs you Names Decide"', 'link "An agent works on it Tests Look at it"']);
       is('It shows what it asks and not the place; without it the place stays', [await row.nth(0).locator('.in-place').count(), await row.nth(4).locator('.in-place').count()], [0, 1]);
       is('The row has the colour, and more of it where you are', [await ground(0), await ground(1), await ground(2)], [wait, here, wait]);
@@ -378,6 +382,50 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       for (const [i, want] of [[0, over], [1, here]]) { await row.nth(i).hover(); await still(); is('Under the pointer it keeps its colour, and where you are stays the strongest, row ' + i, await ground(i), want); }
       await p.keyboard.press('Tab'); is('The focus ring has the ink of asks', [await p.evaluate(() => document.activeElement.className), await look(0, null, 'outlineColor')], ['in-nav-item is-asking', await token('asks-ink')]);
       await row.nth(4).hover(); await still(); is('Another row has the plain ground under the pointer', await ground(4), await token('hover')); is('The three grounds differ', new Set([wait, here, over]).size, 3);
+    },
+    async () => {
+      const p = await open(`h('div', { style: { width: 320 } }, h(Intent.Team, { groups: [{ items: [{ id: 1, title: 'Orchestrator', lead: true, state: 'talk', current: true, asks: 'Needs you', end: '2 min', items: [{ id: 2, title: 'Tell the owner', works: true, asks: 'Needs you' }, { id: 3, title: 'Review', works: true, end: '3 min' }], past: { label: 'Finished', items: [] } }] }, { title: 'Yours', items: [{ id: 4, title: 'Tests', state: 'talk', asks: 'Needs you' }, { id: 5, title: 'Import', state: 'talk' }] }] }))`);
+      const line = (t) => p.locator('a.in-team-line', { hasText: t }), [wait, over, here, icon] = await Promise.all(['asks-ground', 'asks-over', 'asks-fill', 'asks-icon'].map(p.token));
+      is('A line that waits for you has the ground, also under another; where you are has more', [await p.look(line('Tests')), await p.look(line('Tell')), await p.look(line('Orch'))], [wait, wait, here]);
+      is('Its icon or the sign of work has the colour; another sign keeps its own', [await p.look(line('Tests').locator('svg'), 'color'), await p.look(line('Tell').locator('i').first()), await p.look(line('Review').locator('i').first())], [icon, icon, await p.token('active')]);
+      is('What it asks is in its name, instead of the time, and there is no dot', [(await p.locator('.in-team').ariaSnapshot()).match(/link "[^"]*"/g), await p.locator('.in-dot').count()], [['link "Orchestrator Needs you"', 'link "Works Tell the owner Needs you"', 'link "Works Review 3 min"', 'link "Tests Needs you"', 'link "Import"'], 0]);
+      is('A line that asks nothing is plain', [await p.look(line('Import')), await p.look(line('Import').locator('svg'), 'color')], ['rgba(0, 0, 0, 0)', await p.token('ink-soft')]);
+      for (const [t, want] of [['Tests', over], ['Tell', over], ['Orch', here], ['Import', await p.token('hover')]]) { await line(t).hover(); await p.still(); is('Under the pointer: ' + t, await p.look(line(t)), want); }
+    },
+    async () => {
+      const ask = "ask: { label: 'Decide', href: '#ask' }", p = await open(`h(Intent.Board, { tiles: { title: 'Running', items: [{ id: 't', card: true, title: 'Tile', href: '#t', ${ask} }] }, lanes: [{ id: 'l', title: 'Lane', items: [{ id: 'c', card: true, title: 'Card', href: '#c', text: 'x', over: 'P', mark: h(Intent.Status, null, 'Paused'), blocks: [{ id: 1, title: 'one', state: 'working' }], ${ask} }, { id: 'n', card: true, text: 'A plan', ${ask} }, { id: 'q', card: true, title: 'Quiet', href: '#q' }, { id: 's', state: 'confirm', title: 'Step', href: '#s', ${ask} }, { id: 'w', state: 'you', title: 'Plain', href: '#w' }] }] })`);
+      const li = (t) => p.locator('.in-board li', { hasText: t }).first(), [wait, over, icon, edge] = await Promise.all(['asks-ground', 'asks-over', 'asks-icon', 'edge'].map(p.token)), clear = 'rgba(0, 0, 0, 0)';
+      is('What asks has the ground, in a tile, on a card and in a line', await Promise.all(['Tile', 'Card', 'A plan', 'Step'].map((t) => p.look(li(t)))), Array(4).fill(wait));
+      is('What does not ask is plain', [await p.look(li('Quiet')), await p.look(li('Plain')), await p.look(li('Plain').locator('.in-path-mark'), 'color')], [clear, clear, await p.token('ink-faint')]);
+      is('The mark has the colour, and the only dot is the grey one', [await p.look(li('Step').locator('.in-path-mark'), 'color'), await p.locator('.in-dot').count(), await p.look(p.locator('.in-dot'))], [icon, 1, edge]);
+      is('What it asks is a link that says about what', await p.$$eval('a.in-status', (l) => l.map((e) => [e.getAttribute('aria-label'), getComputedStyle(e.lastChild).textDecorationLine, getComputedStyle(e.lastChild).backgroundColor])), ['Decide: Tile', 'Decide: Card', 'Decide', 'Decide: Step'].map((n) => [n, 'underline', clear]));
+      is('In a tile it stands under the title, not at the end', await li('Tile').evaluate((e) => Math.abs(e.querySelector('.in-status').getBoundingClientRect().left - e.querySelector('.in-board-link').getBoundingClientRect().left) < 1), true);
+      for (const [t, want] of [['Card', over], ['Tile', over], ['A plan', wait], ['Step', wait], ['Quiet', await p.token('hover')]]) { await li(t).hover({ position: { x: 5, y: 5 } }); await p.still(); is('Under the pointer: ' + t, await p.look(li(t)), want); }
+      await p.focus('[data-card=c]'); await p.keyboard.press('ArrowDown'); is('Arrows reach what a card without a title asks', await p.evaluate(() => document.activeElement.textContent), 'Decide');
+      await p.keyboard.press('ArrowUp'); is('The focus ring of a card has the ink of asks', await li('Card').locator('.in-board-link').evaluate((e) => getComputedStyle(e, '::after').outlineColor), await p.token('asks-ink'));
+    },
+    async () => {
+      const p = await open(`h('div', null, h(Intent.Path, { steps: [{ state: 'you', title: 'A' }, { state: 'you', title: 'B', question: 'Which?', current: true }, { state: 'you', number: 3, title: 'C' }, { state: 'ready', title: 'D' }, { state: 'working', title: 'E' }] }), h(Intent.Decision, { open: true, when: 'now', title: 'Open one' }), h(Intent.Decision, { open: true, title: 'No time' }), h(Intent.Decision, { when: 'then', title: 'Decided one' }))`);
+      const step = p.locator('.in-path-step'), dec = p.locator('.in-decision'), [wait, here, icon] = await Promise.all(['asks-ground', 'asks-fill', 'asks-icon'].map(p.token)), clear = 'rgba(0, 0, 0, 0)';
+      is('A step that waits for you has the ground, more of it where you are', await Promise.all([0, 1, 2, 3, 4].map((i) => p.look(step.nth(i)))), [wait, here, wait, clear, await p.token('active-wash')]);
+      is('Its mark is a circle in the colour, with its name', [await step.nth(0).getByRole('img', { name: 'Needs you' }).count(), await p.look(step.nth(0).locator('svg'), 'color'), await p.look(step.nth(3).locator('svg'), 'color')], [1, icon, await p.token('ink-faint')]);
+      is('It always has a word', await p.$$eval('.in-path-step.is-asking', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' '))), ['A Needs you', 'B Which?', '3 C Needs you']);
+      is('An open decision has the ground and the word; without the word it is plain', [await p.look(dec.nth(0)), await dec.nth(0).locator('.in-status').innerText(), await p.look(dec.nth(1)), await p.look(dec.nth(2))], [wait, 'Open', clear, clear]);
+      is('The only dot is the green one', [await p.locator('.in-dot').count(), await p.look(p.locator('.in-dot'))], [1, await p.token('done')]);
+    },
+    async () => {
+      const p = await open(`h('div', null, ['idle', 'done', 'fail', 'running', 'you'].map((t) => h(Intent.Status, { key: t, tone: t }, t)), h(Intent.Status, { tone: 'you', href: '#x' }, 'Decide'))`), word = (t) => p.locator('.in-status-word', { hasText: t });
+      is('Every state but the one that waits for you keeps its dot or its sign', await p.$$eval('.in-status', (l) => l.map((e) => (e.querySelector('.in-dot') ? 'dot' : e.querySelector('.in-working') ? 'sign' : 'none'))), ['dot', 'dot', 'dot', 'sign', 'none', 'none']);
+      is('The dots have their own colours', await p.$$eval('.in-dot', (l) => l.map((e) => getComputedStyle(e).backgroundColor)), [await p.token('edge'), await p.token('done'), await p.token('failed')]);
+      is('The word that waits stands on the colour', [await p.look(word('you')), await p.look(word('you'), 'color'), await p.look(word('done'))], [await p.token('asks-ground'), await p.token('asks-ink'), 'rgba(0, 0, 0, 0)']);
+      await word('Decide').hover(); await p.still(); is('A link has more of it under the pointer', await p.look(word('Decide')), await p.token('asks-over'));
+    },
+    async () => {
+      const p = await open(`h(Intent.Shell, { brand: 'X', groups: [{ items: [{ label: 'Links', tone: 'you', count: 1 }, { label: 'Notes', icon: 'inbox', tone: 'you', current: true }, { label: 'Labs', tone: 'done' }] }] }, 'page')`), it = p.locator('.in-nav-item');
+      is('An item that needs you has the ground, the icon and the word', [await p.look(it.nth(0)), await p.look(it.nth(1)), await p.look(it.nth(0).locator('svg'), 'color'), await it.nth(0).locator('.in-nav-asks').innerText(), await it.nth(0).getAttribute('aria-label')], [await p.token('asks-ground'), await p.token('asks-fill'), await p.token('asks-icon'), 'Needs you', 'Links, needs you, 1']);
+      is('Another keeps its dot', [await it.nth(2).locator('.in-dot').count(), await p.locator('.in-dot').count()], [1, 1]);
+      await it.nth(1).hover(); await p.still(); is('Where you are stays the strongest', await p.look(it.nth(1)), await p.token('asks-fill'));
+      await p.click('[aria-label="Hide the sidebar"]'); is('Folded it keeps the colour and its name', [await p.look(it.nth(0)), await it.nth(0).getAttribute('title')], [await p.token('asks-ground'), 'Links, needs you, 1']);
     },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
