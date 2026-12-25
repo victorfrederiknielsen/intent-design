@@ -134,15 +134,31 @@
           x.src && h('img', { src: x.src, alt: x.busy ? '' : name, draggable: false }),
           x.busy && h('span', { className: 'in-picture-wait' }, h(Icon, { name: 'loader-circle', className: 'in-spin', label: name + ' is on its way' }))),
         p.large && h('span', { className: 'in-picture-name', 'aria-hidden': true }, name),
-        p.onDrop && h('button', { type: 'button', 'aria-label': 'Take out s' + nth, title: 'Take out', onClick: function () { p.onDrop(x.id); }, className: 'in-picture-out' }, h(Icon, { name: 'x', size: 12 })));
+        p.onDrop && h('button', { type: 'button', 'aria-label': 'Take out s' + nth + (x.label ? ': ' + x.label : ''), title: 'Take out', onClick: function () { p.onDrop(x.id); }, className: 'in-picture-out' }, h(Icon, { name: 'x', size: 12 })));
     }));
   }
   function isPicture(f) { return /^image\//.test(f.type); }
+  /* The words that came with copied files say nothing more: they are only the names of the files, or the address of a copied picture. */
+  function onlyNames(files, text, html) {
+    var lines = text.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean), names = [];
+    files.forEach(function (f) { var n = f.name.normalize(); names.push(n, n.replace(/(.)\.[^.]+$/, '$1')); });
+    if (lines.every(function (l) {
+      if (/^file:\/\//i.test(l)) try { l = decodeURIComponent(l); } catch (e) {}
+      if (/^(file:\/\/|[~.]*[\\/]|[a-z]:[\\/])/i.test(l)) l = l.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+      return names.indexOf(l.normalize()) >= 0;
+    })) return true;
+    if (lines.length !== 1 || !/^https?:\/\/\S+$/i.test(lines[0]) || !html) return false;
+    // A parsed document of its own loads nothing and runs nothing.
+    var body = new DOMParser().parseFromString(html, 'text/html').body;
+    body.querySelectorAll('style, script, noscript').forEach(function (e) { e.remove(); });
+    return !!body.querySelector('img') && !body.textContent.trim();
+  }
   /* choices: [{ name, says }], what you can type after a slash. They show as soon as you type one.
      `about` says what the words are about, and `onDropAbout` lets you leave that out.
      tools: what you choose along with the words, such as a model. onStop and onGo, when there is something to stop or to let go on.
      onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not.
-     onAddPictures(files) takes the pictures that are pasted or dropped here, of every kind: the app says which it refuses. `pictures` are the items of Pictures.
+     onAddPictures(files) takes what is pasted or dropped here: from a drop only pictures, of every kind, and from a paste any file. The app says which it refuses, and why. `pictures` are the items of Pictures.
+     A drop that is taken here does not go on to the page. A page with a "drop here" sign clears it with a drop listener that captures: addEventListener('drop', clear, true).
      The app keeps them, and clears them after onSend. onDropPicture(id) takes one out, onOpenPicture(id) shows one large. */
   function Composer(p) {
     var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null), at = useState(0), shut = useState(null), id = R.useId(), list = useRef(null);
@@ -170,10 +186,10 @@
       }
       if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
     }
-    // Cells of a spreadsheet come as words and as a picture. Then the words are meant.
+    // Cells of a spreadsheet come as words and as a picture. Then the words are meant, unless they only name the files.
     function paste(e) {
-      var found = Array.from(e.clipboardData.files).filter(isPicture);
-      if (!found.length || e.clipboardData.getData('text/plain')) return;
+      var c = e.clipboardData, found = Array.from(c.files);
+      if (!found.length || !onlyNames(found, c.getData('text/plain'), c.getData('text/html'))) return;
       e.preventDefault();
       if (!b[0]) p.onAddPictures(found);
     }

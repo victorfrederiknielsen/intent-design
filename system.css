@@ -198,9 +198,9 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 .in-composer button.in-picture-face { box-shadow: none; transform: none; }
 .in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); }
 .in-picture-name { display: block; margin-top: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
-/* Its ring keeps it apart from any picture. A finger can press a little beside it. */
+/* Its ring keeps it apart from any picture. A finger can press a little beside it, as far as the gap goes: never over the picture or the words next to it. */
 .in-picture-out { position: absolute; top: calc(var(--unit) * -2); right: calc(var(--unit) * -2); display: grid; place-items: center; width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); border: 2px solid var(--ground); border-radius: var(--radius-full); background: var(--ink); color: var(--ground); transition: background-color var(--duration-fast); }
-.in-picture-out::before { content: ''; position: absolute; inset: calc(var(--unit) * -2.5) calc(var(--unit) * -1.5) calc(var(--unit) * -2.5) calc(var(--unit) * -2.5); }
+.in-picture-out::before { content: ''; position: absolute; inset: calc(var(--unit) * -1 - 2px) calc(var(--unit) * -1 - 2px) calc(var(--unit) * -2) calc(var(--unit) * -2); }
 .in-picture-out:hover { background: var(--ink-soft); }
 @media (max-width: 767px) { .in-picture { width: calc(var(--unit) * 23); --high: calc(var(--unit) * 16); } }
 .is-large > .in-picture { width: calc(var(--unit) * 42); --high: calc(var(--unit) * 28); }
