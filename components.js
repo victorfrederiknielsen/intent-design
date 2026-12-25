@@ -725,7 +725,7 @@
   /* An icon, or the sign of an agent at work. The word is read out. */
   function mark(k) { return h('span', { className: 'in-path-mark' }, k[0] === WORKS ? h(Working, { label: k[1] }) : h(Icon, { name: k[0], size: 14, label: k[1] })); }
   /* `working` is `running` or `doing` with an agent on it at this moment. */
-  var WORKS = 'works', STEP = { done: ['check', 'Done'], working: [WORKS, 'An agent works on it'], running: ['circle-half', 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: ['circle', 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
+  var WORKS = 'works', STEP = { done: ['check', 'Done'], working: [WORKS, 'An agent works on it'], running: ['circle-half', 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: ['circle-help', 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
   /* number: its place, for a plan of which nothing has begun. text: a line under the title. A step in the state `you` takes the colour of asks. */
   function Path(p) {
     return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
@@ -734,7 +734,7 @@
       return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state, s.state === 'you' && 'is-asking') },
         s.number ? h('span', { 'aria-hidden': true, className: 'in-path-number' }, s.number) : mark(k),
         h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.text && h('span', { className: 'in-path-waits' }, s.text), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
-        h('span', { className: 'in-path-proof' }, s.proof || (s.number && s.state !== 'you' || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
+        h('span', { className: 'in-path-proof' }, s.state === 'you' && !s.question && !s.says ? [k[1], s.proof].filter(Boolean).map(function (x, n) { return h(R.Fragment, { key: n }, n > 0 && ', ', x); }) : s.proof || (s.number || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
     }));
   }
   /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do, `stages` the way it goes, as Stages takes them.

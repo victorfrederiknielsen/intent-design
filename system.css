@@ -125,7 +125,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-status-word { color: var(--word); font-weight: 500; }
 /* What waits for you has no dot. Its word stands on the colour, unless what it is in has the colour already. */
 .in-tone-you > .in-status-word { padding: 0 var(--space-1\.5); background: var(--asks-ground); } a.in-tone-you:hover > .in-status-word { background: var(--asks-over); }
-.is-asking .in-tone-you > .in-status-word { padding: 0; background: none; }
+.is-asking .in-tone-you > .in-status-word, .is-asking a.in-tone-you:hover > .in-status-word { padding: 0; background: none; }
 /* A state you can go to: its word is underlined like any link in a sentence. */
 a.in-status { min-height: calc(var(--unit) * 6); align-self: flex-start; }
 a.in-status .in-status-word { text-decoration: underline; text-underline-offset: 3px; }
@@ -142,7 +142,7 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-blocks i { width: calc(var(--unit) * 4.5); height: calc(var(--unit) * 2); border: 1.5px solid var(--ink-soft); }
 .in-blocks .is-done { background: var(--ink-soft); }
 .in-blocks .is-doing { border-color: var(--active); background: linear-gradient(90deg, var(--active) 50%, transparent 50%); }
-.in-blocks .is-todo { border-color: transparent; background: var(--lit-over); }
+.in-blocks .is-todo { border-color: transparent; background: var(--lit-over); } .is-asking .in-blocks .is-todo { background: color-mix(in oklab, var(--ink) 28%, var(--asks-ground)); }
 .in-progress { display: inline-flex; align-items: center; gap: var(--space-2); }
 .in-progress-track { width: calc(var(--unit) * 16); height: calc(var(--unit) * 1.5); background: var(--fill); overflow: hidden; }
 .in-progress-bar { display: block; height: 100%; background: var(--active); }
@@ -640,7 +640,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .is-asking:is(.in-nav-item, .in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
 .is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current]):hover { background: var(--asks-over); }
 .is-asking[aria-current] { background: var(--asks-fill); }
-.is-asking:focus-visible, .is-asking a:focus-visible, .is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
+.is-asking:focus-visible, .is-asking :is(a, button):focus-visible, .is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
 .is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark, .in-working) { color: var(--asks-icon); } .is-asking > .in-working i, .is-asking > .in-path-mark .in-working i { background: currentColor; }
 .in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
