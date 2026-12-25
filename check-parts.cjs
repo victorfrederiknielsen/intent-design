@@ -116,6 +116,21 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.evaluate(() => KEPT()); await out(1).waitFor(); is('The app clears them, not the box', [await count(), await p.inputValue('textarea')], [2, '']);
     },
     async () => {
+      const p = await open(`h(function () { const s = React.useState({ picturesAlone: true, onAddPictures: () => {}, pictures: [] }); window.SET = (o) => ReactDOM.flushSync(() => s[1]((x) => ({ ...x, ...o }))); window.SENT = window.SENT || [];
+        return h(Intent.Composer, { ...s[0], onSend: (t) => { SENT.push(t); return window.HOLD && new Promise((_, no) => { window.FAIL = no; }); } }); })`);
+      const send = p.locator('.in-send'), sent = () => p.evaluate(() => SENT.splice(0)), set = (o) => p.evaluate((o) => SET(o), o), one = { id: 1, src: 'data:,' };
+      // Presses Enter. Says whether the button was off, and what was sent.
+      const enter = async () => { const off = await send.isDisabled(); await p.focus('textarea'); await p.keyboard.press('Enter'); return [off, await sent()]; };
+      is('Without pictures and words nothing goes', await enter(), [true, []]);
+      await set({ pictures: [one, { id: 2, busy: true }] }); is('nor while one of the pictures is on its way', await enter(), [true, []]);
+      await set({ pictures: [one] }); is('With picturesAlone, Enter sends pictures without words', await enter(), [false, ['']]);
+      await send.click(); is('and so does the button, which gives the focus back', [await sent(), await p.evaluate(() => document.activeElement.tagName)], [[''], 'TEXTAREA']);
+      await p.evaluate(() => { window.HOLD = true; }); await enter(); is('They go once while sending', await enter(), [true, []]);
+      await p.evaluate(() => { window.HOLD = false; FAIL(new Error('no')); }); await p.waitForFunction(() => !document.querySelector('.in-send').disabled); is('When that fails they are still there, and can go again', [await p.locator('.in-picture').count(), await p.inputValue('textarea'), await enter()], [1, '', [false, ['']]]);
+      await set({ picturesAlone: false }); is('Without picturesAlone they need words', await enter(), [true, []]);
+      await set({ picturesAlone: true, onAddPictures: null }); is('Without onAddPictures too', await enter(), [true, []]);
+    },
+    async () => {
       const p = await open(`h(Intent.Composer, { pictures: [{ id: 1, busy: true }], onSend: () => {} })`); await p.fill('textarea', 'x');
       is('Without onAddPictures it is as it was', await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a', { type: 'image/png' })); const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }); document.querySelector('textarea').dispatchEvent(e); return [e.defaultPrevented, document.querySelectorAll('.in-picture, [role=status]').length, document.querySelector('.in-send').disabled]; }), [false, 0, false]);
     },
