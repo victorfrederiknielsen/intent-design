@@ -1,7 +1,7 @@
 /* The parts of the Intent system, on plain controls. */
 (function () {
   var R = window.React, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-  var ICONS = {"circle-half":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 6a6 6 0 0 1 0 12z","fill":"currentColor"}]],"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-right":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]],"ban":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"circle":[["circle",{"cx":"12","cy":"12","r":"10"}]],"circle-alert":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]],"circle-help":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"folder-git-2":[["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]],"git-branch":[["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":"18","cy":"6","r":"3"}],["circle",{"cx":"6","cy":"18","r":"3"}]],"git-pull-request":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["line",{"x1":"6","x2":"6","y1":"9","y2":"21"}]],"git-merge":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M6 21V9a9 9 0 0 0 9 9"}]],"inbox":[["polyline",{"points":"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{"d":"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"menu":[["path",{"d":"M4 5h16"}],["path",{"d":"M4 12h16"}],["path",{"d":"M4 19h16"}]],"message-square":[["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],"moon":[["path",{"d":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"}]],"panel-right-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M15 3v18"}],["path",{"d":"m8 9 3 3-3 3"}]],"panel-right-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M15 3v18"}],["path",{"d":"m10 15-3-3 3-3"}]],"maximize-2":[["path",{"d":"M15 3h6v6"}],["path",{"d":"m21 3-7 7"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M9 21H3v-6"}]],"minimize-2":[["path",{"d":"m14 10 7-7"}],["path",{"d":"M20 10h-6V4"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M4 14h6v6"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"pause":[["rect",{"x":"14","y":"3","width":"5","height":"18","rx":"1"}],["rect",{"x":"5","y":"3","width":"5","height":"18","rx":"1"}]],"play":[["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],"columns":[["path",{"d":"M6 5v11"}],["path",{"d":"M12 5v6"}],["path",{"d":"M18 5v14"}]],"minus":[["path",{"d":"M5 12h14"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radio":[["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"settings":[["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"square-pen":[["path",{"d":"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"}],["path",{"d":"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"milestone":[["path",{"d":"M12 13v8"}],["path",{"d":"M12 3v3"}],["path",{"d":"M18.172 6a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]]};
+  var ICONS = {"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sticky-note":[["path",{"d":"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"}],["path",{"d":"M15 3v4a2 2 0 0 0 2 2h4"}]],"save":[["path",{"d":"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"}]],"history":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}],["path",{"d":"M12 7v5l4 2"}]],"trash-2":[["path",{"d":"M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]],"arrow-down":[["path",{"d":"M12 5v14M19 12l-7 7-7-7"}]],"grip-vertical":[["circle",{"cx":"9","cy":"5","r":"1"}],["circle",{"cx":"9","cy":"12","r":"1"}],["circle",{"cx":"9","cy":"19","r":"1"}],["circle",{"cx":"15","cy":"5","r":"1"}],["circle",{"cx":"15","cy":"12","r":"1"}],["circle",{"cx":"15","cy":"19","r":"1"}]],"strikethrough":[["path",{"d":"M16 4H9a3 3 0 0 0-2.83 4M14 12a4 4 0 0 1 0 8H6M4 12h16"}]],"table":[["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}],["path",{"d":"M12 3v18M3 9h18M3 15h18"}]],"text-quote":[["path",{"d":"M17 5H3M21 12H8M21 19H8M3 12v7"}]],"list-ordered":[["path",{"d":"M11 5h10M11 12h10M11 19h10M4 4h1v5M4 9h2M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"}]],"type":[["path",{"d":"M12 4v16M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M9 20h6"}]],"bold":[["path",{"d":"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"}]],"italic":[["path",{"d":"M19 4h-9M14 20H5M15 4 9 20"}]],"heading":[["path",{"d":"M6 12h12M6 20V4M18 20V4"}]],"list":[["path",{"d":"M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"}]],"code":[["path",{"d":"m16 18 6-6-6-6M8 6l-6 6 6 6"}]],"download":[["path",{"d":"M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"}]],"app-window":[["rect",{"x":"2","y":"4","width":"20","height":"16","rx":"2"}],["path",{"d":"M10 4v4M2 8h20M6 4v4"}]],"select":[["path",{"d":"M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"}],["path",{"d":"M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h2M14 3h1M3 9v1M21 9v2M3 14v1"}]],"circle-half":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 6a6 6 0 0 1 0 12z","fill":"currentColor"}]],"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-right":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]],"ban":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"circle":[["circle",{"cx":"12","cy":"12","r":"10"}]],"circle-alert":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]],"circle-help":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"folder-git-2":[["path",{"d":"M18 19a5 5 0 0 1-5-5v8"}],["path",{"d":"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"}],["circle",{"cx":"13","cy":"12","r":"2"}],["circle",{"cx":"20","cy":"19","r":"2"}]],"git-branch":[["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":"18","cy":"6","r":"3"}],["circle",{"cx":"6","cy":"18","r":"3"}]],"git-pull-request":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["line",{"x1":"6","x2":"6","y1":"9","y2":"21"}]],"git-merge":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M6 21V9a9 9 0 0 0 9 9"}]],"inbox":[["polyline",{"points":"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{"d":"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"menu":[["path",{"d":"M4 5h16"}],["path",{"d":"M4 12h16"}],["path",{"d":"M4 19h16"}]],"message-square":[["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],"moon":[["path",{"d":"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"}]],"panel-right-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M15 3v18"}],["path",{"d":"m8 9 3 3-3 3"}]],"panel-right-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M15 3v18"}],["path",{"d":"m10 15-3-3 3-3"}]],"maximize-2":[["path",{"d":"M15 3h6v6"}],["path",{"d":"m21 3-7 7"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M9 21H3v-6"}]],"minimize-2":[["path",{"d":"m14 10 7-7"}],["path",{"d":"M20 10h-6V4"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M4 14h6v6"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"pause":[["rect",{"x":"14","y":"3","width":"5","height":"18","rx":"1"}],["rect",{"x":"5","y":"3","width":"5","height":"18","rx":"1"}]],"play":[["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],"columns":[["path",{"d":"M6 5v11"}],["path",{"d":"M12 5v6"}],["path",{"d":"M18 5v14"}]],"minus":[["path",{"d":"M5 12h14"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radio":[["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"settings":[["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"square-pen":[["path",{"d":"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"}],["path",{"d":"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"milestone":[["path",{"d":"M12 13v8"}],["path",{"d":"M12 3v3"}],["path",{"d":"M18.172 6a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]]};
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
   // A choice is a word, or { value, label } when the app's word differs from the one you read.
   function choice(o) { return typeof o === 'object' ? o : { value: o, label: o }; }
@@ -290,18 +290,28 @@
   }
   /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place, or what it asks of you. */
   function Contents(p) {
-    return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length; }).map(function (g, i) {
-      return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.items.map(function (it) { return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: 'in-nav-item' }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.end); }));
+    return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length || g.right; }).map(function (g, i) {
+      return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { className: 'in-contents-head' }, h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.right), g.items.map(function (it) { return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: 'in-nav-item' }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.end); }));
     }));
   }
   /* Three columns that scroll by themselves: `menu`, what you read, and `panel`, who works on it. On a phone they stand one under the other. A new `at` starts the middle at its top.
      panel: { at, head, body, foot }, a conversation: the head stays above it and the foot under it, and it opens and stays at its end, unless you went back to read. `still`: it holds facts, so it is smaller and stays where it is.
-     With `head` and `foot` the middle itself is such a conversation. */
+     With `head` and `foot` the middle itself is such a conversation.
+     whole: the middle and the panel fill the window, over everything else of the app. onLeave when Escape asks for the way back. */
   function Workspace(p) {
-    var mid = useRef(null), side = useRef(null), phone = usePhone(), g = p.panel;
+    var mid = useRef(null), side = useRef(null), all = useRef(null), phone = usePhone(), g = p.panel, leave = useRef(null); leave.current = p.onLeave;
+    useEffect(function () {
+      if (!p.whole || !all.current) return;
+      // What lies under it cannot be reached. A dialog lies over it.
+      var under = [];
+      for (var el = all.current; el && el !== document.body; el = el.parentElement) Array.prototype.forEach.call(el.parentElement.children, function (x) { if (x !== el && !x.inert && !/^(SCRIPT|STYLE|DIALOG)$/.test(x.tagName) && !x.hasAttribute('popover')) { x.inert = true; under.push(x); } });
+      function key(e) { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open], :popover-open') || e.target.closest && e.target.closest('.in-work-aside, input, textarea')) return; e.preventDefault(); leave.current && leave.current(); }
+      document.addEventListener('keydown', key);
+      return function () { document.removeEventListener('keydown', key); under.forEach(function (x) { x.inert = false; }); };
+    }, [p.whole]);
     useEnd(mid, p.at, !!p.foot, phone); useEnd(side, g && g.at, !!g && !g.still, false);
     function parts(x) { return h(R.Fragment, null, x.head && h('div', { className: 'in-work-head' }, x.head), h('div', { className: 'in-work-flow' }, x.body), x.foot && h('div', { className: 'in-work-foot' }, x.foot)); }
-    return h('div', { className: 'in-work' }, p.menu && h('div', { className: 'in-work-menu' }, p.menu),
+    return h('div', { ref: all, className: cx('in-work', p.whole && 'is-whole') }, p.menu && !p.whole && h('div', { className: 'in-work-menu' }, p.menu),
       h('div', { ref: mid, tabIndex: -1, className: cx('in-work-main', p.foot && 'has-foot') }, p.foot ? parts({ head: p.head, body: p.children, foot: p.foot }) : p.children),
       g && h('aside', { ref: side, 'aria-label': p.label || 'Agents', className: cx('in-work-aside has-foot', g.still && 'is-still') }, parts(g)));
   }
@@ -676,13 +686,390 @@
     return h('div', { className: cx('in-decision', p.open && 'is-open') }, p.when && h('div', { className: 'in-decision-head' }, p.open ? h(Status, { tone: 'you' }, 'Open') : h(Status, { tone: 'done' }, 'Decided'), h('span', { className: 'in-row-meta' }, p.when)), h('p', { className: 'in-decision-title' }, p.title), p.answer && h('p', { className: 'in-decision-suggestion' }, p.answer), p.suggestion && h('p', { className: 'in-decision-suggestion' }, h('span', null, 'The agent would choose: '), p.suggestion), p.why && h('p', { className: 'in-decision-why' }, p.why), p.replaces && h('p', { className: 'in-decision-why' }, 'Replaces: ', h('s', null, p.replaces)), p.actions && h('div', { className: 'in-decision-actions' }, p.actions), p.children && h('div', { className: 'in-decision-form' }, p.children));
   }
 
-  /* A page that someone else made, as large as the place it gets. It is shut in: it can run, and reach nothing. */
-  function Frame(p) { return h('iframe', { className: 'in-frame', title: p.title, src: p.src, sandbox: 'allow-scripts' }); }
+  /* A page that someone else made, as large as the place it gets. It is shut in: it can run, and reach nothing.
+     picking: you choose a part of it, and onPiece({ path, text, html, tag, go }) hears which, or null for "leave it". `go` says that you are done choosing. keep: the mark on what you chose stays. wider: a number; one more goes to what is around it.
+     The page has to take part: it holds a script that listens, and says `ready` when it does. */
+  function Frame(p) {
+    var ref = useRef(null); usePieces(ref, p);
+    // With the keyboard you walk through the page itself.
+    useEffect(function () { if (p.picking && ref.current) ref.current.focus(); }, [p.picking]);
+    return h('iframe', { ref: ref, className: 'in-frame', title: p.title, src: p.src, sandbox: 'allow-scripts' });
+  }
+  /* What a page says is only believed while you choose, only from that page itself, and only as words. */
+  function usePieces(ref, p) {
+    var now = useRef(p); now.current = p;
+    function tell() { var w = ref.current && ref.current.contentWindow, n = now.current; if (w) w.postMessage({ intent: 'pick', on: !!n.picking, keep: !!n.keep, z: n.z || 1, wheel: !!n.onWheel }, '*'); }
+    useEffect(tell, [!!p.picking, !!p.keep, p.z]);
+    useEffect(function () { if (p.wider && now.current.keep && ref.current) ref.current.contentWindow.postMessage({ intent: 'wider' }, '*'); }, [p.wider]);
+    useEffect(function () {
+      function hear(e) {
+        var d = e.data, n = now.current; if (!ref.current || e.source !== ref.current.contentWindow || !d || typeof d !== 'object') return;
+        if (d.intent === 'ready') return tell();
+        if (!n.picking) return;
+        if (d.intent === 'left') n.onPiece(null);
+        else if (d.intent === 'wheel') n.onWheel && n.onWheel(d);
+        else if (d.intent === 'piece') { var w = function (k, most) { return String(d[k] || '').slice(0, most); }; n.onPiece({ path: w('path', 1000), text: w('text', 400), html: w('html', 2000), tag: w('tag', 40), go: d.go === true }); }
+      }
+      window.addEventListener('message', hear); return function () { window.removeEventListener('message', hear); };
+    }, []);
+  }
+
+  /* Words that you read and write in the same place: what you type looks at once as it will be read, and nothing moves because you began.
+     text: the words. read(text) gives its parts, { text, view }; write(element) gives the text of one part on the page; join(text, list) puts parts together, as { text, was, kept }. So the app knows how words are kept, and this part does not.
+     edits: you can write. onChange(text) while you do. picking: press a part, or Enter, to choose it. onPiece({ text, go }): what you chose, or null for "leave it". keep: the mark on it stays. */
+  var TURNS = [['p', 'Text', 'type'], ['h2', 'Large title', 'heading', 'heading 1'], ['h3', 'Title', 'heading', 'heading 2'], ['h4', 'Small title', 'heading', 'heading 3'], ['ul', 'List', 'list', 'bullets'], ['ol', 'Numbered list', 'list-ordered', '1.'], ['blockquote', 'Quote', 'text-quote', '>'], ['pre', 'Code', 'code', '```'], ['table', 'Table', 'table', 'rows columns'], ['hr', 'Line', 'minus', 'divider ---']];
+  var FORMS = [['strong', 'Bold', 'bold', 'B'], ['em', 'Italic', 'italic', 'I'], ['s', 'Strike out', 'strikethrough'], ['code', 'Code', 'code', 'E'], ['a', 'Link', 'link-2', 'K']], ZERO = '\u200b';
+  /* React draws the words once and then leaves them to you. */
+  var Sheet = R.memo(function (p) { return h('div', { ref: p.at, className: 'in-md in-doc-md' }, p.blocks.length ? p.blocks.map(function (b) { return b.view; }) : h('p', null, h('br'))); }, function () { return true; });
+  function make(tag, kids) { var e = document.createElement(tag); (kids || []).forEach(function (k) { e.append(k); }); return e; }
+  function kids(n) { return Array.prototype.slice.call(n.childNodes); }
+  function bare(n) { return n.textContent.split(ZERO).join('').trim() === ''; }
+  /* A part without words still needs a line to write on. */
+  function fill(n) { if (bare(n) && !n.querySelector('br, li, table, hr') && !/^(HR|TABLE|UL|OL)$/.test(n.tagName)) n.append(make('br')); return n; }
+  /* These parts as they are on the page. */
+  function drawn(blocks) { var d = make('div'), root = window.ReactDOM.createRoot(d); window.ReactDOM.flushSync(function () { root.render(blocks.map(function (b) { return b.view; })); }); var out = kids(d).map(function (n) { return n.cloneNode(true); }); root.unmount(); return out; }
+
+  /* What you can do with the words on the page. It changes the page itself, and remembers how it was. */
+  function editor(root, tell) {
+    var past = [], next = [], typed = 0, was = new Map();
+    function sel() { return getSelection(); }
+    function range() { var s = sel(); return s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer) ? s.getRangeAt(0) : null; }
+    function put(node, at) { sel().collapse(node, at || 0); }
+    function toEnd(n) { var w = document.createTreeWalker(n, 4), t = null; while (w.nextNode()) t = w.currentNode; if (t) put(t, t.length - (t.parentElement.closest('pre') && /\n$/.test(t.data) ? 1 : 0)); else toStart(n); }
+    function toStart(n) { while (n.firstChild && n.firstChild.nodeType === 1 && n.firstChild.localName !== 'br') n = n.firstChild; if (n.firstChild && n.firstChild.nodeType === 3) put(n.firstChild, 0); else put(n, 0); }
+    function top(n) { while (n && n.parentNode !== root) n = n.parentNode; return n; }
+    /* The line that this stands in: a cell, code, an item, a paragraph or a title. */
+    function unit(n) {
+      var e = n.nodeType === 1 ? n : n.parentElement, f = function (q) { var x = e && e.closest(q); return x && x !== root && root.contains(x) ? x : null; };
+      var cell = f('td, th, pre'); if (cell) return cell;
+      var p = f('p, h1, h2, h3, h4, h5, h6'), li = f('li'); if (li && (!p || !li.contains(p) || li.firstElementChild === p)) return li;
+      return p || top(n);
+    }
+    /* Only the words of an item, without the list under it. */
+    function own(u) { var r = document.createRange(); r.selectNodeContents(u); if (u.localName === 'li') { var sub = u.querySelector('ul, ol, pre, blockquote'); if (sub) r.setEndBefore(sub); } return r; }
+    function empty(u) { return own(u).toString().split(ZERO).join('').trim() === ''; }
+    function before(u) { var r = range(), a = own(u); a.setEnd(r.startContainer, r.startOffset); return a.toString().split(ZERO).join(''); }
+    function after(u) { var r = range(), a = own(u); a.setStart(r.endContainer, r.endOffset); return a.toString().split(ZERO).join(''); }
+
+    // ---- the way back
+    function path(n) { var out = []; while (n !== root) { out.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes, n)); n = n.parentNode; } return out; }
+    function now() { var r = range(); return { nodes: kids(root).map(function (n) { var c = n.cloneNode(true); if (was.has(n)) was.set(c, was.get(n)); return c; }), at: r && [path(r.startContainer), r.startOffset] }; }
+    function snap(kind) { var t = Date.now(); if (kind === 'type' && t - typed < 800) { typed = t; return; } typed = kind === 'type' ? t : 0; past.push(now()); if (past.length > 100) past.shift(); next = []; }
+    function back(from, onto) {
+      var s = from.pop(); if (!s) return; onto.push(now()); typed = 0; root.replaceChildren.apply(root, s.nodes);
+      if (s.at) { var n = s.at[0].reduce(function (n, i) { return n && n.childNodes[i]; }, root); if (n) put(n, Math.min(s.at[1], n.nodeType === 3 ? n.length : n.childNodes.length)); } tell();
+    }
+    /* Changes the page and keeps the caret where it was, when that is still there. */
+    function calm(f) { var r = range(), n = r && r.startContainer, o = r && r.startOffset, m = r && r.endContainer, q = r && r.endOffset; var out = f(); if (n && n !== root && n.nodeType === 3 && root.contains(n) && root.contains(m)) sel().setBaseAndExtent(n, Math.min(o, n.length), m, Math.min(q, m.nodeType === 3 ? m.length : m.childNodes.length)); return out; }
+    function rename(e, tag) { var n = make(tag, kids(e)); if (was.has(e)) was.set(n, was.get(e)); e.replaceWith(n); return n; }
+
+    /* What a browser leaves behind while you type and delete. */
+    function tidy() {
+      calm(function () {
+        root.querySelectorAll('span, font').forEach(function (e) { e.replaceWith.apply(e, kids(e)); });
+        root.querySelectorAll('[style]').forEach(function (e) { e.removeAttribute('style'); });
+        root.querySelectorAll('b').forEach(function (e) { rename(e, 'strong'); }); root.querySelectorAll('i').forEach(function (e) { rename(e, 'em'); });
+        root.querySelectorAll('ul, ol').forEach(function (e) { if (!e.querySelector('li')) e.remove(); });
+        root.querySelectorAll('blockquote').forEach(function (e) { if (!e.children.length) { if (bare(e)) e.remove(); else e.replaceChildren(make('p', kids(e))); } });
+        kids(root).forEach(function (n) { if (n.nodeType === 3 && !n.data.trim()) n.remove(); else if (n.nodeType === 3 || /^(BR|STRONG|EM|S|CODE|A)$/.test(n.tagName)) { var p = make('p'); n.replaceWith(p); p.append(n); } else if (n.localName === 'div' && !n.querySelector('table')) rename(n, 'p'); });
+        if (!root.firstChild) { var p = make('p'); root.append(fill(p)); put(p, 0); }
+        root.querySelectorAll('p, h2, h3, h4, h5, h6, li, td, th').forEach(fill);
+      });
+    }
+
+    // ---- words
+    function texts(r) { var w = document.createTreeWalker(root, 4), out = [], n; while ((n = w.nextNode())) if (r.intersectsNode(n) && !(n === r.endContainer && !r.endOffset) && !(n === r.startContainer && r.startOffset === n.length) && n.data.trim() && !n.parentElement.closest('pre')) out.push(n); return out; }
+    function within(n, tag) { var e = (n.nodeType === 1 ? n : n.parentElement).closest(tag); return e && e !== root && root.contains(e) ? e : null; }
+    function has(tag, r) { r = r || range(); if (!r) return false; if (r.collapsed) return !!within(r.startContainer, tag); var t = texts(r); return t.length > 0 && t.every(function (n) { return within(n, tag); }); }
+    /* Cuts an element around a node, so that the node stands in one of its own, and takes that one away. */
+    function free(n, e) {
+      for (var one = n, up = n.parentNode; ; one = up, up = one.parentNode) {
+        var tail = up.cloneNode(false), head = up.cloneNode(false);
+        while (one.nextSibling) tail.append(one.nextSibling); while (up.firstChild !== one) head.append(up.firstChild);
+        if (head.childNodes.length) up.before(head); if (tail.childNodes.length) up.after(tail);
+        if (up === e) return up.replaceWith(one);
+      }
+    }
+    function join(e) { root.querySelectorAll(e).forEach(function (x) { var n; while ((n = x.nextSibling) && n.nodeType === 1 && n.localName === x.localName && n.getAttribute('href') === x.getAttribute('href')) { x.append.apply(x, kids(n)); n.remove(); } }); }
+    function form(tag, href) {
+      var r = range(); if (!r || within(r.startContainer, 'pre')) return; snap();
+      if (r.collapsed) {
+        var e = within(r.startContainer, tag), t = document.createTextNode(ZERO);
+        if (e) e.after(t); else r.insertNode(tag === 'a' ? t : make(tag, [t])); put(t, 1); return tell();
+      }
+      var s = r.startContainer, m = r.endContainer; if (m.nodeType === 3 && r.endOffset < m.length) m.splitText(r.endOffset); if (s.nodeType === 3 && r.startOffset) { var o = r.endOffset, same = s === m, cut = s.splitText(r.startOffset); if (same) r.setEnd(cut, cut.length); r.setStart(cut, 0); }
+      var list = texts(r), all = list.every(function (n) { return within(n, tag); }); if (!list.length) return;
+      list.forEach(function (n) {
+        var e; while ((all || tag === 'a') && (e = within(n, tag))) free(n, e);
+        if (tag === 'a' ? href : !all && !within(n, tag)) { var x = make(tag); if (href) { x.href = href; x.target = '_blank'; x.rel = 'noopener noreferrer'; } n.replaceWith(x); x.append(n); }
+      });
+      join(tag); var a = list[0], z = list[list.length - 1]; sel().setBaseAndExtent(a, 0, z, z.length); tell();
+    }
+
+    // ---- lines
+    /* Takes an item out of its list. What it holds beside its words comes after it. */
+    function out(li) {
+      var list = li.parentNode, p = make('p'), rest = [], after_ = list.cloneNode(false); kids(li).forEach(function (n) { if (n.nodeType === 1 && /^(UL|OL|PRE|BLOCKQUOTE)$/.test(n.tagName)) rest.push(n); else if (n.localName === 'p' && !rest.length) p.append.apply(p, kids(n)); else (rest.length ? rest : p)[rest.length ? 'push' : 'append'](n); });
+      while (li.nextSibling) after_.append(li.nextSibling);
+      if (after_.children.length) list.after(after_); list.after.apply(list, [p].concat(rest)); li.remove(); if (!list.children.length) list.remove(); after_.removeAttribute('start');
+      return fill(p);
+    }
+    function less(li) {
+      var list = li.parentNode, up = list.parentNode; if (up.localName !== 'li') return false;
+      if (li.nextSibling) { var sub = list.cloneNode(false); while (li.nextSibling) sub.append(li.nextSibling); li.append(sub); }
+      up.after(li); if (!list.children.length) list.remove(); return true;
+    }
+    function more(li) { var prev = li.previousElementSibling; if (!prev) return false; var sub = prev.lastElementChild; if (!sub || !/^(UL|OL)$/.test(sub.tagName)) { sub = li.parentNode.cloneNode(false); sub.removeAttribute('start'); prev.append(sub); } sub.append(li); return true; }
+    /* A line as a paragraph that stands by itself. */
+    function alone(u) {
+      if (u.localName === 'li') { while (u.parentNode.parentNode !== root && less(u)); var p = out(u); u = p; }
+      if (u.localName === 'pre') { var lines = u.textContent.replace(/\n$/, '').split('\n'), all = []; lines.forEach(function (l, i) { if (i) all.push(make('br')); all.push(document.createTextNode(l)); }); var q = make('p', all); if (was.has(u)) was.set(q, was.get(u)); u.replaceWith(q); u = q; }
+      else if (u.localName !== 'p') u = rename(u, 'p');
+      var quote = u.parentNode; if (quote !== root && quote.localName === 'blockquote') { var tail = quote.cloneNode(false); while (u.nextSibling) tail.append(u.nextSibling); quote.after(u); if (tail.children.length) u.after(tail); if (!quote.children.length) quote.remove(); }
+      return fill(u);
+    }
+    function merge(list) { [list.previousElementSibling, list.nextElementSibling].forEach(function (o, i) { if (!o || o.localName !== list.localName) return; if (i) { list.append.apply(list, kids(o)); o.remove(); } else { o.append.apply(o, kids(list)); list.remove(); list = o; } }); return list; }
+    function turn(tag, u, start) {
+      u = u || unit(range().startContainer); if (!u || /^T[DH]$/.test(u.tagName) || !/^(LI|P|H[1-6]|PRE)$/.test(u.tagName)) return;
+      calm(function () {
+        var p = alone(u), end = null, blank = empty(p);
+        if (/^h\d$/.test(tag)) end = rename(p, tag);
+        else if (tag === 'ul' || tag === 'ol') { var li = make('li', kids(p)), list = make(tag, [li]); if (start > 1) list.setAttribute('start', start); p.replaceWith(list); merge(list); end = li; }
+        else if (tag === 'blockquote') { var q = make('blockquote'); p.replaceWith(q); q.append(p); end = p; }
+        else if (tag === 'pre') { p.querySelectorAll('br').forEach(function (b) { b.replaceWith('\n'); }); var t = document.createTextNode(p.textContent.split(ZERO).join('').replace(/\n*$/, '') + '\n'), pre = make('pre', [make('code', [t])]); p.replaceWith(pre); put(t, t.length - 1); return; }
+        else if (tag === 'hr' || tag === 'table') {
+          var row = function (c) { return make('tr', [0, 1, 2].map(function () { return fill(make(c)); })); }, it = tag === 'hr' ? make('hr') : make('div', [make('table', [make('thead', [row('th')]), make('tbody', [row('td'), row('td')])])]);
+          if (tag === 'table') { it.className = 'in-table-wrap'; it.firstChild.className = 'in-table'; }
+          if (blank) p.before(it); else { p.after(it); }
+          if (tag === 'table') { if (blank && p.nextSibling) p.remove(); put(it.querySelector('th'), 0); } else if (!blank) { var n = fill(make('p')); it.after(n); put(n, 0); } else put(p, 0);
+          return;
+        } else end = p;
+        fill(end); if (blank) put(end, 0);
+      });
+    }
+    function enter() {
+      var r = range(); if (!r.collapsed) { document.execCommand('delete'); tidy(); r = range(); }
+      var u = unit(r.startContainer), tag = u.localName;
+      if (tag === 'pre') {
+        if (/\n$/.test(before(u)) && !after(u).trim()) { var code = u.querySelector('code') || u; code.textContent = code.textContent.replace(/\n+$/, '') + '\n'; var n = fill(make('p')); u.after(n); return put(n, 0); }
+        return type('\n');
+      }
+      if (tag === 'td' || tag === 'th') return down(u);
+      if (!/^(li|p|h\d)$/.test(tag)) return;
+      if (empty(u) && tag === 'li' && !u.querySelector('ul, ol')) { if (!less(u)) u = out(u); return put(u, 0); }
+      if (empty(u) && u.parentNode.localName === 'blockquote') return put(alone(u), 0);
+      if (/^h/.test(tag) && !before(u) && !empty(u)) { u.before(fill(make('p'))); return; }
+      var t = document.createRange(); t.selectNodeContents(u); t.setStart(r.startContainer, r.startOffset); var last = /^h/.test(tag) && !after(u).trim(), two = make(last ? 'p' : tag); two.append(t.extractContents());
+      two.querySelectorAll('strong, em, s, code, a, p').forEach(function (e) { if (!e.textContent) e.remove(); });
+      u.after(two); fill(u); fill(two); if (tag === 'li' && !two.firstChild) fill(two); toStart(two); near(two);
+    }
+    function type(t) {
+      var r = range(); r.deleteContents(); var n = r.startContainer, code = within(n, 'pre') && (within(n, 'code') || within(n, 'pre')); if (n.nodeType !== 3) { var x = document.createTextNode(''); r.insertNode(x); n = x; r.setStart(n, 0); }
+      var at = r.startOffset; n.insertData(at, t); put(n, at + t.length);
+      // Code ends with a line of its own, or its last empty line could not be seen.
+      if (code && !after(code)) code.append('\n');
+    }
+    function near(n) { if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); }
+    /* The cell under this one. After the last one you are out of the table. */
+    function down(cell) { var rows = cell.closest('table').rows, r = rows[cell.parentNode.rowIndex + 1]; if (r) return toEnd(r.cells[cell.cellIndex]); leave(top(cell)); }
+    function leave(block) { var n = block.nextElementSibling; if (!n) { n = fill(make('p')); block.after(n); } toStart(n); }
+    /* Backspace where a line begins. False when there is nothing special to do. */
+    function erase() {
+      var r = range(); if (!r.collapsed) return false; var u = unit(r.startContainer), tag = u.localName; if (/^t[dh]$/.test(tag)) return !before(u); if (before(u)) return false;
+      if (tag === 'li') { if (!less(u)) u = out(u); toStart(u); return true; }
+      if (tag !== 'p' || u.parentNode.localName === 'blockquote' && !u.previousElementSibling) { toStart(alone(u)); return true; }
+      var prev = u.previousElementSibling; if (!prev) return u.parentNode === root;
+      if (prev.localName === 'hr') { prev.remove(); return true; }
+      if (/^(PRE|DIV)$/.test(prev.tagName)) { if (empty(u)) { u.remove(); toEnd(prev.localName === 'pre' ? prev.querySelector('code') || prev : prev.querySelector('tr:last-child td:last-child, tr:last-child th:last-child') || prev); } return true; }
+      while (/^(UL|OL|BLOCKQUOTE)$/.test(prev.tagName) || prev.localName === 'li' && prev.lastElementChild && /^(UL|OL|P)$/.test(prev.lastElementChild.tagName)) prev = prev.lastElementChild;
+      if (prev.lastChild && prev.lastChild.localName === 'br') prev.lastChild.remove();
+      var seam = document.createTextNode(ZERO); prev.append(seam); if (!empty(u)) prev.append.apply(prev, kids(u)); u.remove(); put(seam, 1); return true;
+    }
+    /* What you typed may be a sign for something: `# `, `- `, `**bold**`. */
+    function sign(data) {
+      var r = range(); if (!r || !r.collapsed || r.startContainer.nodeType !== 3) return; var u = unit(r.startContainer), t = before(u), m, n = r.startContainer, at = r.startOffset;
+      if (within(n, 'code') || within(n, 'pre')) return;
+      var tag = u.localName === 'p' && u.parentNode === root && !u.querySelector('br + *') && (data === ' ' && (m = /^(#{1,3}|[-*+]|\d{1,4}[.)]|>)\s$/.exec(t)) ? m[1][0] === '#' ? 'h' + (m[1].length + 1) : m[1] === '>' ? 'blockquote' : /\d/.test(m[1]) ? 'ol' : 'ul' : t === '```' ? 'pre' : t === '---' && empty(u) === false && !after(u) ? 'hr' : null);
+      if (tag) { snap(); var a = own(u); a.setEnd(n, at); a.deleteContents(); fill(u); if (empty(u)) put(u, 0); else toStart(u); return turn(tag, u, m && parseInt(m[1], 10)); }
+      var left = n.data.slice(0, at), k = { '*': [[/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*$/, 'strong'], [/(?:^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*$/, 'em', 1]], '_': [[/__([^\s_](?:[^_]*[^\s_])?)__$/, 'strong'], [/(?:^|[^\w_])_([^\s_](?:[^_]*[^\s_])?)_$/, 'em', 1]], '`': [[/`([^`]+)`$/, 'code']], '~': [[/~~([^\s~](?:[^~]*[^\s~])?)~~$/, 's']], ')': [[/\[([^\[\]]+)\]\((https?:\/\/[^\s()]+)\)$/, 'a']] }[data] || [];
+      k.some(function (f) {
+        var m = f[0].exec(left); if (!m || f[2] && left.slice(0, at - m[1].length - 2).slice(-1) === data) return false; snap();
+        var size = f[2] ? m[1].length + 2 : m[0].length, mid = n.splitText(at - size), rest = mid.splitText(size), e = make(f[1], [m[1]]); if (m[2]) { e.href = m[2]; e.target = '_blank'; e.rel = 'noopener noreferrer'; }
+        mid.replaceWith(e); rest.insertData(0, ZERO); put(rest, 1); return true;
+      });
+    }
+    function paste(text, read) {
+      var r = range(); if (!r || !text) return; snap(); var u = unit(r.startContainer), url = /^https?:\/\/\S+$/.test(text.trim()) && text.trim();
+      if (url && !r.collapsed && !within(r.startContainer, 'pre')) { past.pop(); return form('a', url); }
+      if (!r.collapsed) { document.execCommand('delete'); tidy(); r = range(); u = unit(r.startContainer); }
+      if (u.localName === 'pre' || within(r.startContainer, 'code')) { type(u.localName === 'pre' ? text.replace(/\r\n?/g, '\n') : text.replace(/\s+/g, ' ')); return tell(); }
+      var all = drawn(read(text)), cell = /^t[dh]$/.test(u.localName); if (!all.length) { type(/\n/.test(text) ? ' ' : text); return tell(); }
+      if (cell || all.length === 1 && all[0].localName === 'p') {
+        var bits = cell ? [document.createTextNode(text.trim().replace(/\s+/g, ' '))] : kids(all[0]), end = document.createTextNode(ZERO), f = document.createDocumentFragment();
+        // Room before and after a word is lost when it is read as Markdown.
+        if (!cell && /^[ \t]/.test(text)) f.append(' '); f.append.apply(f, bits); if (!cell && /[ \t]$/.test(text)) f.append(' '); f.append(end); r.insertNode(f); put(end, 1);
+      } else {
+        var here = top(u); if (after(u).trim() && here === u) { enter(); u.after.apply(u, all); } else here.after.apply(here, all);
+        if (here === u && empty(u)) u.remove(); toEnd(all[all.length - 1]);
+      }
+      tidy(); tell();
+    }
+    function clip() { var f = make('div', [range().cloneContents()]), u = unit(range().startContainer); if (u.localName === 'pre') return null; return f; }
+    return { snap: snap, tidy: tidy, turn: turn, form: form, has: has, within: within, unit: unit, top: top, before: before, after: after, empty: empty, enter: enter, erase: erase, sign: sign, paste: paste, more: more, less: less, down: down, leave: leave, type: type, range: range, put: put, toStart: toStart, toEnd: toEnd, clip: clip, was: was, fill: fill, near: near,
+      undo: function () { back(past, next); }, redo: function () { back(next, past); }, forget: function () { past = []; next = []; was.clear(); } };
+  }
+
+  function Document(p) {
+    var sheet = useRef(null), box = useRef(null), base = useRef(null), last = useRef(null), ed = useRef(null), now = useRef(p), late = useRef(0), bar = useState(null), list = useState(null), grip = useState(null), url = useState(null), held = useRef(null), press = useRef(false), drop = useState(null), id = R.useId(); now.current = p;
+    // Other words than those that came from here are drawn anew.
+    // What was not told yet belonged to the ones before.
+    if (last.current !== p.text) { clearTimeout(late.current); late.current = 0; last.current = p.text; base.current = { text: p.text, blocks: p.read(p.text), n: base.current ? base.current.n + 1 : 0 }; }
+    var gen = base.current.n, live = !!p.edits && !p.picking, slash = list[0], menu = slash ? TURNS.filter(function (t) { return (t[1] + ' ' + (t[3] || '')).toLowerCase().indexOf(slash.q) >= 0; }) : [], state = useRef({}); state.current = { slash: slash, menu: menu, live: live, url: url[0] };
+    function mark(range) { if (!window.CSS || !CSS.highlights || !window.Highlight) return; if (range) CSS.highlights.set('in-chosen', new window.Highlight(range)); else CSS.highlights.delete('in-chosen'); }
+    function on(n) { var was = sheet.current && sheet.current.querySelector(':scope > [data-on]'); if (was) was.removeAttribute('data-on'); if (n) n.setAttribute('data-on', ''); }
+    /* One part as text: as it was written, when nobody changed it. */
+    function part(n) { var i = ed.current.was.get(n), b = i && base.current.blocks[i.at]; return b && i.html === n.innerHTML && i.tag === n.localName ? b.text : now.current.write(n); }
+    function flush() {
+      if (!late.current) return; clearTimeout(late.current); late.current = 0; if (!sheet.current) return;
+      var used = {}, out = kids(sheet.current).filter(function (n) { return n.nodeType === 1; }).map(function (n) { var i = ed.current.was.get(n), twice = i && used[i.at]; if (i) used[i.at] = true; return { text: part(n), was: i && !twice ? i.at : -1, kept: !!i && i.tag === n.localName }; }).filter(function (x) { return x.text; });
+      var t = now.current.join(base.current.text, out); if (t !== last.current) { last.current = t; now.current.onChange(t); }
+    }
+    function tell() { clearTimeout(late.current); late.current = setTimeout(flush, 250); }
+    useLayoutEffect(function () {
+      var root = sheet.current, e = ed.current = editor(root, tell);
+      // Inside a text, code is no place of its own to go to.
+      root.querySelectorAll('pre').forEach(function (n) { n.removeAttribute('tabindex'); });
+      kids(root).forEach(function (n, i) { if (base.current.blocks.length) e.was.set(n, { at: i, html: n.innerHTML, tag: n.localName }); });
+      bar[1](null); list[1](null); grip[1](null);
+      return function () { late.current && flush(); };
+    }, [gen]);
+    useLayoutEffect(function () {
+      var root = sheet.current; root.contentEditable = live ? 'true' : 'false'; root.spellcheck = live;
+      var a = live ? { role: 'textbox', 'aria-multiline': 'true', 'aria-label': p.label } : { role: 'article', 'aria-label': p.label }; ['role', 'aria-multiline', 'aria-label'].forEach(function (k) { if (a[k]) root.setAttribute(k, a[k]); else root.removeAttribute(k); });
+      if (p.picking) root.tabIndex = 0; else root.removeAttribute('tabindex'); hint();
+    }, [live, !!p.picking, gen, p.label]);
+    useEffect(function () { if (p.picking) sheet.current.focus({ preventScroll: true }); }, [p.picking]);
+    useEffect(function () { if (p.begin && live) { sheet.current.focus({ preventScroll: true }); ed.current.toStart(sheet.current); } }, [!!p.begin && live, gen]);
+    useEffect(function () { if (!p.keep) { on(null); mark(null); } }, [p.keep]);
+    useEffect(function () { function away() { flush(); } window.addEventListener('pagehide', away); return function () { window.removeEventListener('pagehide', away); mark(null); }; }, []);
+    /* An empty line says what you can do there. */
+    function hint() {
+      var root = sheet.current; if (!root) return; var r = ed.current && ed.current.range(), u = r && document.activeElement === root && ed.current.unit(r.startContainer), first = root.childNodes.length === 1 && root.firstElementChild;
+      if (!u && first && first.localName === 'p') u = first; root.querySelectorAll('[data-hint]').forEach(function (n) { if (n !== u) n.removeAttribute('data-hint'); });
+      if (!u || !root.contains(u) || u === root) return; var says = !live ? 'Nothing is written here yet' : u.localName === 'p' ? 'Write, or press / for more' : /^h/.test(u.localName) ? 'Title' : null;
+      if (says && ed.current.empty(u)) u.setAttribute('data-hint', says); else u.removeAttribute('data-hint');
+    }
+    /* What you can do with the words that you marked. */
+    function look() {
+      var r = ed.current.range(), t = r && !r.collapsed && r.toString().trim(); if (press.current || state.current.url !== null) return;
+      if (!t || now.current.picking) return bar[1](null); var a = r.getBoundingClientRect(); if (!a.width) return bar[1](null);
+      bar[1]({ x: a.left + a.width / 2, y: a.top, under: a.bottom, has: FORMS.map(function (f) { return ed.current.has(f[0], r); }), code: !!ed.current.within(r.startContainer, 'pre') });
+    }
+    function did(x) { ed.current.tidy(); tell(); hint(); if (x !== false) look(); }
+    useEffect(function () {
+      var root = sheet.current, e = ed.current;
+      function spot(n, at) { var c = document.createRange(); c.setStart(n, at); c.setEnd(n, at + 1); var b = c.getBoundingClientRect(); return { x: b.left, y: b.bottom, over: b.top }; }
+      function moved() { var r = e.range(); hint(); look(); if (state.current.slash && (!r || r.startContainer !== state.current.slash.node || r.startOffset <= state.current.slash.at)) list[1](null); }
+      function soon(x) { if (!state.current.live) return; var k = x.inputType; if (/^history/.test(k)) { x.preventDefault(); e[k === 'historyUndo' ? 'undo' : 'redo'](); return; } if (/^format|Drop$|ByDrag$/.test(k)) { x.preventDefault(); return; } e.snap(/^(insertText|insertCompositionText|deleteContentBackward)$/.test(k) && e.range() && e.range().collapsed ? 'type' : ''); }
+      function typed(x) {
+        if (!state.current.live) return; if (!x.isComposing && x.inputType === 'insertText' && x.data) e.sign(x.data.slice(-1)); e.tidy(); tell(); hint();
+        var r = e.range(), s = state.current.slash; if (!r || r.startContainer.nodeType !== 3) return list[1](null); var n = r.startContainer, o = r.startOffset;
+        if (!s && x.data === '/' && !e.within(n, 'pre, code, td, th') && /(^|\s)\/$/.test(e.before(e.unit(n)))) { list[1](Object.assign({ node: n, at: o - 1, q: '', i: 0 }, spot(n, o - 1))); }
+        else if (s) { var q = n === s.node && n.data[s.at] === '/' && o > s.at ? n.data.slice(s.at + 1, o).toLowerCase() : null; list[1](q === null || q.length > 20 ? null : Object.assign({}, s, { q: q, i: 0 })); }
+      }
+      function cut(x, away) { var r = e.range(); if (!r || r.collapsed) return; var f = e.clip(); if (f) { x.preventDefault(); x.clipboardData.setData('text/plain', now.current.write(f).trim() || r.toString()); } if (away && f) { e.snap(); document.execCommand('delete'); did(); } }
+      function copy(x) { cut(x, false); } function take(x) { if (state.current.live) cut(x, true); }
+      function paste(x) { if (!state.current.live) return; x.preventDefault(); e.paste(x.clipboardData.getData('text/plain'), now.current.read); hint(); }
+      function not(x) { x.preventDefault(); } function up() { press.current = false; setTimeout(function () { if (sheet.current) look(); }, 0); } function away() { flush(); hint(); }
+      // What lies over the words goes along with them.
+      function scrolled() { look(); list[1](function (s) { return s && s.node.isConnected && s.at < s.node.length ? Object.assign({}, s, spot(s.node, s.at)) : null; }); }
+      var all = [[root, 'beforeinput', soon], [root, 'input', typed], [root, 'copy', copy], [root, 'cut', take], [root, 'paste', paste], [root, 'dragstart', not], [root, 'drop', not], [root, 'blur', away], [root, 'focus', hint], [document, 'selectionchange', moved], [document, 'pointerup', up], [document, 'scroll', scrolled, true]];
+      all.forEach(function (a) { a[0].addEventListener(a[1], a[2], a[3]); }); return function () { all.forEach(function (a) { a[0].removeEventListener(a[1], a[2], a[3]); }); };
+    }, [gen]);
+
+    function take(t) { var s = state.current.slash, e = ed.current; e.snap(); s.node.deleteData(s.at, s.q.length + 1); e.put(s.node, s.at); var u = e.unit(s.node); e.fill(u); if (e.empty(u)) e.put(u, 0); e.turn(t[0], u); list[1](null); did(); }
+    function key(x) {
+      var e = ed.current, k = x.key, cmd = x.metaKey || x.ctrlKey, s = state.current.slash, r = e.range(), stop = function () { x.preventDefault(); x.stopPropagation(); };
+      if (x.nativeEvent.isComposing) return;
+      if (p.picking) {
+        var all = kids(sheet.current), at = all.indexOf(sheet.current.querySelector(':scope > [data-on]'));
+        if (k === 'Escape') { stop(); p.onPiece(null); } else if (k === 'ArrowDown' || k === 'ArrowUp') { stop(); pick(all[Math.max(0, Math.min(all.length - 1, at + (k === 'ArrowDown' ? 1 : -1)))]); } else if (k === 'Enter' && at >= 0) { stop(); pick(all[at], true); }
+        return;
+      }
+      if (!live || !r) return;
+      if (s && menu.length) { if (k === 'ArrowDown' || k === 'ArrowUp') { stop(); return list[1](Object.assign({}, s, { i: (s.i + (k === 'ArrowDown' ? 1 : -1) + menu.length) % menu.length })); } if (k === 'Enter' || k === 'Tab') { stop(); return take(menu[s.i]); } }
+      if (k === 'Escape') { stop(); if (s) list[1](null); else sheet.current.blur(); return; }
+      if (cmd && !x.altKey) {
+        var c = k.toLowerCase(); if (c === 'z') { stop(); e[x.shiftKey ? 'redo' : 'undo'](); return hint(); } if (c === 'y') { stop(); e.redo(); return hint(); }
+        var f = !x.shiftKey && FORMS.filter(function (f) { return f[3] && f[3].toLowerCase() === c; })[0]; if (f) { stop(); if (f[0] === 'a') ask(); else { e.form(f[0]); look(); } } return;
+      }
+      var u = e.unit(r.startContainer), cell = u && /^T[DH]$/.test(u.tagName);
+      if (k === 'Enter' && !x.shiftKey) { stop(); e.snap(); e.enter(); did(); }
+      else if (k === 'Enter' && u.localName === 'pre') { stop(); e.snap(); e.type('\n'); did(); }
+      else if (k === 'Enter' && cell) stop();
+      else if (k === 'Backspace' && r.collapsed) { e.snap('type'); if (e.erase()) { stop(); did(); } }
+      else if (k === 'Tab' && cell) { var cells = u.closest('table').querySelectorAll('th, td'), i = Array.prototype.indexOf.call(cells, u) + (x.shiftKey ? -1 : 1); if (i < 0) return; stop(); if (cells[i]) return e.toEnd(cells[i]); e.snap(); var row = u.parentNode.cloneNode(true); row.querySelectorAll('td, th').forEach(function (d) { d.replaceChildren(); e.fill(d); }); var body = u.closest('table').tBodies[0]; if (u.localName === 'th') return e.leave(e.top(u)); body.append(row); e.put(row.cells[0], 0); did(); }
+      else if (k === 'Tab' && u.localName === 'li') { stop(); e.snap(); var n = r.startContainer, o = r.startOffset; if (x.shiftKey ? e.less(u) : e.more(u)) { e.put(n, o); did(); } }
+      else if (k === 'Tab' && u.localName === 'pre' && !x.shiftKey) { stop(); e.snap(); e.type('  '); did(); }
+      else if (k === 'ArrowDown' && !x.shiftKey && (u.localName === 'pre' ? !e.top(u).nextElementSibling && !/\n./.test(e.after(u)) : cell && u.parentNode === u.closest('table').rows[u.closest('table').rows.length - 1])) { stop(); e.leave(e.top(u)); hint(); }
+    }
+    /* Asks for an address, for the words that you marked. */
+    function ask() { var r = ed.current.range(); if (!r || r.collapsed) return; held.current = r.cloneRange(); mark(held.current); var a = ed.current.within(r.startContainer, 'a'); if (!bar[0]) { var b = r.getBoundingClientRect(); bar[1]({ x: b.left + b.width / 2, y: b.top, under: b.bottom, has: [] }); } url[1](a ? a.href : ''); }
+    function answer(yes) { var u = url[0].trim(), r = held.current; url[1](null); state.current.url = null; mark(null); sheet.current.focus({ preventScroll: true }); getSelection().removeAllRanges(); getSelection().addRange(r); if (!yes) return look(); if (u && !/^[a-z]+:/i.test(u)) u = 'https://' + u; if (!u || /^https?:\/\/[^\s]+$/i.test(u)) ed.current.form('a', u); look(); }
+    function about() { var r = ed.current.range(), f = r && ed.current.clip(); if (!r) return; on(null); mark(r.cloneRange()); bar[1](null); p.onPiece({ text: (f && p.write(f) || r.toString()).trim().slice(0, 4000), go: true }); }
+    function pick(n, go) { if (!n) return; on(n); mark(null); if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); p.onPiece({ text: part(n).slice(0, 4000), go: go }); }
+    function click(x) {
+      var a = x.target.closest && x.target.closest('a'), root = sheet.current;
+      if (p.picking) { x.preventDefault(); if (root.contains(x.target) && x.target !== root) pick(ed.current.top(x.target), true); return; }
+      if (a && live && root.contains(a) && (x.metaKey || x.ctrlKey)) { x.preventDefault(); window.open(a.href, '_blank', 'noopener'); }
+    }
+    function down(x) {
+      press.current = root_(x.target); if (!live || x.button || x.target.closest('.in-doc-grip, .in-menu')) return;
+      // Under the last line you go on writing.
+      var root = sheet.current, end = root.lastElementChild; if (press.current || x.clientY < end.getBoundingClientRect().bottom) return;
+      x.preventDefault(); root.focus({ preventScroll: true }); if (end.localName !== 'p' || !ed.current.empty(end)) { end = ed.current.fill(document.createElement('p')); root.append(end); } ed.current.put(end, 0); hint();
+    }
+    function root_(n) { return !!sheet.current && sheet.current.contains(n); }
+
+    // ---- a part as a whole
+    function over(x) {
+      if (!live || drop[0] || x.pointerType === 'touch' || x.target.closest && x.target.closest('.in-doc-grip')) return; var all = kids(sheet.current), n = all.filter(function (n) { var b = n.getBoundingClientRect(); return x.clientY >= b.top - 6 && x.clientY <= b.bottom + 6; })[0];
+      if (n && (!grip[0] || grip[0].n !== n || grip[0].y !== n.offsetTop)) grip[1]({ n: n, y: n.offsetTop, tall: n.localName === 'hr' ? 0 : Math.min(n.offsetHeight, parseFloat(getComputedStyle(n).lineHeight) || 24) });
+    }
+    function act(f) { return function () { var n = grip[0].n; if (!n.isConnected) return; ed.current.snap(); f(n); did(false); grip[1](null); }; }
+    function lift(x) {
+      if (x.button) return; var n = grip[0].n, from = x.clientY, moved = false, spot = null;
+      function move(y) { if (!moved && Math.abs(y.clientY - from) < 5) return; moved = true; y.preventDefault(); var all = kids(sheet.current), i = all.findIndex(function (o) { var b = o.getBoundingClientRect(); return y.clientY < b.top + b.height / 2; }); spot = i < 0 ? all.length : i; drop[1]({ n: n, y: i < 0 ? all[all.length - 1].offsetTop + all[all.length - 1].offsetHeight + 6 : all[i].offsetTop - 8 }); n.setAttribute('data-lifted', ''); }
+      function end() {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); n.removeAttribute('data-lifted'); drop[1](null); if (!moved) return;
+        // The press that ends a move opens nothing.
+        function hush(c) { c.stopPropagation(); } window.addEventListener('click', hush, true); setTimeout(function () { window.removeEventListener('click', hush, true); }, 0);
+        var to = kids(sheet.current)[spot] || null; if (to !== n && n.nextSibling !== to) { ed.current.snap(); sheet.current.insertBefore(n, to); did(false); } grip[1](null);
+      }
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    }
+    var g = grip[0], can = g && /^(P|H[1-6]|PRE)$/.test(g.n.tagName), items = !g ? [] : (can ? [{ heading: 'Turn into' }].concat(TURNS.slice(0, 8).map(function (t) { return { label: t[1], icon: t[2], checked: g.n.localName === t[0] ? true : undefined, onSelect: act(function (n) { ed.current.turn(t[0], n); }) }; }), '-') : []).concat([
+      p.onPiece && { label: 'Write to the agent about it', icon: 'message-square', onSelect: function () { pick(g.n, true); } },
+      { label: 'Move up', icon: 'arrow-up', disabled: !g.n.previousElementSibling, onSelect: act(function (n) { n.previousElementSibling.before(n); }) }, { label: 'Move down', icon: 'arrow-down', disabled: !g.n.nextElementSibling, onSelect: act(function (n) { n.nextElementSibling.after(n); }) }, { label: 'Take away', icon: 'trash-2', danger: true, onSelect: act(function (n) { n.remove(); }) }].filter(Boolean));
+    function hold(x) { x.preventDefault(); }
+    var b = bar[0], wide = window.innerWidth, side = b && box.current ? Math.max(0, box.current.parentNode.getBoundingClientRect().left) : 0; if (side + 232 > wide) side = 0;
+    return h('div', { className: cx('in-doc', live && 'is-live', p.picking && 'is-picking'), onPointerDown: down, onPointerMove: over, onPointerLeave: function () { if (!drop[0] && !(box.current && box.current.querySelector('.in-doc-grip [aria-expanded="true"]'))) grip[1](null); } },
+      h('div', { ref: box, className: 'in-doc-words', onKeyDown: key, onClick: click },
+        h(Sheet, { key: gen, at: sheet, blocks: base.current.blocks }),
+        live && g && h('div', { className: 'in-doc-grip', style: { top: g.y, height: Math.max(g.tall, 20) }, onPointerDownCapture: function (x) { var t = x.target.closest('button'); if (t && !x.target.closest('.in-menu')) lift(x); }, onKeyDown: function (x) { x.stopPropagation(); } }, h(Menu, { label: 'This part', trigger: h(IconButton, { icon: 'grip-vertical', label: 'Move this part, or press for more' }), items: items })),
+        drop[0] && h('div', { className: 'in-doc-drop', style: { top: drop[0].y } })),
+      b && h('div', { role: 'toolbar', 'aria-label': 'What you marked', className: cx('in-doc-bar', b.y > 60 && 'is-over'), style: { left: Math.max(side + 116, Math.min(b.x, wide - 116)), top: b.y > 60 ? b.y - 8 : b.under + 8 }, onPointerDown: function (x) { x.stopPropagation(); }, onKeyDown: function (x) { x.stopPropagation(); } },
+        url[0] !== null ? h('form', { onSubmit: function (x) { x.preventDefault(); answer(true); } }, h('input', { 'aria-label': 'Address', autoFocus: true, placeholder: 'Address of the page', value: url[0], onChange: function (x) { url[1](x.target.value); }, onKeyDown: function (x) { if (x.key === 'Escape') { x.preventDefault(); answer(false); } } }), h(IconButton, { icon: 'check', label: 'Set the link', type: 'submit' }))
+          : h(R.Fragment, null, live && !b.code && FORMS.map(function (f, i) { return h(IconButton, { key: f[0], icon: f[2], label: f[1], 'aria-pressed': !!b.has[i], onMouseDown: hold, onClick: function () { if (f[0] === 'a') ask(); else { ed.current.form(f[0]); look(); } } }); }), p.onPiece && h(IconButton, { icon: 'message-square', label: 'Write to the agent', onMouseDown: hold, onClick: about }))),
+      slash && menu.length > 0 && h('div', { role: 'listbox', id: id, 'aria-label': 'What comes here', className: 'in-menu in-doc-slash', style: Object.assign({ left: Math.min(slash.x, wide - 240) }, window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }), onMouseDown: hold, onPointerDown: function (x) { x.stopPropagation(); } }, menu.map(function (t, i) { return h('div', { key: t[0], role: 'option', 'aria-selected': i === slash.i, className: cx('in-menu-item', i === slash.i && 'is-on'), onClick: function () { take(t); } }, h('span', { className: 'in-menu-mark' }, h(Icon, { name: t[2], size: 14 })), h('span', { className: 'in-menu-name' }, t[1])); })),
+      h('span', { role: 'status', className: 'in-heard' }, slash && menu[slash.i] ? menu[slash.i][1] : ''));
+  }
 
   /* Things that lie where you put them, on a ground without an end.
      screens: { id, title, src, x, y, w, h }. notes: { id, text, who, x, y }. arrows: [from, to]. picked: the id of the one you chose.
      onPick(id or null), onMove(id, x, y), onNote({ id, text, x, y }) without an id for a new one, onDrop(id). Without onMove it can only be looked at. What they give back may be a promise; when that fails, the thing goes back.
-     tools: more for the bar at the bottom. */
+     picking: you choose a part of a screen, and onPiece(id, piece) hears it as in Frame; keep: the id of the screen where the mark stays. tools: more for the bar at the bottom. */
+  function Screen(p) { var ref = useRef(null); usePieces(ref, p); return h('iframe', { ref: ref, title: p.title, src: p.src, sandbox: 'allow-scripts', tabIndex: p.picking ? 0 : -1, loading: 'lazy' }); }
   var NOTE = 208, LINE = 20, KEYS = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
   function noteLines(text) { return Math.min(14, Math.max(3, text.split('\n').reduce(function (n, l) { return n + Math.max(1, Math.ceil(l.length / 24)); }, 0))); }
   function Canvas(p) {
@@ -717,14 +1104,20 @@
       var b = box.current.getBoundingClientRect(); if (x === undefined) { x = b.width / 2; y = b.height / 2; }
       eye[1](function (v) { v = v || view; var z = Math.min(4, Math.max(.05, v.z * by)), k = z / v.z; return { z: z, x: x - (x - v.x) * k, y: y - (y - v.y) * k }; });
     }
+    function roll(e) {
+      var m = e.mode ? 20 : 1;
+      if (e.zoom) zoom(Math.exp(-e.dy * m * .01), e.x, e.y);
+      else eye[1](function (v) { v = v || view; return { z: v.z, x: v.x - (e.side && !e.dx ? e.dy : e.dx) * m, y: v.y - (e.side && !e.dx ? 0 : e.dy) * m }; });
+    }
+    /* While you choose, the pointer is in the screen, so the screen tells of the wheel. Its points are its own. */
+    function rolled(id) { return function (d) { var r = now.current.rects[id], v = now.current.view, num = function (x) { return isFinite(x) ? Number(x) : 0; }; roll({ x: v.x + (r.x + num(d.x)) * v.z, y: v.y + (r.y + num(d.y)) * v.z, dx: num(d.dx), dy: num(d.dy), mode: d.mode, zoom: d.zoom, side: d.side }); }; }
     useEffect(function () {
       var el = box.current;
       function wheel(e) {
         // A long note scrolls by itself.
         if (e.target.tagName === 'TEXTAREA' && document.activeElement === e.target && !e.ctrlKey) return;
-        e.preventDefault(); var b = el.getBoundingClientRect(), m = e.deltaMode ? 20 : 1;
-        if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY * m * .01), e.clientX - b.left, e.clientY - b.top);
-        else eye[1](function (v) { return { z: v.z, x: v.x - (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * m, y: v.y - (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * m }; });
+        e.preventDefault(); var b = el.getBoundingClientRect();
+        roll({ x: e.clientX - b.left, y: e.clientY - b.top, dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode, zoom: e.ctrlKey || e.metaKey, side: e.shiftKey });
       }
       // React listens passively, and then the page would zoom too.
       el.addEventListener('wheel', wheel, { passive: false });
@@ -780,18 +1173,18 @@
     }
     function named(id) { var s = (p.screens || []).filter(function (x) { return x.id === id; })[0]; if (s) return s.title; var n = notes.filter(function (x) { return x.id === id; })[0]; return n ? 'the note “' + n.text + '”' : id; }
     function spot(id) { var r = rects[id]; return { left: r.x, top: r.y, width: r.w, height: r.h }; }
-    return h('section', { ref: box, className: 'in-canvas', 'aria-label': p.label || 'Board', onPointerDown: function (e) { if (e.target.closest('.in-canvas-tools, .in-canvas-thing')) return; p.onPick && p.onPick(null); var v = view; drag(e, function (dx, dy) { eye[1]({ z: v.z, x: v.x + dx, y: v.y + dy }); }); } },
+    return h('section', { ref: box, className: cx('in-canvas', p.picking && 'is-picking'), 'aria-label': p.label || 'Board', onPointerDown: function (e) { if (e.target.closest('.in-canvas-tools, .in-canvas-thing')) return; p.onPick && p.onPick(null); var v = view; drag(e, function (dx, dy) { eye[1]({ z: v.z, x: v.x + dx, y: v.y + dy }); }); } },
       h('div', { className: 'in-canvas-plane', style: { '--z': view.z, transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.z + ')', visibility: eye[0] ? undefined : 'hidden' } },
         h('svg', { 'aria-hidden': true, width: 1, height: 1 }, (p.arrows || []).map(arrow)),
         (p.screens || []).map(function (s) { return h('div', { key: s.id, className: cx('in-canvas-thing in-canvas-screen', p.picked === s.id && 'is-on'), style: spot(s.id), onPointerDown: hold(s.id) },
           h('button', { type: 'button', className: 'in-canvas-title', 'aria-pressed': p.picked === s.id, onKeyDown: keys(s.id), onClick: function () { p.onPick && p.onPick(s.id); } }, s.title),
-          h('iframe', { title: s.title, src: s.src, sandbox: 'allow-scripts', tabIndex: -1, loading: 'lazy' })); }),
+          h(Screen, { title: s.title, src: s.src, picking: p.picking, keep: p.keep === s.id, wider: p.wider, z: view.z, onWheel: rolled(s.id), onPiece: function (x) { p.onPiece && p.onPiece(s.id, x); } })); }),
         notes.map(function (n) { return h('div', { key: n.id, 'data-note': n.id, className: cx('in-canvas-thing in-canvas-note', p.picked === n.id && 'is-on'), style: spot(n.id) },
           h('div', { className: 'in-canvas-note-top', onPointerDown: hold(n.id) }, h('button', { type: 'button', 'aria-label': 'Note by ' + n.who, 'aria-pressed': p.picked === n.id, onKeyDown: keys(n.id), onClick: function () { p.onPick && p.onPick(n.id); } }, n.who), !still && n.id !== 'new' && h('button', { type: 'button', className: 'in-canvas-drop', 'aria-label': 'Take this note away', onPointerDown: function (e) { e.stopPropagation(); }, onClick: function () { tell(p.onDrop(n.id)); } }, h(Icon, { name: 'x', size: 14 }))),
           h('textarea', { 'aria-label': 'Note', placeholder: 'Write a note', readOnly: still && n.id !== 'new' && words[0][n.id] === undefined, value: text(n), onFocus: function () { p.onPick && n.id !== 'new' && p.onPick(n.id); }, onChange: function (e) { var t = e.target.value; words[1](function (o) { var c = Object.assign({}, o); c[n.id] = t; return c; }); }, onBlur: write(n), onKeyDown: function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } } })); })),
       (p.arrows || []).length > 0 && h('ul', { className: 'in-heard', 'aria-label': 'Arrows' }, p.arrows.map(function (a, i) { return h('li', { key: i }, 'From ' + named(a[0]) + ' to ' + named(a[1])); })),
-      h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(Button, { size: 'sm', variant: 'outline', onClick: fit }, 'Show all'), !still && h(Button, { size: 'sm', variant: 'outline', icon: 'pencil', onClick: add }, 'Add a note'), p.tools));
+      h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
