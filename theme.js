@@ -19,7 +19,9 @@
     RELATIONS.push([s + '-wash', 9, s, 'ground', 'Behind something in this state.']);
   });
   // The pairs that must hold in every theme: text, ground, least contrast.
-  var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5]];
+  var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5],
+    // What stands in a step that goes on now: its words, a pull request in any state, and the marks.
+    ['ink-soft', 'active-wash', 4.5], ['done-ink', 'active-wash', 4.5], ['failed-ink', 'active-wash', 4.5], ['asks-ink', 'active-wash', 4.5], ['edge', 'active-wash', 3], ['active', 'active-wash', 3], ['active', 'ground', 3]];
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   var L = { active: '#155dfc', asks: '#d97706', done: '#16a34a', failed: '#dc2626' }, D = { active: '#6ea0fb', asks: '#f5b13d', done: '#4ade80', failed: '#f28587' };
   function t(id, name, dark, ground, ink, states) { return { id: id, name: name, dark: dark, values: Object.assign({ ground: ground, ink: ink }, states || (dark ? D : L)) }; }
