@@ -186,6 +186,24 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-composer-foot > .in-select { flex: none; }
 .in-composer-about { display: flex; align-items: center; gap: var(--space-0\.5); min-width: 0; }
 .in-composer-about .in-iconbtn { width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); color: var(--ink-soft); }
+/* Pictures in a row. One that you only look at is square and flat; one that you can open is for your hand. */
+.in-pictures { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.in-composer > .in-pictures { margin: var(--space-3) var(--space-1) var(--space-1); }
+.in-picture { position: relative; width: calc(var(--unit) * 28); --high: calc(var(--unit) * 19); }
+.in-picture-face { display: block; position: relative; width: 100%; height: var(--high); border: 1px solid var(--line); background: var(--band); overflow: hidden; }
+.in-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; font-size: var(--tiny); }
+button.in-picture-face { border-color: var(--edge); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); transition: border-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { button.in-picture-face:hover { border-color: var(--ink); box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+button.in-picture-face:active { box-shadow: none; transform: translateY(var(--lift)); }
+.in-composer button.in-picture-face { box-shadow: none; transform: none; }
+.in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); }
+.in-picture-name { display: block; margin-top: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
+/* Its ring keeps it apart from any picture. A finger can press a little beside it. */
+.in-picture-out { position: absolute; top: calc(var(--unit) * -2); right: calc(var(--unit) * -2); display: grid; place-items: center; width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); border: 2px solid var(--ground); border-radius: var(--radius-full); background: var(--ink); color: var(--ground); transition: background-color var(--duration-fast); }
+.in-picture-out::before { content: ''; position: absolute; inset: calc(var(--unit) * -2.5) calc(var(--unit) * -1.5) calc(var(--unit) * -2.5) calc(var(--unit) * -2.5); }
+.in-picture-out:hover { background: var(--ink-soft); }
+@media (max-width: 767px) { .in-picture { width: calc(var(--unit) * 23); --high: calc(var(--unit) * 16); } }
+.is-large > .in-picture { width: calc(var(--unit) * 42); --high: calc(var(--unit) * 28); }
 /* A choice inside something that is raised itself, or in a bar: only its words. */
 .in-select.is-quiet, .in-select.is-quiet:is(:hover, :active) { min-width: 0; box-shadow: none; transform: none; }
 .in-select.is-quiet select { height: var(--control-sm); padding: 0 var(--space-6) 0 var(--space-2); border-color: transparent; background: transparent; box-shadow: none; font-size: var(--small); field-sizing: content; }

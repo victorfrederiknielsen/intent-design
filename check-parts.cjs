@@ -77,6 +77,38 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Composer sends, empties and keeps the focus', await p.evaluate(() => [window.SENT, document.querySelector('textarea').value, document.activeElement.tagName]), ['a thought', '', 'TEXTAREA']);
     },
     async () => {
+      const p = await open(`h(function () { const s = React.useState([]); window.SET = s[1]; window.LOG = window.LOG || []; window.HEARD = [];
+        return h('div', { style: { padding: 40 }, onDrop: (e) => { e.preventDefault(); HEARD.push([...e.dataTransfer.files].map((f) => f.name)); } }, h(Intent.Composer, { pictures: s[0], onOpenPicture: (id) => LOG.push('open ' + id), onDropPicture: (id) => { LOG.push('out ' + id); s[1]((o) => o.filter((x) => x.id !== id)); },
+          onAddPictures: (l) => { LOG.push(l.map((f) => f.name)); s[1]((o) => o.concat(l.map((f) => ({ id: f.name, src: ${JSON.stringify('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')} })))); }, onSend: (t) => { LOG.push('sent ' + t); return window.HOLD && new Promise((r) => { window.KEPT = r; }); } })); })`);
+      // Gives files, each a name and a kind, to what is under the hand. Says whether it was taken.
+      const give = (how, files, text) => p.evaluate(([how, files, text]) => { const d = new DataTransfer(); for (const [n, type] of files) d.items.add(new File(['x'], n, { type })); if (text) d.setData('text/plain', text);
+        const o = { bubbles: true, cancelable: true }, e = how === 'paste' ? new ClipboardEvent(how, { ...o, clipboardData: d }) : new DragEvent(how, { ...o, dataTransfer: d }); document.querySelector('textarea').dispatchEvent(e); return e.defaultPrevented; }, [how, files, text]);
+      const log = () => p.evaluate(() => LOG.splice(0)), heard = () => p.evaluate(() => HEARD.splice(0)), count = () => p.locator('.in-picture').count(), at = () => p.evaluate(() => document.activeElement.getAttribute('aria-label')), png = (n) => [n, 'image/png'];
+      const out = (n) => p.getByRole('button', { name: 'Take out screenshot ' + n }), send = p.getByRole('button', { name: 'Send' });
+      is('A pasted picture is handed over', [await give('paste', [png('a')]), await log(), await count()], [true, [['a']], 1]);
+      is('Several stay in order, also of a kind the app may refuse', [await give('paste', [png('b'), ['c', 'image/tiff'], png('d')]), await log()], [true, [['b', 'c', 'd']]]);
+      is('How many there are is said', await p.innerText('[role=status]'), '4 screenshots');
+      is('With words it is a paste of words', [await give('paste', [png('x')], 'one\ttwo'), await give('paste', [], 'one'), await give('paste', [['x.pdf', 'application/pdf']]), await log()], [false, false, false, []]);
+      is('Dropped pictures are taken, and the page does not hear it', [await give('dragover', [png('e')]), await give('drop', [png('e'), png('f')]), await log(), await heard()], [true, true, [['e', 'f']], []]);
+      await give('drop', [png('x'), ['x.pdf', 'application/pdf']]); await give('drop', [['x.pdf', 'application/pdf']]); await give('drop', [], 'one'); is('Any other drop is for the page', [await give('dragover', [['x.pdf', 'application/pdf']]), await log(), await heard()], [false, [], [['x', 'x.pdf'], ['x.pdf'], []]]);
+      await out(2).click(); is('One is taken out, and the focus is in the text', [await log(), await count(), await at()], [['out b'], 5, 'Message']);
+      await p.keyboard.press('Tab'); is('Tab goes to the first picture', await at(), 'Open screenshot 1 of 5'); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); is('then to what takes it out', await at(), 'Take out screenshot 1');
+      await p.keyboard.press('Space'); is('and both work with the keyboard', [await log(), await count(), await at()], [['open a', 'out a'], 4, 'Message']);
+      is('Pictures without words are not sent', await send.isDisabled(), true); await p.keyboard.type('words'); is('With words they are', await send.isDisabled(), false);
+      await p.evaluate(() => SET((o) => [...o, { id: 'late', busy: true }])); await p.locator('.in-picture').nth(4).waitFor(); await p.keyboard.press('Enter'); is('Nothing goes while a picture is on its way', [await send.isDisabled(), await log(), await p.getByRole('img', { name: 'Screenshot 5 is on its way' }).count(), await p.innerText('[role=status]')], [true, [], 1, '5 screenshots, 1 on the way']);
+      await p.evaluate(() => { SET((o) => o.slice(0, 2)); window.HOLD = true; }); await p.locator('.in-picture').nth(2).waitFor({ state: 'detached' }); await send.click(); is('While sending none is added or taken out', [await give('paste', [png('x')]), await give('drop', [png('x')]), await log(), await out(1).count(), await count(), await heard()], [true, true, ['sent words'], 0, 2, []]);
+      await p.evaluate(() => KEPT()); await out(1).waitFor(); is('The app clears them, not the box', [await count(), await p.inputValue('textarea')], [2, '']);
+    },
+    async () => {
+      const p = await open(`h(Intent.Composer, { pictures: [{ id: 1, busy: true }], onSend: () => {} })`); await p.fill('textarea', 'x');
+      is('Without onAddPictures it is as it was', await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a', { type: 'image/png' })); const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }); document.querySelector('textarea').dispatchEvent(e); return [e.defaultPrevented, document.querySelectorAll('.in-picture, [role=status]').length, document.querySelector('.in-send').disabled]; }), [false, 0, false]);
+    },
+    async () => {
+      const p = await open(`h('div', { style: { padding: 16 } }, h(Intent.Pictures, { large: true, label: 'Yours', items: [{ id: 1, src: 'data:,' }, { id: 2, src: 'data:,', label: 'The calendar' }] }), h(Intent.Composer, { onAddPictures: () => {}, onDropPicture: () => {}, pictures: [1, 2, 3, 4, 5, 6].map((id) => ({ id, src: 'data:,' })) }))`, 390);
+      is('Pictures you cannot open are no buttons, and have a name', [await p.locator('.is-large button').count(), await p.$$eval('.is-large img', (l) => l.map((e) => e.alt)), await p.$eval('.in-picture-face', (e) => [getComputedStyle(e).borderRadius, getComputedStyle(e).boxShadow])], [0, ['Screenshot 1', 'The calendar'], ['0px', 'none']]);
+      is('They wrap on a phone', await p.evaluate(() => [document.documentElement.scrollWidth, new Set([...document.querySelectorAll('.in-composer .in-picture')].map((e) => e.offsetTop)).size]), [390, 2]);
+    },
+    async () => {
       const p = await open(`h('div', { style: { paddingTop: 300 } }, h(Intent.Composer, { choices: [{ name: '/dev:pr', says: 'a' }, { name: '/dev:review', says: 'b' }, { name: '/x:prune', says: 'c' }], onSend: (t) => { window.SENT = t; } }))`), box = p.locator('textarea'), list = p.locator('[role=option] code');
       await box.fill('/pr'); is('A slash shows what fits, the nearest first', await list.allInnerTexts(), ['/dev:pr', '/x:prune']);
       await box.press('ArrowDown'); is('the arrows choose', await p.$eval('textarea', (t) => document.getElementById(t.getAttribute('aria-activedescendant')).innerText.includes('/x:prune')), true);
