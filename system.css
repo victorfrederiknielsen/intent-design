@@ -338,6 +338,16 @@ dialog.in-dialog, dialog.in-palette { max-width: calc(100% - 2 * var(--space-4))
 dialog.in-palette { width: calc(var(--unit) * 140); margin-top: 12vh; overflow: hidden; }
 dialog.in-palette .in-palette-list { max-height: 60vh; overflow-y: auto; }
 dialog::backdrop { background: var(--veil); }
+/* One picture, large. It fits the window. When it would then be less than half as wide as it can be, as a long page is, it keeps its width and scrolls. */
+.in-large { --beside: var(--space-4); --head: var(--header-height); flex-direction: column; min-width: min(100% - 2 * var(--beside), var(--unit) * 120); max-width: calc(100% - 2 * var(--beside)); max-height: calc(100% - 2 * var(--beside)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-lg); overflow: hidden; }
+.in-large[open] { display: flex; }
+.in-large-head { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--head); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
+.in-large-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .in-large-name h2 { display: inline; font-size: var(--text); font-weight: 600; } .in-large-name .in-row-meta { margin-left: var(--space-2); white-space: nowrap; }
+.in-large-body { position: relative; flex: 0 1 auto; min-height: calc(var(--unit) * 24); background: var(--band); overflow-y: auto; overscroll-behavior: contain; }
+.in-large-body img { --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
+.in-large-body img.is-coming { visibility: hidden; } .in-large-wait { position: absolute; inset: 0; display: grid; place-items: center; }
+.in-large-body p { padding: var(--space-8) var(--space-4); text-align: center; color: var(--ink-soft); }
+@media (max-width: 767px) { .in-large { --beside: 0px; width: 100%; border-width: 1px 0; border-radius: 0; } .in-large-body img { width: min(var(--wide), 100%); } }
 .in-menu { display: inline-block; min-width: calc(var(--unit) * 48); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--ground); box-shadow: var(--shadow-md); }
 .in-menu-anchor { display: inline-flex; }
 .in-menu[popover] { position: fixed; inset: auto; margin: 0; max-height: calc(100vh - 2 * var(--space-1)); color: var(--ink); overflow-y: auto; }

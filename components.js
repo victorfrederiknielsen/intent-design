@@ -124,13 +124,13 @@
     return choices.map(function (c, i) { return [rank(c), i, c]; }).filter(function (x) { return x[0] < 3; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
   }
   /* Small pictures in a row, such as screenshots. items: [{ id, src, label, busy }]. src: an address that the app serves. busy: still on its way, so there may be no src yet.
-     onOpen(id) makes a picture something to press; without it you only look. onDrop(id) gives each one a button that takes it out. large: for a page, with a name under each. */
+     onOpen(id) makes a picture something to press, and LargePicture shows it large; without it you only look. onDrop(id) gives each one a button that takes it out. large: for a page, with a name under each. */
   function Pictures(p) {
     var items = p.items || [];
     return items.length > 0 && h('ul', { className: cx('in-pictures', p.large && 'is-large'), 'aria-label': p.label || 'Screenshots' }, items.map(function (x, i) {
       var nth = 'creenshot ' + (i + 1), name = x.label || 'S' + nth, press = p.onOpen && x.src && !x.busy;
       return h('li', { key: x.id, className: 'in-picture' },
-        h(press ? 'button' : 'span', Object.assign({ className: 'in-picture-face' }, press && { type: 'button', 'aria-label': 'Open s' + nth + ' of ' + items.length + (x.label ? ': ' + x.label : ''), onClick: function () { p.onOpen(x.id); } }),
+        h(press ? 'button' : 'span', Object.assign({ className: 'in-picture-face' }, press && { type: 'button', 'data-picture': x.id, 'aria-label': 'Open s' + nth + ' of ' + items.length + (x.label ? ': ' + x.label : ''), onClick: function (e) { e.currentTarget.focus(); p.onOpen(x.id); } }),
           x.src && h('img', { src: x.src, alt: x.busy ? '' : name, draggable: false }),
           x.busy && h('span', { className: 'in-picture-wait' }, h(Icon, { name: 'loader-circle', className: 'in-spin', label: name + ' is on its way' }))),
         p.large && h('span', { className: 'in-picture-name', 'aria-hidden': true }, name),
@@ -398,7 +398,7 @@
   // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
 
   /* The browser's own modal: the page behind cannot be reached, and the focus goes back where it was.
-     `loose` also closes when you press beside it. */
+     `loose` also closes when you press beside it. back() may name another place for the focus to go to. */
   function Modal(p) {
     // Where you were is read before anything is drawn: a field with autoFocus has the focus before the effect runs.
     var ref = useRef(null), close = useRef(null), from = useState(function () { return document.activeElement; })[0];
@@ -425,7 +425,7 @@
       // At the side the way out comes first, so the focus goes on to what you came to fill in.
       var field = p.fields && el.querySelector('input, textarea, select');
       if (field) field.focus();
-      return function () { leaving = true; if (el.open) el.close(); if (back && back.isConnected && back !== document.body) back.focus(); };
+      return function () { leaving = true; if (el.open) el.close(); back = p.back && p.back() || back; if (back && back.isConnected && back !== document.body) back.focus(); };
     }, []);
     return h('dialog', { ref: ref, 'aria-label': p.label, className: p.className }, p.children);
   }
@@ -436,6 +436,58 @@
     if (p.side) parts.unshift(h('div', { key: 'x', className: 'in-dialog-out' }, p.over && h('span', { className: 'in-row-meta' }, p.over), h('span', { className: 'in-spacer' }), h(IconButton, { icon: 'x', label: 'Close', onClick: p.onClose })));
     if (p.open === undefined) return h('div', { role: 'dialog', 'aria-label': p.title, className: look }, parts);
     return p.open ? h(Modal, { label: p.title, onClose: p.onClose, fields: p.side, className: look }, parts) : null;
+  }
+  /* One of the pictures of Pictures, large over the page. items: the same ones. at: the id of the one that is open; without it nothing shows. onAt(id) goes to another one, and onAt(null) closes.
+     When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt. label: what the pictures are, for a screen reader. */
+  function LargePicture(p) {
+    var items = p.items || [], n = items.length, many = n > 1, last = useRef(null), list = useRef(null), head = useRef(null), body = useRef(null), hear = useRef(null), s = useState({});
+    var closed = p.at === undefined || p.at === null, at = closed ? -1 : items.findIndex(function (i) { return i.id === p.at; });
+    if (!closed && at < 0 && last.current) at = Math.min(last.current.at, n - 1);
+    var x = items[at], open = !!x, id = open ? x.id : null;
+    if (open) {
+      if (!last.current) list.current = document.activeElement && document.activeElement.closest('.in-pictures');
+      last.current = { id: id, at: at };
+    }
+    function go(step) { if (many) p.onAt(items[(at + step + n) % n].id); }
+    function close() { p.onAt(null); }
+    // The small picture you ended at. When it is gone, another one of the same row.
+    function back() {
+      var all = list.current ? Array.from(list.current.querySelectorAll('[data-picture]')) : [];
+      return all.filter(function (b) { return last.current && b.dataset.picture === String(last.current.id); })[0] || all[Math.min(last.current ? last.current.at : 0, all.length - 1)];
+    }
+    hear.current = function (e) {
+      var k = e.key, el = body.current, page = el.clientHeight * .9, down = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, Home: -el.scrollHeight, End: el.scrollHeight }[k];
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest('dialog').contains(e.target)) return;
+      if (k === 'Escape') close(); else if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); else if (down) el.scrollTop += down; else return;
+      e.preventDefault(); e.stopPropagation();
+    };
+    // On the document and before the page: after a press on the picture the focus is nowhere, and Escape there can mean something else.
+    useLayoutEffect(function () {
+      if (!open) return;
+      function key(e) { hear.current(e); }
+      document.addEventListener('keydown', key, true); head.current.querySelectorAll('button')[many ? 1 : 0].focus();
+      return function () { document.removeEventListener('keydown', key, true); };
+    }, [open]);
+    useLayoutEffect(function () { if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector('button').focus(); }, [open, many]);
+    useLayoutEffect(function () { if (open) body.current.scrollTop = 0; }, [id]);
+    useEffect(function () {
+      var was = last.current;
+      if (!open) last.current = null;
+      if (!closed && was && id !== p.at) p.onAt(id);
+    }, [closed, id, p.at]);
+    if (!open) return null;
+    // What is known of a picture belongs to its address, so another one starts anew.
+    var name = x.label || (many ? 'Screenshot ' + (at + 1) + ' of ' + n : 'Screenshot'), count = x.label && many && at + 1 + ' of ' + n, seen = s[0].src === x.src ? s[0] : {};
+    var words = seen.failed ? 'This screenshot could not be loaded.' : !x.src && (x.busy ? 'This screenshot is on its way.' : 'There is no picture to show here.');
+    return h(Modal, { label: (p.label ? p.label + ': ' : '') + name + (count ? ', ' + count : ''), onClose: close, back: back, loose: true, className: 'in-large' },
+      h('div', { ref: head, className: 'in-large-head' }, h('div', { role: 'status', className: 'in-large-name' }, h('h2', null, name), count && ' ', count && h('span', { className: 'in-row-meta' }, count)),
+        many && h(Button, { variant: 'outline', size: 'xs', onClick: function () { go(-1); } }, 'Previous'), many && h(Button, { variant: 'outline', size: 'xs', onClick: function () { go(1); } }, 'Next'), h(IconButton, { icon: 'x', label: 'Close', onClick: close })),
+      h('div', { ref: body, className: 'in-large-body' },
+        words ? h('p', { key: id, role: x.busy && !x.src ? 'status' : 'alert' }, words)
+          // Until the next one is there the last one keeps its room, unseen, so the box does not jump.
+          : h('img', { src: x.src, alt: x.label || 'Screenshot ' + (at + 1), draggable: false, className: seen.src ? undefined : 'is-coming', style: s[0].wide && { '--wide': s[0].wide + 'px', '--tall': s[0].tall },
+            onLoad: function (e) { var i = e.currentTarget, w = i.naturalWidth || 300; s[1]({ src: x.src, wide: w, tall: (i.naturalHeight || 150) / w }); }, onError: function () { s[1]({ src: x.src, failed: true }); } }),
+        !words && !seen.src && h('div', { key: 'wait' + id, className: 'in-large-wait' }, h(Loading))));
   }
 
   /* What stands under a heading, up to the next rule or heading, is one group. */
@@ -1247,5 +1299,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();

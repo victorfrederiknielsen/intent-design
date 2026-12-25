@@ -276,6 +276,33 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const looks = () => p.$$eval('.in-pictures', (l) => l.map((u) => { const s = getComputedStyle(u), li = u.children[0], c = getComputedStyle(li); return [s.paddingLeft, s.listStyleType, s.borderBottomWidth, li.offsetWidth, li.firstChild.offsetWidth, c.display, c.margin, c.padding, c.borderWidth].join(' '); }));
       for (const width of [1200, 390]) { await p.setViewportSize({ width, height: 800 }); const all = await looks(); is('Pictures keep their look in every part, at ' + width, [all.length, all.filter((x) => x !== all[0])], [11, []]); }
     },
+    async () => {
+      const p = await open(`h(function () { const pic = (w, t) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + t + '"/>'), s = React.useState({ at: null, items: [['wide', 3000, 900], ['tall', 1000, 6000], ['small', 90, 60], ['screen', 1440, 1000]].map(([id, w, t]) => ({ id, src: pic(w, t) })) }); window.LOG = window.LOG || []; window.SET = (o) => ReactDOM.flushSync(() => s[1]((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) })));
+        const at = (id) => { LOG.push(id); SET({ at: id }); }; return h('div', null, h('button', { id: 'other' }, 'Other'), h(Intent.Pictures, { items: s[0].items, onOpen: at }), h(Intent.LargePicture, { items: s[0].items, at: s[0].at, onAt: at, label: s[0].label })); })`);
+      const D = 'dialog[open]', set = (o) => p.evaluate((o) => SET(o), o), drop = (id) => p.evaluate((id) => SET((x) => ({ items: x.items.filter((i) => i.id !== id) })), id), log = () => p.evaluate(() => LOG.splice(0)), name = () => p.getAttribute(D, 'aria-label'), on = () => p.evaluate(() => document.activeElement.dataset.picture || document.activeElement.getAttribute('aria-label') || document.activeElement.textContent);
+      const size = async (id) => { await set({ at: id }); await p.locator(D + ' img:not(.is-coming)').waitFor(); return p.evaluate(() => { const i = document.querySelector('dialog[open] img').getBoundingClientRect(), b = document.querySelector('.in-large-body'), d = b.parentNode.getBoundingClientRect(); return { w: Math.round(i.width), h: Math.round(i.height), scrolls: b.scrollHeight > b.clientHeight + 1, aside: b.scrollWidth > b.clientWidth, inside: d.left >= 0 && d.top >= 0 && d.right <= innerWidth && d.bottom <= innerHeight, all: i.left >= d.left && i.right <= d.right }; }); };
+      const fine = { scrolls: false, aside: false, inside: true, all: true };
+      is('Without at, nothing is there', await p.locator('dialog').count(), 0);
+      is('A wide picture takes the width', await size('wide'), { w: 1166, h: 350, ...fine }); is('A small one is not made larger', await size('small'), { w: 90, h: 60, ...fine });
+      const s = await size('screen'); is('A screen fits as a whole', [s.scrolls, s.inside, s.all, s.h > 650, Math.abs(s.w / s.h - 1.44) < .01], [false, true, true, true, true]);
+      is('A long page keeps its width and scrolls', await size('tall'), { w: 1000, h: 6000, ...fine, scrolls: true });
+      const top = () => p.$eval('.in-large-body', (e) => Math.round(e.scrollTop)); await p.keyboard.press('ArrowDown'); const one = await top(); await p.keyboard.press('End'); const end = await top(); await p.keyboard.press('Home'); is('The keys scroll it', [one, end > 5000, await top()], [40, true, 0]);
+      await p.keyboard.press('End'); await set({ at: 'wide' }); is('Another one starts at its top', await top(), 0);
+      await p.setViewportSize({ width: 390, height: 800 }); is('On a phone from side to side', [await size('wide'), await size('tall'), await size('small')], [{ w: 390, h: 117, ...fine }, { w: 390, h: 2340, ...fine, scrolls: true }, { w: 90, h: 60, ...fine }]); is('and no sideways scroll', await p.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('dialog').getBoundingClientRect().width]), [390, 390]);
+      await p.setViewportSize({ width: 1200, height: 800 }); await set({ at: null, label: 'Yours' }); await log();
+      await p.click('[data-picture=tall]'); is('label says what they are', await name(), 'Yours: Screenshot 2 of 4'); await log();
+      await drop('wide'); is('One before it is gone: you still see the same', [await name(), await log()], ['Yours: Screenshot 1 of 3', []]);
+      await drop('tall'); await p.waitForTimeout(50); is('It is gone itself: you see the next, and the app knows', [await name(), await log(), await p.locator('dialog').count()], ['Yours: Screenshot 1 of 2', ['small'], 1]);
+      await p.keyboard.press('ArrowRight'); await log(); await drop('screen'); await p.waitForTimeout(50); is('The last one is gone: you see the one before it, alone, and the focus is inside', [await name(), await log(), await p.locator(D + ' button').count(), await on()], ['Yours: Screenshot', ['small'], 1, 'Close']);
+      await p.keyboard.press('ArrowRight'); is('Alone it goes nowhere', await log(), []);
+      await p.keyboard.press('Escape'); is('The one that opened it is gone: the focus is at the one you ended at', [await log(), await on()], [[null], 'small']);
+      await p.click('[data-picture=small]'); await log(); await drop('small'); await p.waitForTimeout(50); is('None is left: it closes', [await p.locator('dialog').count(), await log()], [0, [null]]);
+      await set({ at: 'later' }); is('An id that is not there yet shows nothing, and asks nothing', [await p.locator('dialog').count(), await log()], [0, []]);
+      await p.focus('#other'); await set({ at: 'x', items: [{ id: 'x' }, { id: 'y', busy: true }, { id: 'z', src: 'nowhere.png', label: 'Lost' }] }); const says = () => p.innerText('.in-large-body p');
+      is('Without a src it says so', [await says(), await p.locator(D + ' img').count()], ['There is no picture to show here.', 0]); await p.keyboard.press('ArrowRight'); is('and so when it is on its way', await says(), 'This screenshot is on its way.');
+      await p.keyboard.press('ArrowRight'); await p.getByRole('alert').getByText('This screenshot could not be loaded.').waitFor(); is('or cannot be loaded', [await name(), await p.locator(D + ' img').count()], ['Yours: Lost, 3 of 3', 0]);
+      await p.keyboard.press('Escape'); is('Opened from elsewhere, the focus goes back there', await on(), 'Other');
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

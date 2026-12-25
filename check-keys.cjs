@@ -10,7 +10,9 @@ const PAGE = `<!DOCTYPE html><meta charset="utf-8"><title>Keys</title><link rel=
 function harness() {
   const I = window.Intent, h = React.createElement; window.said = [];
   const say = w => window.said.push(w);
+  const shot = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"/>'), SHOTS = [{ id: 'a', src: shot }, { id: 'b', src: shot, label: 'The calendar' }, { id: 'c', src: shot }];
   function App() {
+    const [shown, setShown] = React.useState(null);
     const [ask, setAsk] = React.useState(false), [find, setFind] = React.useState(false), [text, setText] = React.useState('one'), [pick, setPick] = React.useState('now');
     const items = [{ heading: 'Priority' }, { label: 'Now', checked: true }, { label: 'Next', checked: false }, { label: 'Not yet', disabled: true, onSelect: () => say('disabled') }, '-', { label: 'Copy brief', onSelect: () => say('copy') }, { label: 'Drop project', danger: true, onSelect: () => setAsk(true) }];
     return h('div', { style: { padding: 40 } },
@@ -26,7 +28,8 @@ function harness() {
       h(I.Segmented, { label: 'Same', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: setPick }),
       h(I.Composer, { label: 'Note', onSend: t => t === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve() }),
       h(I.Row, { title: 'Invite links', href: '#/invite-links', onClick: () => say('row') }),
-      h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }));
+      h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
+      h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));
 }
@@ -120,6 +123,26 @@ const server = http.createServer((q, s) => {
     await p.click('#ask'); await keys(p, 'Control+k'); is('not over a question', [await has(p, D), await has(p, 'dialog.in-palette')], [1, 0]);
     await p.close();
   }
+  async function large() {
+    const p = await open(url + 'keys.html'), D = 'dialog[open]', small = '[data-picture]', on = () => p.evaluate(() => document.activeElement.dataset.picture || document.activeElement.textContent || document.activeElement.getAttribute('aria-label')), name = () => p.getAttribute(D, 'aria-label'), heard = () => p.innerText(D + ' [role=status]').then(t => t.replace(/\s+/g, ' '));
+    await p.evaluate(() => document.addEventListener('keydown', e => window.said.push(e.key)));
+    const page = async () => (await said(p)).filter(k => /Arrow|Escape|End/.test(k));
+    await p.focus(small); await keys(p, 'Enter'); is('Enter opens one large, at Next', [await p.$eval(D, e => e.matches(':modal')), await on(), await name(), await p.getAttribute(D + ' img', 'alt')], [true, 'Next', 'Screenshot 1 of 3', 'Screenshot 1']);
+    await keys(p, 'ArrowRight'); is('right goes on, and it is said', [await name(), await heard(), await p.getAttribute(D + ' img', 'alt')], ['The calendar, 2 of 3', 'The calendar 2 of 3', 'The calendar']);
+    await keys(p, 'ArrowRight', 'ArrowRight'); is('and goes round', await heard(), 'Screenshot 1 of 3'); await keys(p, 'ArrowLeft'); is('left too', await heard(), 'Screenshot 3 of 3');
+    await keys(p, 'Tab'); is('Tab goes to Close', await on(), 'Close'); await keys(p, 'Tab'); is('and round to Previous', await on(), 'Previous'); await keys(p, 'Shift+Tab'); is('and back', await on(), 'Close');
+    await keys(p, 'Shift+Tab', 'Shift+Tab', 'Enter'); is('Previous', await heard(), 'The calendar 2 of 3');
+    await keys(p, 'Escape'); is('Escape closes, at the one you ended at', [await has(p, D), await on()], [0, 'b']); is('the page hears none of it', await page(), []);
+    await p.click(small + ' >> nth=0'); await p.click(D + ' img'); await keys(p, 'ArrowRight'); is('the keys work after a press on the picture', await heard(), 'The calendar 2 of 3');
+    await keys(p, 'Escape'); is('Escape too, and the page does not hear it', [await has(p, D), await on(), await page()], [0, 'b', []]);
+    for (let i = 0; i < 3; i++) await keys(p, 'Enter', 'Escape'); is('again and again', [await has(p, D), await on(), await page()], [0, 'b', []]);
+    await keys(p, 'Enter'); const b = await p.locator(D).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + 20); is('a press in the head stays', await has(p, D), 1);
+    await p.mouse.move(b.x + 20, b.y + b.height - 20); await p.mouse.down(); await p.mouse.move(2, 2); await p.mouse.up(); is('so does a press that began inside', await has(p, D), 1);
+    await p.mouse.click(b.x - 10, b.y + 10); is('a press beside it closes', [await has(p, D), await on()], [0, 'b']);
+    await keys(p, 'Enter'); await p.click(D + ' [aria-label=Close]'); is('so does Close', [await has(p, D), await on()], [0, 'b']);
+    await keys(p, 'ArrowRight', 'Escape'); is('closed, the keys are for the page', await page(), ['ArrowRight', 'Escape']);
+    await p.close();
+  }
   async function rest() {
     const p = await open(url + 'keys.html');
     await p.fill('textarea >> nth=0', 'two'); is('a long field is controlled', await p.inputValue('textarea >> nth=0'), 'TWO');
@@ -139,7 +162,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, rest, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });
