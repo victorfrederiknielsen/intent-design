@@ -77,6 +77,58 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Composer sends, empties and keeps the focus', await p.evaluate(() => [window.SENT, document.querySelector('textarea').value, document.activeElement.tagName]), ['a thought', '', 'TEXTAREA']);
     },
     async () => {
+      const p = await open(`h(function () { const s = React.useState([]); window.SET = s[1]; window.LOG = window.LOG || []; window.HEARD = window.HEARD || [];
+        return h('div', { style: { padding: 40 }, onDrop: (e) => { e.preventDefault(); HEARD.push([...e.dataTransfer.files].map((f) => f.name)); } }, h(Intent.Composer, { pictures: s[0], onOpenPicture: (id) => LOG.push('open ' + id), onDropPicture: (id) => { LOG.push('out ' + id); s[1]((o) => o.filter((x) => x.id !== id)); },
+          onAddPictures: (l) => { LOG.push(l.map((f) => f.name)); s[1]((o) => o.concat(l.map((f) => ({ id: f.name, src: ${JSON.stringify('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')} })))); }, onSend: (t) => { LOG.push('sent ' + t); return window.HOLD && new Promise((r) => { window.KEPT = r; }); } })); })`);
+      // Gives files, each a name and a kind, to what is under the hand. Says whether it was taken.
+      const give = (how, files, text, html) => p.evaluate(([how, files, text, html]) => { const d = new DataTransfer(); for (const [n, type] of files) d.items.add(new File(['x'], n, { type })); if (text) d.setData('text/plain', text); if (html) d.setData('text/html', html);
+        const o = { bubbles: true, cancelable: true }, e = how === 'paste' ? new ClipboardEvent(how, { ...o, clipboardData: d }) : new DragEvent(how, { ...o, dataTransfer: d }); document.querySelector('textarea').dispatchEvent(e); return e.defaultPrevented; }, [how, files, text, html]);
+      const log = () => p.evaluate(() => LOG.splice(0)), heard = () => p.evaluate(() => HEARD.splice(0)), count = () => p.locator('.in-picture').count(), at = () => p.evaluate(() => document.activeElement.getAttribute('aria-label')), png = (n) => [n, 'image/png'];
+      const out = (n) => p.getByRole('button', { name: 'Take out screenshot ' + n }), send = p.getByRole('button', { name: 'Send' });
+      is('A pasted picture is handed over', [await give('paste', [png('a')]), await log(), await count()], [true, [['a']], 1]);
+      is('Several stay in order, also of a kind the app may refuse', [await give('paste', [png('b'), ['c', 'image/tiff'], png('d')]), await log()], [true, [['b', 'c', 'd']]]);
+      is('How many there are is said', await p.innerText('[role=status]'), '4 screenshots');
+      is('With words it is a paste of words', [await give('paste', [png('x')], 'one\ttwo'), await give('paste', [], 'one'), await log()], [false, false, []]);
+      const pasted = async (files, text, html) => [await give('paste', files, text, html), (await log())[0] || null], pdf = ['x.pdf', 'application/pdf'], img = '<meta charset="utf-8"><style>a{}</style><img src="/never-asked" onerror="window.RAN = 1">', asked = []; p.on('request', (r) => asked.push(r.url()));
+      is('Cells of a spreadsheet are words', await pasted([png('image.png')], '12\t30\n14\t28', '<table><tr><td>12</td><td>30</td></tr></table><img>'), [false, null]);
+      const cells = (...l) => [l.join('\n'), '<style>td{}</style><table>' + l.map((t) => '<tr><td>' + t + '</td></tr>').join('') + '</table>'], bitmap = [png('image.png')];
+      is('also when a cell holds a path or a word like the name of the picture', [await pasted(bitmap, ...cells('/static/image.png')), await pasted(bitmap, ...cells('/a/image.png', '/b/image.png')), await pasted(bitmap, ...cells('image'))], [[false, null], [false, null], [false, null]]);
+      is('More lines than files are words', await pasted(bitmap, '/a/image.png\n/b/image.png'), [false, null]);
+      is('Without words to paste, the picture is meant', await pasted(bitmap, '', '<p>Words</p>'), [true, ['image.png']]);
+      is('The name of a copied file is no text', await pasted([png('Shot 1.png')], 'Shot 1.png'), [true, ['Shot 1.png']]);
+      is('nor is it without its extension', await pasted([png('Shot 1.png')], 'Shot 1'), [true, ['Shot 1.png']]);
+      is('nor are the names, paths and addresses of several', await pasted([png('a b.png'), png('é.png'), png('100%.png')], '/Users/me/a b.png\rfile:///Users/me/e%CC%81.png\r\nC:\\me\\100%.png\n'), [true, ['a b.png', 'é.png', '100%.png']]);
+      is('A name with words beside it is text', await pasted([png('a.png')], 'a.png\nLook at this'), [false, null]);
+      is('So is a sentence or a web address that ends in the name', [await pasted([png('image.png')], 'see docs/image.png'), await pasted([png('image.png')], 'https://x.test/image.png')], [[false, null], [false, null]]);
+      is('The address of a copied picture is no text', await pasted([png('image.png')], 'https://x.test/a.png', img), [true, ['image.png']]);
+      is('An address with words, or without a picture, is text', [await pasted([png('image.png')], 'https://x.test/a.png', img + '<p>Words</p>'), await pasted([png('image.png')], 'https://x.test/a.png', '<a href="https://x.test/a.png"></a>'), await pasted([png('image.png')], 'https://x.test/a.png')], [[false, null], [false, null], [false, null]]);
+      is('Reading it loads nothing and runs nothing', [asked.filter((u) => /never-asked/.test(u)), await p.evaluate(() => window.RAN ?? null)], [[], null]);
+      is('A pasted file that is no picture is handed over too, in its place', [await pasted([pdf], 'x.pdf'), await pasted([pdf]), await pasted([png('a.png'), pdf, png('b.png')], 'a.png\nx.pdf\nb.png')], [[true, ['x.pdf']], [true, ['x.pdf']], [true, ['a.png', 'x.pdf', 'b.png']]]);
+      await p.evaluate(() => SET((o) => o.slice(0, 4))); await p.locator('.in-picture').nth(4).waitFor({ state: 'detached' });
+      is('Dropped pictures are taken, and the page does not hear it', [await give('dragover', [png('e')]), await give('drop', [png('e'), png('f')]), await log(), await heard()], [true, true, [['e', 'f']], []]);
+      await give('drop', [png('x'), ['x.pdf', 'application/pdf']]); await give('drop', [['x.pdf', 'application/pdf']]); await give('drop', [], 'one'); is('Any other drop is for the page', [await give('dragover', [['x.pdf', 'application/pdf']]), await log(), await heard()], [false, [], [['x', 'x.pdf'], ['x.pdf'], []]]);
+      await out(2).click(); is('One is taken out, and the focus is in the text', [await log(), await count(), await at()], [['out b'], 5, 'Message']);
+      await p.keyboard.press('Tab'); is('Tab goes to the first picture', await at(), 'Open screenshot 1 of 5'); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); is('then to what takes it out', await at(), 'Take out screenshot 1');
+      await p.keyboard.press('Space'); is('and both work with the keyboard', [await log(), await count(), await at()], [['open a', 'out a'], 4, 'Message']);
+      is('Pictures without words are not sent', await send.isDisabled(), true); await p.keyboard.type('words'); is('With words they are', await send.isDisabled(), false);
+      await p.evaluate(() => SET((o) => [...o, { id: 'late', busy: true }])); await p.locator('.in-picture').nth(4).waitFor(); await p.keyboard.press('Enter'); is('Nothing goes while a picture is on its way', [await send.isDisabled(), await log(), await p.getByRole('img', { name: 'Screenshot 5 is on its way' }).count(), await p.innerText('[role=status]')], [true, [], 1, '5 screenshots, 1 on the way']);
+      await p.evaluate(() => { SET((o) => o.slice(0, 2)); window.HOLD = true; }); await p.locator('.in-picture').nth(2).waitFor({ state: 'detached' }); await send.click(); is('While sending none is added or taken out', [await give('paste', [png('x')]), await give('drop', [png('x')]), await log(), await out(1).count(), await count(), await heard()], [true, true, ['sent words'], 0, 2, []]);
+      await p.evaluate(() => KEPT()); await out(1).waitFor(); is('The app clears them, not the box', [await count(), await p.inputValue('textarea')], [2, '']);
+    },
+    async () => {
+      const p = await open(`h(Intent.Composer, { pictures: [{ id: 1, busy: true }], onSend: () => {} })`); await p.fill('textarea', 'x');
+      is('Without onAddPictures it is as it was', await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a', { type: 'image/png' })); const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }); document.querySelector('textarea').dispatchEvent(e); return [e.defaultPrevented, document.querySelectorAll('.in-picture, [role=status]').length, document.querySelector('.in-send').disabled]; }), [false, 0, false]);
+    },
+    async () => {
+      const p = await open(`h('div', { style: { padding: 16 } }, h(Intent.Pictures, { large: true, label: 'Yours', items: [{ id: 1, src: 'data:,' }, { id: 2, src: 'data:,', label: 'The calendar' }] }), h(Intent.Composer, { onAddPictures: () => {}, onDropPicture: () => {}, onOpenPicture: () => {}, pictures: [1, 2, 3, 4, 5, 6].map((id) => ({ id, src: 'data:,', label: id === 2 ? 'The calendar' : undefined })) }))`, 390);
+      is('Pictures you cannot open are no buttons, and have a name', [await p.locator('.is-large button').count(), await p.$$eval('.is-large img', (l) => l.map((e) => e.alt)), await p.$eval('.in-picture-face', (e) => [getComputedStyle(e).borderRadius, getComputedStyle(e).boxShadow])], [0, ['Screenshot 1', 'The calendar'], ['0px', 'none']]);
+      is('They wrap on a phone', await p.evaluate(() => [document.documentElement.scrollWidth, new Set([...document.querySelectorAll('.in-composer .in-picture')].map((e) => e.offsetTop)).size]), [390, 2]);
+      is('Both buttons say the label', await p.$$eval('.in-composer .in-picture:nth-child(2) button', (l) => l.map((e) => e.getAttribute('aria-label'))), ['Open screenshot 2 of 6: The calendar', 'Take out screenshot 2: The calendar']);
+      is('What a finger can press beside a take-out button stays in the gap', await p.evaluate(() => { const all = [...document.querySelectorAll('.in-composer .in-picture')], box = (e) => e.getBoundingClientRect(), at = (x, y) => document.elementFromPoint(x, y), out = (i) => all[i].querySelector('.in-picture-out'), mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+        const [x, y] = mid(box(out(0))), [x4] = mid(box(out(3))), up = box(all[0]).bottom, words = document.querySelector('textarea'), right = box(all[1]).left;
+        return [all[0].firstChild.contains(at(x4 - 8, up - 1)), at(x4 - 8, up + 1) === out(3), at(x, box(words).bottom - 1) === words, all[1].firstChild.contains(at(right + 1, y)), at(right - 1, y) === out(0)]; }), [true, true, true, true, true]);
+    },
+    async () => {
       const p = await open(`h('div', { style: { paddingTop: 300 } }, h(Intent.Composer, { choices: [{ name: '/dev:pr', says: 'a' }, { name: '/dev:review', says: 'b' }, { name: '/x:prune', says: 'c' }], onSend: (t) => { window.SENT = t; } }))`), box = p.locator('textarea'), list = p.locator('[role=option] code');
       await box.fill('/pr'); is('A slash shows what fits, the nearest first', await list.allInnerTexts(), ['/dev:pr', '/x:prune']);
       await box.press('ArrowDown'); is('the arrows choose', await p.$eval('textarea', (t) => document.getElementById(t.getAttribute('aria-activedescendant')).innerText.includes('/x:prune')), true);

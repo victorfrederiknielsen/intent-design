@@ -123,13 +123,51 @@
     var q = typed.slice(1).toLowerCase(), rank = function (c) { var n = c.name.slice(1).toLowerCase(), at = n.indexOf(q); return at < 0 ? 3 : at === 0 ? 0 : n[at - 1] === ':' ? 1 : 2; };
     return choices.map(function (c, i) { return [rank(c), i, c]; }).filter(function (x) { return x[0] < 3; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
   }
+  /* Small pictures in a row, such as screenshots. items: [{ id, src, label, busy }]. src: an address that the app serves. busy: still on its way, so there may be no src yet.
+     onOpen(id) makes a picture something to press; without it you only look. onDrop(id) gives each one a button that takes it out. large: for a page, with a name under each. */
+  function Pictures(p) {
+    var items = p.items || [];
+    return items.length > 0 && h('ul', { className: cx('in-pictures', p.large && 'is-large'), 'aria-label': p.label || 'Screenshots' }, items.map(function (x, i) {
+      var nth = 'creenshot ' + (i + 1), name = x.label || 'S' + nth, press = p.onOpen && x.src && !x.busy;
+      return h('li', { key: x.id, className: 'in-picture' },
+        h(press ? 'button' : 'span', Object.assign({ className: 'in-picture-face' }, press && { type: 'button', 'aria-label': 'Open s' + nth + ' of ' + items.length + (x.label ? ': ' + x.label : ''), onClick: function () { p.onOpen(x.id); } }),
+          x.src && h('img', { src: x.src, alt: x.busy ? '' : name, draggable: false }),
+          x.busy && h('span', { className: 'in-picture-wait' }, h(Icon, { name: 'loader-circle', className: 'in-spin', label: name + ' is on its way' }))),
+        p.large && h('span', { className: 'in-picture-name', 'aria-hidden': true }, name),
+        p.onDrop && h('button', { type: 'button', 'aria-label': 'Take out s' + nth + (x.label ? ': ' + x.label : ''), title: 'Take out', onClick: function () { p.onDrop(x.id); }, className: 'in-picture-out' }, h(Icon, { name: 'x', size: 12 })));
+    }));
+  }
+  function isPicture(f) { return /^image\//.test(f.type); }
+  /* The words that came with copied files say nothing more: they are only the names of the files, or the address of a copied picture. */
+  function onlyNames(files, text, html) {
+    var lines = text.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean), names = [], body;
+    if (!lines.length) return true;
+    if (html) {
+      // A parsed document of its own loads nothing and runs nothing.
+      body = new DOMParser().parseFromString(html, 'text/html').body;
+      body.querySelectorAll('style, script, noscript').forEach(function (e) { e.remove(); });
+      // Cells may hold a path that ends in the name a browser gives their picture.
+      if (body.textContent.trim()) return false;
+    }
+    if (lines.length > files.length) return false;
+    files.forEach(function (f) { var n = f.name.normalize(); names.push(n, n.replace(/(.)\.[^.]+$/, '$1')); });
+    if (lines.every(function (l) {
+      if (/^file:\/\//i.test(l)) try { l = decodeURIComponent(l); } catch (e) {}
+      if (/^(file:\/\/|[~.]*[\\/]|[a-z]:[\\/])/i.test(l)) l = l.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+      return names.indexOf(l.normalize()) >= 0;
+    })) return true;
+    return lines.length === 1 && /^https?:\/\/\S+$/i.test(lines[0]) && !!body && !!body.querySelector('img');
+  }
   /* choices: [{ name, says }], what you can type after a slash. They show as soon as you type one.
      `about` says what the words are about, and `onDropAbout` lets you leave that out.
      tools: what you choose along with the words, such as a model. onStop and onGo, when there is something to stop or to let go on.
-     onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not. */
+     onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not.
+     onAddPictures(files) takes what is pasted or dropped here: from a drop only pictures, of every kind, and from a paste any file. The app says which it refuses, and why. `pictures` are the items of Pictures.
+     A drop that is taken here does not go on to the page. A page with a "drop here" sign clears it with a drop listener that captures: addEventListener('drop', clear, true).
+     The app keeps them, and clears them after onSend. onDropPicture(id) takes one out, onOpenPicture(id) shows one large. */
   function Composer(p) {
     var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null), at = useState(0), shut = useState(null), id = R.useId(), list = useRef(null);
-    var text = p.value === undefined ? s[0] : p.value, ready = !!text.trim() && !b[0];
+    var text = p.value === undefined ? s[0] : p.value, pics = p.onAddPictures && p.pictures || [], coming = pics.filter(function (x) { return x.busy; }).length, ready = !!text.trim() && !b[0] && !coming;
     var fits = p.choices && /^\/\S*$/.test(text) && shut[0] !== text ? fitting(p.choices, text) : [], on = Math.min(at[0], fits.length - 1);
     useEffect(function () { var el = list.current && list.current.querySelector('.is-on'); if (el) el.scrollIntoView({ block: 'nearest' }); }, [on, text]);
     function pick(c) { set(c.name + ' '); box.current && box.current.focus(); }
@@ -153,12 +191,34 @@
       }
       if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
     }
+    // Cells of a spreadsheet come as words and as a picture. Then the words are meant, unless they only name the files.
+    function paste(e) {
+      var c = e.clipboardData, found = Array.from(c.files);
+      if (!found.length || !onlyNames(found, c.getData('text/plain'), c.getData('text/html'))) return;
+      e.preventDefault();
+      if (!b[0]) p.onAddPictures(found);
+    }
+    // Before you let go, a browser tells the kinds at most. What is not a picture is for the page.
+    function over(e) {
+      var t = e.dataTransfer;
+      if (Array.from(t.types).indexOf('Files') < 0 || Array.from(t.items).some(function (x) { return x.kind === 'file' && x.type && !isPicture(x); })) return;
+      e.preventDefault(); t.dropEffect = b[0] ? 'none' : 'copy';
+    }
+    // Also while sending: else the browser would leave the page to show the picture.
+    function drop(e) {
+      var files = Array.from(e.dataTransfer.files);
+      if (!files.length || !files.every(isPicture)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!b[0]) p.onAddPictures(files);
+    }
     var note = (p.about || p.note) && h('div', { className: 'in-composer-about' }, h('span', { className: 'in-composer-note' }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, { icon: 'x', label: 'Leave out: ' + p.about, onClick: function () { p.onDropAbout(); box.current && box.current.focus(); } }));
-    return h('form', { className: 'in-composer', onSubmit: send, onClick: function (e) { if (e.target === e.currentTarget || e.target.classList.contains('in-composer-foot')) box.current && box.current.focus(); } },
+    return h('form', Object.assign({ className: 'in-composer', onSubmit: send, onClick: function (e) { if (e.target === e.currentTarget || e.target.matches('.in-composer-foot, .in-pictures')) box.current && box.current.focus(); } }, p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop }),
       fits.length > 0 && h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'What you can run', className: 'in-menu in-composer-choices' }, fits.map(function (c, i) {
         return h('button', { key: c.name + i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) at[1](i); }, onClick: function () { pick(c); }, className: cx('in-menu-item', i === on && 'is-on') }, h('code', null, c.name), h('span', { title: c.says }, c.says));
       })),
       h('textarea', { ref: box, 'aria-autocomplete': p.choices ? 'list' : undefined, 'aria-controls': fits.length ? id : undefined, 'aria-activedescendant': fits.length ? id + on : undefined, 'aria-label': p.label || 'Message', rows: p.rows || 1, placeholder: p.placeholder, value: text, readOnly: b[0], onChange: function (e) { set(e.target.value); }, onKeyDown: hear }),
+      p.onAddPictures && h('span', { role: 'status', className: 'in-heard' }, pics.length > 0 && pics.length + (pics.length === 1 ? ' screenshot' : ' screenshots') + (coming ? ', ' + coming + ' on the way' : '')),
+      h(Pictures, { items: pics, onOpen: p.onOpenPicture, onDrop: p.onDropPicture && !b[0] && function (x) { p.onDropPicture(x); box.current && box.current.focus(); } }),
       h('div', { className: 'in-composer-foot' }, p.tools, note, h('span', { className: 'in-spacer' }),
         p.onStop && h('button', { type: 'button', 'aria-label': p.stop || 'Stop', title: p.stop || 'Stop', onClick: p.onStop, className: 'in-send is-quiet' }, h(Icon, { name: 'square', size: 14, className: 'is-full' })),
         p.onGo && h('button', { type: 'button', 'aria-label': p.go || 'Go on', title: p.go || 'Go on', onClick: p.onGo, className: 'in-send is-quiet' }, h(Icon, { name: 'play', size: 14, className: 'is-full' })),
@@ -1186,5 +1246,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
