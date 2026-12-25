@@ -164,10 +164,11 @@
      onSend may return a promise. The text then stays until it is kept, and comes back into your hands when it is not.
      onAddPictures(files) takes what is pasted or dropped here: from a drop only pictures, of every kind, and from a paste any file. The app says which it refuses, and why. `pictures` are the items of Pictures.
      A drop that is taken here does not go on to the page. A page with a "drop here" sign clears it with a drop listener that captures: addEventListener('drop', clear, true).
-     The app keeps them, and clears them after onSend. onDropPicture(id) takes one out, onOpenPicture(id) shows one large. */
+     The app keeps them, and clears them after onSend. onDropPicture(id) takes one out, onOpenPicture(id) shows one large.
+     picturesAlone: pictures can also go without words. onSend then gets ''. Clear them before its promise is kept, or they can go twice. */
   function Composer(p) {
     var s = useState(p.defaultValue || ''), b = useState(false), box = useRef(null), at = useState(0), shut = useState(null), id = R.useId(), list = useRef(null);
-    var text = p.value === undefined ? s[0] : p.value, pics = p.onAddPictures && p.pictures || [], coming = pics.filter(function (x) { return x.busy; }).length, ready = !!text.trim() && !b[0] && !coming;
+    var text = p.value === undefined ? s[0] : p.value, pics = p.onAddPictures && p.pictures || [], coming = pics.filter(function (x) { return x.busy; }).length, ready = (!!text.trim() || !!p.picturesAlone && pics.length > 0) && !b[0] && !coming;
     var fits = p.choices && /^\/\S*$/.test(text) && shut[0] !== text ? fitting(p.choices, text) : [], on = Math.min(at[0], fits.length - 1);
     useEffect(function () { var el = list.current && list.current.querySelector('.is-on'); if (el) el.scrollIntoView({ block: 'nearest' }); }, [on, text]);
     function pick(c) { set(c.name + ' '); box.current && box.current.focus(); }
