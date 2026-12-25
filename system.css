@@ -92,6 +92,7 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-btn-outline { background: var(--raised); border-color: var(--raised-edge); }
 .in-btn-ghost { background: var(--hover); border-color: light-dark(var(--line), transparent); }
 .in-btn-outline:hover:not(:disabled) { background: var(--raised-over); }
+.in-btn[aria-pressed="true"] { border-color: var(--active); color: var(--active-ink); box-shadow: inset 0 0 0 1px var(--active); }
 .in-btn-ghost:hover:not(:disabled) { background: var(--fill); }
 .in-textbtn { font-size: var(--small); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .in-textbtn:hover { color: var(--ink); text-decoration-thickness: 2px; }
@@ -511,6 +512,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-work-main:has(> :is(.in-frame, .in-canvas)) { display: flex; flex-direction: column; overflow: hidden; }
 /* It was written for paper, not for the theme around it. */
 .in-frame, .in-canvas-screen iframe { border: 0; background: Canvas; color-scheme: light; }
+.in-frame:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
 .in-frame { display: block; flex: 1; width: 100%; min-height: 0; }
 .in-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--fill); cursor: grab; touch-action: none; user-select: none; }
 .in-canvas:active { cursor: grabbing; }
@@ -521,6 +523,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-canvas-thing.is-on { outline: calc(3px / var(--z)) solid var(--active); outline-offset: calc(1px / var(--z)); }
 .in-canvas-screen { background: var(--ground); box-shadow: 0 0 0 calc(1px / var(--z)) var(--line); }
 .in-canvas-screen iframe { display: block; width: 100%; height: 100%; pointer-events: none; }
+.in-canvas.is-picking .in-canvas-screen iframe { pointer-events: auto; }
 .in-canvas-title { position: absolute; left: 0; bottom: calc(100% + var(--space-1) / var(--z)); max-width: 100%; min-height: calc(var(--unit) * 6 / var(--z)); overflow: hidden; font-size: calc(var(--small) / var(--z)); font-weight: 500; line-height: calc(var(--unit) * 6 / var(--z)); text-overflow: ellipsis; white-space: nowrap; cursor: inherit; }
 .in-canvas-note { display: flex; flex-direction: column; background: color-mix(in oklab, var(--asks) 32%, var(--ground)); box-shadow: var(--shadow-md); }
 /* From far away a note is too small to read, so the one you chose or write on is as large as text. */
@@ -531,8 +534,23 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-canvas-note textarea { flex: 1; width: 100%; min-height: 0; padding: 0 var(--space-3) var(--space-3); border: 0; background: transparent; line-height: 20px; resize: none; } .in-canvas-note textarea:focus-visible { outline: 0; } .in-canvas-note:has(textarea:focus-visible) { outline: calc(3px / var(--z)) solid var(--active); }
 .in-canvas-tools { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: fit-content; padding: var(--space-1\.5) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-md); cursor: default; }
 .in-canvas-size { min-width: 4ch; text-align: center; font-size: var(--small); font-variant-numeric: tabular-nums; }
+/* words that you and others write */
+.in-doc { flex: 1; background: var(--ground); }
+.in-doc-words { box-sizing: content-box; max-width: calc(42 * var(--strong)); margin: 0 auto; padding: var(--space-6) var(--space-6) calc(var(--space-6) * 3); }
+.in-doc-part { position: relative; margin: 0 calc(-1 * var(--space-3)); padding: var(--space-1\.5) var(--space-3); border-radius: var(--radius-sm); }
+.in-doc-part > .in-md { max-width: none; } .in-doc-part > .in-md > :first-child { margin-top: 0; } .in-doc-part > .in-md > :last-child { margin-bottom: 0; }
+.in-doc-part:has(> .in-md > :is(h1, h2, h3, h4)) { margin-top: var(--space-4); } .in-doc-part:first-child { margin-top: 0; }
+.in-doc-part.is-live { cursor: pointer; } .is-edited .in-doc-part.is-live { cursor: text; } .in-doc-part.is-live:hover { background: var(--fill); } .in-doc-part.is-live:focus-visible { outline: 2px solid var(--active); outline-offset: 0; }
+.in-doc-part.is-on { box-shadow: 0 0 0 2px var(--active); }
+::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
+.in-doc-write { margin: var(--space-1) calc(-1 * var(--space-3)); border-radius: var(--radius-sm); background: var(--fill); box-shadow: 0 0 0 2px var(--active); }
+.in-doc-write textarea { display: block; width: 100%; min-height: calc(var(--unit) * 9); field-sizing: content; padding: var(--space-1\.5) var(--space-3); border: 0; background: transparent; line-height: 1.6; resize: none; overflow: hidden; } .in-doc-write textarea:focus-visible { outline: 0; }
+.in-doc-more { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) calc(-1 * var(--space-3)) 0; padding: var(--space-1\.5) var(--space-3); border-radius: var(--radius-sm); color: var(--ink-soft); } .in-doc-more:hover { background: var(--fill); color: var(--ink); }
+.in-doc-tools { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) max(var(--space-4), calc((100% - 42 * var(--strong)) / 2 - var(--space-2))); border-bottom: 1px solid var(--line); background: var(--ground); } .in-doc-tools > .in-hint { margin-left: var(--space-3); }
+/* Over everything else: only what you look at, and who you talk to about it. */
+.in-main > .in-work.is-whole { position: fixed; inset: 0; z-index: 10; background: var(--ground); }
 
-@media (min-width: 768px) and (max-width: 1199px) { .in-main > .in-work { position: relative; } .in-main > .in-work > .in-work-aside { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: calc(var(--unit) * 112); max-width: 100%; box-shadow: var(--shadow-lg); } }
+@media (min-width: 768px) and (max-width: 1199px) { .in-main > .in-work:not(.is-whole) { position: relative; } .in-main > .in-work > .in-work-aside { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: calc(var(--unit) * 112); max-width: 100%; box-shadow: var(--shadow-lg); } }
 .in-contents-group { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); } .in-contents-group:last-child { border-bottom: 0; }
 .in-contents .in-nav-item { align-items: flex-start; height: auto; min-height: var(--control-sm); padding-top: calc(var(--unit) * 1.75); padding-bottom: calc(var(--unit) * 1.75); color: var(--ink); }
 .in-contents .in-nav-item:focus-visible { outline-offset: -2px; }
@@ -555,7 +573,9 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
   .in-work { flex-direction: column; } .in-work > * { flex: none; min-width: 0; border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .in-work-aside .in-talk li { padding-left: var(--space-4); padding-right: var(--space-4); } .in-work-aside .in-work-foot, .in-work-aside .in-work-head { position: static; }
   .in-plan.is-wide { --side: var(--space-4); }
-  .in-frame, .in-canvas { flex: none; height: 75vh; }
+  .in-frame, .in-canvas { flex: none; height: 75vh; } .in-work.is-whole { overflow-y: auto; } .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; }
+  .in-bar .in-actions { gap: var(--space-2); } .in-doc-tools { gap: 0; } .in-doc-tools > .in-hint { display: none; }
+  .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-flow, .in-work > .has-foot { --gutter: var(--space-4); }
   .in-shell :is(.in-main, .in-work-main) > .in-aside-section { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-row { grid-template-columns: minmax(0, 1fr) auto; } .in-row-reason { grid-column: 1; } .in-row-age { grid-column: 2; }
