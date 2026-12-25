@@ -450,6 +450,36 @@ a.in-path-title:hover { text-decoration: underline; }
 .in-stages { display: flex; flex-wrap: wrap; gap: var(--space-0\.5) var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--small); color: var(--ink-soft); }
 .in-stages > .in-stage { display: flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; font-size: inherit; } .in-stage.is-now { color: var(--ink); font-weight: 600; } .in-stage > .in-icon { flex: none; }
 .in-stage-way { margin-right: var(--space-1); font-weight: 400; } .in-stage-times { color: var(--ink-soft); font-weight: 400; } .in-stage.is-past > .in-icon { color: var(--done-ink); }
+/* Something that goes through steps. A mark has a shape of its own for each state. Now is a dot with a ring around it, drawn with edges, so that it is there without colours too. */
+.in-process, .in-process-line > ol { margin: 0; padding: 0; list-style: none; font-size: var(--small); }
+.in-process-mark { position: relative; display: grid; place-items: center; flex: none; width: calc(var(--unit) * 4); height: calc(var(--unit) * 4); color: var(--word); }
+.is-now > .in-process-mark::before { content: ''; border: calc(var(--unit) * 1.25) solid var(--dot); border-radius: var(--radius-full); outline: 2px solid var(--dot); outline-offset: 2px; }
+.is-next > .in-process-mark::before { content: ''; box-sizing: border-box; width: calc(var(--unit) * 2.5); height: calc(var(--unit) * 2.5); border: 1.5px solid var(--dot); border-radius: var(--radius-full); }
+/* The line down the side holds the steps together, so nothing is drawn between them. One rule closes the list. */
+.in-process { border-bottom: 1px solid var(--line); }
+.in-process > li { --side: var(--space-6); position: relative; display: grid; grid-template-columns: calc(var(--unit) * 4) minmax(0, 1fr) fit-content(40%); gap: var(--space-0\.5) var(--space-3); padding: var(--space-3) var(--side); }
+.in-process > li::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--side) + var(--unit) * 2); width: 1px; background: var(--edge); }
+.in-process > li:first-child::before { top: var(--space-5); } .in-process > li:last-child::before { bottom: auto; height: var(--space-5); } .in-process > li:only-child::before { display: none; }
+.in-process > li > .in-process-mark { margin-top: 2px; background: var(--ground); } .in-process > .is-now, .in-process > .is-now > .in-process-mark { background: var(--active-wash); }
+.in-process-name { min-width: 0; overflow-wrap: anywhere; } .in-process > li > .in-process-name { font-weight: 500; } .in-process > :is(.is-done, .is-again) > .in-process-name { font-weight: 400; color: var(--ink-soft); }
+.in-process-by { margin-left: var(--space-1); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
+.in-process-end { font-size: var(--tiny); color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+.in-process-came { grid-column: 2 / -1; min-width: 0; overflow-wrap: anywhere; } .in-process-back { display: flex; gap: var(--space-2); color: var(--ink-soft); } .in-process-back > .in-icon { flex: none; margin-top: 2px; }
+/* On one line. Where it is narrow, in its own letters, every mark stays and only the step it is at keeps its word. */
+.in-process-line { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--small); }
+.in-process-line > ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.in-process-line > ol > li { position: relative; display: flex; align-items: center; gap: var(--space-1\.5); min-width: 0; color: var(--ink-soft); } .in-process-line > ol > .is-at { color: var(--word); font-weight: 500; }
+.in-process-line > ol > li:not(:last-child)::after { content: ''; flex: none; width: calc(var(--unit) * 3); height: 1px; background: var(--edge); }
+@container (max-width: 34em) {
+  .in-process-line > ol:has(> .is-at) { gap: var(--space-1); } .in-process-line > ol:has(> .is-at) > li { gap: var(--space-1); } .in-process-line > ol:has(> .is-at) > li:not(:last-child)::after { width: var(--space-1\.5); }
+  .in-process-line > ol:has(> .is-at) > li:not(.is-at) > .in-process-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container (max-width: 18em) { .in-process-line > ol:has(> .is-at) > li:not(:last-child)::after { display: none; } }
+/* The icon and its colour say how a pull request stands. The words after its name say what holds or moves it. */
+.in-pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0\.5) var(--space-3); min-width: 0; font-size: var(--small); color: var(--ink-soft); overflow-wrap: anywhere; } .in-pr > * { min-width: 0; }
+.in-pr-link { position: relative; display: inline-flex; align-items: baseline; gap: var(--space-1\.5); color: var(--ink); } .in-pr-link > .in-icon { flex: none; align-self: center; color: var(--word); }
+.in-pr a.in-pr-link { text-decoration: none; } a.in-pr-link > .in-pr-name { text-decoration: underline; text-underline-offset: 3px; } a.in-pr-link:hover > .in-pr-name { text-decoration-thickness: 2px; }
+.in-pr > strong { font-weight: 500; color: var(--ink); } .in-pr-failed { color: var(--failed-ink); }
 .in-setup { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; margin: 0; padding: 0; list-style: none; --setup-in: 0px; } .in-setup.is-order { --setup-in: calc(var(--unit) * 7); }
 .in-setup-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
 .in-setup-name { display: flex; align-items: baseline; min-width: 0; overflow-wrap: anywhere; } .in-setup-name strong { font-size: var(--strong); font-weight: 600; } .in-setup-number { flex: none; width: var(--setup-in); color: var(--ink-soft); }
@@ -614,7 +644,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
   .in-header .in-seg { margin-left: 0; } .in-header:has(.in-seg) { padding-top: var(--space-1); padding-bottom: var(--space-1); }
   .in-work { flex-direction: column; } .in-work > * { flex: none; min-width: 0; border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .in-work-aside .in-talk > li { padding-left: var(--space-4); padding-right: var(--space-4); } .in-work-aside .in-work-foot, .in-work-aside .in-work-head { position: static; }
-  .in-plan.is-wide { --side: var(--space-4); }
+  .in-plan.is-wide, .in-process > li { --side: var(--space-4); }
   .in-frame, .in-canvas { flex: none; height: 75vh; } .in-work.is-whole { overflow-y: auto; } .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; }
   .in-bar .in-actions { gap: var(--space-2); }
   .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); }

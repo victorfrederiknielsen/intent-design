@@ -29,6 +29,7 @@ function harness() {
       h(I.Composer, { label: 'Note', onSend: t => t === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve() }),
       h(I.Row, { title: 'Invite links', href: '#/invite-links', onClick: () => say('row') }),
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
+      h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));
@@ -158,6 +159,7 @@ const server = http.createServer((q, s) => {
     await note.fill('good'); await p.click('[aria-label=Send]'); await p.waitForTimeout(30); is('a note that was kept is gone, the focus stays', [await note.inputValue(), await at(p)], ['', 'Note']);
     await p.focus('.in-row'); await keys(p, 'Enter'); is('a row is a link', [await said(p), await p.evaluate(() => location.hash)], [['row'], '#/invite-links']);
     await p.click('text=It is live'); is('a step can hold an action', [await said(p), await p.evaluate(() => location.hash)], [['live'], '#/invite-links']);
+    await p.getByRole('link', { name: 'b#1 open on GitHub' }).focus(); await keys(p, 'Tab', 'Enter'); is('a process holds a pull request and an action, one after the other', await said(p), ['approved']);
     await p.click('text=Stop a link'); is('a step is a link', await p.evaluate(() => location.hash), '#/step');
     await p.close();
   }
