@@ -91,6 +91,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('With words it is a paste of words', [await give('paste', [png('x')], 'one\ttwo'), await give('paste', [], 'one'), await log()], [false, false, []]);
       const pasted = async (files, text, html) => [await give('paste', files, text, html), (await log())[0] || null], pdf = ['x.pdf', 'application/pdf'], img = '<meta charset="utf-8"><style>a{}</style><img src="/never-asked" onerror="window.RAN = 1">', asked = []; p.on('request', (r) => asked.push(r.url()));
       is('Cells of a spreadsheet are words', await pasted([png('image.png')], '12\t30\n14\t28', '<table><tr><td>12</td><td>30</td></tr></table><img>'), [false, null]);
+      const cells = (...l) => [l.join('\n'), '<style>td{}</style><table>' + l.map((t) => '<tr><td>' + t + '</td></tr>').join('') + '</table>'], bitmap = [png('image.png')];
+      is('also when a cell holds a path or a word like the name of the picture', [await pasted(bitmap, ...cells('/static/image.png')), await pasted(bitmap, ...cells('/a/image.png', '/b/image.png')), await pasted(bitmap, ...cells('image'))], [[false, null], [false, null], [false, null]]);
+      is('More lines than files are words', await pasted(bitmap, '/a/image.png\n/b/image.png'), [false, null]);
+      is('Without words to paste, the picture is meant', await pasted(bitmap, '', '<p>Words</p>'), [true, ['image.png']]);
       is('The name of a copied file is no text', await pasted([png('Shot 1.png')], 'Shot 1.png'), [true, ['Shot 1.png']]);
       is('nor is it without its extension', await pasted([png('Shot 1.png')], 'Shot 1'), [true, ['Shot 1.png']]);
       is('nor are the names, paths and addresses of several', await pasted([png('a b.png'), png('é.png'), png('100%.png')], '/Users/me/a b.png\rfile:///Users/me/e%CC%81.png\r\nC:\\me\\100%.png\n'), [true, ['a b.png', 'é.png', '100%.png']]);

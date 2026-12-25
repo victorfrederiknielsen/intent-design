@@ -140,18 +140,23 @@
   function isPicture(f) { return /^image\//.test(f.type); }
   /* The words that came with copied files say nothing more: they are only the names of the files, or the address of a copied picture. */
   function onlyNames(files, text, html) {
-    var lines = text.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean), names = [];
+    var lines = text.split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean), names = [], body;
+    if (!lines.length) return true;
+    if (html) {
+      // A parsed document of its own loads nothing and runs nothing.
+      body = new DOMParser().parseFromString(html, 'text/html').body;
+      body.querySelectorAll('style, script, noscript').forEach(function (e) { e.remove(); });
+      // Cells may hold a path that ends in the name a browser gives their picture.
+      if (body.textContent.trim()) return false;
+    }
+    if (lines.length > files.length) return false;
     files.forEach(function (f) { var n = f.name.normalize(); names.push(n, n.replace(/(.)\.[^.]+$/, '$1')); });
     if (lines.every(function (l) {
       if (/^file:\/\//i.test(l)) try { l = decodeURIComponent(l); } catch (e) {}
       if (/^(file:\/\/|[~.]*[\\/]|[a-z]:[\\/])/i.test(l)) l = l.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
       return names.indexOf(l.normalize()) >= 0;
     })) return true;
-    if (lines.length !== 1 || !/^https?:\/\/\S+$/i.test(lines[0]) || !html) return false;
-    // A parsed document of its own loads nothing and runs nothing.
-    var body = new DOMParser().parseFromString(html, 'text/html').body;
-    body.querySelectorAll('style, script, noscript').forEach(function (e) { e.remove(); });
-    return !!body.querySelector('img') && !body.textContent.trim();
+    return lines.length === 1 && /^https?:\/\/\S+$/i.test(lines[0]) && !!body && !!body.querySelector('img');
   }
   /* choices: [{ name, says }], what you can type after a slash. They show as soon as you type one.
      `about` says what the words are about, and `onDropAbout` lets you leave that out.
