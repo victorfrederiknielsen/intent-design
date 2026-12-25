@@ -375,7 +375,8 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('An icon, a state and the sign of work take the colour', [await look(0, '.in-icon', 'color'), await look(1, '.in-path-mark .in-icon', 'color'), await look(3, '.in-working i', 'backgroundColor')], [icon, icon, icon]);
       is('The word has the ink of asks, a weight heavier', [await look(0, '.in-nav-asks', 'color'), await look(0, '.in-nav-asks', 'fontWeight')], [await token('asks-ink'), '500']);
       is('A row that asks nothing is as it was', [await ground(4), await ground(5), await look(4, '.in-icon', 'color'), await row.nth(4).getAttribute('class')], [clear, await token('fill'), await token('ink-soft'), 'in-nav-item']);
-      for (const i of [0, 1]) { await row.nth(i).hover(); await still(); is('Under the pointer it changes and keeps its colour, row ' + i, await ground(i), over); }
+      for (const [i, want] of [[0, over], [1, here]]) { await row.nth(i).hover(); await still(); is('Under the pointer it keeps its colour, and where you are stays the strongest, row ' + i, await ground(i), want); }
+      await p.keyboard.press('Tab'); is('The focus ring has the ink of asks', [await p.evaluate(() => document.activeElement.className), await look(0, null, 'outlineColor')], ['in-nav-item is-asking', await token('asks-ink')]);
       await row.nth(4).hover(); await still(); is('Another row has the plain ground under the pointer', await ground(4), await token('hover')); is('The three grounds differ', new Set([wait, here, over]).size, 3);
     },
   ];

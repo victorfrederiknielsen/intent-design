@@ -635,11 +635,11 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-contents .in-nav-label { white-space: normal; overflow-wrap: anywhere; }
 /* A row that waits for you takes the colour itself: its ground and its icon, whatever the icon is. The word at its end says for what. */
 .in-contents .is-asking { background: var(--asks-ground); }
-.in-contents .is-asking[aria-current] { background: var(--asks-fill); }
 .in-contents .is-asking:hover { background: var(--asks-over); }
+.in-contents .is-asking[aria-current] { background: var(--asks-fill); }
 .in-contents .is-asking:focus-visible { outline-color: var(--asks-ink); }
 .in-contents .is-asking > :is(.in-icon, .in-path-mark) { color: var(--asks-icon); } .in-contents .is-asking .in-working i { background: currentColor; }
-.in-nav-asks { flex-shrink: 0; font-weight: 500; white-space: nowrap; color: var(--asks-ink); }
+.in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 @media (max-width: 767px) {

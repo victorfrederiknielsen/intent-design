@@ -350,7 +350,7 @@
         h('div', { className: 'in-board-cells', style: grid }, shown.map(lane))));
   }
   /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place.
-     `asks`: what the row waits for from you, in a word or two, such as 'Read it'. The whole row then takes the colour of asks, and the word stands at its end, instead of `end`. */
+     `asks`: what the row waits for from you, in a word or two, such as 'Read it'. Always words, never `true`: the colour does not speak alone. The whole row then takes the colour of asks, and the word stands at its end, instead of `end`. */
   function Contents(p) {
     return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length || g.right; }).map(function (g, i) {
       return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { className: 'in-contents-head' }, h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.right), g.items.map(function (it) {

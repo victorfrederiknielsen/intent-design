@@ -20,7 +20,7 @@
   });
   // A whole row that waits for a person carries the colour itself, so it needs more of it than something small does.
   RELATIONS.push(['asks-ground', 14, 'asks', 'ground', 'A row that waits for you.'],
-    ['asks-over', 20, 'asks', 'ground', 'The same under the pointer, also when it is the row you are on.'],
+    ['asks-over', 20, 'asks', 'ground', 'The same under the pointer.'],
     ['asks-fill', 26, 'asks', 'ground', 'A row that waits for you, when it is the one you are on.'],
     ['asks-icon', 75, 'asks', 'ink', 'The icon of a row that waits for you.']);
   // The pairs that must hold in every theme: text, ground, least contrast.
