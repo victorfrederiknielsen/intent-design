@@ -270,6 +270,12 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.click('#go'); const r = await p.locator('.in-work').boundingBox(), v = p.viewportSize(); is('The whole window', [r.x, r.y, r.width, r.height], [0, 0, v.width, v.height]); is('Without the menu, and nothing under it is reached', [await p.locator('#menu').count(), await p.locator('#under').evaluate((e) => e.inert)], [0, true]);
       await p.locator('textarea').press('Escape'); is('Escape in a field is for the field', await p.locator('.is-whole').count(), 1); await p.locator('#go').press('Escape'); is('Elsewhere it goes back', [await p.locator('.is-whole').count(), await p.locator('#under').evaluate((e) => e.inert)], [0, false]);
     },
+    async () => {
+      const p = await open(`h(function () { const pics = h(Intent.Pictures, { large: true, onOpen: () => {}, items: [{ id: 1, src: 'data:,' }, { id: 2, src: 'data:,' }] }), t = { title: 'a', state: 'todo' }; return h('div', null, pics, h(Intent.Talk, { messages: [{ text: pics }] }), h('div', { className: 'in-aside' }, h(Intent.Talk, { messages: [{ text: pics }] })), h('div', { className: 'in-path-detail' }, h(Intent.Talk, { messages: [{ text: pics }] })), h('div', { className: 'in-work-aside' }, h(Intent.Talk, { messages: [{ text: pics }] })),
+        h(Intent.Flow, { items: [{ mine: true, text: pics }, { says: pics }] }), h(Intent.Start, { title: 'a', groups: [{ title: 'b', items: [{ text: pics }] }] }), h(Intent.Plan, { tickets: [{ ...t, stands: pics }] }), h(Intent.Plan, { small: true, tickets: [{ ...t, links: pics }] }), h(Intent.Markdown, null, pics)); })`);
+      const looks = () => p.$$eval('.in-pictures', (l) => l.map((u) => { const s = getComputedStyle(u), li = u.children[0], c = getComputedStyle(li); return [s.paddingLeft, s.listStyleType, s.borderBottomWidth, li.offsetWidth, li.firstChild.offsetWidth, c.display, c.margin, c.padding, c.borderWidth].join(' '); }));
+      for (const width of [1200, 390]) { await p.setViewportSize({ width, height: 800 }); const all = await looks(); is('Pictures keep their look in every part, at ' + width, [all.length, all.filter((x) => x !== all[0])], [11, []]); }
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));
