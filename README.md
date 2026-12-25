@@ -32,6 +32,12 @@ h(Intent.Menu, { label: 'Project', trigger: h(Intent.IconButton, {...}), items: 
 h(Intent.Palette, { open: finding, onOpen: find, onClose: stopFinding, groups: [{ label: 'Projects', items: [{ label: 'Invite links', href: '#/invite-links' }] }] })
 ```
 
+`LargePicture` shows only while a picture is open, but leave it in place. `at` is the picture that `onOpen` of `Pictures` gave you, and `onAt` gets the next one, or null.
+
+```js
+h(Intent.LargePicture, { items: pictures, at: opened, onAt: setOpened })
+```
+
 They need a browser from 2024 or later, for `<dialog>` and `popover`.
 
 ## Review with it
@@ -55,7 +61,7 @@ npm install && npx playwright install chromium
 npm run check
 ```
 
-The check measures the contrast of every theme, tries what the parts promise in a browser, opens every page at three widths, and uses the dialog, the menu and the palette with the keyboard.
+The check measures the contrast of every theme, tries what the parts promise in a browser, opens every page at three widths, and uses the dialog, the menu, the palette and the large picture with the keyboard.
 
 ## Still open
 
