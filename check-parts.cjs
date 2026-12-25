@@ -361,6 +361,23 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Then the words, each a piece of its own', await p.$eval('.in-pr', (e) => [...e.children].slice(1).map((x) => [x.tagName, x.textContent])), [['STRONG', 'Being checked'], ['SPAN', '3 of 5'], ['SPAN', 'since 14:04']]);
       is('No dot, and no link that is not a page', [await p.locator('.in-dot').count(), await p.$$eval('a', (l) => l.map((e) => [e.protocol, e.target])).then((l) => l.length === 5 && l.every((x) => x.join() === 'https:,_blank'))], [0, true]);
     },
+    async () => {
+      const place = `h(Intent.Place, { url: 'https://linear.app/a/document/b', size: 14 })`;
+      const p = await open(`h('div', { style: { width: 296 } }, h(Intent.Contents, { groups: [[{ id: 'a', label: 'Design', icon: 'file-text', asks: 'Read it', end: ${place} }, { id: 'b', label: 'Stop a link', state: 'confirm', asks: 'Check it', current: true }, { id: 'c', label: 'Names', state: 'you', asks: 'Decide' }, { id: 'd', label: 'Tests', state: 'working', asks: 'Look at it' }], [{ id: 'e', label: 'Intent', icon: 'target', end: ${place} }, { id: 'f', label: 'Mail', state: 'done', current: true }, { id: 'g', label: 'Labs', state: 'you' }]] }))`);
+      const row = p.locator('.in-nav-item'), look = (i, of, css) => row.nth(i).evaluate((e, [q, k]) => getComputedStyle(q ? e.querySelector(q) : e)[k], [of, css]), ground = (i) => look(i, '', 'backgroundColor');
+      const token = (v) => p.evaluate((x) => { const e = document.body.appendChild(document.createElement('i')); e.style.color = 'var(--' + x + ')'; const c = getComputedStyle(e).color; e.remove(); return c; }, v), still = () => p.waitForFunction(() => document.getAnimations().every((a) => !(a instanceof CSSTransition)));
+      const wait = await token('asks-ground'), here = await token('asks-fill'), over = await token('asks-over'), icon = await token('asks-icon'), clear = 'rgba(0, 0, 0, 0)';
+      is('A row that waits has no dot, whatever its state; another keeps its own', [await p.locator('.is-asking .in-dot').count(), await row.nth(6).locator('.in-dot').count()], [0, 1]);
+      is('What it asks is in the name of the link, after the state and the title', (await p.locator('.in-contents').ariaSnapshot()).match(/link "[^"]*"/g).slice(0, 4), ['link "Design Read it"', 'link "Finished Stop a link Check it"', 'link "Needs you Names Decide"', 'link "An agent works on it Tests Look at it"']);
+      is('It shows what it asks and not the place; without it the place stays', [await row.nth(0).locator('.in-place').count(), await row.nth(4).locator('.in-place').count()], [0, 1]);
+      is('The row has the colour, and more of it where you are', [await ground(0), await ground(1), await ground(2)], [wait, here, wait]);
+      is('Where you are is also heavier', [await look(0, '.in-nav-label', 'fontWeight'), await look(1, '.in-nav-label', 'fontWeight')], ['400', '500']);
+      is('An icon, a state and the sign of work take the colour', [await look(0, '.in-icon', 'color'), await look(1, '.in-path-mark .in-icon', 'color'), await look(3, '.in-working i', 'backgroundColor')], [icon, icon, icon]);
+      is('The word has the ink of asks, a weight heavier', [await look(0, '.in-nav-asks', 'color'), await look(0, '.in-nav-asks', 'fontWeight')], [await token('asks-ink'), '500']);
+      is('A row that asks nothing is as it was', [await ground(4), await ground(5), await look(4, '.in-icon', 'color'), await row.nth(4).getAttribute('class')], [clear, await token('fill'), await token('ink-soft'), 'in-nav-item']);
+      for (const i of [0, 1]) { await row.nth(i).hover(); await still(); is('Under the pointer it changes and keeps its colour, row ' + i, await ground(i), over); }
+      await row.nth(4).hover(); await still(); is('Another row has the plain ground under the pointer', await ground(4), await token('hover')); is('The three grounds differ', new Set([wait, here, over]).size, 3);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

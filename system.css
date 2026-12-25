@@ -34,6 +34,10 @@
   --failed-ink: color-mix(in oklab, var(--failed) 52%, var(--ink));
   --failed-line: color-mix(in oklab, var(--failed) 32%, var(--ground));
   --failed-wash: color-mix(in oklab, var(--failed) 9%, var(--ground));
+  --asks-ground: color-mix(in oklab, var(--asks) 14%, var(--ground));
+  --asks-over: color-mix(in oklab, var(--asks) 20%, var(--ground));
+  --asks-fill: color-mix(in oklab, var(--asks) 26%, var(--ground));
+  --asks-icon: color-mix(in oklab, var(--asks) 75%, var(--ink));
   /* type: from the text size and one ratio */
   --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93); --strong: calc(var(--text) * 1.07);
   --prose-in: calc(var(--text) * 1.22); --prose: calc(var(--text) * 1.29);
@@ -629,6 +633,13 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-contents .in-nav-item > .in-icon { margin: 2px 1px 0; color: var(--ink-soft); }
 .in-contents .in-nav-item > .in-path-mark { flex-shrink: 0; margin-top: 1px; }
 .in-contents .in-nav-label { white-space: normal; overflow-wrap: anywhere; }
+/* A row that waits for you takes the colour itself: its ground and its icon, whatever the icon is. The word at its end says for what. */
+.in-contents .is-asking { background: var(--asks-ground); }
+.in-contents .is-asking[aria-current] { background: var(--asks-fill); }
+.in-contents .is-asking:hover { background: var(--asks-over); }
+.in-contents .is-asking:focus-visible { outline-color: var(--asks-ink); }
+.in-contents .is-asking > :is(.in-icon, .in-path-mark) { color: var(--asks-icon); } .in-contents .is-asking .in-working i { background: currentColor; }
+.in-nav-asks { flex-shrink: 0; font-weight: 500; white-space: nowrap; color: var(--asks-ink); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 @media (max-width: 767px) {

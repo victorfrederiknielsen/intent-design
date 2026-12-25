@@ -349,10 +349,14 @@
         !phone && h('div', { className: 'in-board-heads', style: grid }, shown.map(function (l) { return h('div', { key: l.id, className: cx('in-board-head', !p.tiles && 'is-lane') }, h('h2', null, l.href || l.onClick ? h('a', follow(l, l.onClick), l.title) : l.title), l.right); })),
         h('div', { className: 'in-board-cells', style: grid }, shown.map(lane))));
   }
-  /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place, or what it asks of you. */
+  /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place.
+     `asks`: what the row waits for from you, in a word or two, such as 'Read it'. The whole row then takes the colour of asks, and the word stands at its end, instead of `end`. */
   function Contents(p) {
     return h('nav', { 'aria-label': p.label || 'This project', className: 'in-contents' }, p.groups.map(function (g) { return g.items ? g : { items: g }; }).filter(function (g) { return g.items.length || g.right; }).map(function (g, i) {
-      return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { className: 'in-contents-head' }, h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.right), g.items.map(function (it) { return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: 'in-nav-item' }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(STEP[it.state] || STEP.ready), h('span', { className: 'in-nav-label' }, it.label), it.end); }));
+      return h('div', { key: i, role: g.label ? 'group' : undefined, 'aria-label': g.label, className: 'in-contents-group' }, g.label && h('div', { className: 'in-contents-head' }, h('div', { 'aria-hidden': true, className: 'in-nav-title' }, g.label), g.right), g.items.map(function (it) {
+        var k = STEP[it.state] || STEP.ready; if (it.asks && !k[0]) k = ['circle', k[1]]; // The row has the colour, so its mark is not a dot as well.
+        return h('a', Object.assign(follow(it, it.onClick), { key: it.id || it.label, 'aria-current': it.current ? 'page' : undefined, className: cx('in-nav-item', it.asks && 'is-asking') }), it.icon ? h(Icon, { name: it.icon, size: 14 }) : mark(k), h('span', { className: 'in-nav-label' }, it.label), it.asks ? h('span', { className: 'in-nav-asks' }, it.asks) : it.end);
+      }));
     }));
   }
   /* Three columns that scroll by themselves: `menu`, what you read, and `panel`, who works on it. On a phone they stand one under the other. A new `at` starts the middle at its top.
