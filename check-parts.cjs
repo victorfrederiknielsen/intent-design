@@ -430,6 +430,69 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await it.nth(1).hover(); await p.still(); is('Where you are stays the strongest', await p.look(it.nth(1)), await p.token('asks-fill'));
       await p.click('[aria-label="Hide the sidebar"]'); is('Folded it keeps the colour and its name', [await p.look(it.nth(0)), await it.nth(0).getAttribute('title')], [await p.token('asks-ground'), 'Links, needs you, 1']);
     },
+    async () => {
+      const p = await open(`h('p', null, 'x')`), say = (l, total) => p.evaluate(([l, t]) => l.map((s) => Intent.duration(s * 1000, t)), [l, total]);
+      is('How long, in one form that keeps its seconds', await say([-5, 0, 42.9, 59, 60, 65, 3599, 3600, 11565, 93850]), ['0s', '0s', '42s', '59s', '1m 0s', '1m 5s', '59m 59s', '1h 0m 0s', '3h 12m 45s', '26h 4m 10s']);
+      is('A total has no seconds from a minute on', await say([0, 42, 60, 3060, 3600, 10800, 23040, 93850], true), ['0s', '42s', '1m', '51m', '1h', '3h', '6h 24m', '26h 4m']);
+      is('What is not a number has no form', await p.evaluate(() => [undefined, null, NaN, Infinity, '5'].map((v) => Intent.duration(v))), ['', '', '', '', '']);
+    },
+    async () => {
+      const p = await open(`h(() => { const [l, set] = React.useState([]); window.show = set; return h('div', null, l.map((since, i) => h(Intent.Working, { key: i, label: 'Works', since }))); })`), show = (l) => p.evaluate((l) => { ReactDOM.flushSync(() => show(l)); return [...document.querySelectorAll('.in-working')].map((e) => e.parentElement.querySelector(':scope > .in-time')?.textContent ?? null); }, l);
+      await p.evaluate(() => { Date.now = () => Date.UTC(2026, 11, 23, 18, 50, 41); });
+      is('A moment is UTC text, text with a zone or milliseconds; one to come is 0s', await show(['2026-12-23 18:49:36', '2026-12-23T18:49:36.500Z', '2026-12-23 19:49:36+01:00', Date.UTC(2026, 11, 23, 18, 49, 36), '2026-12-23 19:00:00']), ['1m 5s', '1m 5s', '1m 5s', '1m 5s', '0s']);
+      is('Without a moment that is known there is only the sign', await show([undefined, null, '', 0, 'soon', '2026-99-99 10:00:00']), Array(6).fill(null));
+      is('The sign is said and the time is not', [await show(['2026-12-23 18:49:36']), await p.locator('#t').ariaSnapshot()], [['1m 5s'], '- img "Works"']);
+    },
+    async () => {
+      const init = () => { window.waits = new Set(); const s = setTimeout, c = clearTimeout; window.setTimeout = (f, ms, ...a) => { const id = s(() => { waits.delete(id); f(...a); }, ms); if (new Error().stack.includes('components.js')) waits.add(id); return id; }; window.clearTimeout = (id) => { waits.delete(id); c(id); }; };
+      const p = await open(`h(() => { const [n, set] = React.useState(3); window.show = set; return h('div', null, Array.from({ length: n }, (_, i) => h(Intent.Elapsed, { key: i, since: START - i * 60000 }))); })`, 1200, `(${init})(); window.START = Date.now()`), secs = () => p.$$eval('.in-time', (l) => l.map((e) => { const m = /(?:(\d+)m )?(\d+)s/.exec(e.textContent); return (m[1] || 0) * 60 + +m[2]; })), timers = () => p.evaluate(() => waits.size);
+      const from = await secs(); await p.waitForFunction((t) => parseInt(document.querySelector('.in-time').textContent) >= t + 2, from[0]); const to = await secs();
+      is('Every time counts, and together', [to[1] - to[0], to[2] - to[0]], [60, 120]); is('with one timer', await timers(), 1);
+      await p.emulateMedia({ reducedMotion: 'reduce' }); const less = (await secs())[0]; await p.waitForFunction((t) => parseInt(document.querySelector('.in-time').textContent) > t, less); is('It counts with less movement too', (await secs())[0] > less, true);
+      await p.evaluate(() => { const now = Date.now; Date.now = () => now() + 3600000; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); is('Nothing runs while the page is out of sight', await timers(), 0);
+      await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); is('Back on the page it is right at once', [/^1h /.test(await p.locator('.in-time').first().innerText()), await timers()], [true, 1]);
+      await p.evaluate(() => show(0)); await p.waitForFunction(() => !document.querySelector('.in-time')); is('It stops when there is none', await timers(), 0);
+    },
+    // Nothing beside a time moves when it grows. The words are long enough to wrap or to be cut.
+    ...[[1200, 'zinc'], [1200, 'zinc-dark'], [390, 'zinc'], [390, 'zinc-dark']].map(([width, theme]) => async () => {
+      const long = 'Bring main into the next pull request after a merge, and look at what changed there before you go on', pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>');
+      const titles = Array.from({ length: 14 }, (_, i) => long.slice(0, 8 + i * 7).trim());
+      const p = await open(`h(() => { const since = START, long = ${JSON.stringify(long)}, all = ${JSON.stringify(titles)}; return h('div', null,
+        h('div', { className: 'in-works' }, h(Intent.Working, { label: 'Works', since })), h(Intent.Loading, { now: true, since }),
+        h(Intent.Flow, { items: [{ says: h('p', null, long) }, { now: true, since }, { now: true, since, title: long, meta: '+1 -1' }, { now: true, since, title: 'Short', body: 'x' }] }),
+        h('div', { style: { maxWidth: 260 } }, h(Intent.Team, { groups: [{ items: [{ id: 1, title: long, works: true, since, lead: true, items: [{ id: 2, title: 'Short', works: true, since }] }] }] })),
+        h(Intent.Plan, { wide: true, tickets: all.map((title, id) => ({ id, title, state: 'working', since, note: id % 2 ? 'a note' : undefined, stands: long, end: 'web#412' })) }), h(Intent.Plan, { tickets: [{ id: 1, title: long, state: 'working', since }] }),
+        h(Intent.Board, { tiles: { title: 'Now', items: [{ id: 't', card: true, title: long, works: true, since }] }, lanes: [{ id: 'l', title: 'Lane', items: [{ id: 'c', card: true, title: long, works: true, since, blocks: [{ id: 1, state: 'working' }], ask: { label: 'Decide' } }] }] }),
+        h(Intent.Palette, { busy: true, since, groups: [], placeholder: long }), h(Intent.Pictures, { items: [{ id: 1, src: ${JSON.stringify(pic)}, busy: true, since }, { id: 2, busy: true, since }] })); })`, width, `window.START = Date.now()`);
+      await p.waitForSelector('.in-palette-search .in-time'); await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; return document.fonts.ready; }, theme); await p.still();
+      const at = (s) => p.evaluate((s) => {
+        Date.now = () => START + s * 1000; document.dispatchEvent(new Event('visibilitychange'));
+        return new Promise((done) => requestAnimationFrame(() => setTimeout(() => {
+          const out = [], r = (x) => Math.round(x * 100) / 100, walk = document.createTreeWalker(document.getElementById('t'), NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (n.className === 'in-time' || n.classList?.contains('in-time') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+          for (let n; (n = walk.nextNode());) {
+            // Of a name that is cut, the first box is the whole of it. A second one is what is left to see.
+            if (n.nodeType === 3) { const cut = n.parentElement.matches('.in-team-title, .in-flow-title'), g = document.createRange(); g.selectNodeContents(n); out.push([n.data.slice(0, 20), ...[...g.getClientRects()].slice(0, cut ? 1 : undefined).flatMap((b) => [r(b.left), r(b.top), r(b.width), r(b.height)])]); continue; }
+            // The bars move by themselves. What gives up room keeps its place and its height, and so does what holds only the sign and the time.
+            if (n.matches('.in-working i')) continue; const b = n.getBoundingClientRect(), gives = n.matches('.in-team-title, .in-flow-title, .in-palette input, .in-works');
+            out.push([n.className.baseVal ?? n.className, r(b.left), r(b.top), r(b.height), gives ? 0 : r(b.width)]);
+          }
+          const times = [...document.querySelectorAll('.in-time')], rows = [...document.querySelectorAll('.in-plan > li, .in-team-line, .in-flow-line, .in-palette-search, .in-picture')];
+          done({ out, said: [...new Set(times.map((e) => e.textContent))], many: times.length, wide: document.documentElement.scrollWidth, over: rows.filter((e) => { const t = e.querySelector('.in-time')?.getBoundingClientRect(), b = e.getBoundingClientRect(); return t && (t.left < b.left || t.right > b.right || t.height > 24); }).length });
+        }, 0)));
+      }, s);
+      const first = await at(0), where = `${width} ${theme}`; is(`${where}: every part has its time`, [first.many, first.said], [width < 768 ? 26 : 27, ['0s']]);
+      for (const [s, words] of [[9, '9s'], [10, '10s'], [59, '59s'], [60, '1m 0s'], [70, '1m 10s'], [3599, '59m 59s'], [3600, '1h 0m 0s'], [45296, '12h 34m 56s'], [93850, '26h 4m 10s'], [446399, '123h 59m 59s']]) {
+        const now = await at(s); is(`${where}, ${words}: all say it, inside their row`, [now.said, now.over, now.wide], [[words], 0, first.wide]);
+        is(`${where}, ${words}: nothing beside it moves`, now.out.map((x, i) => [first.out[i], x]).filter(([a, b]) => JSON.stringify(a) !== JSON.stringify(b)).slice(0, 3), []);
+      }
+    }),
+    async () => {
+      const p = await open(`h('div', null, h(Intent.Loading, { now: true }), h(Intent.Pictures, { items: [{ id: 1, busy: true }] }), h(Intent.Palette, { busy: true, groups: [] }), h(Intent.Contents, { groups: [[{ label: 'A', state: 'working', since: 1 }]] }), h(Intent.Team, { groups: [{ items: [{ id: 1, title: 'A', works: true, end: '2 min' }, { id: 2, title: 'B', works: true, since: 1, asks: 'Read it' }, { id: 3, title: 'C', since: 1, end: 'then' }] }] }), h(Intent.Plan, { small: true, tickets: [{ id: 1, title: 'A', state: 'working', since: 1 }] }), h(Intent.Plan, { tickets: [{ id: 1, title: 'A', state: 'open', since: 1 }] }), h(Intent.Board, { lanes: [{ id: 'l', title: 'L', items: [{ id: 'a', card: true, title: 'A', works: true, text: 'x', ask: { label: 'Decide' } }] }] }))`);
+      await p.waitForSelector('.in-palette-none .in-working'); is('There is one sign of work everywhere', await p.$$eval('.in-loading, .in-picture-wait', (l) => l.map((e) => [e.querySelectorAll('.in-working').length, e.querySelectorAll('svg').length])), Array(4).fill([1, 0]));
+      is('Loading keeps its word and a picture its name', [await p.locator('.in-loading').first().innerText(), await p.getByRole('img', { name: 'Screenshot 1 is on its way' }).count()], ['Loading', 1]);
+      is('No time without a moment, in a menu, in a small plan, beside what it asks, or when nothing works', [await p.locator('.in-time').count(), await p.$$eval('.in-team-line .in-row-meta', (l) => l.map((e) => e.textContent))], [0, ['2 min', 'then']]);
+      is('The sign on a card that waits for you has the colour', [await p.look(p.locator('.in-board-card .in-working i').first()), await p.locator('.in-board-text').innerText()], [await p.token('asks-icon'), '']);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

@@ -136,6 +136,8 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-working i { width: calc(var(--unit) * 1); height: calc(var(--unit) * 2.5); background: var(--active); opacity: .3; transform: scaleY(.6); animation: in-working 1.5s ease-in-out infinite; }
 .in-working i:nth-child(2) { opacity: .65; transform: scaleY(.8); animation-delay: .2s; } .in-working i:nth-child(3) { opacity: 1; transform: none; animation-delay: .4s; }
 @keyframes in-working { 0%, 60%, 100% { opacity: .3; transform: scaleY(.6); } 25% { opacity: 1; transform: none; } }
+/* How long it works. Its digits have one width, and it grows into free space: nothing beside it moves. */
+.in-time { flex: none; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
 .in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
 .in-loading { display: flex; align-items: center; gap: var(--space-2); font-size: var(--small); color: var(--ink-soft); } .in-main > .in-loading { padding: var(--space-3) var(--space-6); }
 .in-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * .75); min-height: calc(var(--unit) * 4); }
@@ -203,7 +205,7 @@ button.in-picture-face { border-color: var(--edge); border-radius: var(--radius-
 @media (hover: hover) { button.in-picture-face:hover { border-color: var(--ink); box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
 button.in-picture-face:active { box-shadow: none; transform: translateY(var(--lift)); }
 .in-composer button.in-picture-face { box-shadow: none; transform: none; }
-.in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); }
+.in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--space-1); background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); } .in-picture-wait .in-time { font-size: var(--tiny); color: inherit; }
 .in-picture-name { display: block; margin-top: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
 /* Its ring keeps it apart from any picture. A finger can press a little beside it, as far as the gap goes: never over the picture or the words next to it. */
 .in-picture-out { position: absolute; top: calc(var(--unit) * -2); right: calc(var(--unit) * -2); display: grid; place-items: center; width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); border: 2px solid var(--ground); border-radius: var(--radius-full); background: var(--ink); color: var(--ground); transition: background-color var(--duration-fast); }
@@ -376,6 +378,7 @@ dialog::backdrop { background: var(--veil); }
 .in-palette { width: 100%; max-width: calc(var(--unit) * 140); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-lg); }
 .in-palette-search { position: relative; display: flex; align-items: center; gap: var(--space-2); height: calc(var(--unit) * 10); margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-1); padding: 0 var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink-soft); }
 .in-palette-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--text); color: var(--ink); }
+.in-palette-search > .in-time { font-size: var(--small); }
 .in-palette-hit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-palette-list > :first-child:not(:has(.in-menu-label)) { margin-top: 0; }
 .in-palette-none { padding: var(--space-3); font-size: var(--small); color: var(--ink-soft); }
 
@@ -450,6 +453,8 @@ a.in-path-title:hover { text-decoration: underline; }
 .in-plan.is-wide > .is-under::after { content: ''; position: absolute; left: calc(var(--side) + var(--unit) * 2 - 1px); top: calc(var(--unit) * 8); bottom: calc(var(--unit) * -1.5); width: 2px; background: var(--edge); }
 .in-plan-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .in-plan-title { font-weight: 500; }
+/* A title can wrap, so its first line leaves room for the longest time from the start. The other lines run on under it. */
+.in-plan-time { float: right; margin-left: var(--space-3); font-size: var(--tiny); text-align: right; } .in-plan-time::before { content: '999h 59m 59s'; display: block; height: 0; visibility: hidden; }
 .in-plan > li:is(.is-done, .is-dropped) .in-plan-title { font-weight: 400; color: var(--ink-soft); } .in-plan > li.is-dropped .in-plan-title { text-decoration: line-through; }
 .in-plan-stands { max-width: var(--measure); color: var(--ink-soft); }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); white-space: nowrap; }
@@ -641,7 +646,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current]):hover { background: var(--asks-over); }
 .is-asking[aria-current] { background: var(--asks-fill); }
 .is-asking:focus-visible, .is-asking :is(a, button):focus-visible, .is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
-.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark, .in-working) { color: var(--asks-icon); } .is-asking > .in-working i, .is-asking > .in-path-mark .in-working i { background: currentColor; }
+.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark) { color: var(--asks-icon); } .is-asking .in-working i { background: var(--asks-icon); }
 .in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
