@@ -438,29 +438,53 @@
     return p.open ? h(Modal, { label: p.title, onClose: p.onClose, fields: p.side, className: look }, parts) : null;
   }
   /* One of the pictures of Pictures, large over the page. items: the same ones. at: the id of the one that is open; without it nothing shows. onAt(id) goes to another one, and onAt(null) closes.
-     When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt. label: what the pictures are, for a screen reader. */
+     When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt. An id that is not in items yet waits for it.
+     Leave it in place while it is closed: it keeps an Escape that is still held away from the page. label: what the pictures are, for a screen reader. */
   function LargePicture(p) {
-    var items = p.items || [], n = items.length, many = n > 1, last = useRef(null), list = useRef(null), head = useRef(null), body = useRef(null), hear = useRef(null), s = useState({});
-    var closed = p.at === undefined || p.at === null, at = closed ? -1 : items.findIndex(function (i) { return i.id === p.at; });
-    if (!closed && at < 0 && last.current) at = Math.min(last.current.at, n - 1);
+    var items = p.items || [], n = items.length, many = n > 1, last = useRef(null), list = useRef(null), head = useRef(null), body = useRef(null), hear = useRef(null), found = useRef(null), held = useRef(false), s = useState({});
+    var closed = p.at === undefined || p.at === null, at = closed ? -1 : place(p.at);
+    function place(id) { return items.findIndex(function (i) { return i.id === id; }); }
+    // The id that was there and no longer is, not one that is still to come.
+    var gone = !closed && at < 0 && found.current === p.at;
+    if (at >= 0) found.current = p.at;
+    else if (!closed && last.current) at = still(last.current);
+    // Where the one you look at is now. When it is gone: what comes after the nearest one before it that stayed.
+    function still(was) {
+      var now = place(was.id), before = was.at;
+      if (now >= 0) return now;
+      if (!was.ids.some(function (i) { return place(i) >= 0; })) return Math.min(was.at, n - 1);
+      while (before-- > 0) if (place(was.ids[before]) >= 0) return Math.min(place(was.ids[before]) + 1, n - 1);
+      return 0;
+    }
     var x = items[at], open = !!x, id = open ? x.id : null;
     if (open) {
       if (!last.current) list.current = document.activeElement && document.activeElement.closest('.in-pictures');
-      last.current = { id: id, at: at };
+      last.current = { id: id, at: at, ids: items.map(function (i) { return i.id; }) };
     }
     function go(step) { if (many) p.onAt(items[(at + step + n) % n].id); }
     function close() { p.onAt(null); }
-    // The small picture you ended at. When it is gone, another one of the same row.
+    // The small picture you ended at, or the nearest one in its row that can be pressed. Of two as near, the later one.
     function back() {
-      var all = list.current ? Array.from(list.current.querySelectorAll('[data-picture]')) : [];
-      return all.filter(function (b) { return last.current && b.dataset.picture === String(last.current.id); })[0] || all[Math.min(last.current ? last.current.at : 0, all.length - 1)];
+      var was = last.current, ids = was.ids.map(String), to, least = Infinity;
+      if (list.current) list.current.querySelectorAll('[data-picture]').forEach(function (b) {
+        var i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
+        if (i >= 0 && far <= least) { least = far; to = b; }
+      });
+      return to;
     }
     hear.current = function (e) {
       var k = e.key, el = body.current, page = el.clientHeight * .9, down = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, Home: -el.scrollHeight, End: el.scrollHeight }[k];
       if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest('dialog').contains(e.target)) return;
-      if (k === 'Escape') close(); else if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); else if (down) el.scrollTop += down; else return;
+      if (k === 'Escape') { held.current = true; close(); } else if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); else if (down) el.scrollTop += down; else return;
       e.preventDefault(); e.stopPropagation();
     };
+    // Held a little longer, the Escape that closed it comes again. That is not a press for the page, where it can stop an agent.
+    useEffect(function () {
+      function again(e) { if (e.key !== 'Escape' || !held.current) return; if (e.repeat) { e.preventDefault(); e.stopPropagation(); } else held.current = false; }
+      function up(e) { if (e.type === 'blur' || e.key === 'Escape') held.current = false; }
+      window.addEventListener('keydown', again, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', up);
+      return function () { window.removeEventListener('keydown', again, true); window.removeEventListener('keyup', up, true); window.removeEventListener('blur', up); };
+    }, []);
     // On the document and before the page: after a press on the picture the focus is nowhere, and Escape there can mean something else.
     useLayoutEffect(function () {
       if (!open) return;
@@ -471,10 +495,10 @@
     useLayoutEffect(function () { if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector('button').focus(); }, [open, many]);
     useLayoutEffect(function () { if (open) body.current.scrollTop = 0; }, [id]);
     useEffect(function () {
-      var was = last.current;
-      if (!open) last.current = null;
-      if (!closed && was && id !== p.at) p.onAt(id);
-    }, [closed, id, p.at]);
+      // What failed is tried again when you open it again.
+      if (!open) { last.current = null; found.current = null; s[1](function (o) { return o.failed ? {} : o; }); }
+      if (gone) p.onAt(id);
+    }, [closed, open, gone, id, p.at]);
     if (!open) return null;
     // What is known of a picture belongs to its address, so another one starts anew.
     var name = x.label || (many ? 'Screenshot ' + (at + 1) + ' of ' + n : 'Screenshot'), count = x.label && many && at + 1 + ' of ' + n, seen = s[0].src === x.src ? s[0] : {};

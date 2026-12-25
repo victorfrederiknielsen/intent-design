@@ -140,6 +140,13 @@ const server = http.createServer((q, s) => {
     await p.mouse.move(b.x + 20, b.y + b.height - 20); await p.mouse.down(); await p.mouse.move(2, 2); await p.mouse.up(); is('so does a press that began inside', await has(p, D), 1);
     await p.mouse.click(b.x - 10, b.y + 10); is('a press beside it closes', [await has(p, D), await on()], [0, 'b']);
     await keys(p, 'Enter'); await p.click(D + ' [aria-label=Close]'); is('so does Close', [await has(p, D), await on()], [0, 'b']);
+    const hold = async () => { await keys(p, 'Enter'); for (let i = 0; i < 4; i++) await p.keyboard.down('Escape'); };
+    await hold(); is('Escape that is held closes it, and the page hears none of it', [await has(p, D), await page()], [0, []]);
+    await p.keyboard.up('Escape'); await keys(p, 'Escape'); is('a second press is for the page', await page(), ['Escape']);
+    await hold(); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.keyboard.down('Escape'); is('when the window loses the focus, that is over', await page(), ['Escape']); await p.keyboard.up('Escape');
+    await hold(); await p.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); is('a new press is for the page, also when the keyup was missed', await page(), ['Escape']); await p.keyboard.up('Escape');
+    await p.focus('#after'); await p.$eval('[data-picture=c]', e => e.click()); await keys(p, 'Escape'); is('pressed while the focus is elsewhere, the focus comes to the picture', [await on(), await page()], ['c', []]);
+    await p.focus('[data-picture=b]');
     await keys(p, 'ArrowRight', 'Escape'); is('closed, the keys are for the page', await page(), ['ArrowRight', 'Escape']);
     await p.close();
   }

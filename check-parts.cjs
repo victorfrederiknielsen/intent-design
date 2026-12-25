@@ -303,6 +303,27 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.keyboard.press('ArrowRight'); await p.getByRole('alert').getByText('This screenshot could not be loaded.').waitFor(); is('or cannot be loaded', [await name(), await p.locator(D + ' img').count()], ['Yours: Lost, 3 of 3', 0]);
       await p.keyboard.press('Escape'); is('Opened from elsewhere, the focus goes back there', await on(), 'Other');
     },
+    async () => {
+      const p = await open(`h(function () { const s = React.useState({ at: null, items: [] }); window.LOG = window.LOG || []; window.SET = (o) => ReactDOM.flushSync(() => s[1]((x) => ({ ...x, ...o }))); const at = (id) => { LOG.push(id); SET({ at: id }); };
+        return h('div', null, h('button', { id: 'other' }, 'Other'), h(Intent.Pictures, { items: s[0].items, onOpen: at }), !s[0].off && h(Intent.LargePicture, { items: s[0].items, at: s[0].at, onAt: at })); })`);
+      const D = 'dialog[open]', src = (w) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="50"/>`), some = (ids) => [...ids].map((id) => ({ id, src: src(80), label: id })), set = async (o) => { await p.evaluate((o) => SET(o), o); await p.waitForTimeout(30); };
+      const shown = () => p.evaluate(() => document.querySelector('dialog[open] h2')?.textContent ?? null), log = () => p.evaluate(() => LOG.splice(0)), on = () => p.evaluate(() => document.activeElement.dataset.picture || document.activeElement.id), begin = async (ids, id) => { await set({ at: null }); await set({ items: some(ids) }); await p.click(`[data-picture=${id}]`); await log(); };
+      await begin('abcd', 'b'); await set({ at: 'new' }); is('An id that is still to come waits, and is not undone', [await shown(), await log()], ['b', []]);
+      await set({ items: some('cd') }); is('nor when the one you look at goes meanwhile', [await shown(), await log()], ['c', []]); await set({ items: [...some('cd'), ...some(['new'])] }); is('It shows when it is there', [await shown(), await log()], ['new', []]);
+      await begin('abcde', 'c'); await set({ items: some('bde') }); is('One before it goes at the same time: you see the one that took its place', [await shown(), await log()], ['d', ['d']]);
+      await begin('abcd', 'b'); await set({ items: some('axcd') }); is('Also when that one is new', [await shown(), await log()], ['x', ['x']]);
+      await begin('abcd', 'b'); await set({ items: some('cd') }); is('Also at the start of the row', [await shown(), await log()], ['c', ['c']]);
+      await begin('abcd', 'd'); await set({ items: some('bc') }); is('Without a next one it is the last', [await shown(), await log()], ['c', ['c']]);
+      // a and b are on their way: nothing to press.
+      const busy = (id) => ({ id, busy: true, label: id }); await set({ at: null }); await set({ items: [busy('a'), busy('b'), ...some('cde')] }); await p.click('[data-picture=e]'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Escape'); is('The focus goes to the one you ended at, also behind some that cannot be pressed', await on(), 'c');
+      await set({ items: [...some('a'), busy('b'), busy('c'), ...some('de')] }); await p.click('[data-picture=a]'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Escape'); is('or to the one nearest to it', await on(), 'd');
+      let asked = 0, there = false; await p.route('**/late.svg', (r) => { asked++; return there ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50"/>' }) : r.fulfill({ status: 503, body: '' }); });
+      await set({ items: [{ id: 'a', src: 'late.svg', label: 'a' }] }); await p.focus('#other'); await set({ at: 'a' }); await p.getByRole('alert').waitFor(); there = true; const before = asked; await p.keyboard.press('Escape'); await set({ at: 'a' });
+      await p.locator(D + ' img:not(.is-coming)').waitFor({ timeout: 3000 }).catch(() => {}); is('One that failed is tried again when you open it again', [asked > before, await p.locator(D + ' img').count(), await p.getByRole('alert').count()], [true, 1, 0]);
+      const width = () => p.$eval(D + ' img:not(.is-coming)', (e) => e.getBoundingClientRect().width).catch(() => null); await set({ items: [{ id: 'a', src: src(95), label: 'a' }] }); await p.waitForTimeout(100); is('A new src while it is open is shown at its own size', await width(), 95);
+      await set({ items: [{ id: 'a', src: 'nowhere.png', label: 'a' }] }); await p.getByRole('alert').waitFor(); await set({ items: [{ id: 'a', src: src(85), label: 'a' }] }); await p.waitForTimeout(100); is('also after one that failed', [await p.getByRole('alert').count(), await width()], [0, 85]);
+      await p.evaluate(() => { window.KEYS = []; document.addEventListener('keydown', (e) => KEYS.push(e.key)); }); await p.keyboard.down('Escape'); await p.keyboard.down('Escape'); const held = await p.evaluate(() => KEYS.splice(0)); await set({ off: true }); await p.keyboard.down('Escape'); is('When the part goes, it no longer listens', [held, await p.evaluate(() => KEYS)], [[], ['Escape']]);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

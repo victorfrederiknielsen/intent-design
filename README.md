@@ -32,7 +32,7 @@ h(Intent.Menu, { label: 'Project', trigger: h(Intent.IconButton, {...}), items: 
 h(Intent.Palette, { open: finding, onOpen: find, onClose: stopFinding, groups: [{ label: 'Projects', items: [{ label: 'Invite links', href: '#/invite-links' }] }] })
 ```
 
-`LargePicture` is only there while it is open: `at` is the picture that `onOpen` of `Pictures` gave you, and `onAt` gets the next one, or null.
+`LargePicture` shows only while a picture is open, but leave it in place. `at` is the picture that `onOpen` of `Pictures` gave you, and `onAt` gets the next one, or null.
 
 ```js
 h(Intent.LargePicture, { items: pictures, at: opened, onAt: setOpened })
