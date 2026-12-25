@@ -59,13 +59,53 @@
   function IconButton(p) { return h('button', Object.assign({ type: 'button' }, rest(p, ['label', 'icon', 'className']), { 'aria-label': p.label, title: p.label, className: cx('in-iconbtn', p.className) }), h(Icon, { name: p.icon })); }
 
   // Status
-  /* An agent works at this moment. It moves only as long as that is true. `label` is read out; leave it out when a word beside it says the same. */
-  function Working(p) { return h('span', { className: 'in-working', role: p.label ? 'img' : undefined, 'aria-label': p.label, 'aria-hidden': p.label ? undefined : true }, h('i'), h('i'), h('i')); }
-  /* The page itself waits for something. It shows after a second, so what is quick never blinks. */
-  function Loading(p) {
+  /* Something works at this moment. It moves only as long as that is true. `label` is read out; leave it out when a word beside it says the same.
+     since: when it began, as Elapsed takes it. The time then stands after the sign and grows to the right, so nothing may follow it. In a row the sign stands in front of the name, and Elapsed at the end. */
+  function Working(p) {
+    var sign = h('span', { className: 'in-working', role: p.label ? 'img' : undefined, 'aria-label': p.label, 'aria-hidden': p.label ? undefined : true }, h('i'), h('i'), h('i')), time = elapsed(p.since);
+    return time ? h('span', { className: 'in-works' }, sign, time) : sign;
+  }
+  /* How long something took, from milliseconds: 42s, 1m 5s, 3h 12m 45s. With `total`, for what is finished or a sum, there are no seconds from a minute on: 51m, 6h 24m, 3h. */
+  function duration(ms, total) {
+    if (typeof ms !== 'number' || !isFinite(ms)) return '';
+    var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), hours = Math.floor(m / 60);
+    if (!m) return s + 's';
+    if (total) return [hours && hours + 'h', m % 60 && m % 60 + 'm'].filter(Boolean).join(' ');
+    return (hours ? hours + 'h ' : '') + m % 60 + 'm ' + s % 60 + 's';
+  }
+  /* A moment in milliseconds, or null when it is not known. Text without a zone, such as 2026-12-23 18:49:36, is UTC. */
+  function momentOf(v) {
+    var t = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?) ?(Z|[+-]\d\d:?\d\d)?$/i.exec(v);
+    var ms = t ? Date.parse(t[1] + 'T' + t[2] + (t[3] || 'Z').toUpperCase()) : typeof v === 'number' || v instanceof Date ? +v : NaN;
+    return ms > 0 && isFinite(ms) ? ms : null;
+  }
+  // One timer for every time on the page, at each whole second. It stops when none is shown, and is right at once when you come back to the page.
+  var times = new Set(), beat = 0;
+  function wait() { clearTimeout(beat); if (times.size && !document.hidden) beat = setTimeout(tick, 1000 - Date.now() % 1000); }
+  function tick() { times.forEach(function (draw) { draw(); }); wait(); }
+  function count(draw) {
+    times.add(draw); if (times.size === 1) { document.addEventListener('visibilitychange', tick); wait(); }
+    return function () { times.delete(draw); if (!times.size) { clearTimeout(beat); document.removeEventListener('visibilitychange', tick); } };
+  }
+  /* How long something has been working, and it goes on counting. since: milliseconds, or text in UTC. When that is not known there is nothing.
+     It is not read out: what works says so in words, or by the `label` of Working. */
+  function Elapsed(p) {
+    var from = momentOf(p.since), known = from !== null, draw = R.useReducer(function (n) { return n + 1; }, 0)[1];
+    useEffect(function () { if (known) return count(draw); }, [known]);
+    // Both are cut to whole seconds, so that each beat is one more and none is left out.
+    return known ? h('span', { 'aria-hidden': true, className: cx('in-time', p.className) }, duration((Math.floor(Date.now() / 1000) - Math.floor(from / 1000)) * 1000)) : null;
+  }
+  function elapsed(since, className) { return momentOf(since) === null ? null : h(Elapsed, { since: since, className: className }); }
+  /* True once `on` has lasted a second, so that what is quick never blinks. */
+  function useLate(on) {
     var s = useState(false);
-    useEffect(function () { var t = setTimeout(function () { s[1](true); }, 1000); return function () { clearTimeout(t); }; }, []);
-    return h('div', { role: 'status', className: 'in-loading' }, (s[0] || p.now) && h(R.Fragment, null, h(Icon, { name: 'loader-circle', size: 14, className: 'in-spin' }), p.children || 'Loading'));
+    useEffect(function () { if (!on) return; var t = setTimeout(function () { s[1](true); }, 1000); return function () { clearTimeout(t); s[1](false); }; }, [on]);
+    return on && s[0];
+  }
+  /* The page itself waits for something. It shows after a second, so what is quick never blinks. With `since`, the time takes the place of the word, which is then only read out. */
+  function Loading(p) {
+    var late = useLate(true), word = p.children || 'Loading';
+    return h('div', { role: 'status', className: 'in-loading' }, (late || p.now) && h(R.Fragment, null, h(Working, { since: p.since }), momentOf(p.since) === null ? word : h('span', { className: 'in-heard' }, word)));
   }
   function Badge(p) { return h('span', { className: cx('in-badge', 'in-badge-' + (p.tone || 'idle'), p.className) }, p.works && h(Working), p.children); }
   /* With an `href` or `onClick` it is a link to what it says. What waits for you has no dot: its word stands on the colour. */
@@ -123,7 +163,7 @@
     var q = typed.slice(1).toLowerCase(), rank = function (c) { var n = c.name.slice(1).toLowerCase(), at = n.indexOf(q); return at < 0 ? 3 : at === 0 ? 0 : n[at - 1] === ':' ? 1 : 2; };
     return choices.map(function (c, i) { return [rank(c), i, c]; }).filter(function (x) { return x[0] < 3; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
   }
-  /* Small pictures in a row, such as screenshots. items: [{ id, src, label, busy }]. src: an address that the app serves. busy: still on its way, so there may be no src yet.
+  /* Small pictures in a row, such as screenshots. items: [{ id, src, label, busy, since }]. src: an address that the app serves. busy: still on its way, so there may be no src yet. since: when that began.
      onOpen(id) makes a picture something to press, and LargePicture shows it large; without it you only look. onDrop(id) gives each one a button that takes it out. large: for a page, with a name under each. */
   function Pictures(p) {
     var items = p.items || [];
@@ -132,7 +172,7 @@
       return h('li', { key: x.id, className: 'in-picture' },
         h(press ? 'button' : 'span', Object.assign({ className: 'in-picture-face' }, press && { type: 'button', 'data-picture': x.id, 'aria-label': 'Open s' + nth + ' of ' + items.length + (x.label ? ': ' + x.label : ''), onClick: function (e) { e.currentTarget.focus(); p.onOpen(x.id); } }),
           x.src && h('img', { src: x.src, alt: x.busy ? '' : name, draggable: false }),
-          x.busy && h('span', { className: 'in-picture-wait' }, h(Icon, { name: 'loader-circle', className: 'in-spin', label: name + ' is on its way' }))),
+          x.busy && h('span', { className: 'in-picture-wait' }, h(Working, { label: name + ' is on its way' }), elapsed(x.since))),
         p.large && h('span', { className: 'in-picture-name', 'aria-hidden': true }, name),
         p.onDrop && h('button', { type: 'button', 'aria-label': 'Take out s' + nth + (x.label ? ': ' + x.label : ''), title: 'Take out', onClick: function () { p.onDrop(x.id); }, className: 'in-picture-out' }, h(Icon, { name: 'x', size: 12 })));
     }));
@@ -290,13 +330,13 @@
     return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
   /* One thing on a board. With `card` it is work that goes on, and the whole of it opens it. Without, it is a line with a mark.
-     over: where it belongs. mark: a word about its state. text: what goes on now. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do; the whole of it then takes the colour of asks. */
+     over: where it belongs. mark: a word about its state. text: what goes on now. works: something works on it now, and on a card the sign of that takes the place of `text`, with the time from `since`. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do; the whole of it then takes the colour of asks. */
   function BoardItem(p) {
     var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h(Status, { tone: 'you', href: c.ask.href, onClick: c.ask.onClick, card: c.title ? undefined : c.id, label: c.ask.label + (c.title ? ': ' + c.title : '') }, c.ask.label);
     if (c.card) return h('li', { className: cx('in-board-card', ask && 'is-asking') },
       (c.over || c.mark) && h('div', { className: 'in-board-over' }, c.over && h('span', null, c.over), c.mark),
       c.title && h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
-      c.text && h('div', { className: 'in-board-text' }, c.text),
+      (c.works || c.text) && h('div', { className: 'in-board-text' }, c.works ? h(Working, { label: 'Works', since: c.since }) : c.text),
       c.blocks && c.blocks.length > 0 && h(Blocks, { items: c.blocks }),
       p.prs && c.blocks && c.blocks.length > 0 && h(Plan, { small: true, label: 'PRs of ' + c.title, tickets: c.blocks }),
       c.more, ask);
@@ -633,6 +673,8 @@
   function PaletteBox(p) {
     var s = useState(''), a = useState(0), id = R.useId(), list = useRef(null), moved = useRef(false), q = s[0].trim().toLowerCase(), n = 0;
     // An app that searches by itself gives the results that match, and sets `filter` to false. `busy` and `note` say why there are none.
+    // With `since`, the search itself says that it is busy, and for how long.
+    var timed = !!p.busy && momentOf(p.since) !== null, late = useLate(timed);
     var groups = p.groups.map(function (g) { return { label: g.label, items: p.filter === false ? g.items : g.items.filter(function (i) { return i.label.toLowerCase().indexOf(q) >= 0; }) }; }).filter(function (g) { return g.items.length; });
     var all = groups.reduce(function (o, g) { return o.concat(g.items); }, []), on = Math.min(a[0], all.length - 1);
     useEffect(function () { var el = list.current.querySelector('.is-on'); if (el && moved.current) el.scrollIntoView({ block: 'nearest' }); moved.current = true; }, [on]);
@@ -650,9 +692,9 @@
       else return;
       e.preventDefault();
     }
-    var none = p.note || p.busy && h(Loading, null, 'Searching') || 'Nothing matches “' + s[0] + '”.';
+    var none = p.note || (timed ? late ? 'Searching' : '\u00a0' : p.busy && h(Loading, null, 'Searching')) || 'Nothing matches “' + s[0] + '”.';
     return h(R.Fragment, null,
-      h('div', { className: 'in-palette-search' }, h(Icon, { name: 'search' }), h('input', { role: 'combobox', 'aria-label': p.label || 'Search', 'aria-expanded': all.length > 0, 'aria-controls': id, 'aria-autocomplete': 'list', 'aria-activedescendant': all.length ? id + on : undefined, autoComplete: 'off', spellCheck: false, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); a[1](0); p.onQuery && p.onQuery(e.target.value); }, onKeyDown: key })),
+      h('div', { className: 'in-palette-search' }, late ? h('span', { className: 'in-nav-dot' }, h(Working)) : h(Icon, { name: 'search' }), h('input', { role: 'combobox', 'aria-label': p.label || 'Search', 'aria-expanded': all.length > 0, 'aria-controls': id, 'aria-autocomplete': 'list', 'aria-activedescendant': all.length ? id + on : undefined, autoComplete: 'off', spellCheck: false, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); a[1](0); p.onQuery && p.onQuery(e.target.value); }, onKeyDown: key }), late && elapsed(p.since)),
       h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'Results', className: 'in-palette-list' }, groups.map(function (g) {
         return h('div', { key: g.label || '', role: g.label ? 'group' : undefined, 'aria-label': g.label }, g.label && h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.label), g.items.map(function (it) {
           var i = n++;
@@ -663,6 +705,7 @@
       h('span', { role: 'status', className: 'in-heard' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
   }
   /* An item takes a label, meta beside it, an icon or the state of a step, and a hint at the end, such as a key.
+     busy: it still searches. since: when that began.
      open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
   function Palette(p) {
     var now = useRef(p); now.current = p;
@@ -739,7 +782,8 @@
   }
   /* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do, `stages` the way it goes, as Stages takes them.
      `wide` lets it run from side to side. `on` says that a pull request builds on the one before it, and `end` where it is, such as web#412.
-     `small` is for a card or an earlier version: the titles, and their links. `why` and `when` say how it became this. */
+     `since` is when the work on one in the state `working` began: the time stands at the end of the first line of its title.
+     `small` is for a card or an earlier version: the titles, and their links, without the time. `why` and `when` say how it became this. */
   var TICKET = { todo: ['circle', 'To do'], working: [WORKS, 'An agent works on it'], doing: ['circle-half', 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
   /* The stages that a piece of work goes through, on one line. stages: [{ name, state, times, aside }].
      state: `now`, `past`, or nothing for later. When none has a state it is only the way, without marks. times: how often it was there.
@@ -799,7 +843,7 @@
     var list = h('ol', { className: cx('in-plan', p.small && 'is-small', p.wide && 'is-wide'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
       var on = !p.small && t.on && i > 0, next = p.tickets[i + 1];
       return h('li', { key: t.id || i, className: cx('is-' + t.state, on && 'is-on', !p.small && next && next.on && 'is-under') }, mark(TICKET[t.state] || TICKET.todo),
-        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), !p.small && t.stages && h(Stages, { stages: t.stages }), t.links && h('div', { className: 'in-plan-links' }, t.links)),
+        h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, !p.small && t.state === 'working' && elapsed(t.since, 'in-plan-time'), on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), !p.small && t.stages && h(Stages, { stages: t.stages }), t.links && h('div', { className: 'in-plan-links' }, t.links)),
         t.end && h('span', { className: 'in-row-meta' }, t.end),
         !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
     }));
@@ -812,13 +856,13 @@
     }));
   }
   /* Who works here, and who works for whom. Each of `groups` is { title, items }, and each item:
-       { id, title, state, works, end, asks, href, onClick, current, lead, items, past }
-     works: at it now. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time or a count. asks: what it waits for from you, in words, as in Contents; it stands instead of `end`. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
+       { id, title, state, works, since, end, asks, href, onClick, current, lead, items, past }
+     works: at it now. since: when that began; the time then stands instead of `end`. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time or a count. asks: what it waits for from you, in words, as in Contents; it stands instead of `end` and of the time. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
   var TEAM = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
   function Team(p) {
     function one(x) {
       return h('li', { key: x.id }, h('a', Object.assign(follow(x, x.onClick), { 'aria-current': x.current ? 'true' : undefined, className: cx('in-team-line', x.lead && 'is-lead', x.asks && 'is-asking') }),
-        x.works ? h(Working, { label: 'Works' }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.asks ? h('span', { className: 'in-nav-asks' }, x.asks) : x.end && h('span', { className: 'in-row-meta' }, x.end)),
+        x.works ? h(Working, { label: 'Works' }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.asks ? h('span', { className: 'in-nav-asks' }, x.asks) : x.works && elapsed(x.since) || x.end && h('span', { className: 'in-row-meta' }, x.end)),
         (x.items && x.items.length > 0 || x.past) && h('div', { className: 'in-team-under' }, x.items && x.items.length > 0 && h('ul', { 'aria-label': 'Works for ' + x.title }, x.items.map(one)),
           x.past && h('details', { open: x.past.items.some(function (y) { return y.current; }) || undefined }, h('summary', { className: 'in-team-line' }, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' }), x.past.label), h('ul', { 'aria-label': x.past.label }, x.past.items.map(one)))));
     }
@@ -827,7 +871,7 @@
   /* Everything that happens while an agent works, in one flow, oldest first. Each of `items` is one of these:
        { mine, when, about, text }          what you said
        { says }                             what it says
-       { icon, title, meta, tone, open, body, items }   what it does. now: it does this now. tone: 'fail'. body, or items such as those of a helper (label: their name), open under it
+       { icon, title, meta, tone, open, body, items }   what it does. now: it does this now, and `since` is when that began. Without a title there is only the sign and the time. tone: 'fail'. body, or items such as those of a helper (label: their name), open under it
        { note, tone, action }               what happened to the session itself */
   function Flow(p) {
     return h('ol', { className: 'in-flow', 'aria-label': p.label || 'What happens' }, p.items.map(function (x, i) { return h('li', { key: x.id || i }, flowItem(x)); }));
@@ -836,8 +880,8 @@
     if (x.mine) return h('div', { className: 'in-flow-mine' }, h('div', { className: 'in-talk-head' }, h('strong', null, 'You'), h('span', { className: 'in-row-meta' }, x.when)), x.about && h('div', { className: 'in-talk-about' }, x.about), h('p', null, x.text));
     if (x.says) return h('div', { className: 'in-flow-says' }, x.says);
     if (x.note) return h(LineNote, { tone: x.tone || 'info', action: x.action }, x.note);
-    var inner = x.items && x.items.length ? h(Flow, { label: x.label || 'What the helper does', items: x.items }) : x.body, name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
-    var line = h(R.Fragment, null, x.now ? mark([WORKS, 'Now']) : h(Icon, { name: x.icon, size: 14 }), h('span', { className: 'in-flow-title' }, x.title), x.meta && h('span', { className: 'in-row-meta' }, x.meta));
+    var inner = x.items && x.items.length ? h(Flow, { label: x.label || 'What the helper does', items: x.items }) : x.body, time = x.now && elapsed(x.since), name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
+    var line = h(R.Fragment, null, x.now ? mark([WORKS, 'Now']) : h(Icon, { name: x.icon, size: 14 }), h('span', { className: 'in-flow-title' }, x.title || time), x.title && time, x.meta && h('span', { className: 'in-row-meta' }, x.meta));
     return inner ? h('details', { open: x.open || undefined, className: 'in-flow-act' }, h('summary', { className: name }, line, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' })), inner) : h('div', { className: 'in-flow-act' }, h('div', { className: name }, line));
   }
   /* What a program printed. */
@@ -1356,5 +1400,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
