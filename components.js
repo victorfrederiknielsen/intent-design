@@ -752,21 +752,23 @@
     }));
   }
   /* Something that goes through steps, whatever it is. steps: [{ id, name, state, round, by, end, came, back }].
-     state: `done`, `now`, `stopped`, `you` when it waits for you, or `next`, which is also what it is without one. round: such as 2 of 3, when it went back.
+     state: `done`, `now`, `stopped`, `you` when it waits for you, or `next`, which is also what it is without one. Any other word gets a mark of its own and is read out as it is. round: such as 2 of 3, when it went back.
      by: who does it. end: a time or a count. came: what came of it, words or a part. back: where it goes back to from here, in words.
      `line` puts it on one line, with only the names and the rounds. `again` says in words where it goes after the last step. */
   var MOMENT = { done: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
   function Process(p) {
-    var all = p.steps.map(function (s) { return MOMENT[s.state] ? s.state : 'next'; }), here = all.indexOf('now');
+    // A state that is not known never passes for one that is still to come: it could be one that went wrong.
+    var given = p.steps || [], all = given.map(function (s) { return !s.state ? 'next' : MOMENT.hasOwnProperty(s.state) ? s.state : 'other'; }), here = all.indexOf('now');
     // It is at the step that goes on now, else at the first that is held up.
     if (here < 0) here = all.findIndex(function (k) { return k === 'stopped' || k === 'you'; });
-    var steps = p.steps.map(function (s, i) {
-      var k = all[i], m = MOMENT[k], name = h('span', { className: 'in-process-name' }, s.name, s.round && ', round ' + s.round, !p.line && s.by && h('span', { className: 'in-process-by' }, ' ', s.by));
-      return h('li', { key: s.id || i, 'aria-current': i === here ? 'step' : undefined, className: cx('is-' + k, 'in-tone-' + m[0], k !== 'done' && k !== 'next' && 'is-at') },
+    var steps = given.map(function (s, i) {
+      var k = all[i], m = MOMENT[k] || ['idle', 'minus', String(s.state)], name = h('span', { className: 'in-process-name' }, s.name, s.round && ', round ' + s.round, !p.line && s.by && h('span', { className: 'in-process-by' }, ' ', s.by));
+      return h('li', { key: s.id || i, 'aria-current': i === here ? 'step' : undefined, className: cx('is-' + k, 'in-tone-' + m[0], k !== 'done' && k !== 'next' && k !== 'other' && 'is-at') },
         h('span', { className: 'in-process-mark' }, m[1] && h(Icon, { name: m[1], size: 14 }), h('span', { className: 'in-heard' }, m[2] + ': ')), name,
         !p.line && s.end && h('span', { className: 'in-process-end' }, s.end), !p.line && s.came && h('div', { className: 'in-process-came' }, s.came),
         !p.line && s.back && h('div', { className: 'in-process-came in-process-back' }, h(Icon, { name: 'undo-2', size: 14 }), h('span', null, s.back)));
     });
+    if (!steps.length) return null;
     if (p.line) return h('div', { className: 'in-process-line' }, h('ol', { 'aria-label': p.label || 'Steps' }, steps));
     return h('ol', { className: 'in-process', 'aria-label': p.label || 'Steps' }, steps, p.again && h('li', { key: 'again', className: 'is-again' }, h('span', { className: 'in-process-mark' }, h(Icon, { name: 'undo-2', size: 14 })), h('span', { className: 'in-process-name' }, p.again)));
   }

@@ -457,13 +457,13 @@ a.in-path-title:hover { text-decoration: underline; }
 .is-next > .in-process-mark::before { content: ''; box-sizing: border-box; width: calc(var(--unit) * 2.5); height: calc(var(--unit) * 2.5); border: 1.5px solid var(--dot); border-radius: var(--radius-full); }
 /* The line down the side holds the steps together, so nothing is drawn between them. One rule closes the list. */
 .in-process { border-bottom: 1px solid var(--line); }
-.in-process > li { --side: var(--space-6); position: relative; display: grid; grid-template-columns: calc(var(--unit) * 4) minmax(0, 1fr) auto; gap: var(--space-0\.5) var(--space-3); padding: var(--space-3) var(--side); }
+.in-process > li { --side: var(--space-6); position: relative; display: grid; grid-template-columns: calc(var(--unit) * 4) minmax(0, 1fr) fit-content(40%); gap: var(--space-0\.5) var(--space-3); padding: var(--space-3) var(--side); }
 .in-process > li::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--side) + var(--unit) * 2); width: 1px; background: var(--edge); }
 .in-process > li:first-child::before { top: var(--space-5); } .in-process > li:last-child::before { bottom: auto; height: var(--space-5); } .in-process > li:only-child::before { display: none; }
 .in-process > li > .in-process-mark { margin-top: 2px; background: var(--ground); } .in-process > .is-now, .in-process > .is-now > .in-process-mark { background: var(--active-wash); }
 .in-process-name { min-width: 0; overflow-wrap: anywhere; } .in-process > li > .in-process-name { font-weight: 500; } .in-process > :is(.is-done, .is-again) > .in-process-name { font-weight: 400; color: var(--ink-soft); }
 .in-process-by { margin-left: var(--space-1); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
-.in-process-end { font-size: var(--tiny); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.in-process-end { font-size: var(--tiny); color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
 .in-process-came { grid-column: 2 / -1; min-width: 0; overflow-wrap: anywhere; } .in-process-back { display: flex; gap: var(--space-2); color: var(--ink-soft); } .in-process-back > .in-icon { flex: none; margin-top: 2px; }
 /* On one line. Where it is narrow, in its own letters, every mark stays and only the step it is at keeps its word. */
 .in-process-line { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--small); }
