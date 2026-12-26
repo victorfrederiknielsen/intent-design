@@ -292,6 +292,26 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 .in-table td { padding: calc(var(--unit) * 2.5) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: top; }
 .in-table tr > :first-child { padding-left: var(--space-6); }
 .in-table tr > :last-child { padding-right: var(--space-6); }
+/* The first column takes what is left and stays while the numbers scroll. Its words never set its width, and the texts of closed rows are in the head of each other column, unseen. */
+.in-breakdown { --first: calc(var(--unit) * 64); --step: var(--space-5); --side: var(--space-6); container-type: inline-size; position: relative; width: 100%; overflow-x: auto; scroll-padding-left: min(var(--first), 50%); }
+.in-breakdown table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text); font-variant-numeric: tabular-nums; }
+.in-breakdown :is(th, td) { padding: calc(var(--unit) * 2.5) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: top; text-align: right; font-weight: 400; white-space: nowrap; } .in-breakdown .is-words { text-align: left; } .in-breakdown .is-last { padding-right: var(--side); }
+.in-breakdown thead th { background: var(--band); vertical-align: bottom; font-size: var(--tiny); font-weight: 500; color: var(--ink-soft); }
+.in-breakdown thead th::before { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; font-size: var(--text); font-weight: 400; white-space: pre; }
+.in-breakdown thead .in-breakdown-group { padding-bottom: 0; border-bottom: 0; text-align: center; } .in-breakdown-group span { display: block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--line); }
+.in-breakdown thead tr + tr th { padding-top: var(--space-1); }
+.in-breakdown tr > .is-first { position: sticky; z-index: 1; left: 0; width: 100%; padding-left: var(--side); text-align: left; white-space: normal; } .in-breakdown thead .is-first::before { width: calc(var(--first) - var(--side) - var(--space-4)); }
+.in-breakdown tbody .is-first { background: var(--ground); transition: background-color var(--duration-fast); } .in-breakdown tbody .is-opening:hover { background: var(--hover); }
+.in-breakdown td.is-strong, .in-breakdown thead .is-strong::before, .in-breakdown .is-top .in-breakdown-title { font-weight: 600; }
+.in-breakdown-name { contain: inline-size; padding-left: calc(min(var(--level), 5) * var(--step) + var(--space-5)); overflow-wrap: anywhere; }
+.in-breakdown-title a { text-decoration: underline; text-underline-offset: 3px; } .in-breakdown-title a:hover { text-decoration-thickness: 2px; }
+button.in-breakdown-title, .in-breakdown-title.is-over { font-weight: 500; }
+button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } button.in-breakdown-title:focus-visible { outline: 0; } button.in-breakdown-title:focus-visible::after { outline: 2px solid var(--edge); outline-offset: -2px; }
+.in-breakdown .in-chevron { float: left; margin: calc((1.45em - 14px) / 2) 0 0 calc(var(--space-5) * -1); } .in-breakdown [aria-expanded=true] > .in-chevron { transform: rotate(90deg); }
+.in-breakdown-turn { float: left; display: grid; place-items: center; width: var(--space-6); height: var(--space-6); margin: calc((1.45em - var(--space-6)) / 2) 0 0 calc(var(--space-5) * -1 - var(--space-1)); border-radius: var(--radius-sm); } .in-breakdown-turn:hover { background: var(--hover); } .in-breakdown-turn > .in-chevron { float: none; margin: 0; }
+.in-breakdown-unknown { position: relative; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; } .in-breakdown-unknown::after { content: ''; position: absolute; inset: calc(var(--unit) * -1) calc(var(--unit) * -2.5); } .in-breakdown-unknown:is(:hover, [aria-expanded=true]) { color: var(--ink); }
+.in-breakdown .in-popover { font-size: var(--small); font-weight: 400; text-align: left; white-space: normal; }
+@container (max-width: 40em) { .in-breakdown table { --first: calc(var(--unit) * 46); --step: var(--space-2); --side: var(--space-4); } .in-breakdown tr > .is-first { padding-right: var(--space-2); border-right: 1px solid var(--line); } .in-breakdown thead .is-first::before { width: calc(var(--first) - var(--side) - var(--space-2) - 1px); } }
 .in-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.6fr) calc(var(--unit) * 14); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); }
 .in-row { transition: background-color var(--duration-fast); }
 .in-row:hover { background: var(--hover); }

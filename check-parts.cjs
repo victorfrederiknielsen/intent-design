@@ -493,6 +493,44 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('No time without a moment, in a menu, in a small plan, beside what it asks, or when nothing works', [await p.locator('.in-time').count(), await p.$$eval('.in-team-line .in-row-meta', (l) => l.map((e) => e.textContent))], [0, ['2 min', 'then']]);
       is('The sign on a card that waits for you has the colour', [await p.look(p.locator('.in-board-card .in-working i').first()), await p.locator('.in-board-text').innerText()], [await p.token('asks-icon'), '']);
     },
+    // A table whose rows open. The closed rows hold the widest numbers and the longest words, so a width that follows only what is shown would jump.
+    ...[1200, 390].map((width) => async () => {
+      const columns = `['What', { label: 'Took', strong: true }, 'Planning', { label: 'Build', group: 'Worked' }, { label: 'Fix', group: 'Worked' }, { label: 'Merge', group: 'Waited' }, { label: 'You', group: 'Waited' }, { label: 'Else', group: 'Waited' }, { label: 'Model', words: true }]`;
+      const p = await open(`h(() => { const [n, set] = React.useState(1); window.renew = set; const why = { unknown: 'Nobody kept the time' }; return h(Intent.Breakdown, { label: 'Times', columns: ${columns}, defaultOpen: ['b'], rows: [
+        { id: 'a', title: 'Alpha', cells: [n + 'm', null, why, 0], rows: [{ id: 'a1', title: 'Under alpha ' + 'long'.repeat(30), cells: ['1234h 56m', '999h 59m', '888h 58m', '777h 57m', '666h 56m', '555h 55m', '444h 54m', 'A model with a long name'], rows: [{ id: 'a2', title: 'Deepest', cells: [n + 'm'] }] }] },
+        { id: 'b', title: 'Beta', ${go('beta')}, meta: 'began late', cells: ['2m'], rows: [{ id: 'b1', title: 'Under beta', cells: ['1m'] }] }, { id: 'c', title: 'Gamma', cells: ['3m'] }] }); })`, width), where = (what) => `${width}, ${what}`;
+      await p.evaluate(() => document.fonts.ready);
+      const names = () => p.$$eval('tbody th', (l) => l.map((e) => e.querySelector('.in-breakdown-title').textContent.slice(0, 11))), turn = (name) => p.getByRole('button', { name, exact: true }), alpha = turn('Alpha'), beta = turn('Beta');
+      const edges = () => p.$$eval('thead th', (l) => l.map((e) => { const b = e.getBoundingClientRect(); return [e.innerText, Math.round(b.left * 100) / 100, Math.round(b.right * 100) / 100]; })), first = await edges(), wide = () => p.evaluate(() => document.documentElement.scrollWidth);
+      is(where('what is open at first'), [await names(), await alpha.getAttribute('aria-expanded'), await beta.getAttribute('aria-expanded')], [['Alpha', 'Beta', 'Under beta', 'Gamma'], 'false', 'true']);
+      const box = Object.fromEntries(first.map(([k, l, r]) => [k, [l, r]]));
+      is(where('a group stands over exactly its columns'), [box.Worked, box.Waited], [[box.Build[0], box.Fix[1]], [box.Merge[0], box.Else[1]]]);
+      const said = await p.locator('#t').ariaSnapshot();
+      is(where('a screen reader gets the rows, the levels, none and why'), [/table "Times"/, /columnheader "Worked"/, /rowheader "Alpha"/, /button "Alpha"/, /rowheader "Beta began late"/, /link "Beta"/, /button "Beta" \[expanded\]/, /rowheader "Under beta level 2"/, /cell "none"/, /button "Not known: Nobody kept the time"/, /cell "0"/].filter((x) => !x.test(said)).map(String), []);
+      is(where('and nothing of what is closed'), /Under alpha|1234h|Deepest/.test(said), false);
+      await alpha.click(); is(where('a press opens a row'), [await names(), await alpha.getAttribute('aria-expanded')], [['Alpha', 'Under alpha', 'Beta', 'Under beta', 'Gamma'], 'true']); is(where('and no column moves'), await edges(), first);
+      await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); is(where('Tab goes on to the row under it'), await p.evaluate(() => document.activeElement.textContent.slice(0, 11)), 'Under alpha');
+      await p.keyboard.press('Enter'); is(where('Enter opens the third level'), (await names()).slice(0, 3), ['Alpha', 'Under alpha', 'Deepest']); is(where('and still no column moves'), await edges(), first);
+      const deep = await p.$$eval('tbody .in-breakdown-title', (l) => l.slice(0, 3).map((e) => { const r = document.createRange(); r.selectNodeContents(e.lastChild); return r.getBoundingClientRect().left; })); is(where('each level starts further in'), deep[0] < deep[1] && deep[1] < deep[2], true);
+      is(where('no number is cut or runs into the next'), await p.$$eval('td', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).length), 0);
+      await p.evaluate(() => ReactDOM.flushSync(() => renew(7))); is(where('new numbers keep the rows open, and the focus'), [(await names()).slice(0, 3), await p.locator('tbody tr').nth(2).locator('td').first().innerText(), await p.evaluate(() => document.activeElement.textContent.slice(0, 11))], [['Alpha', 'Under alpha', 'Deepest'], '7m', 'Under alpha']);
+      await p.keyboard.press('Space'); is(where('Space closes it'), (await names()).slice(0, 3), ['Alpha', 'Under alpha', 'Beta']);
+      await beta.focus(); await p.keyboard.press('Enter'); is(where('beside a link the icon turns the row and goes nowhere'), [await names(), await p.evaluate(() => window.OPENED ?? null)], [['Alpha', 'Under alpha', 'Beta', 'Gamma'], null]);
+      await p.getByRole('link', { name: 'Beta' }).click(); is(where('the link goes there and turns nothing'), [await p.evaluate(() => window.OPENED), await beta.getAttribute('aria-expanded')], ['beta', 'false']);
+      const why = p.getByRole('button', { name: 'Not known: Nobody kept the time' }); await why.focus(); await p.keyboard.press('Enter'); is(where('a question mark says why'), await p.getByRole('dialog', { name: 'Not known' }).innerText(), 'Nobody kept the time'); await p.keyboard.press('Escape'); is(where('and Escape goes back to it'), await why.evaluate((e) => e === document.activeElement), true);
+      is(where('numbers stand at the right, words at the left, digits have one width'), await p.$$eval('tbody tr:first-child td', (l) => [l[0], l[7]].map((e) => [getComputedStyle(e).textAlign, getComputedStyle(e).fontVariantNumeric])), [['right', 'tabular-nums'], ['left', 'tabular-nums']]);
+      is(where('the page does not scroll sideways'), await wide(), width);
+      if (width > 390) return;
+      const at = () => p.evaluate(() => { const w = document.querySelector('.in-breakdown'), l = (e) => Math.round(e.getBoundingClientRect().left); return [w.scrollLeft > 0, l(document.querySelector('thead .is-first')), l(document.querySelector('tbody .is-first')), l(document.querySelector('tbody td')) < 100]; });
+      await p.evaluate(() => { document.querySelector('.in-breakdown').scrollLeft = 0; }); await alpha.focus(); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => document.querySelector('.in-breakdown').scrollLeft > 0); is('390, the arrow keys scroll the numbers', (await at())[0], true);
+      await p.evaluate(() => { document.querySelector('.in-breakdown').scrollLeft = 200; }); is('390, the numbers scroll and the first column stays', await at(), [true, 0, 0, true]); is('390, and lies over them', await p.evaluate(() => { const b = document.querySelector('tbody th').getBoundingClientRect(); return !!document.elementFromPoint(b.right - 4, b.top + 20).closest('th.is-first'); }), true);
+      await p.evaluate(() => { document.querySelector('.in-breakdown').scrollLeft = 9999; }); is('390, nor does the page at the end', [await wide(), await p.evaluate(() => { scrollTo(99, 0); return scrollX; })], [390, 0]);
+    }),
+    async () => {
+      const p = await open(`h(Intent.Breakdown, { label: 'Many', columns: ['What', 'Took'], rows: Array.from({ length: 400 }, (_, i) => ({ id: i, title: 'Row ' + i, cells: [i + 'm'], rows: [{ id: 'u' + i, title: 'Under ' + i, cells: [i + 'h'] }] })) })`), many = () => p.locator('tbody tr').count(), was = await many();
+      await p.getByRole('button', { name: 'Row 399', exact: true }).click(); is('Several hundred rows: only what is open is there', [was, await many()], [400, 401]);
+      const plain = await open(`h(Intent.Breakdown, { columns: ['What', 'Took'], rows: [{ id: 1, title: 'A', cells: ['1m'] }] })`); is('Without groups there is one line of heads', [await plain.locator('thead tr').count(), await plain.locator('[rowspan]').count(), await plain.getByRole('button').count()], [1, 0, 0]);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));
