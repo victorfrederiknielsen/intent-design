@@ -538,6 +538,69 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await twice.evaluate(() => window.renew(4)); await twice.getByText('4m').first().waitFor(); is('One that stands under two rows has the new number in both', await twice.locator('tbody td').allInnerTexts(), ['–\nnone', '4m', '–\nnone', '4m']);
       const plain = await open(`h(Intent.Breakdown, { columns: ['What', 'Took'], rows: [{ id: 1, title: 'A', cells: ['1m'] }] })`); is('Without groups there is one line of heads', [await plain.locator('thead tr').count(), await plain.locator('[rowspan]').count(), await plain.getByRole('button').count()], [1, 0, 0]);
     },
+    // A line of time. The moments are local, as people read them.
+    ...[1200, 390].map((width) => async () => {
+      const p = await open(`h(() => {
+        const at = (m) => +new Date(2025, 11, 1, 9, m), [end, set] = React.useState(300); window.grow = (n) => ReactDOM.flushSync(() => set(n));
+        const parts = [[0, 60, 'plan'], [60, 120, 'build'], [120, 120.2, 'you'], [120.2, 180, 'build'], [180, 230, 'none', 'Paused'], [230, 240, 'none', 'It was closed for a long while, and that is a reason with many words in it'], [250, end, 'build']];
+        return h('div', null, h(Intent.Timeline, { label: 'Time', name: 'Agents', from: at(0), now: at(end), took: '5h 0m given', pieces: parts.map(([a, b, kind, why]) => ({ from: at(a), to: at(b), kind, why })).map((x, i) => i === 2 ? { ...x, from: at(120), to: at(120) + 12000 } : i === 3 ? { ...x, from: at(120) + 12000 } : x),
+          kinds: [{ key: 'plan', words: 'Planning', look: 'plan', shown: '1h given' }, { key: 'build', words: 'Building', look: 'work' }, { key: 'review', words: 'Review', look: 'check' }, { key: 'merge', words: 'Merge', look: 'wait', shown: { unknown: 'Nobody kept it' } }, { key: 'you', words: 'Waited for you', look: 'you' }, { key: 'none', words: 'Nothing happened', look: 'nothing' }],
+          meanwhile: { name: 'You', words: 'Waited for you', text: 'at the same time.', pieces: [{ from: at(150), to: at(180) }] }, notes: ['A note.'] }), h('p', { id: 'below' }, 'below')); })`, width), where = (what) => `${width}, ${what}`;
+      await p.evaluate(() => document.fonts.ready);
+      const lines = p.getByRole('slider'), agents = lines.nth(0), said = () => p.innerText('.in-timeline-said'), below = () => p.evaluate(() => document.getElementById('below').getBoundingClientRect().top);
+      const marks = (n, all = 300) => lines.nth(n).evaluate((e, all) => { const w = e.getBoundingClientRect(); return [...e.querySelectorAll('i')].map((i) => { const b = i.getBoundingClientRect(); return [i.className, (b.left - w.left) / w.width * all, (b.width + (i.matches('.is-short') ? 0 : 1)) / w.width * all]; }); }, all);
+      const near = (got, want) => got.length === want.length && got.every(([k, l, w], i) => k === want[i][0] && Math.abs(l - want[i][1]) < .3 && (want[i][2] === null || Math.abs(w - want[i][2]) < .3)) || got;
+      is(where('each stretch stands where it was and is as wide as it lasted'), near(await marks(0), [['is-plan', 0, 60], ['is-work', 60, 60], ['is-you is-short', 120, null], ['is-work', 120.2, 59.8], ['is-nothing', 180, 50], ['is-nothing', 230, 10], ['is-unknown', 240, 10], ['is-work', 250, 50]]), true);
+      is(where('a very short one can be seen, over its neighbour'), await p.locator('i.is-short').evaluate((e) => { const b = e.getBoundingClientRect(); return [b.width, document.elementFromPoint(b.left + 1, b.top + 5) === e]; }), [2, true]);
+      is(where('the second line'), near(await marks(1), [['is-you', 150, 30]]), true);
+      is(where('each kind is added up, a given text is kept'), await p.$$eval('.in-timeline-sums li', (l) => l.map((e) => e.textContent)), ['Planning 1h given', 'Building 2h 49m', 'Merge not known', 'Waited for you 12s', 'Nothing happened 1h', 'Not known 10m']);
+      const words = (await p.$$eval('.in-timeline > p:not(.in-timeline-said)', (l) => l.map((e) => e.textContent)));
+      is(where('the words'), words, ['Running for 5h 0m given, since 1 Dec 2025, 09:00.', 'Merge is not known. Nobody kept it.', 'Waited for you 30m at the same time.', 'The longest time that nothing happened: 1h, 12:00 to 13:00. Paused. It was closed for a long while, and that is a reason with many words in it.', 'A note.']);
+      const first = await below(); await p.focus('[role=slider]'); const go = async (k) => { await p.keyboard.press(k); return said(); };
+      is(where('the arrow keys read each stretch'), [await go('ArrowRight'), await go('ArrowRight'), await go('ArrowRight'), await go('ArrowLeft')], ['Planning 1h given, 09:00 to 10:00.', 'Building 1h, 10:00 to 11:00.', 'Waited for you 12s, at 11:00.', 'Building 1h, 10:00 to 11:00.']);
+      is(where('a screen reader hears the same'), [await agents.getAttribute('aria-label'), await agents.getAttribute('aria-valuetext'), await agents.getAttribute('aria-valuenow')], ['Time, Agents', 'Building 1h, 10:00 to 11:00.', '2']);
+      is(where('End goes to the last, and stops there'), [await go('End'), await go('ArrowRight')], Array(2).fill('Building 50m, 13:10 until now.'));
+      const tops = []; for (const k of ['Home', ...Array(7).fill('ArrowRight')]) { await go(k); tops.push(await below()); } is(where('nothing moves when another is chosen'), tops, Array(8).fill(first));
+      await p.evaluate(() => grow(360)); is(where('when the end grows the choice stays and nothing moves'), [await said(), await below(), near(await marks(0, 360), [['is-plan', 0, 60], ['is-work', 60, 60], ['is-you is-short', 120, null], ['is-work', 120.2, 59.8], ['is-nothing', 180, 50], ['is-nothing', 230, 10], ['is-unknown', 240, 10], ['is-work', 250, 110]])], ['Building 1h 50m, 13:10 until now.', first, true]);
+      await go('Escape'); is(where('Escape lets go'), [await said(), await p.locator('.in-timeline-chosen').count()], ['Press the line to read about a stretch, or use the arrow keys.', 0]);
+      await p.keyboard.press('Tab'); await go('ArrowRight'); is(where('the second line is the next Tab stop'), await said(), 'Waited for you 30m, 11:30 to 12:00.');
+      await p.keyboard.press('Tab'); is(where('and then the list'), await p.evaluate(() => document.activeElement.textContent), 'Show all 9 stretches as a list');
+      await p.keyboard.press('Enter'); is(where('the list has all of them'), [await p.locator('tbody tr').count(), (await p.locator('tbody tr').nth(4).innerText()).split('\t')], [9, ['12:00 to 12:50', 'Nothing happened', '50m', 'Paused']]);
+      const box = await agents.boundingBox(); await p.mouse.click(box.x + box.width * 120 / 360 - 3, box.y + 12); is(where('a press beside a thin one finds it'), await said(), 'Waited for you 12s, at 11:00.');
+      await p.mouse.click(box.x + box.width * 30 / 360, box.y + 12); is(where('a press on a stretch chooses it'), await said(), 'Planning 1h given, 09:00 to 10:00.'); is(where('a finger has room on both lines'), (await lines.evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height))).every((x) => x >= 24), true);
+      is(where('no sideways scroll'), await p.evaluate(() => document.documentElement.scrollWidth), width);
+    }),
+    // The words under the line, at any length: they never touch, stay inside and are few. Nor do the marks leave the line.
+    ...[1200, 390, 320].map((width) => async () => {
+      const p = await open(`h(() => { const [d, set] = React.useState({ from: 1, to: 2 }); window.show = (x) => ReactDOM.flushSync(() => set(x)); return h(Intent.Timeline, { name: 'Agents', kinds: [{ key: 'a', words: 'A', look: 'work' }, { key: 'b', words: 'B', look: 'check' }], ...d }); })`, width); await p.evaluate(() => document.fonts.ready);
+      for (const [name, start, minutes, many] of [['a minute', [16, 44], 1, 1], ['ten minutes', [16, 44], 10, 3], ['six hours', [16, 44], 384, 18], ['past midnight', [22, 10], 300, 5], ['two days', [16, 44], 2900, 40], ['nine days', [9, 0], 12960, 27], ['forty days', [9, 0], 57600, 50], ['three years', [9, 0], 1576800, 50], ['thousands of tiny ones', [9, 0], 600, 3000]]) {
+        const got = await p.evaluate(([start, minutes, many]) => {
+          const from = +new Date(2025, 9, 20, ...start), one = minutes * 60000 / many; show({ from, to: from + minutes * 60000, pieces: Array.from({ length: many }, (_, i) => ({ from: from + i * one, to: from + (i + 1) * one, kind: 'ab'[i % 2] })) });
+          const line = document.querySelector('.in-timeline-marks').getBoundingClientRect(), t = [...document.querySelectorAll('.in-timeline-axis span')].map((e) => e.getBoundingClientRect()), m = [...document.querySelectorAll('.in-timeline-marks i')].map((e) => e.getBoundingClientRect());
+          return { apart: t.every((b, i) => !i || b.left - t[i - 1].right >= 4), few: t.length >= 2 && t.length <= 10, inside: [...t, ...m].every((b) => b.left >= line.left - 1 && b.right <= line.right + 1), seen: m.length > 0 && m.every((b) => b.width >= 1.9), some: m.length <= line.width / 3 + 1, wide: document.documentElement.scrollWidth <= innerWidth };
+        }, [start, minutes, many]);
+        is(`${width}, ${name}: words apart and few, marks inside and seen`, got, { apart: true, few: true, inside: true, seen: true, some: true, wide: true });
+      }
+      await p.focus('[role=slider]'); await p.keyboard.press('PageUp'); is(`${width}, of thousands one key goes ten further, and the line is one Tab stop`, [await p.getAttribute('[role=slider]', 'aria-valuenow'), await p.locator('[tabindex="0"]').count()], ['10', 1]);
+    }),
+    async () => {
+      const p = await open(`h(() => { const [d, set] = React.useState({}); window.show = (x) => ReactDOM.flushSync(() => set(x)); return h(Intent.Timeline, d); })`), show = (d) => p.evaluate((d) => { show(eval('(' + d + ')')); return document.querySelector('.in-timeline').innerText.replace(/\s+/g, ' ').trim(); }, d), day = 'new Date(2025, 11, 1, 9)', later = 'new Date(2025, 11, 1, 10)';
+      is('Without data it says so, and makes nothing up', [await show('{}'), await show(`{ unknown: 'It has not begun' }`), await p.getByRole('slider').count()], ['Not known when it began.', 'Not known when it began. It has not begun.', 0]);
+      is('A beginning alone is one time that is not known', await show(`{ from: ${day}, to: ${later} }`), 'It took 1h, from 09:00 to 10:00 on 1 Dec 2025. 09:00 09:10 09:20 09:30 09:40 09:50 10:00 Press the line to read about a stretch, or use the arrow keys. Not known 1h');
+      await show(`{ from: ${day}, to: ${later}, meanwhile: { name: 'You', words: 'Waited', pieces: [] }, kinds: [{ key: 'a', words: 'A', look: 'work' }], pieces: [{ from: ${day}, to: ${later}, kind: 'a' }] }`);
+      is('Without anything that waited there is no second line, and one stretch fills the first', [await p.getByRole('slider').count(), await p.getByText('Waited').count(), await p.locator('.in-timeline-marks i').count(), await p.getByRole('button').count()], [1, 0, 1, 0]);
+      is('One that has just begun', (await show(`{ from: ${day}, now: ${day}, pieces: [] }`)).startsWith('Running for <1s, since 1 Dec 2025, 09:00.'), true);
+      is('Wrong moments and two at once never break it', await show(`{ from: ${day}, to: ${later}, kinds: [{ key: 'a', words: 'A', look: 'work' }, { key: 'b', words: 'B', look: 'check' }], pieces: [{ from: 'x', to: 5, kind: 'a' }, { from: new Date(2025, 11, 1, 8), to: new Date(2025, 11, 1, 9, 40), kind: 'a' }, { from: new Date(2025, 11, 1, 9, 30), to: new Date(2025, 11, 1, 12), kind: 'b' }] }`).then((t) => t.match(/A \S+ B \S+/)?.[0]), 'A 40m B 20m');
+    },
+    async () => {
+      const looks = ['plan', 'work', 'check', 'machine', 'wait', 'you', 'nothing'], p = await open(`h(Intent.Timeline, { from: 1000, to: 801000, kinds: ${JSON.stringify(looks)}.map((k) => ({ key: k, words: k, look: k })), pieces: ${JSON.stringify(looks)}.map((k, i) => ({ from: 1000 + i * 100000, to: 101000 + i * 100000, kind: k })) })`);
+      const plain = () => p.$$eval('.in-timeline-marks i', (l) => new Set(l.map((e) => { const s = getComputedStyle(e), c = /(rgba?|oklab|color)\([^)]*\)/g; return [s.backgroundImage, s.boxShadow, s.borderStyle].join().replace(c, ''); })).size);
+      is('Kinds differ without their colour', await plain(), 8);
+      for (const id of await p.evaluate(() => Theme.THEMES.map((t) => t.id))) {
+        await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; }, id);
+        is(`${id}: work and a person have the colours of the theme`, [await p.look(p.locator('i.is-work').first()), await p.look(p.locator('i.is-you').first())], [await p.token('active'), await p.token('asks')]);
+      }
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

@@ -366,6 +366,151 @@
         grouped && h('tr', null, columns.map(function (c, i) { return c.group && head(i); }))),
       h('tbody', null, lines)));
   }
+  /* A moment as people write it: 24 Dec, 16:44. It is the time where you are. The year is only there when it is not this one. */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayOf(ms) { var d = new Date(ms), y = d.getFullYear(); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (y === new Date().getFullYear() ? '' : ' ' + y); }
+  function clockOf(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function sameDay(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
+  function lengthOf(ms) { return ms < 1000 ? '<1s' : duration(ms, true); }
+  function sentence(t) { return /[.?!]$/.test(t) ? t : t + '.'; }
+  /* The times under a line, as { at, text }: both ends, and between them round times of the smallest step that has room for its words. room: how many letters fit. */
+  function ticksOf(from, to, open, room) {
+    var DAY = 1440, span = (to - from) / 60000, d = new Date(from), one = sameDay(from, to), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+    function end(ms) { return one ? clockOf(ms) : span > 3 * DAY ? dayOf(ms) : dayOf(ms) + ', ' + clockOf(ms); }
+    var first = { at: 0, text: end(from) }, last = { at: 1, text: open ? 'now' : end(to) };
+    // Where a text begins and ends, in letters. The ends stand inside the line, the others in the middle of their time.
+    function left(t) { return t.at * (room - (t === last ? t.text.length : 0)) - (t === first || t === last ? 0 : t.text.length / 2); }
+    function clear(a, b) { return left(a) + a.text.length + 2 <= left(b); }
+    if (first.text === last.text || !clear(first, last)) return [first];
+    var steps = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].map(function (n) { return [n, function (k) { return new Date(y, m, day, 0, k * n); }]; })
+      .concat([1, 2, 7, 14].map(function (n) { return [n * DAY, function (k) { return new Date(y, m, day + k * n); }]; }), [1, 3, 6, 12, 60, 240].map(function (n) { return [n * 30 * DAY, function (k) { return new Date(y, m + k * n, 1); }]; }));
+    for (var i = 0; i < steps.length; i++) {
+      if (span / steps[i][0] > 8) continue;
+      var list = [];
+      for (var k = 0, at; (at = +steps[i][1](k)) < to; k++) if (at > from) list.push({ at: (at - from) / (to - from), text: steps[i][0] < DAY && clockOf(at) !== '00:00' ? clockOf(at) : dayOf(at) });
+      list = list.filter(function (t) { return clear(first, t) && clear(t, last); });
+      if (list.every(function (t, n) { return !n || clear(list[n - 1], t); })) return [first].concat(list, last);
+    }
+    return [first, last];
+  }
+  /* What to draw of stretches. One of 4 pixels or more is as wide as it lasted. One that is shorter alone keeps 2 pixels, over what is beside it.
+     Where shorter ones follow each other, each 3 pixels show the kind that takes most of them, so that a thousand never make the line longer. at: the stretch that a press chooses. */
+  function marksOf(list, from, span, width) {
+    var marks = [], run = [];
+    function px(ms) { return (ms - from) / span * width; }
+    function flush() {
+      if (!run.length) return;
+      var a = list[run[0]].from, b = list[run[run.length - 1]].to, n = Math.max(1, Math.floor((px(b) - px(a)) / 3)), next = 0;
+      for (var c = 0; c < n; c++) {
+        var l = a + (b - a) * c / n, r = a + (b - a) * (c + 1) / n, sums = new Map(), best = null, many = 0;
+        while (next < run.length && list[run[next]].to <= l) next++;
+        for (var j = next; j < run.length && list[run[j]].from < r; j++) {
+          var x = list[run[j]], took = Math.min(x.to, r) - Math.max(x.from, l), s = sums.get(x.kind) || { sum: 0, top: 0 };
+          s.sum += took; if (took > s.top) { s.top = took; s.at = run[j]; } sums.set(x.kind, s); many++; if (!best || s.sum > best.sum) best = s;
+        }
+        if (best) marks.push({ from: l, to: r, at: best.at, many: many, thin: px(r) - px(l) < 3 });
+      }
+      run = [];
+    }
+    list.forEach(function (x, i) { if (px(x.to) - px(x.from) >= 4) { flush(); marks.push({ from: x.from, to: x.to, at: i, many: 1 }); } else { if (run.length && list[run[run.length - 1]].to < x.from) flush(); run.push(i); } });
+    flush(); return marks;
+  }
+  var NOT_KNOWN = { words: 'Not known', look: 'unknown' };
+  /* When something happened, on a line from its beginning to its end, and what each kind of time adds up to.
+     label: what it shows, read out. from, to: moments as Elapsed takes them. Without `to` it goes on, and `now` says until when the data counts. took: how long all of it was, as text.
+     kinds: { key, words, look, shown }, in the order to show them. look: plan, work, check, machine, wait, you or nothing. shown: its sum as text, or { unknown: why }.
+     pieces: { from, to, kind, why, shown }. A moment has one kind. What no piece covers, or has no kind of the list, is "Not known".
+     name: the word before the line. meanwhile: { name, words, shown, text, pieces }, a second line for what waited for a person at the same time. text: more about it.
+     unknown: why nothing is known of its time. notes: what else to know, a sentence each. A length that has no text is worked out. */
+  function Timeline(p) {
+    var from = momentOf(p.from), given = momentOf(p.to), open = given === null, id = R.useId(), line = useRef(null);
+    var room = useState({ width: 600, letters: 80 }), pick = useState(null), all = useState(false), known = from !== null;
+    useLayoutEffect(function () {
+      var el = line.current; if (!el) return;
+      function measure() { var w = el.clientWidth; if (w) room[1](function (was) { return was.width === w ? was : { width: w, letters: w / parseFloat(getComputedStyle(el).fontSize) / .6 }; }); }
+      measure(); var sizes = new ResizeObserver(measure); sizes.observe(el); return function () { sizes.disconnect(); };
+    }, [known]);
+    var why = p.unknown ? sentence(p.unknown) : null;
+    if (!known) return h('div', { className: 'in-timeline', role: 'group', 'aria-label': p.label }, h('p', null, h('b', null, 'Not known when it began.'), why && ' ' + why));
+    var ends = open ? momentOf(p.now) : given;
+    if (ends === null) ends = (p.pieces || []).reduce(function (n, x) { return Math.max(n, momentOf(x.to) || 0); }, 0) || Date.now();
+    ends = Math.max(from, ends); var span = Math.max(1, ends - from), one = sameDay(from, ends);
+    var kinds = (p.kinds || []).filter(Boolean), also = p.meanwhile && Object.assign({ look: 'you' }, p.meanwhile), lanes = [{ name: p.name, list: cut(p.pieces, true) }];
+    if (also && (also.pieces || []).length) lanes.push({ name: also.name, thin: true, list: cut(also.pieces, false) });
+    lanes = lanes.filter(function (l, i) { return !i || l.list.length; });
+    // In order, inside the line and never two at once. `whole`: what is left between them is not known.
+    function cut(pieces, whole) {
+      var at = from, out = [];
+      (pieces || []).map(function (x) { var a = momentOf(x.from), b = x.to === null || x.to === undefined ? ends : momentOf(x.to); return { from: a, to: b, given: x }; }).filter(function (x) { return x.from !== null && x.to !== null; }).sort(function (a, b) { return a.from - b.from; }).forEach(function (x) {
+        var a = Math.max(at, x.from), b = Math.min(ends, x.to); if (b <= a) return;
+        if (whole && a - at >= 1000) out.push({ from: at, to: a, kind: NOT_KNOWN });
+        out.push({ from: a, to: b, why: x.given.why, shown: x.given.shown, kind: whole ? kinds.find(function (k) { return k.key === x.given.kind; }) || NOT_KNOWN : also }); at = b;
+      });
+      if (whole && ends - at >= 1000) out.push({ from: at, to: ends, kind: NOT_KNOWN });
+      return out;
+    }
+    function sum(list) { return list.reduce(function (n, x) { return n + x.to - x.from; }, 0); }
+    // The only stretch of a kind says what its sum says: two roundings of one length would differ.
+    function long(x, list) { return x.shown || typeof x.kind.shown === 'string' && x.kind.shown && list.filter(function (y) { return y.kind === x.kind; }).length === 1 && x.kind.shown || lengthOf(x.to - x.from); }
+    function when(a, b) {
+      function text(ms) { return one ? clockOf(ms) : dayOf(ms) + ', ' + clockOf(ms); }
+      if (open && b === ends) return text(a) + ' until now';
+      return text(a) === text(b) ? 'at ' + text(a) : text(a) + ' to ' + (sameDay(a, b) ? clockOf(b) : text(b));
+    }
+    function told(x, list) { return x.kind.words + ' ' + long(x, list) + ', ' + when(x.from, x.to) + '.' + (x.why ? ' ' + sentence(x.why) : ''); }
+    var main = lanes[0].list, chosen = pick[0] && lanes[pick[0].lane] && lanes[pick[0].lane].list.findIndex(function (x) { return x.from === pick[0].from; }), is = pick[0] && chosen >= 0 && lanes[pick[0].lane].list[chosen];
+    function choose(lane, i) { var x = lanes[lane].list[i]; pick[1](x ? { lane: lane, from: x.from } : null); }
+    // The sums: the kinds that are there, and what is not known of the line itself.
+    var lost = main.filter(function (x) { return x.kind === NOT_KNOWN; }), sums = kinds.map(function (k) { var mine = main.filter(function (x) { return x.kind === k; }); return [k, k.shown && typeof k.shown === 'object' ? 'not known' : k.shown || (mine.length ? lengthOf(sum(mine)) : '')]; }).concat([[NOT_KNOWN, lost.length ? lengthOf(sum(lost)) : '']]).filter(function (s) { return s[1]; });
+    // Two that follow each other for different reasons are one time in which nothing happened.
+    var still = main.reduce(function (l, x) { var last = l[l.length - 1]; if (x.kind.look !== 'nothing') return l; if (last && last.to === x.from) { last.to = x.to; last.of.push(x); } else l.push({ from: x.from, to: x.to, of: [x] }); return l; }, []).reduce(function (a, b) { return a && a.to - a.from >= b.to - b.from ? a : b; }, null);
+    var reasons = still && still.of.map(function (x) { return sentence(x.why || 'Not known why'); }).filter(function (t, i, l) { return l.indexOf(t) === i; }).join(' ');
+    var stillFor = still && (still.of.length === 1 ? long(still.of[0], main) : main.filter(function (x) { return x.kind === still.of[0].kind; }).length === still.of.length && typeof still.of[0].kind.shown === 'string' && still.of[0].kind.shown || lengthOf(still.to - still.from));
+    function lead() {
+      var took = h('b', null, p.took || lengthOf(ends - from)), today = sameDay(from, Date.now());
+      if (open) return h('p', null, 'Running for ', took, ', since ' + (today ? clockOf(from) + ' today' : dayOf(from) + ', ' + clockOf(from)) + '.');
+      return h('p', null, 'It took ', took, one ? ', from ' + clockOf(from) + ' to ' + clockOf(ends) + (today ? ' today' : ' on ' + dayOf(from)) : ', from ' + dayOf(from) + ', ' + clockOf(from) + ' to ' + dayOf(ends) + ', ' + clockOf(ends), '.');
+    }
+    function lane(l, n) {
+      var list = l.list, at = is && pick[0].lane === n ? chosen : -1, marks = marksOf(list, from, span, room[0].width);
+      function key(e) {
+        var to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at < 0 ? list.length - 1 : at - 1, ArrowDown: at < 0 ? list.length - 1 : at - 1, PageUp: at + 10, PageDown: at < 0 ? list.length - 1 : at - 10, Home: 0, End: list.length - 1 }[e.key];
+        if (e.key === 'Escape' && at >= 0) { e.preventDefault(); e.stopPropagation(); return pick[1](null); }
+        if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault(); choose(n, Math.max(0, Math.min(list.length - 1, to)));
+      }
+      // The nearest one, so that a finger finds a thin one too.
+      function press(e) {
+        var b = e.currentTarget.getBoundingClientRect(), t = from + (e.clientX - b.left) / b.width * span, near = 6 / b.width * span, on = marks.find(function (m) { return t >= m.from && t <= m.to; });
+        function off(m) { return Math.abs((m.from + m.to) / 2 - t); }
+        var thin = marks.filter(function (m) { return m.thin && off(m) <= near; }).sort(function (a, b) { return off(a) - off(b); })[0];
+        if (thin && (!on || on.to - on.from > near * 3)) on = thin;
+        if (on) choose(n, on.at === at ? -1 : on.at);
+      }
+      function style(a, b, thin) { var x = (a - from) / span * 100, w = (b - a) / span * 100; return thin ? { left: 'min(' + x + '%, 100% - 2px)', width: 2 } : { left: x + '%', width: 'calc(' + w + '% - 1px)' }; }
+      return h(R.Fragment, { key: n }, h('span', { className: 'in-timeline-name', 'aria-hidden': true }, l.name),
+        h('div', Object.assign({ className: cx('in-timeline-line', l.thin && 'is-thin') }, list.length && { role: 'slider', tabIndex: 0, 'aria-label': [p.label, l.name].filter(Boolean).join(', ') || 'Time', 'aria-valuemin': 0, 'aria-valuemax': list.length, 'aria-valuenow': at + 1, 'aria-valuetext': at < 0 ? 'None chosen of ' + list.length : told(list[at], list), onKeyDown: key, onClick: press }),
+          h('span', { className: 'in-timeline-marks' }, marks.map(function (m, i) { var x = list[m.at]; return h('i', { key: i, className: cx('is-' + (x.kind.look || 'work'), m.thin && 'is-short'), title: m.many > 1 ? m.many + ' short stretches, mostly ' + x.kind.words : told(x, list), style: style(m.from, m.to, m.thin) }); }),
+            at >= 0 && h('span', { className: 'in-timeline-chosen', style: { left: 'clamp(0px, ' + (is.from - from) / span * 100 + '%, 100% - 2px)', width: 'max(2px, ' + (is.to - is.from) / span * 100 + '%)' } }))));
+    }
+    var texts = lanes.reduce(function (l, x) { return l.concat(x.list.map(function (y) { return told(y, x.list); })); }, []), hint = 'Press the line to read about a stretch, or use the arrow keys.';
+    var many = texts.length, longest = texts.reduce(function (a, b) { return b.length > a.length ? b : a; }, hint);
+    function table(l, n) {
+      var whys = l.list.some(function (x) { return x.why; });
+      return h('div', { key: n, role: 'group', 'aria-label': l.name }, lanes.length > 1 && h('p', { 'aria-hidden': true }, l.name), h(Table, { columns: ['When', 'What', 'How long'].concat(whys ? 'Why' : []), rows: l.list.map(function (x) { return [when(x.from, x.to), x.kind.words, long(x, l.list)].concat(whys ? x.why || '' : []); }) }));
+    }
+    return h('div', { className: 'in-timeline', role: 'group', 'aria-label': p.label }, lead(), why && h('p', null, why),
+      h('div', { className: cx('in-timeline-lanes', lanes.some(function (l) { return l.name; }) && 'has-names') }, lanes.map(lane),
+        h('div', { ref: line, className: 'in-timeline-axis', 'aria-hidden': true }, ticksOf(from, ends, open, room[0].letters).map(function (t, i) { return h('span', { key: i, className: t.at === 0 ? 'is-first' : t.at === 1 ? 'is-last' : undefined, style: { left: t.at * 100 + '%' } }, t.text); }))),
+      // The longest text holds the room, so nothing below moves when another stretch is chosen.
+      many > 0 && h('p', { className: 'in-timeline-said', 'data-longest': longest + ' mmmm' }, h('span', null, is ? h(R.Fragment, null, h('b', null, is.kind.words), told(is, lanes[pick[0].lane].list).slice(is.kind.words.length)) : hint)),
+      sums.length > 0 && h('ul', { className: 'in-timeline-sums', 'aria-label': 'Each kind of time' }, sums.map(function (s, i) { return h('li', { key: i }, h('i', { 'aria-hidden': true, className: 'is-' + (s[0].look || 'work') }), s[0].words + ' ', h('b', null, s[1])); })),
+      kinds.filter(function (k) { return k.shown && typeof k.shown === 'object'; }).map(function (k, i) { return h('p', { key: 'u' + i }, k.words + ' is not known. ' + sentence(k.shown.unknown || 'Nothing says why')); }),
+      also && (also.shown || lanes[1]) && h('p', null, h('span', { className: 'in-timeline-you' }, also.words + ' ' + (also.shown || lengthOf(sum(lanes[1].list)))), also.text && ' ' + also.text),
+      still && h('p', null, 'The longest time that nothing happened: ', h('b', null, stillFor), ', ' + when(still.from, still.to) + '. ' + reasons),
+      (p.notes || []).map(function (t, i) { return h('p', { key: 'n' + i }, t); }),
+      many > 1 && h('div', { className: 'in-timeline-all' }, h(TextButton, { 'aria-expanded': all[0], 'aria-controls': all[0] ? id : undefined, onClick: function () { all[1](!all[0]); } }, all[0] ? 'Hide the list' : 'Show all ' + many + ' stretches as a list'), all[0] && h('div', { id: id }, lanes.map(table))));
+  }
   function Row(p) {
     return h('a', Object.assign(follow(p, p.onClick), { 'aria-current': p.current ? 'true' : undefined, className: 'in-row' }),
       h('span', { className: 'in-row-main' }, h('span', { className: 'in-row-title' }, p.title), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
@@ -1446,5 +1591,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Timeline: Timeline, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
