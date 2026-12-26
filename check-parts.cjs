@@ -157,8 +157,11 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await box.fill('and /pr'); is('only at the beginning', await list.count(), 0);
     },
     async () => {
-      const p = await open(`h('div', null, h(Intent.Loading), h(Intent.Working, { label: 'Works' }))`), moves = () => p.$eval('.in-working i', (i) => getComputedStyle(i).animationName);
-      is('Loading waits a second before it shows', await p.innerText('.in-loading'), ''); await p.waitForTimeout(1100); is('and then says so', await p.innerText('.in-loading'), 'Loading');
+      // The page itself writes down when the part was drawn and when its word came: how fast it is read here does not count.
+      const saw = `window.SAW = {}; new MutationObserver(() => { const e = document.querySelector('#t .in-loading'); if (!e) return; SAW.drawn ??= performance.now(); if (e.textContent) SAW.word ??= performance.now(); }).observe(document, { childList: true, subtree: true, characterData: true })`;
+      const p = await open(`h('div', null, h(Intent.Loading), h(Intent.Working, { label: 'Works' }))`, 1200, saw), moves = () => p.$eval('.in-working i', (i) => getComputedStyle(i).animationName);
+      await p.waitForFunction(() => window.SAW.word); const { drawn, word } = await p.evaluate(() => window.SAW);
+      is('Loading waits a second before it shows', word - drawn > 990 || `${Math.round(word - drawn)} ms`, true); is('and then says so', await p.innerText('.in-loading'), 'Loading');
       is('Working moves', await moves(), 'in-working'); await p.emulateMedia({ reducedMotion: 'reduce' }); is('and stands still for who wants that', await moves(), 'none');
     },
     async () => {
