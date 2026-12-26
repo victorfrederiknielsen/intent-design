@@ -82,7 +82,7 @@ const server = http.createServer((q, s) => {
     await p.click('#menu'); is('a click closes', [await has(p, M), await at(p)], [0, '#menu']);
     await p.click('#menu'); await p.click('#text', { force: true }); await p.waitForTimeout(30); is('a press beside it closes', [await has(p, M), await at(p)], [0, '#menu']);
     await p.click('#menu'); await p.click('#after'); await p.waitForTimeout(30); is('a press on a button gives it the focus', [await has(p, M), await at(p)], [0, '#after']);
-    await p.click('#menu'); const b = await p.locator('#menu').boundingBox(), m = await p.locator(M).boundingBox(); is('it lies under its button', [Math.round(m.x - b.x), Math.round(m.y - b.y - b.height)], [0, 4]);
+    await p.click('#menu'); await p.mouse.move(0, 790); await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)); const b = await p.locator('#menu').boundingBox(), m = await p.locator(M).boundingBox(); is('it lies under its button', [Math.round(m.x - b.x), Math.round(m.y - b.y - b.height)], [0, 4]);
     await p.setViewportSize({ width: 200, height: 300 }); await p.waitForTimeout(100); const s = await p.locator(M).boundingBox(); is('it stays on a small screen', s.x >= 0 && s.y >= 0 && s.x + s.width <= 200 && s.y + s.height <= 300, true);
     await p.close();
   }
