@@ -179,6 +179,16 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
 .in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
+/* The whole row is pressed. The dot is an edge, so it stays when a system takes the grounds away. */
+.in-choice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); cursor: pointer; }
+.in-choice:hover { background: var(--hover); }
+.in-choice:has(:checked) { background: var(--band); }
+.in-choice input { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: var(--space-4); height: var(--space-4); margin: var(--space-0\.5) 0 0; border: 1px solid var(--edge); border-radius: var(--radius-full); background: var(--raised); cursor: inherit; }
+.in-choice input:checked { border-color: var(--ink); background: var(--ground); }
+.in-choice input:checked::before { content: ''; border: calc(var(--unit) * 1.25) solid var(--ink); border-radius: var(--radius-full); }
+.in-choice:hover input:not(:disabled) { border-color: var(--ink); }
+.in-choice-words { flex: 0 1 var(--measure); min-width: 0; overflow-wrap: anywhere; color: var(--ink-soft); } .in-choice-words > * { display: block; } .in-choice-words strong { font-weight: 500; color: var(--ink); }
+.in-choices.is-off .in-choice { cursor: default; } .in-choices.is-off .in-choice:not(:has(:checked)) { background: none; } .in-choices.is-off .in-choice-words > * { color: var(--ink-faint); } .in-choices.is-off input { opacity: .5; }
 /* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */
 .in-composer { position: relative; display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
 @media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
@@ -700,7 +710,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 
 @media (max-width: 767px) {
-  .in-header, .in-bar, .in-inset, .in-linenote, .in-setting, .in-setup-row, .in-row, .in-log-row, .in-log-divider, .in-path-milestone, .in-path-step, .in-decision, .in-ask { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .in-header, .in-bar, .in-inset, .in-linenote, .in-setting, .in-choice, .in-setup-row, .in-row, .in-log-row, .in-log-divider, .in-path-milestone, .in-path-step, .in-decision, .in-ask { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-plan-action { grid-column: 2; }
   .in-setup { grid-template-columns: minmax(0, 1fr) auto; } .in-setup-row > .in-setup-choices { grid-column: 1 / -1; grid-row: 2; padding-left: var(--setup-in); } .in-setup-choices > .in-select { flex: 1 1 calc(var(--unit) * 36); width: auto; min-width: 0; }
   .in-table tr > :first-child { padding-left: var(--space-4); } .in-table tr > :last-child { padding-right: var(--space-4); }

@@ -625,6 +625,29 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await show(`{ kinds: [{ key: 'a', words: 'Review and fixing', look: 'work' }, { key: 'n', words: 'Nothing happened', look: 'nothing' }], from: at(-2), to: at(27), pieces: [{ from: at(-2), to: at(10), kind: 'a' }, { from: at(10), to: at(27), kind: 'n', why: 'An agent worked, but on no pull request of this' }] }`); await p.evaluate(() => { document.body.style.padding = '0 24px'; }); await p.getByRole('button').click();
       is('The list breaks no word on a phone, and the page stays as wide', [await p.$$eval('.in-timeline :is(th, td)', (l) => l.flatMap((e) => { const n = e.firstChild; return n ? [...n.data.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((m) => m[0]) : []; })), await p.evaluate(() => document.documentElement.scrollWidth)], [[], 390]);
     },
+    // Choices: one of a few, each with what it means. The browser does the keys, so these ask whether it still can.
+    async () => {
+      const three = `[{ value: 'a', label: 'I do', text: 'You merge.' }, { value: 'b', label: 'After I approve', text: 'Once, for all.' }, { value: 'c', label: 'By itself' }]`;
+      const p = await open(`h(() => { const [v, set] = React.useState('a'); window.SAID = window.SAID || []; return h('div', null, h(Intent.Choices, { label: 'Who merges', options: ${three}, onChange: (x) => SAID.push(x) }), h(Intent.Choices, { label: 'Held', options: ${three}, value: v, onChange: (x) => { window.ASKED = x; if (x !== 'c') set(x); } }), h(Intent.Choices, { label: 'Off', options: ${three}, defaultValue: 'b', disabled: true, onChange: () => { window.WRONG = true; } })); })`);
+      const group = (name) => p.getByRole('radiogroup', { name, exact: true }), on = (name) => group(name).getByRole('radio').evaluateAll((l) => l.map((e) => +e.checked).join('')), first = group('Who merges'), rows = first.locator('.in-choice');
+      is('One of the choices is chosen from the start', [await on('Who merges'), await on('Held'), await on('Off')], ['100', '100', '010']);
+      is('The title names a choice, and its text describes it', await first.getByRole('radio').evaluateAll((l) => l.map((e) => { const said = (k) => (e.getAttribute(k) || '').split(' ').filter(Boolean).map((i) => document.getElementById(i).textContent).join(' '); return [said('aria-labelledby'), said('aria-describedby')]; })), [['I do', 'You merge.'], ['After I approve', 'Once, for all.'], ['By itself', '']]);
+      const places = () => p.$$eval('.in-choice, .in-choice *', (l) => l.map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })), before = await places(), box = await rows.nth(1).boundingBox();
+      await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole row chooses, and only in its own list', [await on('Who merges'), await on('Held'), await on('Off')], ['010', '100', '010']);
+      is('Nothing moves when another one is chosen', await places(), before);
+      await p.mouse.move(0, 790); is('The chosen row has the quiet ground', [await p.look(rows.nth(1)), await p.look(rows.nth(0))], [await p.token('band'), 'rgba(0, 0, 0, 0)']);
+      await p.keyboard.press('ArrowDown'); is('An arrow key chooses the next one, and the focus is seen', [await on('Who merges'), await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)], ['001', 'solid']);
+      await p.keyboard.press('ArrowDown'); is('After the last comes the first', await on('Who merges'), '100'); is('It says each choice once', await p.evaluate(() => SAID), ['b', 'c', 'a']);
+      await p.keyboard.press('Tab'); is('A list is one Tab stop', await p.evaluate(() => document.activeElement.closest('[role=radiogroup]').getAttribute('aria-label')), 'Held');
+      await group('Held').getByText('After I approve').click(); is('With a value it shows what the app took', await on('Held'), '010');
+      await group('Held').getByText('By itself').click(); is('A choice that is refused is not shown', [await p.evaluate(() => ASKED), await on('Held')], ['c', '010']);
+      await p.keyboard.press('ArrowUp'); await p.keyboard.press('Space'); is('Nor by a key, and Space chooses', await on('Held'), '010');
+      await group('Off').getByText('I do').click({ force: true }); is('What is off cannot be chosen', [await on('Off'), await p.evaluate(() => window.WRONG ?? null), await group('Off').getByRole('radio').evaluateAll((l) => l.every((e) => e.disabled))], ['010', null, true]);
+    },
+    async () => {
+      const p = await open(`h(Intent.Choices, { label: 'Long', options: [{ value: 'a', label: 'x'.repeat(90), text: 'y'.repeat(200) }, { value: 'b', label: 'Short', text: 'z' }] })`, 320);
+      is('Long words wrap on a phone, and the marks keep their size', [await p.evaluate(() => document.documentElement.scrollWidth), await p.$$eval('.in-choice input', (l) => l.map((e) => [e.offsetWidth, e.offsetHeight]))], [320, [[16, 16], [16, 16]]]);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

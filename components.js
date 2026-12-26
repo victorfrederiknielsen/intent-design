@@ -153,6 +153,16 @@
       return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
+  /* A few answers, each with what it means. Exactly one is chosen: `value`, or without it what was pressed last, at first `defaultValue` or the first one. options: [{ value, label, text }]. onChange(value) is asked; with `value`, nothing changes until that does. */
+  function Choices(p) {
+    var s = useState(p.defaultValue === undefined ? choice(p.options[0]).value : p.defaultValue), v = p.value === undefined ? s[0] : p.value, id = R.useId();
+    return h('div', { role: 'radiogroup', 'aria-label': p.label, 'aria-disabled': p.disabled || undefined, className: cx('in-choices', p.disabled && 'is-off') }, p.options.map(function (o, i) {
+      o = choice(o); var mine = id + i;
+      return h('label', { key: o.value, className: 'in-choice' },
+        h('input', { type: 'radio', name: id, value: o.value, checked: v === o.value, disabled: p.disabled, 'aria-labelledby': mine + 'n', 'aria-describedby': o.text ? mine + 't' : undefined, onChange: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }),
+        h('span', { className: 'in-choice-words' }, h('strong', { id: mine + 'n' }, o.label), o.text && h('span', { id: mine + 't' }, o.text)));
+    }));
+  }
   /* Something you turn on or off, with what it is. text: what it does. meta: what more there is to know. */
   function Setting(p) {
     return h('div', { className: 'in-setting' }, h('div', { className: 'in-setting-words' }, h('strong', null, p.title), p.text && h('p', null, p.text), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
@@ -1596,5 +1606,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Timeline: Timeline, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Choices: Choices, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Timeline: Timeline, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
