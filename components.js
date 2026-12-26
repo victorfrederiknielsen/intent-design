@@ -525,10 +525,12 @@
   function Facts(p) {
     return h('dl', { className: 'in-facts', 'aria-label': p.label }, p.items.filter(function (f) { return f && f[1] !== null && f[1] !== undefined && f[1] !== false && f[1] !== ''; }).map(function (f) { return h('div', { key: f[0] }, h('dt', null, f[0]), h('dd', null, f[1])); }));
   }
+  /* A length of time on a board, as text. The word before it is only read out. */
+  function boardTime(word, text) { return text ? h('span', { className: 'in-time in-board-time' }, h('span', { className: 'in-heard' }, word + ' '), text) : null; }
   /* One thing on a board. With `card` it is work that goes on, and the whole of it opens it. Without, it is a line with a mark.
-     over: where it belongs. mark: a word about its state. text: what goes on now. works: something works on it now, and on a card the sign of that takes the place of `text`, with the time from `since`. waits: what has to come first. blocks: its pull requests. ask: { label, href }, what only you can do; the whole of it then takes the colour of asks. */
+     over: where it belongs. mark: a word about its state. text: what goes on now. works: something works on it now, and on a card the sign of that takes the place of `text`, with the time from `since`. waits: what has to come first. blocks: its pull requests. ask: { label, href, waited }, what only you can do; the whole of it then takes the colour of asks. waited: for how long, as text in the short form, such as 3h 12m. It stands after the link and does not count by itself. Leave it out when it is not known. */
   function BoardItem(p) {
-    var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h(Status, { tone: 'you', href: c.ask.href, onClick: c.ask.onClick, card: c.title ? undefined : c.id, label: c.ask.label + (c.title ? ': ' + c.title : '') }, c.ask.label);
+    var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h('span', { className: 'in-board-ask' }, h(Status, { tone: 'you', href: c.ask.href, onClick: c.ask.onClick, card: c.title ? undefined : c.id, label: c.ask.label + (c.title ? ': ' + c.title : '') }, c.ask.label), boardTime('waits', c.ask.waited));
     if (c.card) return h('li', { className: cx('in-board-card', ask && 'is-asking') },
       (c.over || c.mark) && h('div', { className: 'in-board-over' }, c.over && h('span', null, c.over), c.mark),
       c.title && h('a', Object.assign(follow(c, c.onClick), { className: 'in-board-link', 'data-card': c.id }), c.title),
@@ -544,13 +546,17 @@
     // What goes on comes first, with more room.
     return [true, false].map(function (card) { var l = p.items.filter(function (i) { return !!i.card === card; }); return l.length > 0 && h('ol', { key: String(card), className: card ? undefined : 'in-path' }, l.map(function (i, n) { return h(BoardItem, { key: i.id || n, item: i, prs: p.prs }); })); });
   }
-  /* lanes: [{ id, title, href, right, items, done, asks }]. Every lane has the same width; the board scrolls when they do not fit. `done` is a closed bar that says how much is in it.
+  /* lanes: [{ id, title, href, right, took, items, done, asks }]. Every lane has the same width; the board scrolls when they do not fit. `done` is a closed bar that says how much is in it.
+     right: a word about its state. took: how long it ran in all, as text, such as 6h 24m. As soon as one lane has it, `right` and `took` of every lane stand on a line of their own under the title, which then takes two lines at most.
      tiles: { title, items } stands above the lanes, for work that goes on in all of them. Then a lane is a state, not a project.
      prs: show the pull requests under the blocks. On a phone there is one lane at a time; `chosen` and `onChoose` let the app keep which. */
   function Board(p) {
     var phone = usePhone(), own = useState(null), box = useRef(null), held = useRef(null), tiles = p.tiles && p.tiles.items.length ? p.tiles : null;
     var all = (phone && tiles ? [Object.assign({ id: 'tiles' }, tiles)] : []).concat(p.lanes), want = p.chosen === undefined ? own[0] : p.chosen;
     var one = phone && (all.filter(function (l) { return l.id === want; })[0] || all[0]), shown = one ? [one] : p.lanes;
+    var timed = all.some(function (l) { return l.took; });
+    function under(l) { return timed && (l.right || l.took) && h('div', { className: 'in-board-under' }, l.right, boardTime('ran for', l.took)); }
+    function name(l) { var cut = timed && { className: 'in-board-name', title: l.title }; return l.href || l.onClick ? h('a', Object.assign(follow(l, l.onClick), cut), l.title) : cut ? h('span', cut, l.title) : l.title; }
     var grid = { gridTemplateColumns: phone ? 'minmax(0, 1fr)' : 'repeat(' + shown.length + ', var(--lane))' };
     // What moves to another lane is a new element. The focus goes with it.
     useLayoutEffect(function () {
@@ -579,10 +585,10 @@
     return h('div', { ref: box, className: 'in-board', onKeyDown: key,
         onFocus: function (e) { held.current = e.target.dataset.card || null; }, onBlur: function (e) { if (e.target.isConnected) held.current = null; } },
       one && h('div', { className: 'in-board-pick' }, h(Select, { label: p.pick || 'Show', value: one.id, onChange: function (e) { own[1](e.target.value); p.onChoose && p.onChoose(e.target.value); }, options: all.map(function (l) { return { value: l.id, label: l.title + (l.asks ? ', needs you' : '') }; }) }),
-        one.right, (one.href || one.onClick) && h('a', Object.assign(follow(one, one.onClick), { className: 'in-iconbtn', 'aria-label': 'Open ' + one.title, title: 'Open ' + one.title }), h(Icon, { name: 'arrow-right' }))),
+        !timed && one.right, (one.href || one.onClick) && h('a', Object.assign(follow(one, one.onClick), { className: 'in-iconbtn', 'aria-label': 'Open ' + one.title, title: 'Open ' + one.title }), h(Icon, { name: 'arrow-right' })), under(one)),
       !phone && tiles && h('section', { 'aria-label': tiles.title, 'data-lane': 'tiles' }, h(SectionBar, { title: tiles.title }), h('ol', { className: 'in-board-tiles' }, tiles.items.map(function (i, n) { return h(BoardItem, { key: i.id || n, item: i, prs: p.prs }); }))),
       h('div', { className: 'in-board-wide' },
-        !phone && h('div', { className: 'in-board-heads', style: grid }, shown.map(function (l) { return h('div', { key: l.id, className: cx('in-board-head', !p.tiles && 'is-lane') }, h('h2', null, l.href || l.onClick ? h('a', follow(l, l.onClick), l.title) : l.title), l.right); })),
+        !phone && h('div', { className: cx('in-board-heads', timed && 'has-times'), style: grid }, shown.map(function (l) { return h('div', { key: l.id, className: cx('in-board-head', !p.tiles && 'is-lane') }, h('h2', null, name(l)), timed ? under(l) : l.right); })),
         h('div', { className: 'in-board-cells', style: grid }, shown.map(lane))));
   }
   /* What a project has, and where each part stands. groups: [[{ id, label, href, icon or state, end, current }]], or { label, items } for a group with a name. `end` is a place.
