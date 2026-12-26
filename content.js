@@ -203,7 +203,7 @@ var BASE = [
 ];
 
 /* Where the time of a project went. parts: [kind, minutes, why], one after the other. beside: [begins after, minutes] of what waited for you. */
-var SPENT = [{ key: 'plan', words: 'Planning', look: 'plan' }, { key: 'build', words: 'Building', look: 'work' }, { key: 'review', words: 'Review and fixing', look: 'check' }, { key: 'checks', words: 'Waited for checks', look: 'machine' }, { key: 'merge', words: 'Waited for a merge', look: 'wait' }, { key: 'you', words: 'Waited for you', look: 'you' }, { key: 'none', words: 'Nothing happened', look: 'nothing' }];
+var SPENT = [{ key: 'plan', words: 'Planning', look: 'plan' }, { key: 'build', words: 'Building', look: 'work' }, { key: 'tests', words: 'Tests', look: 'test' }, { key: 'review', words: 'Review and fixing', look: 'check' }, { key: 'checks', words: 'Waited for checks', look: 'machine' }, { key: 'merge', words: 'Waited for a merge', look: 'wait' }, { key: 'you', words: 'Waited for you', look: 'you' }, { key: 'none', words: 'Nothing happened', look: 'nothing' }];
 function spent(from, parts, beside, more) {
   var at = from, pieces = parts.map(function (x) { var a = at; at += x[1] * 60000; return { from: a, to: at, kind: x[0], why: x[2] }; });
   return E('Timeline', Object.assign({ label: 'Where the time went', name: 'Agents', from: from, now: at, kinds: SPENT, pieces: pieces,
@@ -211,7 +211,7 @@ function spent(from, parts, beside, more) {
 }
 /* Nine in the morning, so many days ago. */
 function morning(days) { var d = new Date(OPENED_AT); return +new Date(d.getFullYear(), d.getMonth(), d.getDate() - days, 9); }
-var NORMAL = [['plan', 29], ['build', 42], ['review', 21], ['merge', 9], ['build', 68], ['review', 44], ['build', 15], ['review', 14], ['checks', 6], ['build', 61], ['review', 12], ['none', 4, 'The agent had ended its turn'], ['build', 35], ['review', 15], ['build', 9]];
+var NORMAL = [['plan', 29], ['build', 42], ['review', 21], ['merge', 9], ['build', 40], ['tests', 28], ['review', 26], ['tests', 18], ['build', 15], ['review', 14], ['checks', 6], ['build', 61], ['review', 12], ['none', 4, 'The agent had ended its turn'], ['build', 35], ['review', 15], ['build', 9]];
 function spentNormal() { return spent(ago(384 * 60), NORMAL, [[31, 5], [163, 43], [250, 32]]); }
 function spentEmpty() { return spent(ago(251 * 60), [['plan', 29], ['build', 42], ['review', 21], ['merge', 9], ['none', 97, 'The agent hit its limit'], ['build', 39], ['review', 14]]); }
 function spentDone() { return spent(morning(3), [['plan', 30], ['build', 75], ['you', 20], ['build', 50], ['none', 40, 'Paused'], ['review', 50], ['checks', 10], ['merge', 35]], [[80, 15]], { to: morning(3) + 310 * 60000 }); }

@@ -418,7 +418,7 @@
   var NOT_KNOWN = { words: 'Not known', look: 'unknown' };
   /* When something happened, on a line from its beginning to its end, and what each kind of time adds up to.
      label: what it shows, read out. from, to: moments as Elapsed takes them. Without `to` it goes on, and `now` says until when the data counts. A `to` that cannot be read is an end that is not known. took: how long all of it was, as text.
-     kinds: { key, words, look, shown }, in the order to show them. look: plan, work, check, machine, wait, you or nothing. shown: its sum as text, or { unknown: why }.
+     kinds: { key, words, look, shown }, in the order to show them. look: plan, work, test, check, machine, wait, you or nothing. shown: its sum as text, or { unknown: why }.
      pieces: { from, to, kind, why, shown }. A moment has one kind. What no piece covers, or has no kind of the list, is "Not known".
      name: the word before the line. meanwhile: { name, words, shown, text, pieces }, with `shown` as a kind has it, a second line for what waited for a person at the same time. text: more about it.
      unknown: why nothing is known of its time. notes: what else to know, a sentence each. A length that has no text is worked out. */
