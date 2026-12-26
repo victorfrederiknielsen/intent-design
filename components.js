@@ -1115,9 +1115,9 @@
   function Diff(p) {
     return h('div', { className: 'in-diff', role: 'group', 'aria-label': p.label || 'What changed' }, p.lines.map(function (l, i) { var k = DIFF[l[0]] || [undefined, '', '']; return h('div', { key: i, className: k[0] }, h('i', { 'aria-hidden': true }, k[1]), h('span', null, k[2] && h('span', { className: 'in-heard' }, k[2]), l.slice(1) || '\u00a0')); }));
   }
-  /* Something only you can answer: the claim or the question, and its two answers beside it. text: what helps you answer. children: more to fill in, in the same place. */
+  /* Something only you can answer: the claim or the question, and its two answers beside it. title: the words, or a list of them, with a line for each. text: what helps you answer. children: more to fill in, in the same place. */
   function Ask(p) {
-    return h('section', { className: 'in-ask', 'aria-label': p.label || 'Needs you' }, h('div', { className: 'in-ask-line' }, h('div', { className: 'in-ask-words' }, h('p', { className: 'in-ask-title' }, p.title), p.text && h('p', null, p.text)), p.actions && h('div', { className: 'in-ask-answers' }, p.actions)), p.children);
+    return h('section', { className: 'in-ask', 'aria-label': p.label || 'Needs you' }, h('div', { className: 'in-ask-line' }, h('div', { className: 'in-ask-words' }, Array.isArray(p.title) ? h('ul', { className: 'in-ask-title' }, p.title.map(function (t, i) { return h('li', { key: i }, t); })) : h('p', { className: 'in-ask-title' }, p.title), p.text && h('p', null, p.text)), p.actions && h('div', { className: 'in-ask-answers' }, p.actions)), p.children);
   }
   /* Its state and time stand above it when you give `when`. An open one then takes the colour of asks. answer: what was decided, under its question. */
   function Decision(p) {
