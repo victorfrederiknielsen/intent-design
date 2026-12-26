@@ -593,9 +593,9 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Wrong moments and two at once never break it', await show(`{ from: ${day}, to: ${later}, kinds: [{ key: 'a', words: 'A', look: 'work' }, { key: 'b', words: 'B', look: 'check' }], pieces: [{ from: 'x', to: 5, kind: 'a' }, { from: new Date(2025, 11, 1, 8), to: new Date(2025, 11, 1, 9, 40), kind: 'a' }, { from: new Date(2025, 11, 1, 9, 30), to: new Date(2025, 11, 1, 12), kind: 'b' }] }`).then((t) => t.match(/A \S+ B \S+/)?.[0]), 'A 40m B 20m');
     },
     async () => {
-      const looks = ['plan', 'work', 'check', 'machine', 'wait', 'you', 'nothing'], p = await open(`h(Intent.Timeline, { from: 1000, to: 801000, kinds: ${JSON.stringify(looks)}.map((k) => ({ key: k, words: k, look: k })), pieces: ${JSON.stringify(looks)}.map((k, i) => ({ from: 1000 + i * 100000, to: 101000 + i * 100000, kind: k })) })`);
+      const looks = ['plan', 'work', 'test', 'check', 'machine', 'wait', 'you', 'nothing'], p = await open(`h(Intent.Timeline, { from: 1000, to: 901000, kinds: ${JSON.stringify(looks)}.map((k) => ({ key: k, words: k, look: k })), pieces: ${JSON.stringify(looks)}.map((k, i) => ({ from: 1000 + i * 100000, to: 101000 + i * 100000, kind: k })) })`);
       const plain = () => p.$$eval('.in-timeline-marks i', (l) => new Set(l.map((e) => { const s = getComputedStyle(e), c = /(rgba?|oklab|color)\([^)]*\)/g; return [s.backgroundImage, s.boxShadow, s.borderStyle].join().replace(c, ''); })).size);
-      is('Kinds differ without their colour', await plain(), 8);
+      is('Kinds differ without their colour', await plain(), 9);
       for (const id of await p.evaluate(() => Theme.THEMES.map((t) => t.id))) {
         await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; }, id);
         is(`${id}: work and a person have the colours of the theme`, [await p.look(p.locator('i.is-work').first()), await p.look(p.locator('i.is-you').first())], [await p.token('active'), await p.token('asks')]);
