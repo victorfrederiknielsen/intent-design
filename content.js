@@ -202,10 +202,10 @@ var BASE = [
 { id: 'icons', t: 'Icons', g: 'A second way to say the word beside it.', view: 'icons' }
 ];
 
-/* A report of how long things took, in minutes. In a row the parts add up to what it took. */
+/* A report of how long things took, in minutes. In a row the parts add up to what it took, so without one of them that is not known either. */
 function report() {
   function time(m) { return typeof m === 'number' ? I.duration(m * 60000, true) : m; }
-  function line(id, title, parts, rows, more) { return Object.assign({ id: id, title: title, cells: [parts.reduce(function (n, m) { return n + (typeof m === 'number' ? m : 0); }, 0)].concat(parts).map(time), rows: rows }, more); }
+  function line(id, title, parts, rows, more) { return Object.assign({ id: id, title: title, cells: [parts.some(function (m) { return m && m.unknown; }) ? { unknown: 'A part of it is not known.' } : parts.reduce(function (n, m) { return n + m; }, 0)].concat(parts).map(time), rows: rows }, more); }
   return { label: 'How long each project took', columns: ['What', { label: 'Took', strong: true }, 'Planning', { label: 'Building', group: 'Worked' }, { label: 'Review and fixing', group: 'Worked' }, { label: 'For a merge', group: 'Waited' }, { label: 'For you', group: 'Waited' }, { label: 'For another', group: 'Waited' }], defaultOpen: ['links', 'stop'], rows: [
     line('links', 'Invite links', [12, 118, 74, 41, 263, null], [
       line('create', 'Create a link from a lab', [null, 47, 21, 9, 35, null], [line('412', 'Make a link and copy it', [null, 47, 21, 9, 35, null])]),

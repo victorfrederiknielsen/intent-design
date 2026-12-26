@@ -529,6 +529,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       const p = await open(`h(Intent.Breakdown, { label: 'Many', columns: ['What', 'Took'], rows: Array.from({ length: 400 }, (_, i) => ({ id: i, title: 'Row ' + i, cells: [i + 'm'], rows: [{ id: 'u' + i, title: 'Under ' + i, cells: [i + 'h'] }] })) })`), many = () => p.locator('tbody tr').count(), was = await many();
       await p.getByRole('button', { name: 'Row 399', exact: true }).click(); is('Several hundred rows: only what is open is there', [was, await many()], [400, 401]);
+      const odd = await open(`h(R.Fragment, null, h('p', null, 'Beside it'), h(Intent.Breakdown, { columns: ['What', 'A', 'B', 'C', 'D', 'E'], rows: [{ id: 1, title: 'A', cells: [{}, { unknown: '' }, { unknown: true }, NaN, true] }] }))`.replace('R.Fragment', 'React.Fragment'));
+      is('What is not known never breaks the page, also without a reason', [await odd.getByText('Beside it').count(), await odd.getByRole('button', { name: 'Not known: Nothing says why' }).count()], [1, 5]);
+      const twice = await open(`h(() => { const [n, set] = React.useState(1); window.renew = set; const one = [{ id: 'same', title: 'Same', cells: [n + 'm'] }], a = { id: 'a', title: 'A', rows: one }, b = { id: 'b', title: 'B', rows: one }; return h(Intent.Breakdown, { columns: ['What', 'Took'], defaultOpen: ['a', 'b'], rows: n === 1 ? [a, b] : [b, a] }); })`);
+      await twice.evaluate(() => window.renew(4)); await twice.getByText('4m').first().waitFor(); is('One that stands under two rows has the new number in both', await twice.locator('tbody td').allInnerTexts(), ['–\nnone', '4m', '–\nnone', '4m']);
       const plain = await open(`h(Intent.Breakdown, { columns: ['What', 'Took'], rows: [{ id: 1, title: 'A', cells: ['1m'] }] })`); is('Without groups there is one line of heads', [await plain.locator('thead tr').count(), await plain.locator('[rowspan]').count(), await plain.getByRole('button').count()], [1, 0, 0]);
     },
   ];
