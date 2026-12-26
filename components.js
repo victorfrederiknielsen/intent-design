@@ -320,6 +320,52 @@
   function Table(p) {
     return h('div', { className: 'in-table-wrap' }, h('table', { className: 'in-table' }, h('thead', null, h('tr', null, p.columns.map(function (c, i) { return h('th', { key: i, scope: 'col' }, c); }))), h('tbody', null, p.rows.map(function (r, i) { return h('tr', { key: i }, r.map(function (c, j) { return h('td', { key: j }, c); })); }))));
   }
+  /* A table whose rows open into the level below, as deep as it goes. The first column names the row, the others hold numbers. An empty one is for the page to say.
+     label: what it shows, read out. columns: a name, or { label, group, strong, words }. group: a word over the columns beside each other that share it. strong: the number you look for first. words: it holds words, such as names of models, so it starts at the left.
+     rows: { id, title, meta, href, onClick, cells, rows }. id: what is open goes by it, so one that stands under two rows opens in both. meta: quiet words after the title. cells: one text for each column after the first. Nothing is read as "none", and { unknown: why } or anything else shows a question mark that says why.
+     defaultOpen: the ids that are open at first. After that the table keeps what you opened, also when `rows` are new. */
+  function Breakdown(p) {
+    var s = useState(function () { return new Set(p.defaultOpen); }), open = s[0], id = R.useId(), lines = [];
+    var columns = p.columns.map(function (c) { return typeof c === 'object' ? c : { label: c }; }), grouped = columns.some(function (c) { return c.group; });
+    // Columns beside each other with one group stand under one head. Every other column is a run of its own.
+    var runs = columns.reduce(function (l, c, i) { var last = l[l.length - 1]; if (c.group && last && last.group === c.group) last.many++; else l.push({ group: c.group, at: i, many: 1 }); return l; }, []);
+    // Each column is as wide as the widest text at any level, also where it is closed, so that nothing moves sideways when a row opens.
+    var texts = R.useMemo(function () {
+      var l = p.columns.map(function () { return new Set(); });
+      (function walk(rows) { rows.forEach(function (r) { (r.cells || []).forEach(function (c, i) { if (l[i + 1] && (typeof c === 'string' || typeof c === 'number')) l[i + 1].add(c); }); if (r.rows) walk(r.rows); }); })(p.rows);
+      return l.map(function (x) { return Array.from(x).join('\n'); });
+    }, [p.rows, p.columns]);
+    function turn(r) { s[1](function (was) { var now = new Set(was); if (!now.delete(r.id)) now.add(r.id); return now; }); }
+    function look(i) { return cx(i === 0 && 'is-first', i === columns.length - 1 && 'is-last', columns[i].strong && 'is-strong', columns[i].words && 'is-words'); }
+    function head(i) { return h('th', { key: i, scope: 'col', rowSpan: grouped && !columns[i].group ? 2 : undefined, 'data-widest': texts[i], className: look(i) }, columns[i].label); }
+    function cell(c) {
+      if (c === null || c === undefined || c === false || c === '') return h(R.Fragment, null, h('span', { 'aria-hidden': true }, '–'), h('span', { className: 'in-heard' }, 'none'));
+      if (typeof c === 'string' || typeof c === 'number' && !isNaN(c) || R.isValidElement(c)) return c;
+      // Whatever else comes is not known. One wrong cell never takes the page with it.
+      var why = typeof c.unknown === 'string' && c.unknown || 'Nothing says why';
+      return h(Popover, { label: 'Not known', align: 'end', trigger: h('button', { type: 'button', className: 'in-breakdown-unknown', 'aria-label': 'Not known: ' + why }, '?') }, h('p', null, why));
+    }
+    // The key is the way to the row, as one can stand under two others.
+    function line(r, level, over) {
+      var key = over + '/' + r.id;
+      var opens = r.rows && r.rows.length > 0, goes = r.href || r.onClick, on = opens && open.has(r.id), name = id + lines.length;
+      var title = goes ? h('a', Object.assign(follow(r, r.onClick), { id: name }), r.title) : r.title, icon = h(Icon, { name: 'chevron-right', size: 14, className: 'in-chevron' });
+      function press(more, inside) { return h('button', Object.assign({ type: 'button', 'aria-expanded': on, onClick: function () { turn(r); } }, more), inside); }
+      lines.push(h('tr', { key: key }, h('th', { scope: 'row', className: cx(look(0), !level && 'is-top', opens && !goes && 'is-opening'), style: { '--level': level } },
+        h('div', { className: 'in-breakdown-name' },
+          // A title that is a link keeps its own press, so the icon alone opens the row.
+          opens && goes && press({ className: 'in-breakdown-turn', 'aria-labelledby': name }, icon),
+          opens && !goes ? press({ className: 'in-breakdown-title' }, h(R.Fragment, null, icon, r.title)) : h('span', { className: cx('in-breakdown-title', opens && 'is-over') }, title),
+          r.meta && h('span', { className: 'in-row-meta' }, r.meta), level > 0 && h('span', { className: 'in-heard' }, 'level ' + (level + 1)))),
+        columns.slice(1).map(function (c, i) { return h('td', { key: i, className: look(i + 1) }, cell(r.cells && r.cells[i])); })));
+      if (on) r.rows.forEach(function (x) { line(x, level + 1, key); });
+    }
+    p.rows.forEach(function (r) { line(r, 0, ''); });
+    return h('div', { className: 'in-breakdown' }, h('table', { 'aria-label': p.label }, runs.map(function (g) { return h('colgroup', { key: g.at, span: g.many }); }),
+      h('thead', null, h('tr', null, runs.map(function (g) { return g.group ? h('th', { key: g.at, scope: 'colgroup', colSpan: g.many, className: cx('in-breakdown-group', g.at + g.many === columns.length && 'is-last') }, h('span', null, g.group)) : head(g.at); })),
+        grouped && h('tr', null, columns.map(function (c, i) { return c.group && head(i); }))),
+      h('tbody', null, lines)));
+  }
   function Row(p) {
     return h('a', Object.assign(follow(p, p.onClick), { 'aria-current': p.current ? 'true' : undefined, className: 'in-row' }),
       h('span', { className: 'in-row-main' }, h('span', { className: 'in-row-title' }, p.title), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
@@ -1400,5 +1446,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();
