@@ -729,6 +729,17 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const p = await open(`h(Intent.Choices, { label: 'Long', options: [{ value: 'a', label: 'x'.repeat(90), text: 'y'.repeat(200) }, { value: 'b', label: 'Short', text: 'z' }] })`, 320);
       is('Long words wrap on a phone, and the marks keep their size', [await p.evaluate(() => document.documentElement.scrollWidth), await p.$$eval('.in-choice input', (l) => l.map((e) => [e.offsetWidth, e.offsetHeight]))], [320, [[16, 16], [16, 16]]]);
     },
+    async () => {
+      const words = 'A stopped link shows a page that says so, and whoever has it open sees that at once', two = `h('button', { className: 'in-btn is-sm' }, 'It is true'), h('button', { className: 'in-btn is-sm' }, 'Send it back')`, ask = (title, more = '') => `h(Intent.Ask, { label: 'Is it true?', title: ${title}, actions: h(React.Fragment, null, ${two}), ${more} })`;
+      const draw = `h('div', null, ${ask(`['${words}', 'You can start it again', 'Nobody loses work']`, "text: 'Tried on a phone'")}, ${ask(`'${words}, ${words}, ${words}'`)}, ${ask("'Short'")})`;
+      // How far the middle of the first answer is from that of the first line, and whether the answers begin below the words.
+      const at = (p) => p.$$eval('.in-ask', (l) => l.map((e) => { const r = document.createRange(), t = document.createTreeWalker(e.querySelector('.in-ask-title'), NodeFilter.SHOW_TEXT).nextNode(); r.selectNodeContents(t); const line = r.getClientRects()[0], b = e.querySelector('button').getBoundingClientRect(), w = e.querySelector('.in-ask-words').getBoundingClientRect(); return [Math.abs((line.top + line.bottom - b.top - b.bottom) / 2) <= 3, b.top >= w.bottom, b.left >= w.right]; }));
+      const p = await open(draw), wide = await at(p);
+      is('Several things to answer are a list, and one is a paragraph', await p.$$eval('.in-ask-title', (l) => l.map((e) => [e.tagName, e.parentElement.closest('p') === null, [...e.children].map((x) => x.tagName).join()])), [['UL', true, 'LI,LI,LI'], ['P', true, ''], ['P', true, '']]);
+      is('Each has a mark, and what helps you answer is softer', await p.$eval('.in-ask', (e) => [getComputedStyle(e.querySelector('ul')).listStyleType, getComputedStyle(e.querySelector('ul + p')).color === getComputedStyle(e.querySelector('li')).color]), ['disc', false]);
+      is('The answers are level with the first line, beside the words', wide, Array(3).fill([true, false, true]));
+      const phone = await open(draw, 390); is('On a phone they are under the words', (await at(phone)).map((x) => x[1]), [true, true, true]); is('and nothing scrolls sideways', await phone.evaluate(() => document.documentElement.scrollWidth), 390);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));
