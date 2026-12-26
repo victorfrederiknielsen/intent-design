@@ -545,14 +545,21 @@ a.in-path-title:hover { text-decoration: underline; }
 .in-process-by { margin-left: var(--space-1); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
 .in-process-end { font-size: var(--tiny); color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
 .in-process-came { grid-column: 2 / -1; min-width: 0; overflow-wrap: anywhere; } .in-process-back { display: flex; gap: var(--space-2); color: var(--ink-soft); } .in-process-back > .in-icon { flex: none; margin-top: 2px; }
-/* On one line. Where it is narrow, in its own letters, every mark stays and only the step it is at keeps its word. */
+/* On one line. Where it is narrow, in its own letters, every mark stays and only the step it is at keeps its word, and one with a time, which says nothing without it. */
 .in-process-line { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--small); }
 .in-process-line > ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .in-process-line > ol > li { position: relative; display: flex; align-items: center; gap: var(--space-1\.5); min-width: 0; color: var(--ink-soft); } .in-process-line > ol > .is-at { color: var(--word); font-weight: 500; }
 .in-process-line > ol > li:not(:last-child)::after { content: ''; flex: none; width: calc(var(--unit) * 3); height: 1px; background: var(--edge); }
+/* A time has room for the longest one from the start. The line to the next step fills what is left of it, so there is no hole and nothing moves when the time comes or grows. */
+.in-process-line .in-process-end { --way: calc(var(--unit) * 3); display: flex; align-self: stretch; align-items: center; gap: inherit; min-width: 5em; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.in-process-line li:not(:last-child) > .in-process-end { min-width: calc(5em + var(--space-1\.5) + var(--way)); } .in-process-line li:not(:last-child) > .in-process-end::after { content: ''; flex: 1 0 var(--way); height: 1px; background: var(--edge); }
+.in-process-line > ol > li.has-time::after { content: none; }
+/* A letter without width, as large as the name, so that the smaller time stands on the same line as the name. */
+.in-process-line .in-process-end > span:last-child::before { content: '\200B'; content: '\200B' / ''; font-size: var(--small); }
 @container (max-width: 34em) {
+  .in-process-line > ol:has(> .is-at) .in-process-end { --way: var(--space-1\.5); }
   .in-process-line > ol:has(> .is-at) { gap: var(--space-1); } .in-process-line > ol:has(> .is-at) > li { gap: var(--space-1); } .in-process-line > ol:has(> .is-at) > li:not(:last-child)::after { width: var(--space-1\.5); }
-  .in-process-line > ol:has(> .is-at) > li:not(.is-at) > .in-process-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .in-process-line > ol:has(> .is-at) > li:not(.is-at, .has-time) > .in-process-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @container (max-width: 18em) { .in-process-line > ol:has(> .is-at) > li:not(:last-child)::after { display: none; } }
 /* The icon and its colour say how a pull request stands. The words after its name say what holds or moves it. */
