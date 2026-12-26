@@ -153,6 +153,25 @@
       return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
+  /* A few answers, each with what it means. Exactly one is chosen: `value`, or without it what was pressed last, at first `defaultValue` or the first one. options: [{ value, label, text }]. onChange(value) is asked; with `value`, nothing changes until that does, and null chooses none.
+     A choice can have consequences, so the arrow keys only look: they move the focus and stop at the ends. Space, Enter or a press chooses. Tab stops at the chosen one, and leaves from wherever the focus is. The inputs share no `name`, as a browser then has its own idea of where Tab stops; so they say their place themselves. */
+  function Choices(p) {
+    var s = useState(p.defaultValue === undefined ? choice(p.options[0]).value : p.defaultValue), v = p.value === undefined ? s[0] : p.value, id = R.useId(), f = useState(null), all = p.options.map(function (o) { return choice(o).value; });
+    var stop = f[0] !== null && all.indexOf(f[0].on) >= 0 ? all.indexOf(f[0].on) : Math.max(0, all.indexOf(v));
+    function choose(to) { s[1](to); p.onChange && p.onChange(to); }
+    function key(e, i) {
+      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat && all[i] !== v) choose(all[i]); return; }
+      var by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+      if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); var to = e.currentTarget.closest('[role=radiogroup]').querySelectorAll('input')[i + by]; if (to) to.focus();
+    }
+    return h('div', { role: 'radiogroup', 'aria-label': p.label, 'aria-disabled': p.disabled || undefined, className: cx('in-choices', p.disabled && 'is-off') }, p.options.map(function (o, i) {
+      o = choice(o); var mine = id + i;
+      return h('label', { key: o.value, className: 'in-choice' },
+        h('input', { type: 'radio', 'aria-posinset': i + 1, 'aria-setsize': all.length, value: o.value, checked: v === o.value, disabled: p.disabled, 'aria-labelledby': mine + 'n', 'aria-describedby': o.text ? mine + 't' : undefined, tabIndex: i === stop ? 0 : -1, onFocus: function () { f[1]({ on: o.value }); }, onBlur: function () { f[1](null); }, onKeyDown: function (e) { key(e, i); }, onChange: function () { choose(o.value); } }),
+        h('span', { className: 'in-choice-words' }, h('strong', { id: mine + 'n' }, o.label), o.text && h('span', { id: mine + 't' }, o.text)));
+    }));
+  }
   /* Something you turn on or off, with what it is. text: what it does. meta: what more there is to know. */
   function Setting(p) {
     return h('div', { className: 'in-setting' }, h('div', { className: 'in-setting-words' }, h('strong', null, p.title), p.text && h('p', null, p.text), p.meta && h('span', { className: 'in-row-meta' }, p.meta)),
@@ -1596,5 +1615,5 @@
       h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
   }
 
-  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Timeline: Timeline, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
+  window.Intent = { Frame: Frame, Document: Document, Canvas: Canvas, Icon: Icon, placeOf: placeOf, Place: Place, Source: Source, Blocks: Blocks, Contents: Contents, Workspace: Workspace, Popover: Popover, Several: Several, Ask: Ask, iconNames: Object.keys(ICONS), Button: Button, TextButton: TextButton, IconButton: IconButton, Badge: Badge, Working: Working, Elapsed: Elapsed, duration: duration, Loading: Loading, Status: Status, Progress: Progress, Field: Field, Form: Form, Facts: Facts, Select: Select, Switch: Switch, Setting: Setting, Segmented: Segmented, Choices: Choices, Composer: Composer, Pictures: Pictures, LargePicture: LargePicture, Start: Start, Unread: Unread, Shell: Shell, PageHeader: PageHeader, SectionBar: SectionBar, BarDetails: BarDetails, Inset: Inset, LineNote: LineNote, WithAside: WithAside, AsideSection: AsideSection, Table: Table, Breakdown: Breakdown, Timeline: Timeline, Row: Row, Board: Board, Dialog: Dialog, Menu: Menu, Palette: Palette, Markdown: Markdown, Command: Command, EventLog: EventLog, Path: Path, Stages: Stages, Process: Process, PullRequest: PullRequest, Setup: Setup, Plan: Plan, Talk: Talk, Team: Team, Flow: Flow, Output: Output, Diff: Diff, Decision: Decision };
 })();

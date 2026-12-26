@@ -625,6 +625,51 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await show(`{ kinds: [{ key: 'a', words: 'Review and fixing', look: 'work' }, { key: 'n', words: 'Nothing happened', look: 'nothing' }], from: at(-2), to: at(27), pieces: [{ from: at(-2), to: at(10), kind: 'a' }, { from: at(10), to: at(27), kind: 'n', why: 'An agent worked, but on no pull request of this' }] }`); await p.evaluate(() => { document.body.style.padding = '0 24px'; }); await p.getByRole('button').click();
       is('The list breaks no word on a phone, and the page stays as wide', [await p.$$eval('.in-timeline :is(th, td)', (l) => l.flatMap((e) => { const n = e.firstChild; return n ? [...n.data.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((m) => m[0]) : []; })), await p.evaluate(() => document.documentElement.scrollWidth)], [[], 390]);
     },
+    // Choices: one of a few, each with what it means.
+    async () => {
+      const three = `[{ value: 'a', label: 'I do', text: 'You merge.' }, { value: 'b', label: 'After I approve', text: 'Once, for all.' }, { value: 'c', label: 'By itself' }]`;
+      const p = await open(`h(() => { const [v, set] = React.useState('a'); window.SAID = window.SAID || []; return h('div', null, h(Intent.Choices, { label: 'Who merges', options: ${three}, onChange: (x) => SAID.push(x) }), h(Intent.Choices, { label: 'Held', options: ${three}, value: v, onChange: (x) => { window.ASKED = x; if (x !== 'c') set(x); } }), h(Intent.Choices, { label: 'Off', options: ${three}, defaultValue: 'b', disabled: true, onChange: () => { window.WRONG = true; } })); })`);
+      const group = (name) => p.getByRole('radiogroup', { name, exact: true }), on = (name) => group(name).getByRole('radio').evaluateAll((l) => l.map((e) => +e.checked).join('')), first = group('Who merges'), rows = first.locator('.in-choice');
+      is('One of the choices is chosen from the start', [await on('Who merges'), await on('Held'), await on('Off')], ['100', '100', '010']);
+      is('The title names a choice, and its text describes it', await first.getByRole('radio').evaluateAll((l) => l.map((e) => { const said = (k) => (e.getAttribute(k) || '').split(' ').filter(Boolean).map((i) => document.getElementById(i).textContent).join(' '); return [said('aria-labelledby'), said('aria-describedby')]; })), [['I do', 'You merge.'], ['After I approve', 'Once, for all.'], ['By itself', '']]);
+      const places = () => p.$$eval('.in-choice, .in-choice *', (l) => l.map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })), before = await places(), box = await rows.nth(1).boundingBox();
+      await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole row chooses, and only in its own list', [await on('Who merges'), await on('Held'), await on('Off')], ['010', '100', '010']);
+      is('Nothing moves when another one is chosen', await places(), before);
+      await p.mouse.move(0, 790); is('The chosen row has the quiet ground', [await p.look(rows.nth(1)), await p.look(rows.nth(0))], [await p.token('band'), 'rgba(0, 0, 0, 0)']);
+      await group('Held').getByText('After I approve').click(); is('With a value it shows what the app took', await on('Held'), '010');
+      await group('Held').getByText('By itself').click(); is('A choice that is refused is not shown', [await p.evaluate(() => ASKED), await on('Held')], ['c', '010']);
+      await group('Off').getByText('I do').click({ force: true }); is('What is off cannot be chosen', [await on('Off'), await p.evaluate(() => window.WRONG ?? null), await group('Off').getByRole('radio').evaluateAll((l) => l.every((e) => e.disabled))], ['010', null, true]);
+    },
+    // Its keys: the arrows look, Space and Enter choose. Two lists, in a form, and an app that answers later.
+    async () => {
+      const three = `[{ value: 'a', label: 'A', text: 'a' }, { value: 'b', label: 'B', text: 'b' }, { value: 'c', label: 'C', text: 'c' }]`;
+      const p = await open(`h(() => { const [v, set] = React.useState('b'), [w, setW] = React.useState(null); window.SAID = window.SAID || []; window.SENT = window.SENT || 0; window.answer = (x) => ReactDOM.flushSync(() => set(x));
+        return h('form', { onSubmit: (e) => { e.preventDefault(); SENT++; } }, h('button', { type: 'button' }, 'Before'), h(Intent.Choices, { label: 'One', options: ${three}, value: v, onChange: (x) => { SAID.push(x); if (window.SOON) set(x); } }), h(Intent.Choices, { label: 'Two', options: ${three}, value: w, onChange: setW }), h('button', null, 'After')); })`);
+      const press = async (...all) => { for (const k of all) await p.keyboard.press(k); }, at = () => p.evaluate(() => { const e = document.activeElement, g = e.closest('[role=radiogroup]'); return g ? g.getAttribute('aria-label') + ' ' + e.value : e.textContent; });
+      const dots = (name) => p.getByRole('radiogroup', { name }).getByRole('radio').evaluateAll((l) => l.map((e) => +e.checked).join('')), stops = (name) => p.getByRole('radiogroup', { name }).getByRole('radio').evaluateAll((l) => l.map((e) => e.tabIndex)), said = () => p.evaluate(() => SAID.splice(0));
+      const walk = async (...all) => { const l = []; for (const k of all) { await press(k); l.push(await at()); } return l; };
+      is('Each says its place in the list', await p.getByRole('radiogroup', { name: 'Two' }).getByRole('radio').evaluateAll((l) => l.map((e) => e.ariaPosInSet + ' of ' + e.ariaSetSize)), ['1 of 3', '2 of 3', '3 of 3']);
+      await p.getByText('Before').focus(); is('Tab goes to the chosen one', await walk('Tab'), ['One b']);
+      is('The arrows go one by one and stop at the ends', await walk('ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowUp'), ['One c', 'One c', 'One b', 'One a', 'One a', 'One b', 'One a']);
+      is('They choose nothing', [await said(), await dots('One')], [[], '010']);
+      is('The one with the focus is the stop', await stops('One'), [0, -1, -1]);
+      const look = () => p.$$eval('.in-choice', (l) => l.slice(0, 2).map((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e.querySelector('input'), '::before').content !== 'none']));
+      for (const [name, media] of [['light', {}], ['forced colours', { forcedColors: 'active' }]]) { await p.emulateMedia(media); is(`Focus is a line round the row and chosen a dot, ${name}`, await look(), [['solid', false], ['none', true]]); } await p.emulateMedia({ forcedColors: 'none' });
+      is('Tab leaves from one that is not chosen, and with none chosen goes to the first', await walk('Tab'), ['Two a']);
+      is('The list that was left stops at the chosen one again', await stops('One'), [-1, 0, -1]);
+      is('Out, and back in from behind', await walk('ArrowDown', 'Tab', 'Shift+Tab', 'Shift+Tab', 'ArrowDown', 'Shift+Tab'), ['Two b', 'After', 'Two a', 'One b', 'One c', 'Before']);
+      await press('Tab', 'ArrowUp', 'Space'); is('Space asks for the one with the focus, and the dot waits for the app', [await said(), await dots('One')], [['a'], '010']);
+      await press('Enter'); is('So does Enter, without sending the form', [await said(), await dots('One'), await p.evaluate(() => SENT)], [['a'], '010', 0]);
+      await p.getByRole('radiogroup', { name: 'One' }).getByText('C', { exact: true }).click(); is('And a press', [await said(), await dots('One')], [['c'], '010']);
+      await p.evaluate(() => { window.SOON = true; }); await press('Enter'); is('Shown at once', [await said(), await dots('One')], [['c'], '001']);
+      await press('Enter', 'Space'); is('The chosen one is not asked for again', await said(), []);
+      await p.evaluate(() => answer('b')); is('A late refusal puts the dot back, and the focus stays', [await dots('One'), await at()], ['010', 'One c']);
+      await press('Space'); is('It can be asked for again', [await said(), await dots('One')], [['c'], '001']);
+    },
+    async () => {
+      const p = await open(`h(Intent.Choices, { label: 'Long', options: [{ value: 'a', label: 'x'.repeat(90), text: 'y'.repeat(200) }, { value: 'b', label: 'Short', text: 'z' }] })`, 320);
+      is('Long words wrap on a phone, and the marks keep their size', [await p.evaluate(() => document.documentElement.scrollWidth), await p.$$eval('.in-choice input', (l) => l.map((e) => [e.offsetWidth, e.offsetHeight]))], [320, [[16, 16], [16, 16]]]);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));
