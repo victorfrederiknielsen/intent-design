@@ -5,8 +5,8 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
   const url = `http://localhost:${server.address().port}/`, browser = await chromium.launch(), bad = []; let n = 0;
   const is = (what, got, want) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
   // A page with only the part on it. draw is the source of a React element.
-  const open = async (draw, width = 1200, init) => {
-    const p = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+  const open = async (draw, width = 1200, init, more) => {
+    const p = await (await browser.newContext({ viewport: { width, height: 800 }, ...more })).newPage();
     if (init) await p.addInitScript(init);
     p.on('pageerror', (e) => bad.push(`${draw.slice(0, 40)}: ${e.message}`));
     p.draw = async () => { await p.goto(url); await p.waitForFunction(() => window.PAGES); await p.evaluate((d) => { document.body.innerHTML = '<div id="t"></div>'; window.h = React.createElement; ReactDOM.createRoot(document.getElementById('t')).render(eval(d)); }, draw); await p.waitForSelector('#t > *', { state: 'attached' }); };
@@ -555,7 +555,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is(where('the second line'), near(await marks(1), [['is-you', 150, 30]]), true);
       is(where('each kind is added up, a given text is kept'), await p.$$eval('.in-timeline-sums li', (l) => l.map((e) => e.textContent)), ['Planning 1h given', 'Building 2h 49m', 'Merge not known', 'Waited for you 12s', 'Nothing happened 1h', 'Not known 10m']);
       const words = (await p.$$eval('.in-timeline > p:not(.in-timeline-said)', (l) => l.map((e) => e.textContent)));
-      is(where('the words'), words, ['Running for 5h 0m given, since 1 Dec 2025, 09:00.', 'Merge is not known. Nobody kept it.', 'Waited for you 30m at the same time.', 'The longest time that nothing happened: 1h, 12:00 to 13:00. Paused. It was closed for a long while, and that is a reason with many words in it.', 'A note.']);
+      is(where('the words'), words, ['Running for 5h 0m given, since 1 Dec 2025, 09:00.', 'Merge is not known. Nobody kept it.', 'Waited for you 30m at the same time.', 'The longest time that nothing happened: 1h, 12:00 to 13:00. Paused (50m). It was closed for a long while, and that is a reason with many words in it (10m).', 'A note.']);
       const first = await below(); await p.focus('[role=slider]'); const go = async (k) => { await p.keyboard.press(k); return said(); };
       is(where('the arrow keys read each stretch'), [await go('ArrowRight'), await go('ArrowRight'), await go('ArrowRight'), await go('ArrowLeft')], ['Planning 1h given, 09:00 to 10:00.', 'Building 1h, 10:00 to 11:00.', 'Waited for you 12s, at 11:00.', 'Building 1h, 10:00 to 11:00.']);
       is(where('a screen reader hears the same'), [await agents.getAttribute('aria-label'), await agents.getAttribute('aria-valuetext'), await agents.getAttribute('aria-valuenow')], ['Time, Agents', 'Building 1h, 10:00 to 11:00.', '2']);
@@ -600,6 +600,30 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
         await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; }, id);
         is(`${id}: work and a person have the colours of the theme`, [await p.look(p.locator('i.is-work').first()), await p.look(p.locator('i.is-you').first())], [await p.token('active'), await p.token('asks')]);
       }
+    },
+    // A finger. Five minutes are about 5 pixels wide here, and the nearest small stretch wins, but not well inside a large one.
+    async () => {
+      const p = await open(`h(() => { const at = (h, m) => +new Date(2025, 11, 1, h, m); return h(Intent.Timeline, { name: 'Agents', from: at(9, 0), to: at(15, 24), kinds: [{ key: 'a', words: 'Building', look: 'work' }, { key: 'y', words: 'Waited for you', look: 'you' }], pieces: [{ from: at(9, 0), to: at(11, 0), kind: 'a' }, { from: at(11, 0), to: at(11, 5), kind: 'y' }, { from: at(11, 5), to: at(15, 24), kind: 'a' }], meanwhile: { name: 'You', words: 'Asked you', pieces: [{ from: at(9, 31), to: at(9, 36) }] } }); })`, 390, undefined, { hasTouch: true });
+      const tap = async (n, beside) => { const x = await p.getByRole('slider').nth(n).evaluate((e) => { const b = e.querySelector('i.is-you').getBoundingClientRect(); return [b.left, b.right, b.top + b.height / 2]; }); await p.touchscreen.tap(beside < 0 ? x[0] + beside : beside > 0 ? x[1] + beside : (x[0] + x[1]) / 2, x[2]); const said = await p.innerText('.in-timeline-said'); await p.getByRole('slider').nth(n).focus(); await p.keyboard.press('Escape'); return said.split(/ \d| the /)[0]; };
+      for (const [n, small, far] of [[0, 'Waited for you', 'Building'], [1, 'Asked you', 'Press']]) { const got = []; for (const x of [-8, -5, -1, 0, 1, 5, 8, -30, 30]) got.push(await tap(n, x)); is(`A finger finds a small stretch from beside it, line ${n + 1}`, got, [...Array(7).fill(small), far, far]); }
+    },
+    async () => {
+      const p = await open(`h(() => { const [d, set] = React.useState({}); window.show = (x) => ReactDOM.flushSync(() => set(x)); return h(Intent.Timeline, d); })`, 390), kinds = `[{ key: 'a', words: 'A', look: 'work' }, { key: 'b', words: 'B', look: 'check' }, { key: 'n', words: 'Nothing happened', look: 'nothing' }]`;
+      const show = (d) => p.evaluate(([d, k]) => { const at = (h, m = 0) => +new Date(2025, 11, 1, h, m), kinds = eval(k); show(eval('(' + d + ')')); return [...document.querySelectorAll('.in-timeline > p:not(.in-timeline-said)')].map((e) => e.textContent); }, [d, kinds]);
+      const still = async (list) => (await show(`{ kinds, from: at(9), to: at(18), pieces: ${list} }`)).find((t) => /longest/.test(t));
+      is('Of several empty times the longest is named, wherever it stands', [await still(`[{ from: at(9), to: at(10), kind: 'n', why: 'One' }, { from: at(10), to: at(11), kind: 'a' }, { from: at(11), to: at(14), kind: 'n', why: 'Two' }, { from: at(14), to: at(15), kind: 'a' }, { from: at(15), to: at(17), kind: 'n', why: 'Three' }, { from: at(17), to: at(18), kind: 'a' }]`)], ['The longest time that nothing happened: 3h, 11:00 to 14:00. Two.']);
+      is('Each of several reasons has its own length, the longest first', await still(`[{ from: at(9), to: at(10), kind: 'a' }, { from: at(10), to: at(10, 5), kind: 'n', why: 'Paused' }, { from: at(10, 5), to: at(14), kind: 'n' }, { from: at(14), to: at(18), kind: 'a' }]`), 'The longest time that nothing happened: 4h, 10:00 to 14:00. Not known why (3h 55m). Paused (5m).');
+      is('The same reason twice is one, with its whole length', await still(`[{ from: at(9), to: at(10), kind: 'n', why: 'Paused' }, { from: at(10), to: at(10, 30), kind: 'n', why: 'It was closed.' }, { from: at(10, 30), to: at(11), kind: 'n', why: 'Paused' }, { from: at(11), to: at(18), kind: 'a' }]`), 'The longest time that nothing happened: 2h, 09:00 to 11:00. Paused (1h 30m). It was closed (30m).');
+      is('A reason that is not known never becomes the one of another time', await still(`[{ from: at(9), to: at(10), kind: 'n', why: 'Paused' }, { from: at(10), to: at(11), kind: 'a' }, { from: at(11), to: at(14), kind: 'n' }, { from: at(14), to: at(18), kind: 'a' }]`), 'The longest time that nothing happened: 3h, 11:00 to 14:00. Not known why.');
+      const end = async (to) => [(await show(`{ kinds, from: at(9), ${to} now: at(12), pieces: [{ from: at(9), to: at(10), kind: 'a' }] }`))[0], (await p.locator('.in-timeline-axis span').last().innerText())];
+      is('Only without an end it goes on', [await end(''), await end('to: null,')], Array(2).fill(['Running for 3h, since 1 Dec 2025, 09:00.', 'now']));
+      is('An end that cannot be read is not known', [await end(`to: 'soon',`), await end('to: NaN,')], Array(2).fill(['It began 1 Dec 2025, 09:00. Not known when it ended.', '10:00']));
+      is('What waited can be not known', (await show(`{ kinds, from: at(9), to: at(10), pieces: [], meanwhile: { name: 'You', words: 'Waited for you', shown: { unknown: 'There is no log' }, text: 'at the same time.', pieces: [] } }`))[1], 'Waited for you is not known. There is no log.');
+      // In each three, A takes 2 of 3.5 but the longest one is B.
+      const spots = await p.evaluate((k) => { const from = +new Date(2025, 11, 1, 9), kinds = eval(k), pieces = []; let at = from; for (let i = 0; i < 1500; i++) for (const [kind, n] of [['a', 1000], ['b', 1500], ['a', 1000]]) pieces.push({ from: at, to: at += n, kind }); show({ kinds, from, to: at, pieces }); const l = [...document.querySelectorAll('.in-timeline-marks i')]; return [l.length > 50, [...new Set(l.map((e) => e.classList[0]))], l.every((e) => /^\d+ short stretches, mostly A$/.test(e.title))]; }, kinds);
+      is('A spot with many short ones shows the kind that takes most of it', spots, [true, ['is-work'], true]);
+      await show(`{ kinds: [{ key: 'a', words: 'Review and fixing', look: 'work' }, { key: 'n', words: 'Nothing happened', look: 'nothing' }], from: at(-2), to: at(27), pieces: [{ from: at(-2), to: at(10), kind: 'a' }, { from: at(10), to: at(27), kind: 'n', why: 'An agent worked, but on no pull request of this' }] }`); await p.evaluate(() => { document.body.style.padding = '0 24px'; }); await p.getByRole('button').click();
+      is('The list breaks no word on a phone, and the page stays as wide', [await p.$$eval('.in-timeline :is(th, td)', (l) => l.flatMap((e) => { const n = e.firstChild; return n ? [...n.data.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((m) => m[0]) : []; })), await p.evaluate(() => document.documentElement.scrollWidth)], [[], 390]);
     },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));

@@ -417,13 +417,13 @@
   }
   var NOT_KNOWN = { words: 'Not known', look: 'unknown' };
   /* When something happened, on a line from its beginning to its end, and what each kind of time adds up to.
-     label: what it shows, read out. from, to: moments as Elapsed takes them. Without `to` it goes on, and `now` says until when the data counts. took: how long all of it was, as text.
+     label: what it shows, read out. from, to: moments as Elapsed takes them. Without `to` it goes on, and `now` says until when the data counts. A `to` that cannot be read is an end that is not known. took: how long all of it was, as text.
      kinds: { key, words, look, shown }, in the order to show them. look: plan, work, check, machine, wait, you or nothing. shown: its sum as text, or { unknown: why }.
      pieces: { from, to, kind, why, shown }. A moment has one kind. What no piece covers, or has no kind of the list, is "Not known".
-     name: the word before the line. meanwhile: { name, words, shown, text, pieces }, a second line for what waited for a person at the same time. text: more about it.
+     name: the word before the line. meanwhile: { name, words, shown, text, pieces }, with `shown` as a kind has it, a second line for what waited for a person at the same time. text: more about it.
      unknown: why nothing is known of its time. notes: what else to know, a sentence each. A length that has no text is worked out. */
   function Timeline(p) {
-    var from = momentOf(p.from), given = momentOf(p.to), open = given === null, id = R.useId(), line = useRef(null);
+    var from = momentOf(p.from), given = momentOf(p.to), open = p.to === undefined || p.to === null, id = R.useId(), line = useRef(null);
     var room = useState({ width: 600, letters: 80 }), pick = useState(null), all = useState(false), known = from !== null;
     useLayoutEffect(function () {
       var el = line.current; if (!el) return;
@@ -433,7 +433,8 @@
     var why = p.unknown ? sentence(p.unknown) : null;
     if (!known) return h('div', { className: 'in-timeline', role: 'group', 'aria-label': p.label }, h('p', null, h('b', null, 'Not known when it began.'), why && ' ' + why));
     var ends = open ? momentOf(p.now) : given;
-    if (ends === null) ends = (p.pieces || []).reduce(function (n, x) { return Math.max(n, momentOf(x.to) || 0); }, 0) || Date.now();
+    // An end that cannot be read is not known. The line then goes as far as the data does.
+    if (ends === null) ends = (p.pieces || []).reduce(function (n, x) { return Math.max(n, momentOf(x.to) || 0); }, 0) || momentOf(p.now) || Date.now();
     ends = Math.max(from, ends); var span = Math.max(1, ends - from), one = sameDay(from, ends);
     var kinds = (p.kinds || []).filter(Boolean), also = p.meanwhile && Object.assign({ look: 'you' }, p.meanwhile), lanes = [{ name: p.name, list: cut(p.pieces, true) }];
     if (also && (also.pieces || []).length) lanes.push({ name: also.name, thin: true, list: cut(also.pieces, false) });
@@ -464,11 +465,14 @@
     var lost = main.filter(function (x) { return x.kind === NOT_KNOWN; }), sums = kinds.map(function (k) { var mine = main.filter(function (x) { return x.kind === k; }); return [k, k.shown && typeof k.shown === 'object' ? 'not known' : k.shown || (mine.length ? lengthOf(sum(mine)) : '')]; }).concat([[NOT_KNOWN, lost.length ? lengthOf(sum(lost)) : '']]).filter(function (s) { return s[1]; });
     // Two that follow each other for different reasons are one time in which nothing happened.
     var still = main.reduce(function (l, x) { var last = l[l.length - 1]; if (x.kind.look !== 'nothing') return l; if (last && last.to === x.from) { last.to = x.to; last.of.push(x); } else l.push({ from: x.from, to: x.to, of: [x] }); return l; }, []).reduce(function (a, b) { return a && a.to - a.from >= b.to - b.from ? a : b; }, null);
-    var reasons = still && still.of.map(function (x) { return sentence(x.why || 'Not known why'); }).filter(function (t, i, l) { return l.indexOf(t) === i; }).join(' ');
+    // One reason stands alone. Of several each has its own length, so that none seems to have taken all of it.
+    var whys = still && Array.from(still.of.reduce(function (m, x) { var t = x.why || 'Not known why'; return m.set(t, (m.get(t) || 0) + x.to - x.from); }, new Map())).sort(function (a, b) { return b[1] - a[1]; });
+    var reasons = whys && whys.map(function (w) { return whys.length === 1 ? sentence(w[0]) : w[0].replace(/\.$/, '') + ' (' + lengthOf(w[1]) + ').'; }).join(' ');
     var stillFor = still && (still.of.length === 1 ? long(still.of[0], main) : main.filter(function (x) { return x.kind === still.of[0].kind; }).length === still.of.length && typeof still.of[0].kind.shown === 'string' && still.of[0].kind.shown || lengthOf(still.to - still.from));
     function lead() {
       var took = h('b', null, p.took || lengthOf(ends - from)), today = sameDay(from, Date.now());
       if (open) return h('p', null, 'Running for ', took, ', since ' + (today ? clockOf(from) + ' today' : dayOf(from) + ', ' + clockOf(from)) + '.');
+      if (given === null) return h('p', null, 'It began ' + dayOf(from) + ', ' + clockOf(from) + '. ', h('b', null, 'Not known when it ended.'), p.took && ' It took ' + p.took + '.');
       return h('p', null, 'It took ', took, one ? ', from ' + clockOf(from) + ' to ' + clockOf(ends) + (today ? ' today' : ' on ' + dayOf(from)) : ', from ' + dayOf(from) + ', ' + clockOf(from) + ' to ' + dayOf(ends) + ', ' + clockOf(ends), '.');
     }
     function lane(l, n) {
@@ -479,12 +483,13 @@
         if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault(); choose(n, Math.max(0, Math.min(list.length - 1, to)));
       }
-      // The nearest one, so that a finger finds a thin one too.
+      // A finger covers about 24 pixels, so within 10 of a smaller stretch the nearest one wins. Well inside a larger one that never happens. A mouse is exact and gets help only with the thinnest.
       function press(e) {
-        var b = e.currentTarget.getBoundingClientRect(), t = from + (e.clientX - b.left) / b.width * span, near = 6 / b.width * span, on = marks.find(function (m) { return t >= m.from && t <= m.to; });
-        function off(m) { return Math.abs((m.from + m.to) / 2 - t); }
-        var thin = marks.filter(function (m) { return m.thin && off(m) <= near; }).sort(function (a, b) { return off(a) - off(b); })[0];
-        if (thin && (!on || on.to - on.from > near * 3)) on = thin;
+        var b = e.currentTarget.getBoundingClientRect(), x = e.clientX - b.left, mouse = e.nativeEvent.pointerType === 'mouse', reach = mouse ? 4 : 10;
+        function px(ms) { return (ms - from) / span * b.width; }
+        function off(m) { return Math.abs((px(m.from) + px(m.to)) / 2 - x); }
+        var under = marks.find(function (m) { return x >= px(m.from) && x <= px(m.to); });
+        var on = marks.filter(function (m) { return px(m.to) - px(m.from) < 24 && (m === under || (m.thin || !mouse) && x >= px(m.from) - reach && x <= px(m.to) + reach); }).sort(function (a, b) { return off(a) - off(b); })[0] || under;
         if (on) choose(n, on.at === at ? -1 : on.at);
       }
       function style(a, b, thin) { var x = (a - from) / span * 100, w = (b - a) / span * 100; return thin ? { left: 'min(' + x + '%, 100% - 2px)', width: 2 } : { left: x + '%', width: 'calc(' + w + '% - 1px)' }; }
@@ -506,7 +511,7 @@
       many > 0 && h('p', { className: 'in-timeline-said', 'data-longest': longest + ' mmmm' }, h('span', null, is ? h(R.Fragment, null, h('b', null, is.kind.words), told(is, lanes[pick[0].lane].list).slice(is.kind.words.length)) : hint)),
       sums.length > 0 && h('ul', { className: 'in-timeline-sums', 'aria-label': 'Each kind of time' }, sums.map(function (s, i) { return h('li', { key: i }, h('i', { 'aria-hidden': true, className: 'is-' + (s[0].look || 'work') }), s[0].words + ' ', h('b', null, s[1])); })),
       kinds.filter(function (k) { return k.shown && typeof k.shown === 'object'; }).map(function (k, i) { return h('p', { key: 'u' + i }, k.words + ' is not known. ' + sentence(k.shown.unknown || 'Nothing says why')); }),
-      also && (also.shown || lanes[1]) && h('p', null, h('span', { className: 'in-timeline-you' }, also.words + ' ' + (also.shown || lengthOf(sum(lanes[1].list)))), also.text && ' ' + also.text),
+      also && (also.shown || lanes[1]) && h('p', null, also.shown && typeof also.shown === 'object' ? also.words + ' is not known. ' + sentence(also.shown.unknown || 'Nothing says why') : h(R.Fragment, null, h('span', { className: 'in-timeline-you' }, also.words + ' ' + (also.shown || lengthOf(sum(lanes[1].list)))), also.text && ' ' + also.text)),
       still && h('p', null, 'The longest time that nothing happened: ', h('b', null, stillFor), ', ' + when(still.from, still.to) + '. ' + reasons),
       (p.notes || []).map(function (t, i) { return h('p', { key: 'n' + i }, t); }),
       many > 1 && h('div', { className: 'in-timeline-all' }, h(TextButton, { 'aria-expanded': all[0], 'aria-controls': all[0] ? id : undefined, onClick: function () { all[1](!all[0]); } }, all[0] ? 'Hide the list' : 'Show all ' + many + ' stretches as a list'), all[0] && h('div', { id: id }, lanes.map(table))));
