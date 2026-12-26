@@ -186,6 +186,8 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-choice input { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: var(--space-4); height: var(--space-4); margin: var(--space-0\.5) 0 0; border: 1px solid var(--edge); border-radius: var(--radius-full); background: var(--raised); cursor: inherit; }
 .in-choice input:checked { border-color: var(--ink); background: var(--ground); }
 .in-choice input:checked::before { content: ''; border: calc(var(--unit) * 1.25) solid var(--ink); border-radius: var(--radius-full); }
+/* The focus goes round the row, so a mark without a dot never looks chosen. */
+.in-choice:has(:focus-visible) { outline: 2px solid var(--edge); outline-offset: -2px; } .in-choice input:focus-visible { outline: none; }
 .in-choice:hover input:not(:disabled) { border-color: var(--ink); }
 .in-choice-words { flex: 0 1 var(--measure); min-width: 0; overflow-wrap: anywhere; color: var(--ink-soft); } .in-choice-words > * { display: block; } .in-choice-words strong { font-weight: 500; color: var(--ink); }
 .in-choices.is-off .in-choice { cursor: default; } .in-choices.is-off .in-choice:not(:has(:checked)) { background: none; } .in-choices.is-off .in-choice-words > * { color: var(--ink-faint); } .in-choices.is-off input { opacity: .5; }

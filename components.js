@@ -153,13 +153,22 @@
       return h('button', { key: o.value, type: 'button', 'aria-pressed': v === o.value, onClick: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }, o.label);
     }));
   }
-  /* A few answers, each with what it means. Exactly one is chosen: `value`, or without it what was pressed last, at first `defaultValue` or the first one. options: [{ value, label, text }]. onChange(value) is asked; with `value`, nothing changes until that does. */
+  /* A few answers, each with what it means. Exactly one is chosen: `value`, or without it what was pressed last, at first `defaultValue` or the first one. options: [{ value, label, text }]. onChange(value) is asked; with `value`, nothing changes until that does, and null chooses none.
+     A choice can have consequences, so the arrow keys only look: they move the focus and stop at the ends. Space, Enter or a press chooses. Tab stops at the chosen one, and leaves from wherever the focus is. The inputs share no `name`, as a browser then has its own idea of where Tab stops; so they say their place themselves. */
   function Choices(p) {
-    var s = useState(p.defaultValue === undefined ? choice(p.options[0]).value : p.defaultValue), v = p.value === undefined ? s[0] : p.value, id = R.useId();
+    var s = useState(p.defaultValue === undefined ? choice(p.options[0]).value : p.defaultValue), v = p.value === undefined ? s[0] : p.value, id = R.useId(), f = useState(null), all = p.options.map(function (o) { return choice(o).value; });
+    var stop = f[0] !== null && all.indexOf(f[0].on) >= 0 ? all.indexOf(f[0].on) : Math.max(0, all.indexOf(v));
+    function choose(to) { s[1](to); p.onChange && p.onChange(to); }
+    function key(e, i) {
+      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat && all[i] !== v) choose(all[i]); return; }
+      var by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+      if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); var to = e.currentTarget.closest('[role=radiogroup]').querySelectorAll('input')[i + by]; if (to) to.focus();
+    }
     return h('div', { role: 'radiogroup', 'aria-label': p.label, 'aria-disabled': p.disabled || undefined, className: cx('in-choices', p.disabled && 'is-off') }, p.options.map(function (o, i) {
       o = choice(o); var mine = id + i;
       return h('label', { key: o.value, className: 'in-choice' },
-        h('input', { type: 'radio', name: id, value: o.value, checked: v === o.value, disabled: p.disabled, 'aria-labelledby': mine + 'n', 'aria-describedby': o.text ? mine + 't' : undefined, onChange: function () { s[1](o.value); p.onChange && p.onChange(o.value); } }),
+        h('input', { type: 'radio', 'aria-posinset': i + 1, 'aria-setsize': all.length, value: o.value, checked: v === o.value, disabled: p.disabled, 'aria-labelledby': mine + 'n', 'aria-describedby': o.text ? mine + 't' : undefined, tabIndex: i === stop ? 0 : -1, onFocus: function () { f[1]({ on: o.value }); }, onBlur: function () { f[1](null); }, onKeyDown: function (e) { key(e, i); }, onChange: function () { choose(o.value); } }),
         h('span', { className: 'in-choice-words' }, h('strong', { id: mine + 'n' }, o.label), o.text && h('span', { id: mine + 't' }, o.text)));
     }));
   }
