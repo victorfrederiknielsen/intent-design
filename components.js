@@ -1349,10 +1349,12 @@
   }
 
   function Document(p) {
-    var sheet = useRef(null), box = useRef(null), base = useRef(null), last = useRef(null), ed = useRef(null), now = useRef(p), late = useRef(0), bar = useState(null), list = useState(null), grip = useState(null), url = useState(null), held = useRef(null), press = useRef(false), drop = useState(null), id = R.useId(); now.current = p;
+    var sheet = useRef(null), box = useRef(null), base = useRef(null), last = useRef(null), given = useRef(null), ed = useRef(null), now = useRef(p), late = useRef(0), bar = useState(null), list = useState(null), grip = useState(null), url = useState(null), held = useRef(null), press = useRef(false), drop = useState(null), id = R.useId(); now.current = p;
     // Other words than those that came from here are drawn anew.
+    // The same ones as at the last draw are not new: the app has not drawn what you wrote yet, and it would take the caret away.
     // What was not told yet belonged to the ones before.
-    if (last.current !== p.text) { clearTimeout(late.current); late.current = 0; last.current = p.text; base.current = { text: p.text, blocks: p.read(p.text), n: base.current ? base.current.n + 1 : 0 }; }
+    var other = given.current !== p.text; given.current = p.text;
+    if (other && last.current !== p.text) { clearTimeout(late.current); late.current = 0; last.current = p.text; base.current = { text: p.text, blocks: p.read(p.text), n: base.current ? base.current.n + 1 : 0 }; }
     var gen = base.current.n, live = !!p.edits && !p.picking, slash = list[0], menu = slash ? TURNS.filter(function (t) { return (t[1] + ' ' + (t[3] || '')).toLowerCase().indexOf(slash.q) >= 0; }) : [], state = useRef({}); state.current = { slash: slash, menu: menu, live: live, url: url[0] };
     function mark(range) { if (!window.CSS || !CSS.highlights || !window.Highlight) return; if (range) CSS.highlights.set('in-chosen', new window.Highlight(range)); else CSS.highlights.delete('in-chosen'); }
     function on(n) { var was = sheet.current && sheet.current.querySelector(':scope > [data-on]'); if (was) was.removeAttribute('data-on'); if (n) n.setAttribute('data-on', ''); }
