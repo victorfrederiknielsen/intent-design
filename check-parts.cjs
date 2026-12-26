@@ -625,6 +625,17 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await show(`{ kinds: [{ key: 'a', words: 'Review and fixing', look: 'work' }, { key: 'n', words: 'Nothing happened', look: 'nothing' }], from: at(-2), to: at(27), pieces: [{ from: at(-2), to: at(10), kind: 'a' }, { from: at(10), to: at(27), kind: 'n', why: 'An agent worked, but on no pull request of this' }] }`); await p.evaluate(() => { document.body.style.padding = '0 24px'; }); await p.getByRole('button').click();
       is('The list breaks no word on a phone, and the page stays as wide', [await p.$$eval('.in-timeline :is(th, td)', (l) => l.flatMap((e) => { const n = e.firstChild; return n ? [...n.data.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((m) => m[0]) : []; })), await p.evaluate(() => document.documentElement.scrollWidth)], [[], 390]);
     },
+    // A document whose app is drawn once more before it draws what you wrote, as when something else on the page changes.
+    async () => {
+      const p = await open(`h(() => { const s = React.useState('One'), n = React.useState(0); window.again = () => ReactDOM.flushSync(() => n[1]((x) => x + 1)); window.take = (t) => ReactDOM.flushSync(() => s[1](t));
+        return h(Intent.Document, { label: 'D', text: s[0], read: (t) => t.split(/\\n\\n+/).map((x) => ({ text: x, view: h('p', null, x) })), write: (n) => n.textContent, join: (t, l) => l.map((x) => x.text).join('\\n\\n'), edits: true, onChange: (t) => { window.TOLD = t; } }); })`);
+      const sheet = p.getByRole('textbox', { name: 'D' }), stays = () => sheet.evaluate((e) => e === window.SHEET && e === document.activeElement);
+      await sheet.locator('p').click(); await p.keyboard.press('End'); await sheet.evaluate((e) => { window.SHEET = e; }); await p.keyboard.type('!'); await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); again(); });
+      is('An old draw takes neither the words nor the caret away', [await p.evaluate(() => TOLD), await sheet.innerText(), await stays()], ['One!', 'One!', true]);
+      await p.keyboard.type('?'); is('You just go on writing', await sheet.innerText(), 'One!?');
+      await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); take(TOLD); }); is('Nor does the app when it draws them', [await sheet.innerText(), await stays()], ['One!?', true]);
+      await p.evaluate(() => take('One')); is('The words of before are drawn when the app goes back to them', await sheet.innerText(), 'One');
+    },
     // Choices: one of a few, each with what it means.
     async () => {
       const three = `[{ value: 'a', label: 'I do', text: 'You merge.' }, { value: 'b', label: 'After I approve', text: 'Once, for all.' }, { value: 'c', label: 'By itself' }]`;
