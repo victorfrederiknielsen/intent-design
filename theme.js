@@ -28,6 +28,7 @@
   // The buttons of a dark theme. The main one is no longer the ink itself, and on a coloured ground both take that colour.
   RELATIONS.push(['main', 34, 'ink', 'ground', 'The main button in a dark theme: the lightest thing you press, and not white.'],
     ['main-over', 36, 'ink', 'ground', 'The same under the pointer.']);
+  RELATIONS.push(['turned', 46, 'ink', 'ground', 'In a dark theme: the knob of a switch, and its track once it is on.']);
   ['asks', 'failed'].forEach(function (s) {
     RELATIONS.push([s + '-main', 42, s, 'ground', 'The main button in a dark theme, where it stands on this colour.'],
       [s + '-main-over', 44, s, 'ground', 'The same under the pointer.'],
@@ -41,7 +42,7 @@
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   ['asks-ground', 'asks-over', 'asks-fill'].forEach(function (g) { CHECKS.push(['ink', g, 7], ['asks-ink', g, 4.5], ['asks-icon', g, 3], ['ink-soft', g, 4.5]); });
   // The pairs that only a dark theme draws.
-  var DARK = [];
+  var DARK = [['turned', 'ground', 3]];
   // What else stands on a card or a step that waits: a state, pull requests, and the marks.
   ['asks-ground', 'asks-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5], ['done-ink', g, 4.5], ['failed-ink', g, 4.5], ['edge', g, 3], ['ink-faint', g, 3], ['active', g, 3]); });
   ['active-ground', 'active-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5]); });
