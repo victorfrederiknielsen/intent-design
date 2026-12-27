@@ -1,11 +1,4 @@
-/* Only for parts that are installed in an app of someone else. There base.css is not loaded, and the page may style every button itself.
-   So a part puts back what a browser or that page gave it. It names its own classes, and touches nothing else.
-   Each name here weighs one class, or less with :where(), so that the CSS of the part itself wins. */
+/* Only for parts that are installed in an app of someone else, where base.css is not loaded. registry.mjs adds what each part puts back when the page styles every button itself. */
 .dark, [data-theme="dark"] { color-scheme: dark; }
 .light, [data-theme="light"] { color-scheme: light; }
-:is(.in-btn, .in-textbtn, .in-iconbtn, .in-field, .in-input, .in-hint, .in-form, .in-form-actions, .in-select, .in-switch, .in-setting, .in-setting-words, .in-seg, .in-choices, .in-choice, .in-choice-words, .in-working, .in-loading, .in-badge, .in-status, .in-progress, .in-blocks), :is(.in-field, .in-select, .in-switch, .in-seg, .in-setting-words, .in-choice, .in-choice-words, .in-working, .in-status, .in-progress, .in-progress-track, .in-blocks) > :where(*), :is(.in-switch, .in-choice) > :where(input)::before { box-sizing: border-box; }
-:is(.in-btn, .in-textbtn, .in-iconbtn, .in-input, .in-hint, .in-switch, .in-choice, .in-status:where(a)), .in-field > :where(label), :is(.in-select, .in-switch, .in-seg, .in-choice) > :where(button, a, select, input), .in-setting-words > :where(p) { margin: 0; font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }
-:is(.in-btn, .in-textbtn, .in-iconbtn), .in-status:where(a), .in-seg > :where(button) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none; cursor: pointer; }
-:is(.in-btn, .in-textbtn, .in-iconbtn):where(button), .in-seg > :where(button) { text-align: left; }
-:is(.in-btn, .in-textbtn, .in-iconbtn, .in-input, .in-status:where(a)):focus-visible, :is(.in-seg, .in-select, .in-switch) > :where(button, a, select, input):focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } :is(.in-btn, .in-textbtn, .in-iconbtn, .in-select, .in-switch, .in-seg), :is(.in-switch, .in-seg) > :where(*), .in-switch > :where(input)::before { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } }

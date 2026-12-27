@@ -93,7 +93,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
 - A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes and its CSS beside it, and out of `src/rest.js` and `src/css/rest.css`.
-- After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. It needs a network.
+- After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
 
 ```sh
