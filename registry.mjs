@@ -86,8 +86,8 @@ const items = [{
   files: [file('theme.css', theme), ...lib.system.map(helper)],
 }];
 const parts = new Map(fs.readdirSync(new URL('src/ui', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => f.slice(0, -4)).sort().map((name) => {
-  const source = read(`ui/${name}.tsx`), css = fs.existsSync(new URL(`src/ui/${name}.css`, import.meta.url)) ? read(`ui/${name}.css`) : '';
-  return [name, { source, css, classes: [...written(source)].filter((c) => !shared.has(c)), styles: styled(css), imports: [...source.matchAll(/from '\.\/([\w-]+)'/g)].map((m) => m[1]) }];
+  const source = read(`ui/${name}.tsx`), helpers = (lib[name] || []).map((f) => read(`lib/${f}`)).join('\n'), css = fs.existsSync(new URL(`src/ui/${name}.css`, import.meta.url)) ? read(`ui/${name}.css`) : '';
+  return [name, { source, css, classes: [...written(source + '\n' + helpers)].filter((c) => !shared.has(c)), styles: styled(css), imports: [...source.matchAll(/from '\.\/([\w-]+)'/g)].map((m) => m[1]) }];
 }));
 // A class that a part writes and another one styles: that other one has to come along.
 for (const [name, part] of parts) {

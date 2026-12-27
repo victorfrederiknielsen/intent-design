@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const PHONE = '(max-width: 767px)';
+const hear = (f: () => void) => { const m = matchMedia(PHONE); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
 
-export function usePhone(): boolean {
-  const [is, set] = useState(() => matchMedia(PHONE).matches);
-  useEffect(() => { const m = matchMedia(PHONE), f = () => set(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
-  return is;
-}
+/** A server does not know, so there it is no phone. */
+export const usePhone = (): boolean => useSyncExternalStore(hear, () => matchMedia(PHONE).matches, () => false);

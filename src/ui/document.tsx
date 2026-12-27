@@ -291,7 +291,7 @@ export function Document(p: DocumentProps) {
     if (p.onPiece) items.push({ label: 'Write to the agent about it', icon: 'message-square', onSelect: () => pick(n, true) });
     items.push({ label: 'Move up', icon: 'arrow-up', disabled: !n.previousElementSibling, onSelect: act((n) => n.previousElementSibling!.before(n)) }, { label: 'Move down', icon: 'arrow-down', disabled: !n.nextElementSibling, onSelect: act((n) => n.nextElementSibling!.after(n)) }, { label: 'Take away', icon: 'trash-2', danger: true, onSelect: act((n) => n.remove()) });
   }
-  const hold = (x: MouseEvent) => x.preventDefault(), quiet = (x: { stopPropagation: () => void }) => x.stopPropagation(), wide = window.innerWidth;
+  const hold = (x: MouseEvent) => x.preventDefault(), quiet = (x: { stopPropagation: () => void }) => x.stopPropagation(), wide = bar || slash ? window.innerWidth : 0;
   // The bar stays over the words, and off what is beside them.
   let side = bar && box.current ? Math.max(0, (box.current.parentNode as Element).getBoundingClientRect().left) : 0;
   if (side + 232 > wide) side = 0;

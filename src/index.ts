@@ -1,4 +1,4 @@
-/* Every part. Those in ui/ have types; the others follow. */
+/* Every part. */
 import { ICONS, type IconName } from './lib/icons';
 
 export const iconNames = Object.keys(ICONS) as IconName[];
