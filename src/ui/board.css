@@ -1,0 +1,41 @@
+/* A board has a lane for each project, or a column for each state. The page stands still and the board scrolls, so that the names stay in sight. */
+.in-board { --lane: calc(var(--unit) * 72); position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+.in-board-wide { display: flex; flex-direction: column; flex: 1 0 auto; min-width: min-content; }
+.in-board-heads, .in-board-cells { display: grid; }
+.in-board-heads { position: sticky; z-index: 2; top: 0; border-bottom: 1px solid var(--line); background: var(--band); }
+.in-board-cells { flex: 1; }
+.in-board-head, .in-board-col { min-width: 0; border-right: 1px solid var(--line); }
+.in-board-head { display: flex; align-items: center; min-height: var(--bar-height); padding: var(--space-1) var(--space-4); }
+.in-board-head h2 { flex: 1; min-width: 0; font-size: var(--small); font-weight: 600; overflow-wrap: anywhere; }
+.in-board-head.is-lane { padding-right: var(--space-2); } .in-board-head.is-lane h2 { font-size: var(--strong); }
+.in-board-head a:hover { text-decoration: underline; }
+/* With a time, what a lane says about itself stands under its title. The time is at the end and grows to the left, so nothing moves. These lines have one height in every lane. */
+.in-board-heads.has-times > .in-board-head { flex-direction: column; align-items: stretch; padding: var(--space-2) var(--space-4); } .has-times > .in-board-head h2 { flex: none; } .has-times > .in-board-head > .in-board-under { margin-top: auto; }
+.in-board-name { display: -webkit-box; width: fit-content; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.in-board-under { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); font-size: var(--small); } .in-board-under > .in-board-time { margin-left: auto; text-align: right; }
+.in-board-pick:has(> .in-board-under) { flex-wrap: wrap; } .in-board-pick > .in-board-under { flex-basis: 100%; padding-right: var(--space-2); }
+.in-time { flex: none; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
+/* There is room for the longest time from the start, so a longer one never goes to the next line. */
+.in-board-time { position: relative; min-width: 5em; font-size: var(--small); } .in-board-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); max-width: 100%; }
+.in-board-empty { padding: var(--space-3) var(--space-4); font-size: var(--small); color: var(--ink-soft); }
+.in-board-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); font-size: var(--small); transition: background-color var(--duration-fast); }
+.in-board-card:has(.in-board-link):hover { background: var(--hover); }
+.in-board-link { font-size: var(--text); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.in-board-link::after { content: ''; position: absolute; inset: 0; }
+.in-board-link:focus-visible { outline: 0; } .in-board-link:focus-visible::after { outline: 2px solid var(--edge); outline-offset: -2px; }
+.in-board-card :is(button, a:not(.in-board-link)) { position: relative; z-index: 1; }
+.in-board-over { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); width: 100%; min-height: calc(var(--unit) * 5); font-size: var(--tiny); color: var(--ink-soft); }
+.in-board-text { width: 100%; color: var(--ink-soft); overflow-wrap: anywhere; }
+.in-board-card .in-command { margin-top: var(--space-1); } .in-board-card .in-command code { font-size: var(--small); }
+.in-board-card > .in-plan { width: 100%; }
+.in-board-tiles { display: grid; grid-template-columns: repeat(auto-fill, var(--lane)); }
+.in-board-tiles { border-bottom: 1px solid var(--line); } .in-board-tiles > .in-board-card { margin-bottom: -1px; gap: var(--space-1\.5); border-right: 1px solid var(--line); }
+.in-board-tiles .in-board-link { font-weight: 600; } .in-board-tiles .in-board-over .in-status { margin-left: auto; }
+.in-board-col .in-path-step, .in-board .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); }
+.in-board-col .in-path-title { font-weight: 400; overflow-wrap: anywhere; }
+.in-board-pick { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); background: var(--band); }
+.in-board-pick .in-select { flex: 1; min-width: 0; }
+@media (max-width: 767px) { .in-board { overflow: visible; } }
+@media (max-width: 767px) { .in-board-heads { position: static; } }
+@media (max-width: 767px) { .in-board-tiles { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) { .in-board-tiles > .in-board-card { padding-left: var(--space-4); border-right: 0; } }

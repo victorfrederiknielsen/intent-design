@@ -2796,6 +2796,603 @@
 			})
 		});
 	}
+	// src/ui/breakdown.tsx
+	function cell(c) {
+		if (c === null || c === void 0 || c === false || c === "") return /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+			"aria-hidden": true,
+			children: "–"
+		}), /* @__PURE__ */ jsx("span", {
+			className: "in-heard",
+			children: "none"
+		})] });
+		if (typeof c === "string" || typeof c === "number" && !isNaN(c) || (0, react.isValidElement)(c)) return c;
+		const said = c.unknown, why = typeof said === "string" && said || "Nothing says why";
+		return /* @__PURE__ */ jsx(Popover, {
+			label: "Not known",
+			align: "end",
+			trigger: /* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "in-breakdown-unknown",
+				"aria-label": `Not known: ${why}`,
+				children: "?"
+			}),
+			children: /* @__PURE__ */ jsx("p", { children: why })
+		});
+	}
+	/** A table whose rows open into the level below, as deep as it goes. An empty one is for the page to say. */
+	function Breakdown({ label, columns: given, rows, defaultOpen }) {
+		const [open, setOpen] = (0, react.useState)(() => new Set(defaultOpen)), id = (0, react.useId)(), lines = [];
+		const columns = given.map((c) => typeof c === "object" ? c : { label: c }), grouped = columns.some((c) => c.group);
+		const runs = [];
+		columns.forEach((c, at) => {
+			const last = runs[runs.length - 1];
+			if (c.group && last && last.group === c.group) last.many++;
+			else runs.push({
+				group: c.group,
+				at,
+				many: 1
+			});
+		});
+		const texts = (0, react.useMemo)(() => {
+			const l = given.map(() => /* @__PURE__ */ new Set());
+			(function walk(rows) {
+				rows.forEach((r) => {
+					(r.cells || []).forEach((c, i) => {
+						if (typeof c === "string" || typeof c === "number") l[i + 1]?.add(c);
+					});
+					if (r.rows) walk(r.rows);
+				});
+			})(rows);
+			return l.map((x) => Array.from(x).join("\n"));
+		}, [rows, given]);
+		function turn(r) {
+			setOpen((was) => {
+				const now = new Set(was);
+				if (!now.delete(r.id)) now.add(r.id);
+				return now;
+			});
+		}
+		const look = (i) => cx(i === 0 && "is-first", i === columns.length - 1 && "is-last", columns[i]?.strong && "is-strong", columns[i]?.words && "is-words");
+		const head = (i) => /* @__PURE__ */ jsx("th", {
+			scope: "col",
+			rowSpan: grouped && !columns[i].group ? 2 : void 0,
+			"data-widest": texts[i],
+			className: look(i),
+			children: columns[i].label
+		}, i);
+		function line(r, level, over) {
+			const key = `${over}/${r.id}`, opens = !!r.rows && r.rows.length > 0, goes = r.href || r.onClick, on = opens && open.has(r.id), name = id + lines.length;
+			const title = goes ? /* @__PURE__ */ jsx("a", {
+				...follow(r, r.onClick),
+				id: name,
+				children: r.title
+			}) : r.title, icon = /* @__PURE__ */ jsx(Icon, {
+				name: "chevron-right",
+				size: 14,
+				className: "in-chevron"
+			});
+			const press = {
+				type: "button",
+				"aria-expanded": on,
+				onClick: () => turn(r)
+			};
+			lines.push(/* @__PURE__ */ jsxs("tr", { children: [/* @__PURE__ */ jsx("th", {
+				scope: "row",
+				className: cx(look(0), !level && "is-top", opens && !goes && "is-opening"),
+				style: { "--level": level },
+				children: /* @__PURE__ */ jsxs("div", {
+					className: "in-breakdown-name",
+					children: [
+						opens && goes && /* @__PURE__ */ jsx("button", {
+							...press,
+							className: "in-breakdown-turn",
+							"aria-labelledby": name,
+							children: icon
+						}),
+						opens && !goes ? /* @__PURE__ */ jsxs("button", {
+							...press,
+							className: "in-breakdown-title",
+							children: [icon, r.title]
+						}) : /* @__PURE__ */ jsx("span", {
+							className: cx("in-breakdown-title", opens && "is-over"),
+							children: title
+						}),
+						r.meta && /* @__PURE__ */ jsx("span", {
+							className: "in-row-meta",
+							children: r.meta
+						}),
+						level > 0 && /* @__PURE__ */ jsx("span", {
+							className: "in-heard",
+							children: `level ${level + 1}`
+						})
+					]
+				})
+			}), columns.slice(1).map((_, i) => /* @__PURE__ */ jsx("td", {
+				className: look(i + 1),
+				children: cell(r.cells?.[i])
+			}, i))] }, key));
+			if (on) r.rows.forEach((x) => line(x, level + 1, key));
+		}
+		rows.forEach((r) => line(r, 0, ""));
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-breakdown",
+			children: /* @__PURE__ */ jsxs("table", {
+				"aria-label": label,
+				children: [
+					runs.map((g) => /* @__PURE__ */ jsx("colgroup", { span: g.many }, g.at)),
+					/* @__PURE__ */ jsxs("thead", { children: [/* @__PURE__ */ jsx("tr", { children: runs.map((g) => g.group ? /* @__PURE__ */ jsx("th", {
+						scope: "colgroup",
+						colSpan: g.many,
+						className: cx("in-breakdown-group", g.at + g.many === columns.length && "is-last"),
+						children: /* @__PURE__ */ jsx("span", { children: g.group })
+					}, g.at) : head(g.at)) }), grouped && /* @__PURE__ */ jsx("tr", { children: columns.map((c, i) => c.group && head(i)) })] }),
+					/* @__PURE__ */ jsx("tbody", { children: lines })
+				]
+			})
+		});
+	}
+	// src/lib/line.ts
+	var MONTHS = [
+		"Jan",
+		"Feb",
+		"Mar",
+		"Apr",
+		"May",
+		"Jun",
+		"Jul",
+		"Aug",
+		"Sep",
+		"Oct",
+		"Nov",
+		"Dec"
+	];
+	/** A moment as people write it: 24 Dec, 16:44. It is the time where you are. The year is only there when it is not this one. */
+	function dayOf(ms) {
+		const d = new Date(ms), y = d.getFullYear();
+		return `${d.getDate()} ${MONTHS[d.getMonth()]}${y === (/* @__PURE__ */ new Date()).getFullYear() ? "" : ` ${y}`}`;
+	}
+	function clockOf(ms) {
+		const d = new Date(ms);
+		return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+	}
+	function sameDay(a, b) {
+		return new Date(a).toDateString() === new Date(b).toDateString();
+	}
+	function lengthOf(ms) {
+		return ms < 1e3 ? "<1s" : duration(ms);
+	}
+	function sentence(t) {
+		return /[.?!]$/.test(t) ? t : `${t}.`;
+	}
+	/** The times under a line: both ends, and between them round times of the smallest step that has room for its words. room: how many letters fit. */
+	function ticksOf(from, to, open, room) {
+		const DAY = 1440, span = (to - from) / 6e4, d = new Date(from), one = sameDay(from, to), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+		const end = (ms) => one ? clockOf(ms) : span > 3 * DAY ? dayOf(ms) : `${dayOf(ms)}, ${clockOf(ms)}`;
+		const first = {
+			at: 0,
+			text: end(from)
+		}, last = {
+			at: 1,
+			text: open ? "now" : end(to)
+		};
+		const left = (t) => t.at * (room - (t === last ? t.text.length : 0)) - (t === first || t === last ? 0 : t.text.length / 2);
+		const clear = (a, b) => left(a) + a.text.length + 2 <= left(b);
+		if (first.text === last.text || !clear(first, last)) return [first];
+		const steps = [
+			...[
+				1,
+				2,
+				5,
+				10,
+				15,
+				30,
+				60,
+				120,
+				180,
+				360,
+				720
+			].map((n) => [n, (k) => new Date(y, m, day, 0, k * n)]),
+			...[
+				1,
+				2,
+				7,
+				14
+			].map((n) => [n * DAY, (k) => new Date(y, m, day + k * n)]),
+			...[
+				1,
+				3,
+				6,
+				12,
+				60,
+				240
+			].map((n) => [n * 30 * DAY, (k) => new Date(y, m + k * n, 1)])
+		];
+		for (const [step, moment] of steps) {
+			if (span / step > 8) continue;
+			let list = [];
+			for (let k = 0, at; (at = +moment(k)) < to; k++) if (at > from) list.push({
+				at: (at - from) / (to - from),
+				text: step < DAY && clockOf(at) !== "00:00" ? clockOf(at) : dayOf(at)
+			});
+			list = list.filter((t) => clear(first, t) && clear(t, last));
+			if (list.every((t, n) => !n || clear(list[n - 1], t))) return [
+				first,
+				...list,
+				last
+			];
+		}
+		return [first, last];
+	}
+	/** What to draw of stretches. One of 4 pixels or more is as wide as it lasted. One that is shorter alone keeps 2 pixels, over what is beside it.
+	Where shorter ones follow each other, each 3 pixels show the kind that takes most of them, so that a thousand never make the line longer. */
+	function marksOf(list, from, span, width) {
+		const marks = [];
+		let run = [];
+		const px = (ms) => (ms - from) / span * width;
+		function flush() {
+			if (!run.length) return;
+			const a = list[run[0]].from, b = list[run[run.length - 1]].to, n = Math.max(1, Math.floor((px(b) - px(a)) / 3));
+			let next = 0;
+			for (let c = 0; c < n; c++) {
+				const l = a + (b - a) * c / n, r = a + (b - a) * (c + 1) / n, sums = /* @__PURE__ */ new Map();
+				let best = null, many = 0;
+				while (next < run.length && list[run[next]].to <= l) next++;
+				for (let j = next; j < run.length && list[run[j]].from < r; j++) {
+					const x = list[run[j]], took = Math.min(x.to, r) - Math.max(x.from, l), s = sums.get(x.kind) || {
+						sum: 0,
+						top: 0,
+						at: run[j]
+					};
+					s.sum += took;
+					if (took > s.top) {
+						s.top = took;
+						s.at = run[j];
+					}
+					sums.set(x.kind, s);
+					many++;
+					if (!best || s.sum > best.sum) best = s;
+				}
+				if (best) marks.push({
+					from: l,
+					to: r,
+					at: best.at,
+					many,
+					thin: px(r) - px(l) < 3
+				});
+			}
+			run = [];
+		}
+		list.forEach((x, i) => {
+			if (px(x.to) - px(x.from) >= 4) {
+				flush();
+				marks.push({
+					from: x.from,
+					to: x.to,
+					at: i,
+					many: 1
+				});
+			} else {
+				if (run.length && list[run[run.length - 1]].to < x.from) flush();
+				run.push(i);
+			}
+		});
+		flush();
+		return marks;
+	}
+	// src/ui/timeline.tsx
+	var NOT_KNOWN = {
+		words: "Not known",
+		look: "unknown"
+	};
+	var total = (list) => list.reduce((n, x) => n + x.to - x.from, 0);
+	var unknown = (shown) => sentence(shown.unknown || "Nothing says why");
+	/** When something happened, on a line from its beginning to its end, and what each kind of time adds up to. */
+	function Timeline(p) {
+		const from = momentOf(p.from), given = momentOf(p.to), open = p.to === void 0 || p.to === null, id = (0, react.useId)(), line = (0, react.useRef)(null);
+		const [room, setRoom] = (0, react.useState)({
+			width: 600,
+			letters: 80
+		}), [pick, setPick] = (0, react.useState)(null), [all, setAll] = (0, react.useState)(false);
+		(0, react.useLayoutEffect)(() => {
+			const el = line.current;
+			if (!el) return;
+			function measure() {
+				const w = el.clientWidth;
+				if (w) setRoom((was) => was.width === w ? was : {
+					width: w,
+					letters: w / parseFloat(getComputedStyle(el).fontSize) / .6
+				});
+			}
+			measure();
+			const sizes = new ResizeObserver(measure);
+			sizes.observe(el);
+			return () => sizes.disconnect();
+		}, [from !== null]);
+		const why = p.unknown ? sentence(p.unknown) : null;
+		if (from === null) return /* @__PURE__ */ jsx("div", {
+			className: "in-timeline",
+			role: "group",
+			"aria-label": p.label,
+			children: /* @__PURE__ */ jsxs("p", { children: [/* @__PURE__ */ jsx("b", { children: "Not known when it began." }), why && ` ${why}`] })
+		});
+		const start = from;
+		let last = open ? momentOf(p.now) : given;
+		if (last === null) last = (p.pieces || []).reduce((n, x) => Math.max(n, momentOf(x.to) || 0), 0) || momentOf(p.now) || Date.now();
+		const ends = Math.max(start, last), span = Math.max(1, ends - start), one = sameDay(start, ends);
+		const kinds = (p.kinds || []).filter((k) => !!k), also = p.meanwhile ? {
+			look: "you",
+			...p.meanwhile
+		} : null;
+		function cut(pieces, kindOf) {
+			const out = [];
+			let at = start;
+			(pieces || []).map((x) => ({
+				from: momentOf(x.from),
+				to: x.to === null || x.to === void 0 ? ends : momentOf(x.to),
+				given: x
+			})).filter((x) => x.from !== null && x.to !== null).sort((a, b) => a.from - b.from).forEach((x) => {
+				const a = Math.max(at, x.from), b = Math.min(ends, x.to);
+				if (b <= a) return;
+				if (kindOf && a - at >= 1e3) out.push({
+					from: at,
+					to: a,
+					kind: NOT_KNOWN
+				});
+				out.push({
+					from: a,
+					to: b,
+					why: x.given.why,
+					shown: x.given.shown,
+					kind: kindOf ? kindOf(x.given) : also
+				});
+				at = b;
+			});
+			if (kindOf && ends - at >= 1e3) out.push({
+				from: at,
+				to: ends,
+				kind: NOT_KNOWN
+			});
+			return out;
+		}
+		const main = cut(p.pieces, (x) => kinds.find((k) => k.key === x.kind) || NOT_KNOWN), lanes = [{
+			name: p.name,
+			list: main
+		}];
+		if (also && (also.pieces || []).length) {
+			const list = cut(also.pieces, null);
+			if (list.length) lanes.push({
+				name: also.name,
+				thin: true,
+				list
+			});
+		}
+		const long = (x, list) => x.shown || typeof x.kind.shown === "string" && x.kind.shown && list.filter((y) => y.kind === x.kind).length === 1 && x.kind.shown || lengthOf(x.to - x.from);
+		function when(a, b) {
+			const text = (ms) => one ? clockOf(ms) : `${dayOf(ms)}, ${clockOf(ms)}`;
+			if (open && b === ends) return `${text(a)} until now`;
+			return text(a) === text(b) ? `at ${text(a)}` : `${text(a)} to ${sameDay(a, b) ? clockOf(b) : text(b)}`;
+		}
+		const told = (x, list) => `${x.kind.words} ${long(x, list)}, ${when(x.from, x.to)}.${x.why ? ` ${sentence(x.why)}` : ""}`;
+		const on = pick ? lanes[pick.lane]?.list : void 0, chosen = on ? on.findIndex((x) => x.from === pick.from) : -1, is = on?.[chosen];
+		function choose(lane, i) {
+			const x = lanes[lane].list[i];
+			setPick(x ? {
+				lane,
+				from: x.from
+			} : null);
+		}
+		const lost = main.filter((x) => x.kind === NOT_KNOWN);
+		const sums = [...kinds.map((k) => {
+			const mine = main.filter((x) => x.kind === k);
+			return [k, k.shown && typeof k.shown === "object" ? "not known" : k.shown || (mine.length ? lengthOf(total(mine)) : "")];
+		}), [NOT_KNOWN, lost.length ? lengthOf(total(lost)) : ""]].filter((s) => s[1]);
+		function longestStill() {
+			const times = [];
+			for (const x of main) {
+				const before = times[times.length - 1];
+				if (x.kind.look !== "nothing") continue;
+				if (before && before.to === x.from) {
+					before.to = x.to;
+					before.of.push(x);
+				} else times.push({
+					from: x.from,
+					to: x.to,
+					of: [x]
+				});
+			}
+			if (!times.length) return null;
+			const still = times.reduce((a, b) => a.to - a.from >= b.to - b.from ? a : b), kind = still.of[0].kind;
+			const whys = [...still.of.reduce((m, x) => {
+				const t = x.why || "Not known why";
+				return m.set(t, (m.get(t) || 0) + x.to - x.from);
+			}, /* @__PURE__ */ new Map())].sort((a, b) => b[1] - a[1]);
+			const reasons = whys.map(([t, ms]) => whys.length === 1 ? sentence(t) : `${t.replace(/\.$/, "")} (${lengthOf(ms)}).`).join(" ");
+			return /* @__PURE__ */ jsxs("p", { children: [
+				"The longest time that nothing happened: ",
+				/* @__PURE__ */ jsx("b", { children: still.of.length === 1 ? long(still.of[0], main) : main.filter((x) => x.kind === kind).length === still.of.length && typeof kind.shown === "string" && kind.shown || lengthOf(still.to - still.from) }),
+				`, ${when(still.from, still.to)}. ${reasons}`
+			] });
+		}
+		function lead() {
+			const took = /* @__PURE__ */ jsx("b", { children: p.took || lengthOf(ends - start) }), today = sameDay(start, Date.now()), full = (ms) => `${dayOf(ms)}, ${clockOf(ms)}`;
+			if (open) return /* @__PURE__ */ jsxs("p", { children: [
+				"Running for ",
+				took,
+				`, since ${today ? `${clockOf(start)} today` : full(start)}.`
+			] });
+			if (given === null) return /* @__PURE__ */ jsxs("p", { children: [
+				`It began ${full(start)}. `,
+				/* @__PURE__ */ jsx("b", { children: "Not known when it ended." }),
+				p.took && ` It took ${p.took}.`
+			] });
+			return /* @__PURE__ */ jsxs("p", { children: [
+				"It took ",
+				took,
+				one ? `, from ${clockOf(start)} to ${clockOf(ends)}${today ? " today" : ` on ${dayOf(start)}`}` : `, from ${full(start)} to ${full(ends)}`,
+				"."
+			] });
+		}
+		function lane(l, n) {
+			const list = l.list, at = is && pick.lane === n ? chosen : -1, marks = marksOf(list, start, span, room.width);
+			function key(e) {
+				const end = list.length - 1, to = {
+					ArrowRight: at + 1,
+					ArrowUp: at + 1,
+					ArrowLeft: at < 0 ? end : at - 1,
+					ArrowDown: at < 0 ? end : at - 1,
+					PageUp: at + 10,
+					PageDown: at < 0 ? end : at - 10,
+					Home: 0,
+					End: end
+				}[e.key];
+				if (e.key === "Escape" && at >= 0) {
+					e.preventDefault();
+					e.stopPropagation();
+					return setPick(null);
+				}
+				if (to === void 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+				e.preventDefault();
+				choose(n, Math.max(0, Math.min(end, to)));
+			}
+			function press(e) {
+				const b = e.currentTarget.getBoundingClientRect(), x = e.clientX - b.left, mouse = e.nativeEvent.pointerType === "mouse", reach = mouse ? 4 : 10;
+				const px = (ms) => (ms - start) / span * b.width, off = (m) => Math.abs((px(m.from) + px(m.to)) / 2 - x);
+				const under = marks.find((m) => x >= px(m.from) && x <= px(m.to));
+				const hit = marks.filter((m) => px(m.to) - px(m.from) < 24 && (m === under || (m.thin || !mouse) && x >= px(m.from) - reach && x <= px(m.to) + reach)).sort((a, b) => off(a) - off(b))[0] || under;
+				if (hit) choose(n, hit.at === at ? -1 : hit.at);
+			}
+			function style(a, b, thin) {
+				const x = (a - start) / span * 100, w = (b - a) / span * 100;
+				return thin ? {
+					left: `min(${x}%, 100% - 2px)`,
+					width: 2
+				} : {
+					left: `${x}%`,
+					width: `calc(${w}% - 1px)`
+				};
+			}
+			const slider = list.length ? {
+				role: "slider",
+				tabIndex: 0,
+				"aria-label": [p.label, l.name].filter(Boolean).join(", ") || "Time",
+				"aria-valuemin": 0,
+				"aria-valuemax": list.length,
+				"aria-valuenow": at + 1,
+				"aria-valuetext": at < 0 ? `None chosen of ${list.length}` : told(list[at], list),
+				onKeyDown: key,
+				onClick: press
+			} : {};
+			return /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+				className: "in-timeline-name",
+				"aria-hidden": true,
+				children: l.name
+			}), /* @__PURE__ */ jsx("div", {
+				className: cx("in-timeline-line", l.thin && "is-thin"),
+				...slider,
+				children: /* @__PURE__ */ jsxs("span", {
+					className: "in-timeline-marks",
+					children: [marks.map((m, i) => {
+						const x = list[m.at];
+						return /* @__PURE__ */ jsx("i", {
+							className: cx(`is-${x.kind.look || "work"}`, m.thin && "is-short"),
+							title: m.many > 1 ? `${m.many} short stretches, mostly ${x.kind.words}` : told(x, list),
+							style: style(m.from, m.to, m.thin)
+						}, i);
+					}), is && at >= 0 && /* @__PURE__ */ jsx("span", {
+						className: "in-timeline-chosen",
+						style: {
+							left: `clamp(0px, ${(is.from - start) / span * 100}%, 100% - 2px)`,
+							width: `max(2px, ${(is.to - is.from) / span * 100}%)`
+						}
+					})]
+				})
+			})] }, n);
+		}
+		const texts = lanes.flatMap((x) => x.list.map((y) => told(y, x.list))), hint = "Press the line to read about a stretch, or use the arrow keys.";
+		const many = texts.length, longest = texts.reduce((a, b) => b.length > a.length ? b : a, hint);
+		function table(l, n) {
+			const whys = l.list.some((x) => x.why);
+			return /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": l.name,
+				children: [lanes.length > 1 && /* @__PURE__ */ jsx("p", {
+					"aria-hidden": true,
+					children: l.name
+				}), /* @__PURE__ */ jsx(Table, {
+					columns: [
+						"When",
+						"What",
+						"How long",
+						...whys ? ["Why"] : []
+					],
+					rows: l.list.map((x) => [
+						when(x.from, x.to),
+						x.kind.words,
+						long(x, l.list),
+						...whys ? [x.why || ""] : []
+					])
+				})]
+			}, n);
+		}
+		return /* @__PURE__ */ jsxs("div", {
+			className: "in-timeline",
+			role: "group",
+			"aria-label": p.label,
+			children: [
+				lead(),
+				why && /* @__PURE__ */ jsx("p", { children: why }),
+				/* @__PURE__ */ jsxs("div", {
+					className: cx("in-timeline-lanes", lanes.some((l) => l.name) && "has-names"),
+					children: [lanes.map(lane), /* @__PURE__ */ jsx("div", {
+						ref: line,
+						className: "in-timeline-axis",
+						"aria-hidden": true,
+						children: ticksOf(start, ends, open, room.letters).map((t, i) => /* @__PURE__ */ jsx("span", {
+							className: t.at === 0 ? "is-first" : t.at === 1 ? "is-last" : void 0,
+							style: { left: `${t.at * 100}%` },
+							children: t.text
+						}, i))
+					})]
+				}),
+				many > 0 && /* @__PURE__ */ jsx("p", {
+					className: "in-timeline-said",
+					"data-longest": `${longest} mmmm`,
+					children: /* @__PURE__ */ jsx("span", { children: is ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("b", { children: is.kind.words }), told(is, on).slice(is.kind.words.length)] }) : hint })
+				}),
+				sums.length > 0 && /* @__PURE__ */ jsx("ul", {
+					className: "in-timeline-sums",
+					"aria-label": "Each kind of time",
+					children: sums.map(([k, text], i) => /* @__PURE__ */ jsxs("li", { children: [
+						/* @__PURE__ */ jsx("i", {
+							"aria-hidden": true,
+							className: `is-${k.look || "work"}`
+						}),
+						`${k.words} `,
+						/* @__PURE__ */ jsx("b", { children: text })
+					] }, i))
+				}),
+				kinds.map((k, i) => k.shown && typeof k.shown === "object" && /* @__PURE__ */ jsx("p", { children: `${k.words} is not known. ${unknown(k.shown)}` }, `u${i}`)),
+				also && (also.shown || lanes[1]) && /* @__PURE__ */ jsx("p", { children: also.shown && typeof also.shown === "object" ? `${also.words} is not known. ${unknown(also.shown)}` : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+					className: "in-timeline-you",
+					children: `${also.words} ${also.shown || lengthOf(total(lanes[1].list))}`
+				}), also.text && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", also.text] })] }) }),
+				longestStill(),
+				(p.notes || []).map((t, i) => /* @__PURE__ */ jsx("p", { children: t }, `n${i}`)),
+				many > 1 && /* @__PURE__ */ jsxs("div", {
+					className: "in-timeline-all",
+					children: [/* @__PURE__ */ jsx(TextButton, {
+						"aria-expanded": all,
+						"aria-controls": all ? id : void 0,
+						onClick: () => setAll(!all),
+						children: all ? "Hide the list" : `Show all ${many} stretches as a list`
+					}), all && /* @__PURE__ */ jsx("div", {
+						id,
+						children: lanes.map(table)
+					})]
+				})
+			]
+		});
+	}
 	// src/lib/phone.ts
 	var PHONE = "(max-width: 767px)";
 	function usePhone() {
@@ -2807,6 +3404,276 @@
 			return () => m.removeEventListener("change", f);
 		}, []);
 		return is;
+	}
+	// src/ui/board.tsx
+	/** A length of time, as text. The word before it is only read out. */
+	function boardTime(word, text) {
+		return text ? /* @__PURE__ */ jsxs("span", {
+			className: "in-time in-board-time",
+			children: [/* @__PURE__ */ jsx("span", {
+				className: "in-heard",
+				children: `${word} `
+			}), text]
+		}) : null;
+	}
+	function Item({ item: c, prs }) {
+		const ask = c.ask && /* @__PURE__ */ jsxs("span", {
+			className: "in-board-ask",
+			children: [/* @__PURE__ */ jsx(Status, {
+				tone: "you",
+				href: c.ask.href,
+				onClick: c.ask.onClick,
+				card: c.title ? void 0 : c.id,
+				label: c.ask.label + (c.title ? `: ${c.title}` : ""),
+				children: c.ask.label
+			}), boardTime("waits", c.ask.waited)]
+		});
+		const blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
+		if (c.card) return /* @__PURE__ */ jsxs("li", {
+			className: cx("in-board-card", !!ask && "is-asking"),
+			children: [
+				(c.over || c.mark) && /* @__PURE__ */ jsxs("div", {
+					className: "in-board-over",
+					children: [c.over && /* @__PURE__ */ jsx("span", { children: c.over }), c.mark]
+				}),
+				c.title && /* @__PURE__ */ jsx("a", {
+					...follow(c, c.onClick),
+					className: "in-board-link",
+					"data-card": c.id,
+					children: c.title
+				}),
+				(c.works || c.text) && /* @__PURE__ */ jsx("div", {
+					className: "in-board-text",
+					children: c.works ? /* @__PURE__ */ jsxs("span", {
+						className: "in-works",
+						children: [/* @__PURE__ */ jsx(Working, { since: c.since }), "Works"]
+					}) : c.text
+				}),
+				blocks && /* @__PURE__ */ jsx(Blocks, { items: blocks }),
+				prs && blocks && /* @__PURE__ */ jsx(Plan, {
+					small: true,
+					label: `PRs of ${c.title}`,
+					tickets: blocks
+				}),
+				c.more,
+				ask
+			]
+		});
+		return /* @__PURE__ */ jsxs("li", {
+			className: cx("in-path-step", `is-${c.state || "ready"}`, !!ask && "is-asking"),
+			children: [mark(c.icon || c.state && STEP[c.state] || STEP.ready), /* @__PURE__ */ jsxs("span", {
+				className: "in-path-main",
+				children: [
+					/* @__PURE__ */ jsx("a", {
+						...follow(c, c.onClick),
+						className: "in-path-title",
+						"data-card": c.id,
+						children: c.title
+					}),
+					c.over && /* @__PURE__ */ jsx("span", {
+						className: "in-path-waits",
+						children: c.over
+					}),
+					c.text && /* @__PURE__ */ jsx("span", {
+						className: "in-path-waits",
+						children: c.text
+					}),
+					c.waits && /* @__PURE__ */ jsxs("span", {
+						className: "in-path-waits",
+						children: ["Waits for ", c.waits]
+					}),
+					ask,
+					c.more
+				]
+			})]
+		});
+	}
+	function List({ items, prs }) {
+		return /* @__PURE__ */ jsx(react.Fragment, { children: [true, false].map((card) => {
+			const l = items.filter((i) => !!i.card === card);
+			return l.length > 0 && /* @__PURE__ */ jsx("ol", {
+				className: card ? void 0 : "in-path",
+				children: l.map((i, n) => /* @__PURE__ */ jsx(Item, {
+					item: i,
+					prs
+				}, i.id || n))
+			}, String(card));
+		}) });
+	}
+	function Board({ lanes, tiles: given, prs, chosen, onChoose, pick }) {
+		const phone = usePhone(), [own, setOwn] = (0, react.useState)(null), box = (0, react.useRef)(null), held = (0, react.useRef)(null), tiles = given && given.items.length ? given : null;
+		const all = [...phone && tiles ? [{
+			id: "tiles",
+			...tiles
+		}] : [], ...lanes], want = chosen === void 0 ? own : chosen;
+		const one = phone ? all.find((l) => l.id === want) || all[0] : void 0, shown = one ? [one] : lanes, timed = all.some((l) => l.took);
+		const under = (l) => timed && (l.right || l.took) && /* @__PURE__ */ jsxs("div", {
+			className: "in-board-under",
+			children: [l.right, boardTime("ran for", l.took)]
+		});
+		function name(l) {
+			const cut = timed ? {
+				className: "in-board-name",
+				title: l.title
+			} : void 0;
+			return l.href || l.onClick ? /* @__PURE__ */ jsx("a", {
+				...follow(l, l.onClick),
+				...cut,
+				children: l.title
+			}) : cut ? /* @__PURE__ */ jsx("span", {
+				...cut,
+				children: l.title
+			}) : l.title;
+		}
+		const grid = { gridTemplateColumns: phone ? "minmax(0, 1fr)" : `repeat(${shown.length}, var(--lane))` };
+		(0, react.useLayoutEffect)(() => {
+			if (!held.current || document.activeElement !== document.body) return;
+			[...box.current.querySelectorAll("[data-card]")].find((x) => x.dataset.card === held.current)?.focus();
+		});
+		function key(e) {
+			const from = e.target, step = {
+				ArrowDown: [0, 1],
+				ArrowUp: [0, -1],
+				ArrowRight: [1, 0],
+				ArrowLeft: [-1, 0]
+			}[e.key];
+			if (!step || !from.dataset.card || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+			e.preventDefault();
+			const by = [...box.current.querySelectorAll("[data-lane]")].map((l) => [...l.querySelectorAll("[data-card]")].filter((x) => x.checkVisibility()));
+			let x = by.findIndex((l) => l.includes(from)), to;
+			if (step[1]) to = by[x]?.[by[x].indexOf(from) + step[1]];
+			else {
+				do
+					x += step[0];
+				while (by[x] && !by[x].length);
+				const top = from.getBoundingClientRect().top, off = (el) => Math.abs(el.getBoundingClientRect().top - top);
+				to = by[x]?.reduce((a, b) => off(b) < off(a) ? b : a);
+			}
+			if (to) {
+				to.focus({ preventScroll: true });
+				to.closest("li").scrollIntoView({
+					block: "nearest",
+					inline: "nearest"
+				});
+			}
+		}
+		return /* @__PURE__ */ jsxs("div", {
+			ref: box,
+			className: "in-board",
+			onKeyDown: key,
+			onFocus: (e) => {
+				held.current = e.target.dataset.card || null;
+			},
+			onBlur: (e) => {
+				if (e.target.isConnected) held.current = null;
+			},
+			children: [
+				one && /* @__PURE__ */ jsxs("div", {
+					className: "in-board-pick",
+					children: [
+						/* @__PURE__ */ jsx(Select, {
+							label: pick || "Show",
+							value: one.id,
+							onChange: (e) => {
+								setOwn(e.target.value);
+								onChoose?.(e.target.value);
+							},
+							options: all.map((l) => ({
+								value: l.id,
+								label: l.title + (l.asks ? ", needs you" : "")
+							}))
+						}),
+						!timed && one.right,
+						(one.href || one.onClick) && /* @__PURE__ */ jsx("a", {
+							...follow(one, one.onClick),
+							className: "in-iconbtn",
+							"aria-label": `Open ${one.title}`,
+							title: `Open ${one.title}`,
+							children: /* @__PURE__ */ jsx(Icon, { name: "arrow-right" })
+						}),
+						under(one)
+					]
+				}),
+				!phone && tiles && /* @__PURE__ */ jsxs("section", {
+					"aria-label": tiles.title,
+					"data-lane": "tiles",
+					children: [/* @__PURE__ */ jsx(SectionBar, { title: tiles.title }), /* @__PURE__ */ jsx("ol", {
+						className: "in-board-tiles",
+						children: tiles.items.map((i, n) => /* @__PURE__ */ jsx(Item, {
+							item: i,
+							prs
+						}, i.id || n))
+					})]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-board-wide",
+					children: [!phone && /* @__PURE__ */ jsx("div", {
+						className: cx("in-board-heads", timed && "has-times"),
+						style: grid,
+						children: shown.map((l) => /* @__PURE__ */ jsxs("div", {
+							className: cx("in-board-head", !given && "is-lane"),
+							children: [/* @__PURE__ */ jsx("h2", { children: name(l) }), timed ? under(l) : l.right]
+						}, l.id))
+					}), /* @__PURE__ */ jsx("div", {
+						className: "in-board-cells",
+						style: grid,
+						children: shown.map((l) => /* @__PURE__ */ jsxs("section", {
+							"data-lane": l.id,
+							"aria-label": l.title,
+							className: "in-board-col",
+							children: [/* @__PURE__ */ jsx(List, {
+								items: l.items || [],
+								prs
+							}), l.done && l.done.length > 0 && /* @__PURE__ */ jsx(BarDetails, {
+								title: "Done",
+								count: l.done.length,
+								children: /* @__PURE__ */ jsx(List, { items: l.done })
+							})]
+						}, l.id))
+					})]
+				})
+			]
+		});
+	}
+	// src/ui/contents.tsx
+	/** What a project has, and where each part stands. */
+	function Contents({ groups, label }) {
+		const all = groups.map((g) => "items" in g ? g : { items: g }).filter((g) => g.items.length || g.right);
+		return /* @__PURE__ */ jsx("nav", {
+			"aria-label": label || "This project",
+			className: "in-contents",
+			children: all.map((g, i) => /* @__PURE__ */ jsxs("div", {
+				role: g.label ? "group" : void 0,
+				"aria-label": g.label,
+				className: "in-contents-group",
+				children: [g.label && /* @__PURE__ */ jsxs("div", {
+					className: "in-contents-head",
+					children: [/* @__PURE__ */ jsx("div", {
+						"aria-hidden": true,
+						className: "in-nav-title",
+						children: g.label
+					}), g.right]
+				}), g.items.map((it) => /* @__PURE__ */ jsxs("a", {
+					...follow(it, it.onClick),
+					"aria-current": it.current ? "page" : void 0,
+					className: cx("in-nav-item", it.asks && "is-asking"),
+					children: [
+						it.icon ? /* @__PURE__ */ jsx(Icon, {
+							name: it.icon,
+							size: 14
+						}) : mark(it.state && STEP[it.state] || STEP.ready, it.since),
+						/* @__PURE__ */ jsx("span", {
+							className: "in-nav-label",
+							children: it.label
+						}),
+						it.asks ? /* @__PURE__ */ jsx("span", {
+							className: "in-nav-asks",
+							children: it.asks
+						}) : it.end
+					]
+				}, it.id || it.label))]
+			}, i))
+		});
 	}
 	// src/rest.js
 	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
@@ -3151,794 +4018,6 @@
 			className: "in-main",
 			tabIndex: -1
 		}, p.children));
-	}
-	function Breakdown(p) {
-		var s = useState(function() {
-			return new Set(p.defaultOpen);
-		}), open = s[0], id = R.useId(), lines = [];
-		var columns = p.columns.map(function(c) {
-			return typeof c === "object" ? c : { label: c };
-		}), grouped = columns.some(function(c) {
-			return c.group;
-		});
-		var runs = columns.reduce(function(l, c, i) {
-			var last = l[l.length - 1];
-			if (c.group && last && last.group === c.group) last.many++;
-			else l.push({
-				group: c.group,
-				at: i,
-				many: 1
-			});
-			return l;
-		}, []);
-		var texts = R.useMemo(function() {
-			var l = p.columns.map(function() {
-				return /* @__PURE__ */ new Set();
-			});
-			(function walk(rows) {
-				rows.forEach(function(r) {
-					(r.cells || []).forEach(function(c, i) {
-						if (l[i + 1] && (typeof c === "string" || typeof c === "number")) l[i + 1].add(c);
-					});
-					if (r.rows) walk(r.rows);
-				});
-			})(p.rows);
-			return l.map(function(x) {
-				return Array.from(x).join("\n");
-			});
-		}, [p.rows, p.columns]);
-		function turn(r) {
-			s[1](function(was) {
-				var now = new Set(was);
-				if (!now.delete(r.id)) now.add(r.id);
-				return now;
-			});
-		}
-		function look(i) {
-			return cx(i === 0 && "is-first", i === columns.length - 1 && "is-last", columns[i].strong && "is-strong", columns[i].words && "is-words");
-		}
-		function head(i) {
-			return h("th", {
-				key: i,
-				scope: "col",
-				rowSpan: grouped && !columns[i].group ? 2 : void 0,
-				"data-widest": texts[i],
-				className: look(i)
-			}, columns[i].label);
-		}
-		function cell(c) {
-			if (c === null || c === void 0 || c === false || c === "") return h(R.Fragment, null, h("span", { "aria-hidden": true }, "–"), h("span", { className: "in-heard" }, "none"));
-			if (typeof c === "string" || typeof c === "number" && !isNaN(c) || R.isValidElement(c)) return c;
-			var why = typeof c.unknown === "string" && c.unknown || "Nothing says why";
-			return h(Popover, {
-				label: "Not known",
-				align: "end",
-				trigger: h("button", {
-					type: "button",
-					className: "in-breakdown-unknown",
-					"aria-label": "Not known: " + why
-				}, "?")
-			}, h("p", null, why));
-		}
-		function line(r, level, over) {
-			var key = over + "/" + r.id;
-			var opens = r.rows && r.rows.length > 0, goes = r.href || r.onClick, on = opens && open.has(r.id), name = id + lines.length;
-			var title = goes ? h("a", Object.assign(follow(r, r.onClick), { id: name }), r.title) : r.title, icon = h(Icon, {
-				name: "chevron-right",
-				size: 14,
-				className: "in-chevron"
-			});
-			function press(more, inside) {
-				return h("button", Object.assign({
-					type: "button",
-					"aria-expanded": on,
-					onClick: function() {
-						turn(r);
-					}
-				}, more), inside);
-			}
-			lines.push(h("tr", { key }, h("th", {
-				scope: "row",
-				className: cx(look(0), !level && "is-top", opens && !goes && "is-opening"),
-				style: { "--level": level }
-			}, h("div", { className: "in-breakdown-name" }, opens && goes && press({
-				className: "in-breakdown-turn",
-				"aria-labelledby": name
-			}, icon), opens && !goes ? press({ className: "in-breakdown-title" }, h(R.Fragment, null, icon, r.title)) : h("span", { className: cx("in-breakdown-title", opens && "is-over") }, title), r.meta && h("span", { className: "in-row-meta" }, r.meta), level > 0 && h("span", { className: "in-heard" }, "level " + (level + 1)))), columns.slice(1).map(function(c, i) {
-				return h("td", {
-					key: i,
-					className: look(i + 1)
-				}, cell(r.cells && r.cells[i]));
-			})));
-			if (on) r.rows.forEach(function(x) {
-				line(x, level + 1, key);
-			});
-		}
-		p.rows.forEach(function(r) {
-			line(r, 0, "");
-		});
-		return h("div", { className: "in-breakdown" }, h("table", { "aria-label": p.label }, runs.map(function(g) {
-			return h("colgroup", {
-				key: g.at,
-				span: g.many
-			});
-		}), h("thead", null, h("tr", null, runs.map(function(g) {
-			return g.group ? h("th", {
-				key: g.at,
-				scope: "colgroup",
-				colSpan: g.many,
-				className: cx("in-breakdown-group", g.at + g.many === columns.length && "is-last")
-			}, h("span", null, g.group)) : head(g.at);
-		})), grouped && h("tr", null, columns.map(function(c, i) {
-			return c.group && head(i);
-		}))), h("tbody", null, lines)));
-	}
-	var MONTHS = [
-		"Jan",
-		"Feb",
-		"Mar",
-		"Apr",
-		"May",
-		"Jun",
-		"Jul",
-		"Aug",
-		"Sep",
-		"Oct",
-		"Nov",
-		"Dec"
-	];
-	function dayOf(ms) {
-		var d = new Date(ms), y = d.getFullYear();
-		return d.getDate() + " " + MONTHS[d.getMonth()] + (y === (/* @__PURE__ */ new Date()).getFullYear() ? "" : " " + y);
-	}
-	function clockOf(ms) {
-		var d = new Date(ms);
-		return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-	}
-	function sameDay(a, b) {
-		return new Date(a).toDateString() === new Date(b).toDateString();
-	}
-	function lengthOf(ms) {
-		return ms < 1e3 ? "<1s" : duration(ms);
-	}
-	function sentence(t) {
-		return /[.?!]$/.test(t) ? t : t + ".";
-	}
-	function ticksOf(from, to, open, room) {
-		var DAY = 1440, span = (to - from) / 6e4, d = new Date(from), one = sameDay(from, to), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
-		function end(ms) {
-			return one ? clockOf(ms) : span > 3 * DAY ? dayOf(ms) : dayOf(ms) + ", " + clockOf(ms);
-		}
-		var first = {
-			at: 0,
-			text: end(from)
-		}, last = {
-			at: 1,
-			text: open ? "now" : end(to)
-		};
-		function left(t) {
-			return t.at * (room - (t === last ? t.text.length : 0)) - (t === first || t === last ? 0 : t.text.length / 2);
-		}
-		function clear(a, b) {
-			return left(a) + a.text.length + 2 <= left(b);
-		}
-		if (first.text === last.text || !clear(first, last)) return [first];
-		var steps = [
-			1,
-			2,
-			5,
-			10,
-			15,
-			30,
-			60,
-			120,
-			180,
-			360,
-			720
-		].map(function(n) {
-			return [n, function(k) {
-				return new Date(y, m, day, 0, k * n);
-			}];
-		}).concat([
-			1,
-			2,
-			7,
-			14
-		].map(function(n) {
-			return [n * DAY, function(k) {
-				return new Date(y, m, day + k * n);
-			}];
-		}), [
-			1,
-			3,
-			6,
-			12,
-			60,
-			240
-		].map(function(n) {
-			return [n * 30 * DAY, function(k) {
-				return new Date(y, m + k * n, 1);
-			}];
-		}));
-		for (var i = 0; i < steps.length; i++) {
-			if (span / steps[i][0] > 8) continue;
-			var list = [];
-			for (var k = 0, at; (at = +steps[i][1](k)) < to; k++) if (at > from) list.push({
-				at: (at - from) / (to - from),
-				text: steps[i][0] < DAY && clockOf(at) !== "00:00" ? clockOf(at) : dayOf(at)
-			});
-			list = list.filter(function(t) {
-				return clear(first, t) && clear(t, last);
-			});
-			if (list.every(function(t, n) {
-				return !n || clear(list[n - 1], t);
-			})) return [first].concat(list, last);
-		}
-		return [first, last];
-	}
-	function marksOf(list, from, span, width) {
-		var marks = [], run = [];
-		function px(ms) {
-			return (ms - from) / span * width;
-		}
-		function flush() {
-			if (!run.length) return;
-			var a = list[run[0]].from, b = list[run[run.length - 1]].to, n = Math.max(1, Math.floor((px(b) - px(a)) / 3)), next = 0;
-			for (var c = 0; c < n; c++) {
-				var l = a + (b - a) * c / n, r = a + (b - a) * (c + 1) / n, sums = /* @__PURE__ */ new Map(), best = null, many = 0;
-				while (next < run.length && list[run[next]].to <= l) next++;
-				for (var j = next; j < run.length && list[run[j]].from < r; j++) {
-					var x = list[run[j]], took = Math.min(x.to, r) - Math.max(x.from, l), s = sums.get(x.kind) || {
-						sum: 0,
-						top: 0
-					};
-					s.sum += took;
-					if (took > s.top) {
-						s.top = took;
-						s.at = run[j];
-					}
-					sums.set(x.kind, s);
-					many++;
-					if (!best || s.sum > best.sum) best = s;
-				}
-				if (best) marks.push({
-					from: l,
-					to: r,
-					at: best.at,
-					many,
-					thin: px(r) - px(l) < 3
-				});
-			}
-			run = [];
-		}
-		list.forEach(function(x, i) {
-			if (px(x.to) - px(x.from) >= 4) {
-				flush();
-				marks.push({
-					from: x.from,
-					to: x.to,
-					at: i,
-					many: 1
-				});
-			} else {
-				if (run.length && list[run[run.length - 1]].to < x.from) flush();
-				run.push(i);
-			}
-		});
-		flush();
-		return marks;
-	}
-	var NOT_KNOWN = {
-		words: "Not known",
-		look: "unknown"
-	};
-	function Timeline(p) {
-		var from = momentOf(p.from), given = momentOf(p.to), open = p.to === void 0 || p.to === null, id = R.useId(), line = useRef(null);
-		var room = useState({
-			width: 600,
-			letters: 80
-		}), pick = useState(null), all = useState(false), known = from !== null;
-		useLayoutEffect(function() {
-			var el = line.current;
-			if (!el) return;
-			function measure() {
-				var w = el.clientWidth;
-				if (w) room[1](function(was) {
-					return was.width === w ? was : {
-						width: w,
-						letters: w / parseFloat(getComputedStyle(el).fontSize) / .6
-					};
-				});
-			}
-			measure();
-			var sizes = new ResizeObserver(measure);
-			sizes.observe(el);
-			return function() {
-				sizes.disconnect();
-			};
-		}, [known]);
-		var why = p.unknown ? sentence(p.unknown) : null;
-		if (!known) return h("div", {
-			className: "in-timeline",
-			role: "group",
-			"aria-label": p.label
-		}, h("p", null, h("b", null, "Not known when it began."), why && " " + why));
-		var ends = open ? momentOf(p.now) : given;
-		if (ends === null) ends = (p.pieces || []).reduce(function(n, x) {
-			return Math.max(n, momentOf(x.to) || 0);
-		}, 0) || momentOf(p.now) || Date.now();
-		ends = Math.max(from, ends);
-		var span = Math.max(1, ends - from), one = sameDay(from, ends);
-		var kinds = (p.kinds || []).filter(Boolean), also = p.meanwhile && Object.assign({ look: "you" }, p.meanwhile), lanes = [{
-			name: p.name,
-			list: cut(p.pieces, true)
-		}];
-		if (also && (also.pieces || []).length) lanes.push({
-			name: also.name,
-			thin: true,
-			list: cut(also.pieces, false)
-		});
-		lanes = lanes.filter(function(l, i) {
-			return !i || l.list.length;
-		});
-		function cut(pieces, whole) {
-			var at = from, out = [];
-			(pieces || []).map(function(x) {
-				return {
-					from: momentOf(x.from),
-					to: x.to === null || x.to === void 0 ? ends : momentOf(x.to),
-					given: x
-				};
-			}).filter(function(x) {
-				return x.from !== null && x.to !== null;
-			}).sort(function(a, b) {
-				return a.from - b.from;
-			}).forEach(function(x) {
-				var a = Math.max(at, x.from), b = Math.min(ends, x.to);
-				if (b <= a) return;
-				if (whole && a - at >= 1e3) out.push({
-					from: at,
-					to: a,
-					kind: NOT_KNOWN
-				});
-				out.push({
-					from: a,
-					to: b,
-					why: x.given.why,
-					shown: x.given.shown,
-					kind: whole ? kinds.find(function(k) {
-						return k.key === x.given.kind;
-					}) || NOT_KNOWN : also
-				});
-				at = b;
-			});
-			if (whole && ends - at >= 1e3) out.push({
-				from: at,
-				to: ends,
-				kind: NOT_KNOWN
-			});
-			return out;
-		}
-		function sum(list) {
-			return list.reduce(function(n, x) {
-				return n + x.to - x.from;
-			}, 0);
-		}
-		function long(x, list) {
-			return x.shown || typeof x.kind.shown === "string" && x.kind.shown && list.filter(function(y) {
-				return y.kind === x.kind;
-			}).length === 1 && x.kind.shown || lengthOf(x.to - x.from);
-		}
-		function when(a, b) {
-			function text(ms) {
-				return one ? clockOf(ms) : dayOf(ms) + ", " + clockOf(ms);
-			}
-			if (open && b === ends) return text(a) + " until now";
-			return text(a) === text(b) ? "at " + text(a) : text(a) + " to " + (sameDay(a, b) ? clockOf(b) : text(b));
-		}
-		function told(x, list) {
-			return x.kind.words + " " + long(x, list) + ", " + when(x.from, x.to) + "." + (x.why ? " " + sentence(x.why) : "");
-		}
-		var main = lanes[0].list, chosen = pick[0] && lanes[pick[0].lane] && lanes[pick[0].lane].list.findIndex(function(x) {
-			return x.from === pick[0].from;
-		}), is = pick[0] && chosen >= 0 && lanes[pick[0].lane].list[chosen];
-		function choose(lane, i) {
-			var x = lanes[lane].list[i];
-			pick[1](x ? {
-				lane,
-				from: x.from
-			} : null);
-		}
-		var lost = main.filter(function(x) {
-			return x.kind === NOT_KNOWN;
-		}), sums = kinds.map(function(k) {
-			var mine = main.filter(function(x) {
-				return x.kind === k;
-			});
-			return [k, k.shown && typeof k.shown === "object" ? "not known" : k.shown || (mine.length ? lengthOf(sum(mine)) : "")];
-		}).concat([[NOT_KNOWN, lost.length ? lengthOf(sum(lost)) : ""]]).filter(function(s) {
-			return s[1];
-		});
-		var still = main.reduce(function(l, x) {
-			var last = l[l.length - 1];
-			if (x.kind.look !== "nothing") return l;
-			if (last && last.to === x.from) {
-				last.to = x.to;
-				last.of.push(x);
-			} else l.push({
-				from: x.from,
-				to: x.to,
-				of: [x]
-			});
-			return l;
-		}, []).reduce(function(a, b) {
-			return a && a.to - a.from >= b.to - b.from ? a : b;
-		}, null);
-		var whys = still && Array.from(still.of.reduce(function(m, x) {
-			var t = x.why || "Not known why";
-			return m.set(t, (m.get(t) || 0) + x.to - x.from);
-		}, /* @__PURE__ */ new Map())).sort(function(a, b) {
-			return b[1] - a[1];
-		});
-		var reasons = whys && whys.map(function(w) {
-			return whys.length === 1 ? sentence(w[0]) : w[0].replace(/\.$/, "") + " (" + lengthOf(w[1]) + ").";
-		}).join(" ");
-		var stillFor = still && (still.of.length === 1 ? long(still.of[0], main) : main.filter(function(x) {
-			return x.kind === still.of[0].kind;
-		}).length === still.of.length && typeof still.of[0].kind.shown === "string" && still.of[0].kind.shown || lengthOf(still.to - still.from));
-		function lead() {
-			var took = h("b", null, p.took || lengthOf(ends - from)), today = sameDay(from, Date.now());
-			if (open) return h("p", null, "Running for ", took, ", since " + (today ? clockOf(from) + " today" : dayOf(from) + ", " + clockOf(from)) + ".");
-			if (given === null) return h("p", null, "It began " + dayOf(from) + ", " + clockOf(from) + ". ", h("b", null, "Not known when it ended."), p.took && " It took " + p.took + ".");
-			return h("p", null, "It took ", took, one ? ", from " + clockOf(from) + " to " + clockOf(ends) + (today ? " today" : " on " + dayOf(from)) : ", from " + dayOf(from) + ", " + clockOf(from) + " to " + dayOf(ends) + ", " + clockOf(ends), ".");
-		}
-		function lane(l, n) {
-			var list = l.list, at = is && pick[0].lane === n ? chosen : -1, marks = marksOf(list, from, span, room[0].width);
-			function key(e) {
-				var to = {
-					ArrowRight: at + 1,
-					ArrowUp: at + 1,
-					ArrowLeft: at < 0 ? list.length - 1 : at - 1,
-					ArrowDown: at < 0 ? list.length - 1 : at - 1,
-					PageUp: at + 10,
-					PageDown: at < 0 ? list.length - 1 : at - 10,
-					Home: 0,
-					End: list.length - 1
-				}[e.key];
-				if (e.key === "Escape" && at >= 0) {
-					e.preventDefault();
-					e.stopPropagation();
-					return pick[1](null);
-				}
-				if (to === void 0 || e.altKey || e.ctrlKey || e.metaKey) return;
-				e.preventDefault();
-				choose(n, Math.max(0, Math.min(list.length - 1, to)));
-			}
-			function press(e) {
-				var b = e.currentTarget.getBoundingClientRect(), x = e.clientX - b.left, mouse = e.nativeEvent.pointerType === "mouse", reach = mouse ? 4 : 10;
-				function px(ms) {
-					return (ms - from) / span * b.width;
-				}
-				function off(m) {
-					return Math.abs((px(m.from) + px(m.to)) / 2 - x);
-				}
-				var under = marks.find(function(m) {
-					return x >= px(m.from) && x <= px(m.to);
-				});
-				var on = marks.filter(function(m) {
-					return px(m.to) - px(m.from) < 24 && (m === under || (m.thin || !mouse) && x >= px(m.from) - reach && x <= px(m.to) + reach);
-				}).sort(function(a, b) {
-					return off(a) - off(b);
-				})[0] || under;
-				if (on) choose(n, on.at === at ? -1 : on.at);
-			}
-			function style(a, b, thin) {
-				var x = (a - from) / span * 100, w = (b - a) / span * 100;
-				return thin ? {
-					left: "min(" + x + "%, 100% - 2px)",
-					width: 2
-				} : {
-					left: x + "%",
-					width: "calc(" + w + "% - 1px)"
-				};
-			}
-			return h(R.Fragment, { key: n }, h("span", {
-				className: "in-timeline-name",
-				"aria-hidden": true
-			}, l.name), h("div", Object.assign({ className: cx("in-timeline-line", l.thin && "is-thin") }, list.length && {
-				role: "slider",
-				tabIndex: 0,
-				"aria-label": [p.label, l.name].filter(Boolean).join(", ") || "Time",
-				"aria-valuemin": 0,
-				"aria-valuemax": list.length,
-				"aria-valuenow": at + 1,
-				"aria-valuetext": at < 0 ? "None chosen of " + list.length : told(list[at], list),
-				onKeyDown: key,
-				onClick: press
-			}), h("span", { className: "in-timeline-marks" }, marks.map(function(m, i) {
-				var x = list[m.at];
-				return h("i", {
-					key: i,
-					className: cx("is-" + (x.kind.look || "work"), m.thin && "is-short"),
-					title: m.many > 1 ? m.many + " short stretches, mostly " + x.kind.words : told(x, list),
-					style: style(m.from, m.to, m.thin)
-				});
-			}), at >= 0 && h("span", {
-				className: "in-timeline-chosen",
-				style: {
-					left: "clamp(0px, " + (is.from - from) / span * 100 + "%, 100% - 2px)",
-					width: "max(2px, " + (is.to - is.from) / span * 100 + "%)"
-				}
-			}))));
-		}
-		var texts = lanes.reduce(function(l, x) {
-			return l.concat(x.list.map(function(y) {
-				return told(y, x.list);
-			}));
-		}, []), hint = "Press the line to read about a stretch, or use the arrow keys.";
-		var many = texts.length, longest = texts.reduce(function(a, b) {
-			return b.length > a.length ? b : a;
-		}, hint);
-		function table(l, n) {
-			var whys = l.list.some(function(x) {
-				return x.why;
-			});
-			return h("div", {
-				key: n,
-				role: "group",
-				"aria-label": l.name
-			}, lanes.length > 1 && h("p", { "aria-hidden": true }, l.name), h(Table, {
-				columns: [
-					"When",
-					"What",
-					"How long"
-				].concat(whys ? "Why" : []),
-				rows: l.list.map(function(x) {
-					return [
-						when(x.from, x.to),
-						x.kind.words,
-						long(x, l.list)
-					].concat(whys ? x.why || "" : []);
-				})
-			}));
-		}
-		return h("div", {
-			className: "in-timeline",
-			role: "group",
-			"aria-label": p.label
-		}, lead(), why && h("p", null, why), h("div", { className: cx("in-timeline-lanes", lanes.some(function(l) {
-			return l.name;
-		}) && "has-names") }, lanes.map(lane), h("div", {
-			ref: line,
-			className: "in-timeline-axis",
-			"aria-hidden": true
-		}, ticksOf(from, ends, open, room[0].letters).map(function(t, i) {
-			return h("span", {
-				key: i,
-				className: t.at === 0 ? "is-first" : t.at === 1 ? "is-last" : void 0,
-				style: { left: t.at * 100 + "%" }
-			}, t.text);
-		}))), many > 0 && h("p", {
-			className: "in-timeline-said",
-			"data-longest": longest + " mmmm"
-		}, h("span", null, is ? h(R.Fragment, null, h("b", null, is.kind.words), told(is, lanes[pick[0].lane].list).slice(is.kind.words.length)) : hint)), sums.length > 0 && h("ul", {
-			className: "in-timeline-sums",
-			"aria-label": "Each kind of time"
-		}, sums.map(function(s, i) {
-			return h("li", { key: i }, h("i", {
-				"aria-hidden": true,
-				className: "is-" + (s[0].look || "work")
-			}), s[0].words + " ", h("b", null, s[1]));
-		})), kinds.filter(function(k) {
-			return k.shown && typeof k.shown === "object";
-		}).map(function(k, i) {
-			return h("p", { key: "u" + i }, k.words + " is not known. " + sentence(k.shown.unknown || "Nothing says why"));
-		}), also && (also.shown || lanes[1]) && h("p", null, also.shown && typeof also.shown === "object" ? also.words + " is not known. " + sentence(also.shown.unknown || "Nothing says why") : h(R.Fragment, null, h("span", { className: "in-timeline-you" }, also.words + " " + (also.shown || lengthOf(sum(lanes[1].list)))), also.text && " " + also.text)), still && h("p", null, "The longest time that nothing happened: ", h("b", null, stillFor), ", " + when(still.from, still.to) + ". " + reasons), (p.notes || []).map(function(t, i) {
-			return h("p", { key: "n" + i }, t);
-		}), many > 1 && h("div", { className: "in-timeline-all" }, h(TextButton, {
-			"aria-expanded": all[0],
-			"aria-controls": all[0] ? id : void 0,
-			onClick: function() {
-				all[1](!all[0]);
-			}
-		}, all[0] ? "Hide the list" : "Show all " + many + " stretches as a list"), all[0] && h("div", { id }, lanes.map(table))));
-	}
-	function boardTime(word, text) {
-		return text ? h("span", { className: "in-time in-board-time" }, h("span", { className: "in-heard" }, word + " "), text) : null;
-	}
-	function BoardItem(p) {
-		var c = p.item, k = c.icon || STEP[c.state] || STEP.ready, ask = c.ask && h("span", { className: "in-board-ask" }, h(Status, {
-			tone: "you",
-			href: c.ask.href,
-			onClick: c.ask.onClick,
-			card: c.title ? void 0 : c.id,
-			label: c.ask.label + (c.title ? ": " + c.title : "")
-		}, c.ask.label), boardTime("waits", c.ask.waited));
-		if (c.card) return h("li", { className: cx("in-board-card", ask && "is-asking") }, (c.over || c.mark) && h("div", { className: "in-board-over" }, c.over && h("span", null, c.over), c.mark), c.title && h("a", Object.assign(follow(c, c.onClick), {
-			className: "in-board-link",
-			"data-card": c.id
-		}), c.title), (c.works || c.text) && h("div", { className: "in-board-text" }, c.works ? h("span", { className: "in-works" }, h(Working, { since: c.since }), "Works") : c.text), c.blocks && c.blocks.length > 0 && h(Blocks, { items: c.blocks }), p.prs && c.blocks && c.blocks.length > 0 && h(Plan, {
-			small: true,
-			label: "PRs of " + c.title,
-			tickets: c.blocks
-		}), c.more, ask);
-		return h("li", { className: cx("in-path-step", "is-" + (c.state || "ready"), ask && "is-asking") }, mark(k), h("span", { className: "in-path-main" }, h("a", Object.assign(follow(c, c.onClick), {
-			className: "in-path-title",
-			"data-card": c.id
-		}), c.title), c.over && h("span", { className: "in-path-waits" }, c.over), c.text && h("span", { className: "in-path-waits" }, c.text), c.waits && h("span", { className: "in-path-waits" }, "Waits for ", c.waits), ask, c.more));
-	}
-	function BoardList(p) {
-		return [true, false].map(function(card) {
-			var l = p.items.filter(function(i) {
-				return !!i.card === card;
-			});
-			return l.length > 0 && h("ol", {
-				key: String(card),
-				className: card ? void 0 : "in-path"
-			}, l.map(function(i, n) {
-				return h(BoardItem, {
-					key: i.id || n,
-					item: i,
-					prs: p.prs
-				});
-			}));
-		});
-	}
-	function Board(p) {
-		var phone = usePhone(), own = useState(null), box = useRef(null), held = useRef(null), tiles = p.tiles && p.tiles.items.length ? p.tiles : null;
-		var all = (phone && tiles ? [Object.assign({ id: "tiles" }, tiles)] : []).concat(p.lanes), want = p.chosen === void 0 ? own[0] : p.chosen;
-		var one = phone && (all.filter(function(l) {
-			return l.id === want;
-		})[0] || all[0]), shown = one ? [one] : p.lanes;
-		var timed = all.some(function(l) {
-			return l.took;
-		});
-		function under(l) {
-			return timed && (l.right || l.took) && h("div", { className: "in-board-under" }, l.right, boardTime("ran for", l.took));
-		}
-		function name(l) {
-			var cut = timed && {
-				className: "in-board-name",
-				title: l.title
-			};
-			return l.href || l.onClick ? h("a", Object.assign(follow(l, l.onClick), cut), l.title) : cut ? h("span", cut, l.title) : l.title;
-		}
-		var grid = { gridTemplateColumns: phone ? "minmax(0, 1fr)" : "repeat(" + shown.length + ", var(--lane))" };
-		useLayoutEffect(function() {
-			if (!held.current || document.activeElement !== document.body) return;
-			var el = Array.prototype.filter.call(box.current.querySelectorAll("[data-card]"), function(x) {
-				return x.dataset.card === held.current;
-			})[0];
-			if (el) el.focus();
-		});
-		function key(e) {
-			var step = {
-				ArrowDown: [0, 1],
-				ArrowUp: [0, -1],
-				ArrowRight: [1, 0],
-				ArrowLeft: [-1, 0]
-			}[e.key];
-			if (!step || !e.target.dataset.card || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-			e.preventDefault();
-			var by = Array.prototype.map.call(box.current.querySelectorAll("[data-lane]"), function(l) {
-				return Array.prototype.filter.call(l.querySelectorAll("[data-card]"), function(x) {
-					return x.checkVisibility();
-				});
-			});
-			var x = by.map(function(l) {
-				return l.indexOf(e.target) >= 0;
-			}).indexOf(true), to;
-			if (step[1]) to = by[x][by[x].indexOf(e.target) + step[1]];
-			else {
-				do
-					x += step[0];
-				while (by[x] && !by[x].length);
-				var top = e.target.getBoundingClientRect().top, off = function(el) {
-					return Math.abs(el.getBoundingClientRect().top - top);
-				};
-				to = by[x] && by[x].reduce(function(a, b) {
-					return off(b) < off(a) ? b : a;
-				});
-			}
-			if (to) {
-				to.focus({ preventScroll: true });
-				to.closest("li").scrollIntoView({
-					block: "nearest",
-					inline: "nearest"
-				});
-			}
-		}
-		function lane(l) {
-			return h("section", {
-				key: l.id,
-				"data-lane": l.id,
-				"aria-label": l.title,
-				className: "in-board-col"
-			}, h(BoardList, {
-				items: l.items || [],
-				prs: p.prs
-			}), l.done && l.done.length > 0 && h(BarDetails, {
-				title: "Done",
-				count: l.done.length
-			}, h(BoardList, { items: l.done })));
-		}
-		return h("div", {
-			ref: box,
-			className: "in-board",
-			onKeyDown: key,
-			onFocus: function(e) {
-				held.current = e.target.dataset.card || null;
-			},
-			onBlur: function(e) {
-				if (e.target.isConnected) held.current = null;
-			}
-		}, one && h("div", { className: "in-board-pick" }, h(Select, {
-			label: p.pick || "Show",
-			value: one.id,
-			onChange: function(e) {
-				own[1](e.target.value);
-				p.onChoose && p.onChoose(e.target.value);
-			},
-			options: all.map(function(l) {
-				return {
-					value: l.id,
-					label: l.title + (l.asks ? ", needs you" : "")
-				};
-			})
-		}), !timed && one.right, (one.href || one.onClick) && h("a", Object.assign(follow(one, one.onClick), {
-			className: "in-iconbtn",
-			"aria-label": "Open " + one.title,
-			title: "Open " + one.title
-		}), h(Icon, { name: "arrow-right" })), under(one)), !phone && tiles && h("section", {
-			"aria-label": tiles.title,
-			"data-lane": "tiles"
-		}, h(SectionBar, { title: tiles.title }), h("ol", { className: "in-board-tiles" }, tiles.items.map(function(i, n) {
-			return h(BoardItem, {
-				key: i.id || n,
-				item: i,
-				prs: p.prs
-			});
-		}))), h("div", { className: "in-board-wide" }, !phone && h("div", {
-			className: cx("in-board-heads", timed && "has-times"),
-			style: grid
-		}, shown.map(function(l) {
-			return h("div", {
-				key: l.id,
-				className: cx("in-board-head", !p.tiles && "is-lane")
-			}, h("h2", null, name(l)), timed ? under(l) : l.right);
-		})), h("div", {
-			className: "in-board-cells",
-			style: grid
-		}, shown.map(lane))));
-	}
-	function Contents(p) {
-		return h("nav", {
-			"aria-label": p.label || "This project",
-			className: "in-contents"
-		}, p.groups.map(function(g) {
-			return g.items ? g : { items: g };
-		}).filter(function(g) {
-			return g.items.length || g.right;
-		}).map(function(g, i) {
-			return h("div", {
-				key: i,
-				role: g.label ? "group" : void 0,
-				"aria-label": g.label,
-				className: "in-contents-group"
-			}, g.label && h("div", { className: "in-contents-head" }, h("div", {
-				"aria-hidden": true,
-				className: "in-nav-title"
-			}, g.label), g.right), g.items.map(function(it) {
-				return h("a", Object.assign(follow(it, it.onClick), {
-					key: it.id || it.label,
-					"aria-current": it.current ? "page" : void 0,
-					className: cx("in-nav-item", it.asks && "is-asking")
-				}), it.icon ? h(Icon, {
-					name: it.icon,
-					size: 14
-				}) : mark(STEP[it.state] || STEP.ready, it.since), h("span", { className: "in-nav-label" }, it.label), it.asks ? h("span", { className: "in-nav-asks" }, it.asks) : it.end);
-			}));
-		}));
 	}
 	function Workspace(p) {
 		var mid = useRef(null), side = useRef(null), all = useRef(null), phone = usePhone(), g = p.panel, leave = useRef(null);

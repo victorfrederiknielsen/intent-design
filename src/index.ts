@@ -53,4 +53,8 @@ export * from './ui/plan';
 export * from './ui/talk';
 export * from './ui/team';
 export * from './ui/flow';
+export * from './ui/breakdown';
+export * from './ui/timeline';
+export * from './ui/board';
+export * from './ui/contents';
 export * from './rest.js';

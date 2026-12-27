@@ -1,0 +1,29 @@
+/* When something happened. The lines are for reading, so they are square and flat. Every kind has a pattern of its own, so its colour is never the only sign. */
+.in-timeline { font-size: var(--small); color: var(--ink-soft); overflow-wrap: anywhere; } .in-timeline b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.in-timeline > * + * { margin-top: var(--space-2); } .in-timeline > p { max-width: calc(var(--unit) * 200); } .in-timeline > p:first-child { font-size: var(--text); color: var(--ink); }
+.in-timeline-lanes { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; font-size: var(--tiny); } .in-timeline > .in-timeline-lanes { margin-top: var(--space-4); }
+.in-timeline-lanes.has-names { grid-template-columns: fit-content(calc(var(--unit) * 24)) minmax(0, 1fr); column-gap: var(--space-3); }
+.in-timeline-lanes:not(.has-names) > .in-timeline-name { display: none; } .in-timeline-axis { grid-column: -2; }
+.in-timeline-line { padding: var(--space-1) 0; } .in-timeline-line[role] { cursor: pointer; outline-offset: 0; } .in-timeline-line.is-thin { padding: calc(var(--unit) * 1.75) 0; }
+.in-timeline-marks { display: block; position: relative; height: calc(var(--unit) * 5); background: var(--hover); } .is-thin > .in-timeline-marks { height: calc(var(--unit) * 2.5); }
+.in-timeline-marks > * { position: absolute; top: 0; bottom: 0; } .in-timeline-marks > .is-short { z-index: 1; }
+.in-timeline-chosen { z-index: 2; margin: calc(var(--unit) * -1) 0; outline: 2px solid var(--ink); outline-offset: 0; pointer-events: none; }
+.in-timeline i.is-plan { background: linear-gradient(to top, var(--edge) 50%, var(--fill) 50%); }
+.in-timeline i.is-work { background: var(--active); }
+.in-timeline i.is-test { background: radial-gradient(circle, var(--active) 1.5px, var(--active-line) 2px) 0 0 / 5px 5px; }
+.in-timeline i.is-check { background: repeating-linear-gradient(90deg, var(--active) 0 2px, var(--active-line) 2px 5px); }
+.in-timeline i.is-machine { background: repeating-linear-gradient(0deg, var(--edge) 0 1px, var(--ground) 1px 4px); }
+.in-timeline i.is-wait { background: var(--fill); box-shadow: inset 0 0 0 1px var(--edge); }
+.in-timeline i.is-you { background: linear-gradient(var(--asks-ink), var(--asks-ink)) 0 0 / 100% 2px no-repeat, linear-gradient(var(--asks-ink), var(--asks-ink)) 0 100% / 100% 2px no-repeat, var(--asks); }
+.in-timeline i.is-nothing { background: repeating-linear-gradient(135deg, var(--edge) 0 1px, var(--ground) 1px 5px); box-shadow: inset 0 0 0 1px var(--edge); }
+.in-timeline i.is-unknown { background: var(--ground); border: 1px dashed var(--edge); }
+.in-timeline-axis { position: relative; height: calc(var(--unit) * 6); font-variant-numeric: tabular-nums; color: var(--ink-faint); white-space: nowrap; }
+.in-timeline-axis > span { position: absolute; top: var(--space-1\.5); transform: translateX(-50%); } .in-timeline-axis > .is-first { transform: none; } .in-timeline-axis > .is-last { transform: translateX(-100%); }
+.in-timeline-axis > span::before { content: ''; position: absolute; left: 50%; bottom: 100%; height: var(--space-1); border-left: 1px solid var(--edge); } .in-timeline-axis > .is-first::before { left: 0; } .in-timeline-axis > .is-last::before { left: auto; right: 0; }
+.in-timeline-said { display: grid; } .in-timeline-said > *, .in-timeline-said::before { grid-area: 1 / 1; } .in-timeline-said::before { content: attr(data-longest) / ''; visibility: hidden; }
+.in-timeline-sums { display: flex; flex-wrap: wrap; gap: var(--space-1\.5) var(--space-6); } .in-timeline > .in-timeline-sums { margin: var(--space-3) 0; }
+.in-timeline-sums li { white-space: nowrap; } .in-timeline-sums i { display: inline-block; width: calc(var(--unit) * 4); height: calc(var(--unit) * 3); margin-right: var(--space-2); vertical-align: -1px; }
+.in-timeline-you { padding: var(--space-0\.5) var(--space-1\.5); background: var(--asks-ground); color: var(--asks-ink); font-weight: 500; }
+.in-timeline-all .in-textbtn { min-height: calc(var(--unit) * 6); } .in-timeline-all [role=group] { margin-top: var(--space-3); }
+.in-timeline .in-table { font-size: var(--small); overflow-wrap: break-word; font-variant-numeric: tabular-nums; } .in-timeline .in-table :is(th, td) { padding: var(--space-1\.5) var(--space-3); }
+@media (max-width: 767px) { .in-timeline-lanes.has-names { grid-template-columns: minmax(0, 1fr); } .in-timeline-name { margin-top: var(--space-1); } .in-timeline .in-table :is(th, td) { padding: var(--space-1\.5) var(--space-2); } }
