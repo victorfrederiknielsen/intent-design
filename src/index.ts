@@ -64,4 +64,4 @@ export * from './ui/shell';
 export * from './ui/workspace';
 export * from './ui/frame';
 export * from './ui/canvas';
-export * from './rest.js';
+export * from './ui/document';

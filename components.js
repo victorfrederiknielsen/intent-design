@@ -1,12 +1,7 @@
 /* Built from src/ with `npm run build`. Do not change it here. */
-(function(react) {
+(function(react, react_dom, react_dom_client) {
 	// \0rolldown/runtime.js
-	var __create = Object.create;
 	var __defProp = Object.defineProperty;
-	var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-	var __getOwnPropNames = Object.getOwnPropertyNames;
-	var __getProtoOf = Object.getPrototypeOf;
-	var __hasOwnProp = Object.prototype.hasOwnProperty;
 	var __exportAll = (all, flags) => {
 		let target = Object.setPrototypeOf({}, null);
 		for (var name in all) __defProp(target, name, {
@@ -16,23 +11,6 @@
 		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
 		return flags & 2 ? target : Object.preventExtensions(target);
 	};
-	var __copyProps = (to, from, except, desc) => {
-		if (from && typeof from === "object" || typeof from === "function") {
-			for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
-				desc = __getOwnPropDesc(from, key);
-				__defProp(to, key, {
-					get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
-					enumerable: !desc || desc.enumerable
-				});
-			}
-		}
-		return to;
-	};
-	var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
-		value: mod,
-		enumerable: true
-	}) : target, mod));
-	react = __toESM(react);
 	// src/lib/icons.ts
 	var ICONS = {
 		"git-pull-request-draft": [
@@ -4697,8 +4675,654 @@
 			]
 		});
 	}
-	// src/rest.js
-	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
+	// src/lib/editor.ts
+	var ZERO = "​";
+	var words = (t) => t.split(ZERO).join("");
+	function make(tag, kids = []) {
+		const e = document.createElement(tag);
+		e.append(...kids);
+		return e;
+	}
+	function kids(n) {
+		return [...n.childNodes];
+	}
+	function bare(n) {
+		return words(n.textContent).trim() === "";
+	}
+	var isText = (n) => n?.nodeType === 3;
+	/** A part without words still needs a line to write on. */
+	function fill(n) {
+		if (bare(n) && !n.querySelector("br, li, table, hr") && !/^(HR|TABLE|UL|OL)$/.test(n.tagName)) n.append(make("br"));
+		return n;
+	}
+	/** These parts as they are on the page. */
+	function drawn(blocks) {
+		const d = make("div"), root = (0, react_dom_client.createRoot)(d);
+		(0, react_dom.flushSync)(() => root.render(blocks.map((b) => b.view)));
+		const out = kids(d).map((n) => n.cloneNode(true));
+		root.unmount();
+		return out;
+	}
+	/** What you can do with the words on the page. It changes the page itself, and remembers how it was. */
+	function editor(root, tell) {
+		let past = [], next = [], typed = 0;
+		const was = /* @__PURE__ */ new Map();
+		const sel = () => getSelection();
+		function range() {
+			const s = sel();
+			return s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer) ? s.getRangeAt(0) : null;
+		}
+		function put(node, at = 0) {
+			sel().collapse(node, at);
+		}
+		function toEnd(n) {
+			const w = document.createTreeWalker(n, 4);
+			let t = null;
+			while (w.nextNode()) t = w.currentNode;
+			if (t) put(t, t.length - (t.parentElement.closest("pre") && /\n$/.test(t.data) ? 1 : 0));
+			else toStart(n);
+		}
+		function toStart(n) {
+			while (n.firstChild && n.firstChild.nodeType === 1 && n.firstChild.localName !== "br") n = n.firstChild;
+			put(isText(n.firstChild) ? n.firstChild : n, 0);
+		}
+		function top(n) {
+			while (n && n.parentNode !== root) n = n.parentNode;
+			return n;
+		}
+		/** The line that this stands in: a cell, code, an item, a paragraph or a title. */
+		function unit(n) {
+			const e = n.nodeType === 1 ? n : n.parentElement, find = (q) => {
+				const x = e?.closest(q);
+				return x && x !== root && root.contains(x) ? x : null;
+			};
+			const cell = find("td, th, pre");
+			if (cell) return cell;
+			const p = find("p, h1, h2, h3, h4, h5, h6"), li = find("li");
+			if (li && (!p || !li.contains(p) || li.firstElementChild === p)) return li;
+			return p || top(n);
+		}
+		/** Only the words of an item, without the list under it. */
+		function own(u) {
+			const r = document.createRange();
+			r.selectNodeContents(u);
+			if (u.localName === "li") {
+				const sub = u.querySelector("ul, ol, pre, blockquote");
+				if (sub) r.setEndBefore(sub);
+			}
+			return r;
+		}
+		function empty(u) {
+			return words(own(u).toString()).trim() === "";
+		}
+		function before(u) {
+			const r = range(), a = own(u);
+			a.setEnd(r.startContainer, r.startOffset);
+			return words(a.toString());
+		}
+		function after(u) {
+			const r = range(), a = own(u);
+			a.setStart(r.endContainer, r.endOffset);
+			return words(a.toString());
+		}
+		function path(n) {
+			const out = [];
+			while (n !== root) {
+				out.unshift(kids(n.parentNode).indexOf(n));
+				n = n.parentNode;
+			}
+			return out;
+		}
+		function now() {
+			const r = range();
+			return {
+				nodes: kids(root).map((n) => {
+					const c = n.cloneNode(true);
+					if (was.has(n)) was.set(c, was.get(n));
+					return c;
+				}),
+				at: r && [path(r.startContainer), r.startOffset]
+			};
+		}
+		/** Remembers how it is. Typing that goes on is one step. */
+		function snap(kind) {
+			const t = Date.now();
+			if (kind === "type" && t - typed < 800) {
+				typed = t;
+				return;
+			}
+			typed = kind === "type" ? t : 0;
+			past.push(now());
+			if (past.length > 100) past.shift();
+			next = [];
+		}
+		function back(from, onto) {
+			const s = from.pop();
+			if (!s) return;
+			onto.push(now());
+			typed = 0;
+			root.replaceChildren(...s.nodes);
+			if (s.at) {
+				const n = s.at[0].reduce((n, i) => n?.childNodes[i], root);
+				if (n) put(n, Math.min(s.at[1], isText(n) ? n.length : n.childNodes.length));
+			}
+			tell();
+		}
+		/** Changes the page and keeps the caret where it was, when that is still there. */
+		function calm(change) {
+			const r = range(), n = r?.startContainer, o = r?.startOffset, m = r?.endContainer, q = r?.endOffset;
+			change();
+			if (n && m && n !== root && isText(n) && root.contains(n) && root.contains(m)) sel().setBaseAndExtent(n, Math.min(o, n.length), m, Math.min(q, isText(m) ? m.length : m.childNodes.length));
+		}
+		function rename(e, tag) {
+			const n = make(tag, kids(e));
+			if (was.has(e)) was.set(n, was.get(e));
+			e.replaceWith(n);
+			return n;
+		}
+		/** What a browser leaves behind while you type and delete. */
+		function tidy() {
+			const each = (q, f) => root.querySelectorAll(q).forEach(f);
+			calm(() => {
+				each("span, font", (e) => e.replaceWith(...kids(e)));
+				each("[style]", (e) => e.removeAttribute("style"));
+				each("b", (e) => {
+					rename(e, "strong");
+				});
+				each("i", (e) => {
+					rename(e, "em");
+				});
+				each("ul, ol", (e) => {
+					if (!e.querySelector("li")) e.remove();
+				});
+				each("blockquote", (e) => {
+					if (!e.children.length) {
+						if (bare(e)) e.remove();
+						else e.replaceChildren(make("p", kids(e)));
+					}
+				});
+				kids(root).forEach((n) => {
+					if (isText(n) && !n.data.trim()) n.remove();
+					else if (isText(n) || /^(BR|STRONG|EM|S|CODE|A)$/.test(n.tagName)) {
+						const p = make("p");
+						n.replaceWith(p);
+						p.append(n);
+					} else if (n.localName === "div" && !n.querySelector("table")) rename(n, "p");
+				});
+				if (!root.firstChild) {
+					const p = make("p");
+					root.append(fill(p));
+					put(p, 0);
+				}
+				each("p, h2, h3, h4, h5, h6, li, td, th", fill);
+			});
+		}
+		function texts(r) {
+			const w = document.createTreeWalker(root, 4), out = [];
+			let n;
+			while (n = w.nextNode()) if (r.intersectsNode(n) && !(n === r.endContainer && !r.endOffset) && !(n === r.startContainer && r.startOffset === n.length) && n.data.trim() && !n.parentElement.closest("pre")) out.push(n);
+			return out;
+		}
+		function within(n, tag) {
+			const e = (n.nodeType === 1 ? n : n.parentElement).closest(tag);
+			return e && e !== root && root.contains(e) ? e : null;
+		}
+		function has(tag, r = range()) {
+			if (!r) return false;
+			if (r.collapsed) return !!within(r.startContainer, tag);
+			const t = texts(r);
+			return t.length > 0 && t.every((n) => within(n, tag));
+		}
+		/** Cuts an element around a node, so that the node stands in one of its own, and takes that one away. */
+		function free(n, e) {
+			for (let one = n, up = n.parentNode;; one = up, up = one.parentNode) {
+				const tail = up.cloneNode(false), head = up.cloneNode(false);
+				while (one.nextSibling) tail.append(one.nextSibling);
+				while (up.firstChild !== one) head.append(up.firstChild);
+				if (head.childNodes.length) up.before(head);
+				if (tail.childNodes.length) up.after(tail);
+				if (up === e) return up.replaceWith(one);
+			}
+		}
+		function join(tag) {
+			root.querySelectorAll(tag).forEach((x) => {
+				let n;
+				while ((n = x.nextSibling) && n.nodeType === 1 && n.localName === x.localName && n.getAttribute("href") === x.getAttribute("href")) {
+					x.append(...kids(n));
+					n.remove();
+				}
+			});
+		}
+		function link(e, href) {
+			const a = e;
+			a.href = href;
+			a.target = "_blank";
+			a.rel = "noopener noreferrer";
+		}
+		function form(tag, href) {
+			const r = range();
+			if (!r || within(r.startContainer, "pre")) return;
+			snap();
+			if (r.collapsed) {
+				const e = within(r.startContainer, tag), t = document.createTextNode(ZERO);
+				if (e) e.after(t);
+				else r.insertNode(tag === "a" ? t : make(tag, [t]));
+				put(t, 1);
+				return tell();
+			}
+			const s = r.startContainer, m = r.endContainer;
+			if (isText(m) && r.endOffset < m.length) m.splitText(r.endOffset);
+			if (isText(s) && r.startOffset) {
+				const same = s === m, cut = s.splitText(r.startOffset);
+				if (same) r.setEnd(cut, cut.length);
+				r.setStart(cut, 0);
+			}
+			const list = texts(r), all = list.every((n) => within(n, tag));
+			if (!list.length) return;
+			list.forEach((n) => {
+				let e;
+				while ((all || tag === "a") && (e = within(n, tag))) free(n, e);
+				if (tag === "a" ? href : !all && !within(n, tag)) {
+					const x = make(tag);
+					if (href) link(x, href);
+					n.replaceWith(x);
+					x.append(n);
+				}
+			});
+			join(tag);
+			const z = list[list.length - 1];
+			sel().setBaseAndExtent(list[0], 0, z, z.length);
+			tell();
+		}
+		/** Takes an item out of its list. What it holds beside its words comes after it. */
+		function out(li) {
+			const list = li.parentNode, p = make("p"), rest = [], tail = list.cloneNode(false);
+			kids(li).forEach((n) => {
+				if (n.nodeType === 1 && /^(UL|OL|PRE|BLOCKQUOTE)$/.test(n.tagName)) rest.push(n);
+				else if (n.localName === "p" && !rest.length) p.append(...kids(n));
+				else if (rest.length) rest.push(n);
+				else p.append(n);
+			});
+			while (li.nextSibling) tail.append(li.nextSibling);
+			if (tail.children.length) list.after(tail);
+			list.after(p, ...rest);
+			li.remove();
+			if (!list.children.length) list.remove();
+			tail.removeAttribute("start");
+			return fill(p);
+		}
+		function less(li) {
+			const list = li.parentNode, up = list.parentNode;
+			if (up.localName !== "li") return false;
+			if (li.nextSibling) {
+				const sub = list.cloneNode(false);
+				while (li.nextSibling) sub.append(li.nextSibling);
+				li.append(sub);
+			}
+			up.after(li);
+			if (!list.children.length) list.remove();
+			return true;
+		}
+		function more(li) {
+			const prev = li.previousElementSibling;
+			if (!prev) return false;
+			let sub = prev.lastElementChild;
+			if (!sub || !/^(UL|OL)$/.test(sub.tagName)) {
+				sub = li.parentNode.cloneNode(false);
+				sub.removeAttribute("start");
+				prev.append(sub);
+			}
+			sub.append(li);
+			return true;
+		}
+		/** A line as a paragraph that stands by itself. */
+		function alone(u) {
+			if (u.localName === "li") {
+				while (u.parentNode.parentNode !== root && less(u));
+				u = out(u);
+			}
+			if (u.localName === "pre") {
+				const q = make("p", u.textContent.replace(/\n$/, "").split("\n").flatMap((l, i) => [...i ? [make("br")] : [], document.createTextNode(l)]));
+				if (was.has(u)) was.set(q, was.get(u));
+				u.replaceWith(q);
+				u = q;
+			} else if (u.localName !== "p") u = rename(u, "p");
+			const quote = u.parentNode;
+			if (quote !== root && quote.localName === "blockquote") {
+				const tail = quote.cloneNode(false);
+				while (u.nextSibling) tail.append(u.nextSibling);
+				quote.after(u);
+				if (tail.children.length) u.after(tail);
+				if (!quote.children.length) quote.remove();
+			}
+			return fill(u);
+		}
+		/** Lists of one kind beside each other are one. */
+		function merge(list) {
+			[list.previousElementSibling, list.nextElementSibling].forEach((o, i) => {
+				if (!o || o.localName !== list.localName) return;
+				if (i) {
+					list.append(...kids(o));
+					o.remove();
+				} else {
+					o.append(...kids(list));
+					list.remove();
+					list = o;
+				}
+			});
+		}
+		function turn(tag, u = null, start) {
+			u ||= unit(range().startContainer);
+			if (!u || /^T[DH]$/.test(u.tagName) || !/^(LI|P|H[1-6]|PRE)$/.test(u.tagName)) return;
+			const line = u;
+			calm(() => {
+				const p = alone(line), blank = empty(p);
+				let end = p;
+				if (/^h\d$/.test(tag)) end = rename(p, tag);
+				else if (tag === "ul" || tag === "ol") {
+					const li = make("li", kids(p)), list = make(tag, [li]);
+					if (start > 1) list.setAttribute("start", String(start));
+					p.replaceWith(list);
+					merge(list);
+					end = li;
+				} else if (tag === "blockquote") {
+					const q = make("blockquote");
+					p.replaceWith(q);
+					q.append(p);
+				} else if (tag === "pre") {
+					p.querySelectorAll("br").forEach((b) => b.replaceWith("\n"));
+					const t = document.createTextNode(`${words(p.textContent).replace(/\n*$/, "")}\n`);
+					p.replaceWith(make("pre", [make("code", [t])]));
+					put(t, t.length - 1);
+					return;
+				} else if (tag === "hr") {
+					const it = make("hr");
+					if (blank) {
+						p.before(it);
+						put(p, 0);
+					} else {
+						p.after(it);
+						const n = fill(make("p"));
+						it.after(n);
+						put(n, 0);
+					}
+					return;
+				} else if (tag === "table") {
+					const row = (c) => make("tr", [
+						0,
+						1,
+						2
+					].map(() => fill(make(c)))), table = make("table", [make("thead", [row("th")]), make("tbody", [row("td"), row("td")])]), it = make("div", [table]);
+					it.className = "in-table-wrap";
+					table.className = "in-table";
+					if (blank) p.before(it);
+					else p.after(it);
+					if (blank && p.nextSibling) p.remove();
+					put(it.querySelector("th"), 0);
+					return;
+				}
+				fill(end);
+				if (blank) put(end, 0);
+			});
+		}
+		function enter() {
+			let r = range();
+			if (!r.collapsed) {
+				document.execCommand("delete");
+				tidy();
+				r = range();
+			}
+			let u = unit(r.startContainer);
+			const tag = u.localName;
+			if (tag === "pre") {
+				if (/\n$/.test(before(u)) && !after(u).trim()) {
+					const code = u.querySelector("code") || u;
+					code.textContent = `${code.textContent.replace(/\n+$/, "")}\n`;
+					const n = fill(make("p"));
+					u.after(n);
+					return put(n, 0);
+				}
+				return type("\n");
+			}
+			if (tag === "td" || tag === "th") return down(u);
+			if (!/^(li|p|h\d)$/.test(tag)) return;
+			if (empty(u) && tag === "li" && !u.querySelector("ul, ol")) {
+				if (!less(u)) u = out(u);
+				return put(u, 0);
+			}
+			if (empty(u) && u.parentNode.localName === "blockquote") return put(alone(u), 0);
+			if (/^h/.test(tag) && !before(u) && !empty(u)) {
+				u.before(fill(make("p")));
+				return;
+			}
+			const t = document.createRange();
+			t.selectNodeContents(u);
+			t.setStart(r.startContainer, r.startOffset);
+			const two = make(/^h/.test(tag) && !after(u).trim() ? "p" : tag);
+			two.append(t.extractContents());
+			two.querySelectorAll("strong, em, s, code, a, p").forEach((e) => {
+				if (!e.textContent) e.remove();
+			});
+			u.after(two);
+			fill(u);
+			fill(two);
+			if (tag === "li" && !two.firstChild) fill(two);
+			toStart(two);
+			near(two);
+		}
+		function type(t) {
+			const r = range();
+			r.deleteContents();
+			let n = r.startContainer;
+			const code = within(n, "pre") && (within(n, "code") || within(n, "pre"));
+			if (!isText(n)) {
+				const x = document.createTextNode("");
+				r.insertNode(x);
+				n = x;
+				r.setStart(n, 0);
+			}
+			const at = r.startOffset;
+			n.insertData(at, t);
+			put(n, at + t.length);
+			if (code && !after(code)) code.append("\n");
+		}
+		function near(n) {
+			n.scrollIntoView({ block: "nearest" });
+		}
+		/** The cell under this one. After the last one you are out of the table. */
+		function down(cell) {
+			const c = cell, r = c.closest("table").rows[c.parentNode.rowIndex + 1];
+			if (r) return toEnd(r.cells[c.cellIndex]);
+			leave(top(c));
+		}
+		function leave(block) {
+			let n = block.nextElementSibling;
+			if (!n) {
+				n = fill(make("p"));
+				block.after(n);
+			}
+			toStart(n);
+		}
+		/** Backspace where a line begins. False when there is nothing special to do. */
+		function erase() {
+			const r = range();
+			if (!r.collapsed) return false;
+			let u = unit(r.startContainer);
+			const tag = u.localName;
+			if (/^t[dh]$/.test(tag)) return !before(u);
+			if (before(u)) return false;
+			if (tag === "li") {
+				if (!less(u)) u = out(u);
+				toStart(u);
+				return true;
+			}
+			if (tag !== "p" || u.parentNode.localName === "blockquote" && !u.previousElementSibling) {
+				toStart(alone(u));
+				return true;
+			}
+			let prev = u.previousElementSibling;
+			if (!prev) return u.parentNode === root;
+			if (prev.localName === "hr") {
+				prev.remove();
+				return true;
+			}
+			if (/^(PRE|DIV)$/.test(prev.tagName)) {
+				if (empty(u)) {
+					u.remove();
+					toEnd(prev.localName === "pre" ? prev.querySelector("code") || prev : prev.querySelector("tr:last-child td:last-child, tr:last-child th:last-child") || prev);
+				}
+				return true;
+			}
+			while (/^(UL|OL|BLOCKQUOTE)$/.test(prev.tagName) || prev.localName === "li" && prev.lastElementChild && /^(UL|OL|P)$/.test(prev.lastElementChild.tagName)) prev = prev.lastElementChild;
+			if (prev.lastChild?.localName === "br") prev.lastChild.remove();
+			const seam = document.createTextNode(ZERO);
+			prev.append(seam);
+			if (!empty(u)) prev.append(...kids(u));
+			u.remove();
+			put(seam, 1);
+			return true;
+		}
+		/** What a line begins with may be a sign for something. */
+		function begun(u, t, data) {
+			const m = data === " " && /^(#{1,3}|[-*+]|\d{1,4}[.)]|>)\s$/.exec(t);
+			if (m) {
+				const s = m[1];
+				return s[0] === "#" ? [`h${s.length + 1}`] : s === ">" ? ["blockquote"] : /\d/.test(s) ? ["ol", parseInt(s, 10)] : ["ul"];
+			}
+			return t === "```" ? ["pre"] : t === "---" && !empty(u) && !after(u) ? ["hr"] : null;
+		}
+		/** What you typed may be a sign for something: `# `, `- `, `**bold**`. */
+		function sign(data) {
+			const r = range();
+			if (!r || !r.collapsed || !isText(r.startContainer)) return;
+			const n = r.startContainer, u = unit(n), at = r.startOffset;
+			if (within(n, "code") || within(n, "pre")) return;
+			const to = u.localName === "p" && u.parentNode === root && !u.querySelector("br + *") ? begun(u, before(u), data) : null;
+			if (to) {
+				snap();
+				const a = own(u);
+				a.setEnd(n, at);
+				a.deleteContents();
+				fill(u);
+				if (empty(u)) put(u, 0);
+				else toStart(u);
+				return turn(to[0], u, to[1]);
+			}
+			const left = n.data.slice(0, at);
+			(SIGNS[data] || []).some(([find, tag, single]) => {
+				const m = find.exec(left);
+				if (!m || single && left.slice(0, at - m[1].length - 2).slice(-1) === data) return false;
+				snap();
+				const size = single ? m[1].length + 2 : m[0].length, mid = n.splitText(at - size), rest = mid.splitText(size), e = make(tag, [m[1]]);
+				if (m[2]) link(e, m[2]);
+				mid.replaceWith(e);
+				rest.insertData(0, ZERO);
+				put(rest, 1);
+				return true;
+			});
+		}
+		function paste(text, read) {
+			let r = range();
+			if (!r || !text) return;
+			snap();
+			let u = unit(r.startContainer);
+			const url = /^https?:\/\/\S+$/.test(text.trim()) && text.trim();
+			if (url && !r.collapsed && !within(r.startContainer, "pre")) {
+				past.pop();
+				return form("a", url);
+			}
+			if (!r.collapsed) {
+				document.execCommand("delete");
+				tidy();
+				r = range();
+				u = unit(r.startContainer);
+			}
+			if (u.localName === "pre" || within(r.startContainer, "code")) {
+				type(u.localName === "pre" ? text.replace(/\r\n?/g, "\n") : text.replace(/\s+/g, " "));
+				return tell();
+			}
+			const all = drawn(read(text)), cell = /^t[dh]$/.test(u.localName);
+			if (!all.length) {
+				type(/\n/.test(text) ? " " : text);
+				return tell();
+			}
+			if (cell || all.length === 1 && all[0].localName === "p") {
+				const bits = cell ? [document.createTextNode(text.trim().replace(/\s+/g, " "))] : kids(all[0]), end = document.createTextNode(ZERO), f = document.createDocumentFragment();
+				if (!cell && /^[ \t]/.test(text)) f.append(" ");
+				f.append(...bits);
+				if (!cell && /[ \t]$/.test(text)) f.append(" ");
+				f.append(end);
+				r.insertNode(f);
+				put(end, 1);
+			} else {
+				const here = top(u);
+				if (after(u).trim() && here === u) {
+					enter();
+					u.after(...all);
+				} else here.after(...all);
+				if (here === u && empty(u)) u.remove();
+				toEnd(all[all.length - 1]);
+			}
+			tidy();
+			tell();
+		}
+		/** What is marked, or nothing inside code. */
+		function clip() {
+			const r = range();
+			return unit(r.startContainer).localName === "pre" ? null : make("div", [r.cloneContents()]);
+		}
+		return {
+			snap,
+			tidy,
+			turn,
+			form,
+			has,
+			within,
+			unit,
+			top,
+			before,
+			after,
+			empty,
+			enter,
+			erase,
+			sign,
+			paste,
+			more,
+			less,
+			leave,
+			type,
+			range,
+			put,
+			toStart,
+			toEnd,
+			clip,
+			was,
+			fill,
+			undo() {
+				back(past, next);
+			},
+			redo() {
+				back(next, past);
+			}
+		};
+	}
+	/** For the last letter typed: what to look for before it, and the form it gives. The third says that its sign is a single one. */
+	var SIGNS = {
+		"*": [[/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*$/, "strong"], [
+			/(?:^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*$/,
+			"em",
+			true
+		]],
+		"_": [[/__([^\s_](?:[^_]*[^\s_])?)__$/, "strong"], [
+			/(?:^|[^\w_])_([^\s_](?:[^_]*[^\s_])?)_$/,
+			"em",
+			true
+		]],
+		"`": [[/`([^`]+)`$/, "code"]],
+		"~": [[/~~([^\s~](?:[^~]*[^\s~])?)~~$/, "s"]],
+		")": [[/\[([^\[\]]+)\]\((https?:\/\/[^\s()]+)\)$/, "a"]]
+	};
+	// src/ui/document.tsx
 	var TURNS = [
 		[
 			"p",
@@ -4760,18 +5384,19 @@
 			"divider ---"
 		]
 	];
+	/** The last one is its key. */
 	var FORMS = [
 		[
 			"strong",
 			"Bold",
 			"bold",
-			"B"
+			"b"
 		],
 		[
 			"em",
 			"Italic",
 			"italic",
-			"I"
+			"i"
 		],
 		[
 			"s",
@@ -4782,677 +5407,49 @@
 			"code",
 			"Code",
 			"code",
-			"E"
+			"e"
 		],
 		[
 			"a",
 			"Link",
 			"link-2",
-			"K"
+			"k"
 		]
-	], ZERO = "​";
-	var Sheet = R.memo(function(p) {
-		return h("div", {
-			ref: p.at,
-			className: "in-md in-doc-md"
-		}, p.blocks.length ? p.blocks.map(function(b) {
-			return b.view;
-		}) : h("p", null, h("br")));
-	}, function() {
-		return true;
-	});
-	function make(tag, kids) {
-		var e = document.createElement(tag);
-		(kids || []).forEach(function(k) {
-			e.append(k);
-		});
-		return e;
-	}
-	function kids(n) {
-		return Array.prototype.slice.call(n.childNodes);
-	}
-	function bare(n) {
-		return n.textContent.split(ZERO).join("").trim() === "";
-	}
-	function fill(n) {
-		if (bare(n) && !n.querySelector("br, li, table, hr") && !/^(HR|TABLE|UL|OL)$/.test(n.tagName)) n.append(make("br"));
-		return n;
-	}
-	function drawn(blocks) {
-		var d = make("div"), root = window.ReactDOM.createRoot(d);
-		window.ReactDOM.flushSync(function() {
-			root.render(blocks.map(function(b) {
-				return b.view;
-			}));
-		});
-		var out = kids(d).map(function(n) {
-			return n.cloneNode(true);
-		});
-		root.unmount();
-		return out;
-	}
-	function editor(root, tell) {
-		var past = [], next = [], typed = 0, was = /* @__PURE__ */ new Map();
-		function sel() {
-			return getSelection();
-		}
-		function range() {
-			var s = sel();
-			return s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer) ? s.getRangeAt(0) : null;
-		}
-		function put(node, at) {
-			sel().collapse(node, at || 0);
-		}
-		function toEnd(n) {
-			var w = document.createTreeWalker(n, 4), t = null;
-			while (w.nextNode()) t = w.currentNode;
-			if (t) put(t, t.length - (t.parentElement.closest("pre") && /\n$/.test(t.data) ? 1 : 0));
-			else toStart(n);
-		}
-		function toStart(n) {
-			while (n.firstChild && n.firstChild.nodeType === 1 && n.firstChild.localName !== "br") n = n.firstChild;
-			if (n.firstChild && n.firstChild.nodeType === 3) put(n.firstChild, 0);
-			else put(n, 0);
-		}
-		function top(n) {
-			while (n && n.parentNode !== root) n = n.parentNode;
-			return n;
-		}
-		function unit(n) {
-			var e = n.nodeType === 1 ? n : n.parentElement, f = function(q) {
-				var x = e && e.closest(q);
-				return x && x !== root && root.contains(x) ? x : null;
-			};
-			var cell = f("td, th, pre");
-			if (cell) return cell;
-			var p = f("p, h1, h2, h3, h4, h5, h6"), li = f("li");
-			if (li && (!p || !li.contains(p) || li.firstElementChild === p)) return li;
-			return p || top(n);
-		}
-		function own(u) {
-			var r = document.createRange();
-			r.selectNodeContents(u);
-			if (u.localName === "li") {
-				var sub = u.querySelector("ul, ol, pre, blockquote");
-				if (sub) r.setEndBefore(sub);
-			}
-			return r;
-		}
-		function empty(u) {
-			return own(u).toString().split(ZERO).join("").trim() === "";
-		}
-		function before(u) {
-			var r = range(), a = own(u);
-			a.setEnd(r.startContainer, r.startOffset);
-			return a.toString().split(ZERO).join("");
-		}
-		function after(u) {
-			var r = range(), a = own(u);
-			a.setStart(r.endContainer, r.endOffset);
-			return a.toString().split(ZERO).join("");
-		}
-		function path(n) {
-			var out = [];
-			while (n !== root) {
-				out.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes, n));
-				n = n.parentNode;
-			}
-			return out;
-		}
-		function now() {
-			var r = range();
-			return {
-				nodes: kids(root).map(function(n) {
-					var c = n.cloneNode(true);
-					if (was.has(n)) was.set(c, was.get(n));
-					return c;
-				}),
-				at: r && [path(r.startContainer), r.startOffset]
-			};
-		}
-		function snap(kind) {
-			var t = Date.now();
-			if (kind === "type" && t - typed < 800) {
-				typed = t;
-				return;
-			}
-			typed = kind === "type" ? t : 0;
-			past.push(now());
-			if (past.length > 100) past.shift();
-			next = [];
-		}
-		function back(from, onto) {
-			var s = from.pop();
-			if (!s) return;
-			onto.push(now());
-			typed = 0;
-			root.replaceChildren.apply(root, s.nodes);
-			if (s.at) {
-				var n = s.at[0].reduce(function(n, i) {
-					return n && n.childNodes[i];
-				}, root);
-				if (n) put(n, Math.min(s.at[1], n.nodeType === 3 ? n.length : n.childNodes.length));
-			}
-			tell();
-		}
-		function calm(f) {
-			var r = range(), n = r && r.startContainer, o = r && r.startOffset, m = r && r.endContainer, q = r && r.endOffset;
-			var out = f();
-			if (n && n !== root && n.nodeType === 3 && root.contains(n) && root.contains(m)) sel().setBaseAndExtent(n, Math.min(o, n.length), m, Math.min(q, m.nodeType === 3 ? m.length : m.childNodes.length));
-			return out;
-		}
-		function rename(e, tag) {
-			var n = make(tag, kids(e));
-			if (was.has(e)) was.set(n, was.get(e));
-			e.replaceWith(n);
-			return n;
-		}
-		function tidy() {
-			calm(function() {
-				root.querySelectorAll("span, font").forEach(function(e) {
-					e.replaceWith.apply(e, kids(e));
-				});
-				root.querySelectorAll("[style]").forEach(function(e) {
-					e.removeAttribute("style");
-				});
-				root.querySelectorAll("b").forEach(function(e) {
-					rename(e, "strong");
-				});
-				root.querySelectorAll("i").forEach(function(e) {
-					rename(e, "em");
-				});
-				root.querySelectorAll("ul, ol").forEach(function(e) {
-					if (!e.querySelector("li")) e.remove();
-				});
-				root.querySelectorAll("blockquote").forEach(function(e) {
-					if (!e.children.length) {
-						if (bare(e)) e.remove();
-						else e.replaceChildren(make("p", kids(e)));
-					}
-				});
-				kids(root).forEach(function(n) {
-					if (n.nodeType === 3 && !n.data.trim()) n.remove();
-					else if (n.nodeType === 3 || /^(BR|STRONG|EM|S|CODE|A)$/.test(n.tagName)) {
-						var p = make("p");
-						n.replaceWith(p);
-						p.append(n);
-					} else if (n.localName === "div" && !n.querySelector("table")) rename(n, "p");
-				});
-				if (!root.firstChild) {
-					var p = make("p");
-					root.append(fill(p));
-					put(p, 0);
-				}
-				root.querySelectorAll("p, h2, h3, h4, h5, h6, li, td, th").forEach(fill);
-			});
-		}
-		function texts(r) {
-			var w = document.createTreeWalker(root, 4), out = [], n;
-			while (n = w.nextNode()) if (r.intersectsNode(n) && !(n === r.endContainer && !r.endOffset) && !(n === r.startContainer && r.startOffset === n.length) && n.data.trim() && !n.parentElement.closest("pre")) out.push(n);
-			return out;
-		}
-		function within(n, tag) {
-			var e = (n.nodeType === 1 ? n : n.parentElement).closest(tag);
-			return e && e !== root && root.contains(e) ? e : null;
-		}
-		function has(tag, r) {
-			r = r || range();
-			if (!r) return false;
-			if (r.collapsed) return !!within(r.startContainer, tag);
-			var t = texts(r);
-			return t.length > 0 && t.every(function(n) {
-				return within(n, tag);
-			});
-		}
-		function free(n, e) {
-			for (var one = n, up = n.parentNode;; one = up, up = one.parentNode) {
-				var tail = up.cloneNode(false), head = up.cloneNode(false);
-				while (one.nextSibling) tail.append(one.nextSibling);
-				while (up.firstChild !== one) head.append(up.firstChild);
-				if (head.childNodes.length) up.before(head);
-				if (tail.childNodes.length) up.after(tail);
-				if (up === e) return up.replaceWith(one);
-			}
-		}
-		function join(e) {
-			root.querySelectorAll(e).forEach(function(x) {
-				var n;
-				while ((n = x.nextSibling) && n.nodeType === 1 && n.localName === x.localName && n.getAttribute("href") === x.getAttribute("href")) {
-					x.append.apply(x, kids(n));
-					n.remove();
-				}
-			});
-		}
-		function form(tag, href) {
-			var r = range();
-			if (!r || within(r.startContainer, "pre")) return;
-			snap();
-			if (r.collapsed) {
-				var e = within(r.startContainer, tag), t = document.createTextNode(ZERO);
-				if (e) e.after(t);
-				else r.insertNode(tag === "a" ? t : make(tag, [t]));
-				put(t, 1);
-				return tell();
-			}
-			var s = r.startContainer, m = r.endContainer;
-			if (m.nodeType === 3 && r.endOffset < m.length) m.splitText(r.endOffset);
-			if (s.nodeType === 3 && r.startOffset) {
-				r.endOffset;
-				var same = s === m, cut = s.splitText(r.startOffset);
-				if (same) r.setEnd(cut, cut.length);
-				r.setStart(cut, 0);
-			}
-			var list = texts(r), all = list.every(function(n) {
-				return within(n, tag);
-			});
-			if (!list.length) return;
-			list.forEach(function(n) {
-				var e;
-				while ((all || tag === "a") && (e = within(n, tag))) free(n, e);
-				if (tag === "a" ? href : !all && !within(n, tag)) {
-					var x = make(tag);
-					if (href) {
-						x.href = href;
-						x.target = "_blank";
-						x.rel = "noopener noreferrer";
-					}
-					n.replaceWith(x);
-					x.append(n);
-				}
-			});
-			join(tag);
-			var a = list[0], z = list[list.length - 1];
-			sel().setBaseAndExtent(a, 0, z, z.length);
-			tell();
-		}
-		function out(li) {
-			var list = li.parentNode, p = make("p"), rest = [], after_ = list.cloneNode(false);
-			kids(li).forEach(function(n) {
-				if (n.nodeType === 1 && /^(UL|OL|PRE|BLOCKQUOTE)$/.test(n.tagName)) rest.push(n);
-				else if (n.localName === "p" && !rest.length) p.append.apply(p, kids(n));
-				else (rest.length ? rest : p)[rest.length ? "push" : "append"](n);
-			});
-			while (li.nextSibling) after_.append(li.nextSibling);
-			if (after_.children.length) list.after(after_);
-			list.after.apply(list, [p].concat(rest));
-			li.remove();
-			if (!list.children.length) list.remove();
-			after_.removeAttribute("start");
-			return fill(p);
-		}
-		function less(li) {
-			var list = li.parentNode, up = list.parentNode;
-			if (up.localName !== "li") return false;
-			if (li.nextSibling) {
-				var sub = list.cloneNode(false);
-				while (li.nextSibling) sub.append(li.nextSibling);
-				li.append(sub);
-			}
-			up.after(li);
-			if (!list.children.length) list.remove();
-			return true;
-		}
-		function more(li) {
-			var prev = li.previousElementSibling;
-			if (!prev) return false;
-			var sub = prev.lastElementChild;
-			if (!sub || !/^(UL|OL)$/.test(sub.tagName)) {
-				sub = li.parentNode.cloneNode(false);
-				sub.removeAttribute("start");
-				prev.append(sub);
-			}
-			sub.append(li);
-			return true;
-		}
-		function alone(u) {
-			if (u.localName === "li") {
-				while (u.parentNode.parentNode !== root && less(u));
-				u = out(u);
-			}
-			if (u.localName === "pre") {
-				var lines = u.textContent.replace(/\n$/, "").split("\n"), all = [];
-				lines.forEach(function(l, i) {
-					if (i) all.push(make("br"));
-					all.push(document.createTextNode(l));
-				});
-				var q = make("p", all);
-				if (was.has(u)) was.set(q, was.get(u));
-				u.replaceWith(q);
-				u = q;
-			} else if (u.localName !== "p") u = rename(u, "p");
-			var quote = u.parentNode;
-			if (quote !== root && quote.localName === "blockquote") {
-				var tail = quote.cloneNode(false);
-				while (u.nextSibling) tail.append(u.nextSibling);
-				quote.after(u);
-				if (tail.children.length) u.after(tail);
-				if (!quote.children.length) quote.remove();
-			}
-			return fill(u);
-		}
-		function merge(list) {
-			[list.previousElementSibling, list.nextElementSibling].forEach(function(o, i) {
-				if (!o || o.localName !== list.localName) return;
-				if (i) {
-					list.append.apply(list, kids(o));
-					o.remove();
-				} else {
-					o.append.apply(o, kids(list));
-					list.remove();
-					list = o;
-				}
-			});
-			return list;
-		}
-		function turn(tag, u, start) {
-			u = u || unit(range().startContainer);
-			if (!u || /^T[DH]$/.test(u.tagName) || !/^(LI|P|H[1-6]|PRE)$/.test(u.tagName)) return;
-			calm(function() {
-				var p = alone(u), end = null, blank = empty(p);
-				if (/^h\d$/.test(tag)) end = rename(p, tag);
-				else if (tag === "ul" || tag === "ol") {
-					var li = make("li", kids(p)), list = make(tag, [li]);
-					if (start > 1) list.setAttribute("start", start);
-					p.replaceWith(list);
-					merge(list);
-					end = li;
-				} else if (tag === "blockquote") {
-					var q = make("blockquote");
-					p.replaceWith(q);
-					q.append(p);
-					end = p;
-				} else if (tag === "pre") {
-					p.querySelectorAll("br").forEach(function(b) {
-						b.replaceWith("\n");
-					});
-					var t = document.createTextNode(p.textContent.split(ZERO).join("").replace(/\n*$/, "") + "\n"), pre = make("pre", [make("code", [t])]);
-					p.replaceWith(pre);
-					put(t, t.length - 1);
-					return;
-				} else if (tag === "hr" || tag === "table") {
-					var row = function(c) {
-						return make("tr", [
-							0,
-							1,
-							2
-						].map(function() {
-							return fill(make(c));
-						}));
-					}, it = tag === "hr" ? make("hr") : make("div", [make("table", [make("thead", [row("th")]), make("tbody", [row("td"), row("td")])])]);
-					if (tag === "table") {
-						it.className = "in-table-wrap";
-						it.firstChild.className = "in-table";
-					}
-					if (blank) p.before(it);
-					else p.after(it);
-					if (tag === "table") {
-						if (blank && p.nextSibling) p.remove();
-						put(it.querySelector("th"), 0);
-					} else if (!blank) {
-						var n = fill(make("p"));
-						it.after(n);
-						put(n, 0);
-					} else put(p, 0);
-					return;
-				} else end = p;
-				fill(end);
-				if (blank) put(end, 0);
-			});
-		}
-		function enter() {
-			var r = range();
-			if (!r.collapsed) {
-				document.execCommand("delete");
-				tidy();
-				r = range();
-			}
-			var u = unit(r.startContainer), tag = u.localName;
-			if (tag === "pre") {
-				if (/\n$/.test(before(u)) && !after(u).trim()) {
-					var code = u.querySelector("code") || u;
-					code.textContent = code.textContent.replace(/\n+$/, "") + "\n";
-					var n = fill(make("p"));
-					u.after(n);
-					return put(n, 0);
-				}
-				return type("\n");
-			}
-			if (tag === "td" || tag === "th") return down(u);
-			if (!/^(li|p|h\d)$/.test(tag)) return;
-			if (empty(u) && tag === "li" && !u.querySelector("ul, ol")) {
-				if (!less(u)) u = out(u);
-				return put(u, 0);
-			}
-			if (empty(u) && u.parentNode.localName === "blockquote") return put(alone(u), 0);
-			if (/^h/.test(tag) && !before(u) && !empty(u)) {
-				u.before(fill(make("p")));
-				return;
-			}
-			var t = document.createRange();
-			t.selectNodeContents(u);
-			t.setStart(r.startContainer, r.startOffset);
-			var two = make(/^h/.test(tag) && !after(u).trim() ? "p" : tag);
-			two.append(t.extractContents());
-			two.querySelectorAll("strong, em, s, code, a, p").forEach(function(e) {
-				if (!e.textContent) e.remove();
-			});
-			u.after(two);
-			fill(u);
-			fill(two);
-			if (tag === "li" && !two.firstChild) fill(two);
-			toStart(two);
-			near(two);
-		}
-		function type(t) {
-			var r = range();
-			r.deleteContents();
-			var n = r.startContainer, code = within(n, "pre") && (within(n, "code") || within(n, "pre"));
-			if (n.nodeType !== 3) {
-				var x = document.createTextNode("");
-				r.insertNode(x);
-				n = x;
-				r.setStart(n, 0);
-			}
-			var at = r.startOffset;
-			n.insertData(at, t);
-			put(n, at + t.length);
-			if (code && !after(code)) code.append("\n");
-		}
-		function near(n) {
-			if (n.scrollIntoView) n.scrollIntoView({ block: "nearest" });
-		}
-		function down(cell) {
-			var r = cell.closest("table").rows[cell.parentNode.rowIndex + 1];
-			if (r) return toEnd(r.cells[cell.cellIndex]);
-			leave(top(cell));
-		}
-		function leave(block) {
-			var n = block.nextElementSibling;
-			if (!n) {
-				n = fill(make("p"));
-				block.after(n);
-			}
-			toStart(n);
-		}
-		function erase() {
-			var r = range();
-			if (!r.collapsed) return false;
-			var u = unit(r.startContainer), tag = u.localName;
-			if (/^t[dh]$/.test(tag)) return !before(u);
-			if (before(u)) return false;
-			if (tag === "li") {
-				if (!less(u)) u = out(u);
-				toStart(u);
-				return true;
-			}
-			if (tag !== "p" || u.parentNode.localName === "blockquote" && !u.previousElementSibling) {
-				toStart(alone(u));
-				return true;
-			}
-			var prev = u.previousElementSibling;
-			if (!prev) return u.parentNode === root;
-			if (prev.localName === "hr") {
-				prev.remove();
-				return true;
-			}
-			if (/^(PRE|DIV)$/.test(prev.tagName)) {
-				if (empty(u)) {
-					u.remove();
-					toEnd(prev.localName === "pre" ? prev.querySelector("code") || prev : prev.querySelector("tr:last-child td:last-child, tr:last-child th:last-child") || prev);
-				}
-				return true;
-			}
-			while (/^(UL|OL|BLOCKQUOTE)$/.test(prev.tagName) || prev.localName === "li" && prev.lastElementChild && /^(UL|OL|P)$/.test(prev.lastElementChild.tagName)) prev = prev.lastElementChild;
-			if (prev.lastChild && prev.lastChild.localName === "br") prev.lastChild.remove();
-			var seam = document.createTextNode(ZERO);
-			prev.append(seam);
-			if (!empty(u)) prev.append.apply(prev, kids(u));
-			u.remove();
-			put(seam, 1);
-			return true;
-		}
-		function sign(data) {
-			var r = range();
-			if (!r || !r.collapsed || r.startContainer.nodeType !== 3) return;
-			var u = unit(r.startContainer), t = before(u), m, n = r.startContainer, at = r.startOffset;
-			if (within(n, "code") || within(n, "pre")) return;
-			var tag = u.localName === "p" && u.parentNode === root && !u.querySelector("br + *") && (data === " " && (m = /^(#{1,3}|[-*+]|\d{1,4}[.)]|>)\s$/.exec(t)) ? m[1][0] === "#" ? "h" + (m[1].length + 1) : m[1] === ">" ? "blockquote" : /\d/.test(m[1]) ? "ol" : "ul" : t === "```" ? "pre" : t === "---" && empty(u) === false && !after(u) ? "hr" : null);
-			if (tag) {
-				snap();
-				var a = own(u);
-				a.setEnd(n, at);
-				a.deleteContents();
-				fill(u);
-				if (empty(u)) put(u, 0);
-				else toStart(u);
-				return turn(tag, u, m && parseInt(m[1], 10));
-			}
-			var left = n.data.slice(0, at);
-			({
-				"*": [[/\*\*([^\s*](?:[^*]*[^\s*])?)\*\*$/, "strong"], [
-					/(?:^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*$/,
-					"em",
-					1
-				]],
-				"_": [[/__([^\s_](?:[^_]*[^\s_])?)__$/, "strong"], [
-					/(?:^|[^\w_])_([^\s_](?:[^_]*[^\s_])?)_$/,
-					"em",
-					1
-				]],
-				"`": [[/`([^`]+)`$/, "code"]],
-				"~": [[/~~([^\s~](?:[^~]*[^\s~])?)~~$/, "s"]],
-				")": [[/\[([^\[\]]+)\]\((https?:\/\/[^\s()]+)\)$/, "a"]]
-			}[data] || []).some(function(f) {
-				var m = f[0].exec(left);
-				if (!m || f[2] && left.slice(0, at - m[1].length - 2).slice(-1) === data) return false;
-				snap();
-				var size = f[2] ? m[1].length + 2 : m[0].length, mid = n.splitText(at - size), rest = mid.splitText(size), e = make(f[1], [m[1]]);
-				if (m[2]) {
-					e.href = m[2];
-					e.target = "_blank";
-					e.rel = "noopener noreferrer";
-				}
-				mid.replaceWith(e);
-				rest.insertData(0, ZERO);
-				put(rest, 1);
-				return true;
-			});
-		}
-		function paste(text, read) {
-			var r = range();
-			if (!r || !text) return;
-			snap();
-			var u = unit(r.startContainer), url = /^https?:\/\/\S+$/.test(text.trim()) && text.trim();
-			if (url && !r.collapsed && !within(r.startContainer, "pre")) {
-				past.pop();
-				return form("a", url);
-			}
-			if (!r.collapsed) {
-				document.execCommand("delete");
-				tidy();
-				r = range();
-				u = unit(r.startContainer);
-			}
-			if (u.localName === "pre" || within(r.startContainer, "code")) {
-				type(u.localName === "pre" ? text.replace(/\r\n?/g, "\n") : text.replace(/\s+/g, " "));
-				return tell();
-			}
-			var all = drawn(read(text)), cell = /^t[dh]$/.test(u.localName);
-			if (!all.length) {
-				type(/\n/.test(text) ? " " : text);
-				return tell();
-			}
-			if (cell || all.length === 1 && all[0].localName === "p") {
-				var bits = cell ? [document.createTextNode(text.trim().replace(/\s+/g, " "))] : kids(all[0]), end = document.createTextNode(ZERO), f = document.createDocumentFragment();
-				if (!cell && /^[ \t]/.test(text)) f.append(" ");
-				f.append.apply(f, bits);
-				if (!cell && /[ \t]$/.test(text)) f.append(" ");
-				f.append(end);
-				r.insertNode(f);
-				put(end, 1);
-			} else {
-				var here = top(u);
-				if (after(u).trim() && here === u) {
-					enter();
-					u.after.apply(u, all);
-				} else here.after.apply(here, all);
-				if (here === u && empty(u)) u.remove();
-				toEnd(all[all.length - 1]);
-			}
-			tidy();
-			tell();
-		}
-		function clip() {
-			var f = make("div", [range().cloneContents()]);
-			if (unit(range().startContainer).localName === "pre") return null;
-			return f;
-		}
+	];
+	function spot(n, at) {
+		const c = document.createRange();
+		c.setStart(n, at);
+		c.setEnd(n, at + 1);
+		const b = c.getBoundingClientRect();
 		return {
-			snap,
-			tidy,
-			turn,
-			form,
-			has,
-			within,
-			unit,
-			top,
-			before,
-			after,
-			empty,
-			enter,
-			erase,
-			sign,
-			paste,
-			more,
-			less,
-			down,
-			leave,
-			type,
-			range,
-			put,
-			toStart,
-			toEnd,
-			clip,
-			was,
-			fill,
-			near,
-			undo: function() {
-				back(past, next);
-			},
-			redo: function() {
-				back(next, past);
-			},
-			forget: function() {
-				past = [];
-				next = [];
-				was.clear();
-			}
+			x: b.left,
+			y: b.bottom,
+			over: b.top
 		};
 	}
+	function light(range) {
+		if (!window.CSS || !CSS.highlights || !window.Highlight) return;
+		if (range) CSS.highlights.set("in-chosen", new Highlight(range));
+		else CSS.highlights.delete("in-chosen");
+	}
+	/** For a text without words. It is made without tags, as those in the words are Markdown's to style and not this part's. */
+	var EMPTY = (0, react.createElement)("p", null, (0, react.createElement)("br"));
+	/** React draws the words once and then leaves them to you. */
+	var Sheet = (0, react.memo)(function Sheet({ at, blocks }) {
+		return /* @__PURE__ */ jsx("div", {
+			ref: at,
+			className: "in-md in-doc-md",
+			children: blocks.length ? blocks.map((b) => b.view) : EMPTY
+		});
+	}, () => true);
+	/** Words that you read and write in the same place: what you type looks at once as it will be read, and nothing moves because you began. */
 	function Document(p) {
-		var sheet = useRef(null), box = useRef(null), base = useRef(null), last = useRef(null), given = useRef(null), ed = useRef(null), now = useRef(p), late = useRef(0), bar = useState(null), list = useState(null), grip = useState(null), url = useState(null), held = useRef(null), press = useRef(false), drop = useState(null), id = R.useId();
+		const sheet = (0, react.useRef)(null), box = (0, react.useRef)(null), ed = (0, react.useRef)(null), id = (0, react.useId)();
+		const base = (0, react.useRef)(null), last = (0, react.useRef)(null), given = (0, react.useRef)(null);
+		const [bar, setBar] = (0, react.useState)(null), [slash, setSlash] = (0, react.useState)(null), [grip, setGrip] = (0, react.useState)(null), [url, setUrl] = (0, react.useState)(null), [drop, setDrop] = (0, react.useState)(null);
+		const late = (0, react.useRef)(0), held = (0, react.useRef)(null), press = (0, react.useRef)(false), now = (0, react.useRef)(p);
 		now.current = p;
-		var other = given.current !== p.text;
+		const other = given.current !== p.text;
 		given.current = p.text;
 		if (other && last.current !== p.text) {
 			clearTimeout(late.current);
@@ -5464,27 +5461,24 @@
 				n: base.current ? base.current.n + 1 : 0
 			};
 		}
-		var gen = base.current.n, live = !!p.edits && !p.picking, slash = list[0], menu = slash ? TURNS.filter(function(t) {
-			return (t[1] + " " + (t[3] || "")).toLowerCase().indexOf(slash.q) >= 0;
-		}) : [], state = useRef({});
+		const { n: gen, blocks } = base.current, live = !!p.edits && !p.picking, menu = slash ? TURNS.filter((t) => `${t[1]} ${t[3] || ""}`.toLowerCase().includes(slash.q)) : [];
+		const state = (0, react.useRef)({
+			slash,
+			live,
+			url
+		});
 		state.current = {
 			slash,
-			menu,
 			live,
-			url: url[0]
+			url
 		};
-		function mark(range) {
-			if (!window.CSS || !CSS.highlights || !window.Highlight) return;
-			if (range) CSS.highlights.set("in-chosen", new window.Highlight(range));
-			else CSS.highlights.delete("in-chosen");
+		function mark(n) {
+			sheet.current?.querySelector(":scope > [data-on]")?.removeAttribute("data-on");
+			n?.setAttribute("data-on", "");
 		}
-		function on(n) {
-			var was = sheet.current && sheet.current.querySelector(":scope > [data-on]");
-			if (was) was.removeAttribute("data-on");
-			if (n) n.setAttribute("data-on", "");
-		}
+		/** One part as text: as it was written, when nobody changed it. */
 		function part(n) {
-			var i = ed.current.was.get(n), b = i && base.current.blocks[i.at];
+			const i = ed.current.was.get(n), b = i && base.current.blocks[i.at];
 			return b && i.html === n.innerHTML && i.tag === n.localName ? b.text : now.current.write(n);
 		}
 		function flush() {
@@ -5492,53 +5486,44 @@
 			clearTimeout(late.current);
 			late.current = 0;
 			if (!sheet.current) return;
-			var used = {}, out = kids(sheet.current).filter(function(n) {
-				return n.nodeType === 1;
-			}).map(function(n) {
-				var i = ed.current.was.get(n), twice = i && used[i.at];
-				if (i) used[i.at] = true;
+			const used = /* @__PURE__ */ new Set(), out = kids(sheet.current).filter((n) => n.nodeType === 1).map((n) => {
+				const i = ed.current.was.get(n), twice = i && used.has(i.at);
+				if (i) used.add(i.at);
 				return {
 					text: part(n),
 					was: i && !twice ? i.at : -1,
 					kept: !!i && i.tag === n.localName
 				};
-			}).filter(function(x) {
-				return x.text;
-			});
-			var t = now.current.join(base.current.text, out);
+			}).filter((x) => x.text);
+			const t = now.current.join(base.current.text, out);
 			if (t !== last.current) {
 				last.current = t;
-				now.current.onChange(t);
+				now.current.onChange?.(t);
 			}
 		}
 		function tell() {
 			clearTimeout(late.current);
 			late.current = setTimeout(flush, 250);
 		}
-		useLayoutEffect(function() {
-			var root = sheet.current, e = ed.current = editor(root, tell);
-			root.querySelectorAll("pre").forEach(function(n) {
-				n.removeAttribute("tabindex");
-			});
-			kids(root).forEach(function(n, i) {
-				if (base.current.blocks.length) e.was.set(n, {
-					at: i,
+		(0, react.useLayoutEffect)(() => {
+			const root = sheet.current, e = ed.current = editor(root, tell);
+			root.querySelectorAll("pre").forEach((n) => n.removeAttribute("tabindex"));
+			if (base.current.blocks.length) kids(root).forEach((n, at) => {
+				e.was.set(n, {
+					at,
 					html: n.innerHTML,
 					tag: n.localName
 				});
 			});
-			bar[1](null);
-			list[1](null);
-			grip[1](null);
-			return function() {
-				late.current && flush();
+			setBar(null);
+			setSlash(null);
+			setGrip(null);
+			return () => {
+				if (late.current) flush();
 			};
 		}, [gen]);
-		useLayoutEffect(function() {
-			var root = sheet.current;
-			root.contentEditable = live ? "true" : "false";
-			root.spellcheck = live;
-			var a = live ? {
+		(0, react.useLayoutEffect)(() => {
+			const root = sheet.current, a = live ? {
 				role: "textbox",
 				"aria-multiline": "true",
 				"aria-label": p.label
@@ -5546,14 +5531,14 @@
 				role: "article",
 				"aria-label": p.label
 			};
-			[
+			root.contentEditable = live ? "true" : "false";
+			root.spellcheck = live;
+			for (const k of [
 				"role",
 				"aria-multiline",
 				"aria-label"
-			].forEach(function(k) {
-				if (a[k]) root.setAttribute(k, a[k]);
-				else root.removeAttribute(k);
-			});
+			]) if (a[k]) root.setAttribute(k, a[k]);
+			else root.removeAttribute(k);
 			if (p.picking) root.tabIndex = 0;
 			else root.removeAttribute("tabindex");
 			hint();
@@ -5563,293 +5548,218 @@
 			gen,
 			p.label
 		]);
-		useEffect(function() {
+		(0, react.useEffect)(() => {
 			if (p.picking) sheet.current.focus({ preventScroll: true });
 		}, [p.picking]);
-		useEffect(function() {
+		(0, react.useEffect)(() => {
 			if (p.begin && live) {
 				sheet.current.focus({ preventScroll: true });
 				ed.current.toStart(sheet.current);
 			}
 		}, [!!p.begin && live, gen]);
-		useEffect(function() {
+		(0, react.useEffect)(() => {
 			if (!p.keep) {
-				on(null);
 				mark(null);
+				light(null);
 			}
 		}, [p.keep]);
-		useEffect(function() {
-			function away() {
-				flush();
-			}
+		(0, react.useEffect)(() => {
+			const away = () => flush();
 			window.addEventListener("pagehide", away);
-			return function() {
+			return () => {
 				window.removeEventListener("pagehide", away);
-				mark(null);
+				light(null);
 			};
 		}, []);
+		/** An empty line says what you can do there. */
 		function hint() {
-			var root = sheet.current;
+			const root = sheet.current;
 			if (!root) return;
-			var r = ed.current && ed.current.range(), u = r && document.activeElement === root && ed.current.unit(r.startContainer), first = root.childNodes.length === 1 && root.firstElementChild;
+			const e = ed.current, r = e?.range(), first = root.childNodes.length === 1 && root.firstElementChild;
+			let u = r && document.activeElement === root ? e.unit(r.startContainer) : null;
 			if (!u && first && first.localName === "p") u = first;
-			root.querySelectorAll("[data-hint]").forEach(function(n) {
+			root.querySelectorAll("[data-hint]").forEach((n) => {
 				if (n !== u) n.removeAttribute("data-hint");
 			});
 			if (!u || !root.contains(u) || u === root) return;
-			var says = !live ? "Nothing is written here yet" : u.localName === "p" ? "Write, or press / for more" : /^h/.test(u.localName) ? "Title" : null;
-			if (says && ed.current.empty(u)) u.setAttribute("data-hint", says);
+			const says = !live ? "Nothing is written here yet" : u.localName === "p" ? "Write, or press / for more" : /^h/.test(u.localName) ? "Title" : null;
+			if (says && e.empty(u)) u.setAttribute("data-hint", says);
 			else u.removeAttribute("data-hint");
 		}
+		/** What you can do with the words that you marked. */
 		function look() {
-			var r = ed.current.range(), t = r && !r.collapsed && r.toString().trim();
+			const e = ed.current, r = e.range();
 			if (press.current || state.current.url !== null) return;
-			if (!t || now.current.picking) return bar[1](null);
-			var a = r.getBoundingClientRect();
-			if (!a.width) return bar[1](null);
-			bar[1]({
+			if (!r || r.collapsed || !r.toString().trim() || now.current.picking) return setBar(null);
+			const a = r.getBoundingClientRect();
+			if (!a.width) return setBar(null);
+			setBar({
 				x: a.left + a.width / 2,
 				y: a.top,
 				under: a.bottom,
-				has: FORMS.map(function(f) {
-					return ed.current.has(f[0], r);
-				}),
-				code: !!ed.current.within(r.startContainer, "pre")
+				has: FORMS.map((f) => e.has(f[0], r)),
+				code: !!e.within(r.startContainer, "pre")
 			});
 		}
-		function did(x) {
+		function did(again = true) {
 			ed.current.tidy();
 			tell();
 			hint();
-			if (x !== false) look();
+			if (again) look();
 		}
-		useEffect(function() {
-			var root = sheet.current, e = ed.current;
-			function spot(n, at) {
-				var c = document.createRange();
-				c.setStart(n, at);
-				c.setEnd(n, at + 1);
-				var b = c.getBoundingClientRect();
-				return {
-					x: b.left,
-					y: b.bottom,
-					over: b.top
-				};
+		(0, react.useEffect)(() => {
+			const root = sheet.current, e = ed.current, off = new AbortController(), signal = off.signal;
+			function cut(x, away) {
+				const r = e.range();
+				if (!r || r.collapsed) return;
+				const f = e.clip();
+				if (!f) return;
+				x.preventDefault();
+				x.clipboardData.setData("text/plain", now.current.write(f).trim() || r.toString());
+				if (away) {
+					e.snap();
+					document.execCommand("delete");
+					did();
+				}
 			}
-			function moved() {
-				var r = e.range();
-				hint();
-				look();
-				if (state.current.slash && (!r || r.startContainer !== state.current.slash.node || r.startOffset <= state.current.slash.at)) list[1](null);
-			}
-			function soon(x) {
+			root.addEventListener("beforeinput", (x) => {
 				if (!state.current.live) return;
-				var k = x.inputType;
+				const k = x.inputType;
 				if (/^history/.test(k)) {
 					x.preventDefault();
-					e[k === "historyUndo" ? "undo" : "redo"]();
+					if (k === "historyUndo") e.undo();
+					else e.redo();
 					return;
 				}
 				if (/^format|Drop$|ByDrag$/.test(k)) {
 					x.preventDefault();
 					return;
 				}
-				e.snap(/^(insertText|insertCompositionText|deleteContentBackward)$/.test(k) && e.range() && e.range().collapsed ? "type" : "");
-			}
-			function typed(x) {
+				e.snap(/^(insertText|insertCompositionText|deleteContentBackward)$/.test(k) && e.range()?.collapsed ? "type" : "");
+			}, { signal });
+			root.addEventListener("input", (y) => {
+				const x = y;
 				if (!state.current.live) return;
 				if (!x.isComposing && x.inputType === "insertText" && x.data) e.sign(x.data.slice(-1));
 				e.tidy();
 				tell();
 				hint();
-				var r = e.range(), s = state.current.slash;
-				if (!r || r.startContainer.nodeType !== 3) return list[1](null);
-				var n = r.startContainer, o = r.startOffset;
-				if (!s && x.data === "/" && !e.within(n, "pre, code, td, th") && /(^|\s)\/$/.test(e.before(e.unit(n)))) list[1](Object.assign({
+				const r = e.range(), s = state.current.slash, n = r?.startContainer;
+				if (!r || !n || n.nodeType !== 3) return setSlash(null);
+				const o = r.startOffset;
+				if (s) {
+					const q = n === s.node && n.data[s.at] === "/" && o > s.at ? n.data.slice(s.at + 1, o).toLowerCase() : null;
+					setSlash(q === null || q.length > 20 ? null : {
+						...s,
+						q,
+						i: 0
+					});
+				} else if (x.data === "/" && !e.within(n, "pre, code, td, th") && /(^|\s)\/$/.test(e.before(e.unit(n)))) setSlash({
 					node: n,
 					at: o - 1,
 					q: "",
-					i: 0
-				}, spot(n, o - 1)));
-				else if (s) {
-					var q = n === s.node && n.data[s.at] === "/" && o > s.at ? n.data.slice(s.at + 1, o).toLowerCase() : null;
-					list[1](q === null || q.length > 20 ? null : Object.assign({}, s, {
-						q,
-						i: 0
-					}));
-				}
-			}
-			function cut(x, away) {
-				var r = e.range();
-				if (!r || r.collapsed) return;
-				var f = e.clip();
-				if (f) {
-					x.preventDefault();
-					x.clipboardData.setData("text/plain", now.current.write(f).trim() || r.toString());
-				}
-				if (away && f) {
-					e.snap();
-					document.execCommand("delete");
-					did();
-				}
-			}
-			function copy(x) {
-				cut(x, false);
-			}
-			function take(x) {
+					i: 0,
+					...spot(n, o - 1)
+				});
+			}, { signal });
+			root.addEventListener("copy", (x) => cut(x, false), { signal });
+			root.addEventListener("cut", (x) => {
 				if (state.current.live) cut(x, true);
-			}
-			function paste(x) {
+			}, { signal });
+			root.addEventListener("paste", (x) => {
 				if (!state.current.live) return;
 				x.preventDefault();
 				e.paste(x.clipboardData.getData("text/plain"), now.current.read);
 				hint();
-			}
-			function not(x) {
-				x.preventDefault();
-			}
-			function up() {
-				press.current = false;
-				setTimeout(function() {
-					if (sheet.current) look();
-				}, 0);
-			}
-			function away() {
+			}, { signal });
+			for (const k of ["dragstart", "drop"]) root.addEventListener(k, (x) => x.preventDefault(), { signal });
+			root.addEventListener("blur", () => {
 				flush();
 				hint();
-			}
-			function scrolled() {
+			}, { signal });
+			root.addEventListener("focus", hint, { signal });
+			document.addEventListener("selectionchange", () => {
+				const r = e.range(), s = state.current.slash;
+				hint();
 				look();
-				list[1](function(s) {
-					return s && s.node.isConnected && s.at < s.node.length ? Object.assign({}, s, spot(s.node, s.at)) : null;
-				});
-			}
-			var all = [
-				[
-					root,
-					"beforeinput",
-					soon
-				],
-				[
-					root,
-					"input",
-					typed
-				],
-				[
-					root,
-					"copy",
-					copy
-				],
-				[
-					root,
-					"cut",
-					take
-				],
-				[
-					root,
-					"paste",
-					paste
-				],
-				[
-					root,
-					"dragstart",
-					not
-				],
-				[
-					root,
-					"drop",
-					not
-				],
-				[
-					root,
-					"blur",
-					away
-				],
-				[
-					root,
-					"focus",
-					hint
-				],
-				[
-					document,
-					"selectionchange",
-					moved
-				],
-				[
-					document,
-					"pointerup",
-					up
-				],
-				[
-					document,
-					"scroll",
-					scrolled,
-					true
-				]
-			];
-			all.forEach(function(a) {
-				a[0].addEventListener(a[1], a[2], a[3]);
+				if (s && (!r || r.startContainer !== s.node || r.startOffset <= s.at)) setSlash(null);
+			}, { signal });
+			document.addEventListener("pointerup", () => {
+				press.current = false;
+				setTimeout(() => {
+					if (sheet.current) look();
+				}, 0);
+			}, { signal });
+			document.addEventListener("scroll", () => {
+				look();
+				setSlash((s) => s && s.node.isConnected && s.at < s.node.length ? {
+					...s,
+					...spot(s.node, s.at)
+				} : null);
+			}, {
+				capture: true,
+				signal
 			});
-			return function() {
-				all.forEach(function(a) {
-					a[0].removeEventListener(a[1], a[2], a[3]);
-				});
-			};
+			return () => off.abort();
 		}, [gen]);
 		function take(t) {
-			var s = state.current.slash, e = ed.current;
+			const s = state.current.slash, e = ed.current;
 			e.snap();
 			s.node.deleteData(s.at, s.q.length + 1);
 			e.put(s.node, s.at);
-			var u = e.unit(s.node);
+			const u = e.unit(s.node);
 			e.fill(u);
 			if (e.empty(u)) e.put(u, 0);
-			e.turn(t[0], u);
-			list[1](null);
+			e.turn(t, u);
+			setSlash(null);
 			did();
 		}
+		function choose(x, stop) {
+			const all = kids(sheet.current), at = all.indexOf(sheet.current.querySelector(":scope > [data-on]")), k = x.key;
+			if (k === "Escape") {
+				stop();
+				p.onPiece?.(null);
+			} else if (k === "ArrowDown" || k === "ArrowUp") {
+				stop();
+				pick(all[Math.max(0, Math.min(all.length - 1, at + (k === "ArrowDown" ? 1 : -1)))]);
+			} else if (k === "Enter" && at >= 0) {
+				stop();
+				pick(all[at], true);
+			}
+		}
 		function key(x) {
-			var e = ed.current, k = x.key, cmd = x.metaKey || x.ctrlKey, s = state.current.slash, r = e.range(), stop = function() {
+			const e = ed.current, k = x.key, s = state.current.slash, r = e.range(), stop = () => {
 				x.preventDefault();
 				x.stopPropagation();
 			};
 			if (x.nativeEvent.isComposing) return;
-			if (p.picking) {
-				var all = kids(sheet.current), at = all.indexOf(sheet.current.querySelector(":scope > [data-on]"));
-				if (k === "Escape") {
-					stop();
-					p.onPiece(null);
-				} else if (k === "ArrowDown" || k === "ArrowUp") {
-					stop();
-					pick(all[Math.max(0, Math.min(all.length - 1, at + (k === "ArrowDown" ? 1 : -1)))]);
-				} else if (k === "Enter" && at >= 0) {
-					stop();
-					pick(all[at], true);
-				}
-				return;
-			}
+			if (p.picking) return choose(x, stop);
 			if (!live || !r) return;
 			if (s && menu.length) {
 				if (k === "ArrowDown" || k === "ArrowUp") {
 					stop();
-					return list[1](Object.assign({}, s, { i: (s.i + (k === "ArrowDown" ? 1 : -1) + menu.length) % menu.length }));
+					return setSlash({
+						...s,
+						i: (s.i + (k === "ArrowDown" ? 1 : -1) + menu.length) % menu.length
+					});
 				}
 				if (k === "Enter" || k === "Tab") {
 					stop();
-					return take(menu[s.i]);
+					return take(menu[s.i][0]);
 				}
 			}
 			if (k === "Escape") {
 				stop();
-				if (s) list[1](null);
+				if (s) setSlash(null);
 				else sheet.current.blur();
 				return;
 			}
-			if (cmd && !x.altKey) {
-				var c = k.toLowerCase();
+			if ((x.metaKey || x.ctrlKey) && !x.altKey) {
+				const c = k.toLowerCase(), f = !x.shiftKey && FORMS.find((f) => f[3] === c);
 				if (c === "z") {
 					stop();
-					e[x.shiftKey ? "redo" : "undo"]();
+					if (x.shiftKey) e.redo();
+					else e.undo();
 					return hint();
 				}
 				if (c === "y") {
@@ -5857,9 +5767,6 @@
 					e.redo();
 					return hint();
 				}
-				var f = !x.shiftKey && FORMS.filter(function(f) {
-					return f[3] && f[3].toLowerCase() === c;
-				})[0];
 				if (f) {
 					stop();
 					if (f[0] === "a") ask();
@@ -5870,7 +5777,7 @@
 				}
 				return;
 			}
-			var u = e.unit(r.startContainer), cell = u && /^T[DH]$/.test(u.tagName);
+			const u = e.unit(r.startContainer), cell = u && /^T[DH]$/.test(u.tagName), table = cell ? u.closest("table") : null;
 			if (k === "Enter" && !x.shiftKey) {
 				stop();
 				e.snap();
@@ -5888,26 +5795,25 @@
 					stop();
 					did();
 				}
-			} else if (k === "Tab" && cell) {
-				var cells = u.closest("table").querySelectorAll("th, td"), i = Array.prototype.indexOf.call(cells, u) + (x.shiftKey ? -1 : 1);
+			} else if (k === "Tab" && table) {
+				const cells = [...table.querySelectorAll("th, td")], i = cells.indexOf(u) + (x.shiftKey ? -1 : 1);
 				if (i < 0) return;
 				stop();
 				if (cells[i]) return e.toEnd(cells[i]);
 				e.snap();
-				var row = u.parentNode.cloneNode(true);
-				row.querySelectorAll("td, th").forEach(function(d) {
+				if (u.localName === "th") return e.leave(e.top(u));
+				const row = u.parentNode.cloneNode(true);
+				row.querySelectorAll("td, th").forEach((d) => {
 					d.replaceChildren();
 					e.fill(d);
 				});
-				var body = u.closest("table").tBodies[0];
-				if (u.localName === "th") return e.leave(e.top(u));
-				body.append(row);
+				table.tBodies[0].append(row);
 				e.put(row.cells[0], 0);
 				did();
 			} else if (k === "Tab" && u.localName === "li") {
 				stop();
 				e.snap();
-				var n = r.startContainer, o = r.startOffset;
+				const n = r.startContainer, o = r.startOffset;
 				if (x.shiftKey ? e.less(u) : e.more(u)) {
 					e.put(n, o);
 					did();
@@ -5917,48 +5823,50 @@
 				e.snap();
 				e.type("  ");
 				did();
-			} else if (k === "ArrowDown" && !x.shiftKey && (u.localName === "pre" ? !e.top(u).nextElementSibling && !/\n./.test(e.after(u)) : cell && u.parentNode === u.closest("table").rows[u.closest("table").rows.length - 1])) {
+			} else if (k === "ArrowDown" && !x.shiftKey && (u.localName === "pre" ? !e.top(u).nextElementSibling && !/\n./.test(e.after(u)) : table && u.parentNode === table.rows[table.rows.length - 1])) {
 				stop();
 				e.leave(e.top(u));
 				hint();
 			}
 		}
+		/** Asks for an address, for the words that you marked. */
 		function ask() {
-			var r = ed.current.range();
+			const r = ed.current.range();
 			if (!r || r.collapsed) return;
 			held.current = r.cloneRange();
-			mark(held.current);
-			var a = ed.current.within(r.startContainer, "a");
-			if (!bar[0]) {
-				var b = r.getBoundingClientRect();
-				bar[1]({
+			light(held.current);
+			const a = ed.current.within(r.startContainer, "a");
+			if (!bar) {
+				const b = r.getBoundingClientRect();
+				setBar({
 					x: b.left + b.width / 2,
 					y: b.top,
 					under: b.bottom,
 					has: []
 				});
 			}
-			url[1](a ? a.href : "");
+			setUrl(a ? a.href : "");
 		}
 		function answer(yes) {
-			var u = url[0].trim(), r = held.current;
-			url[1](null);
+			const r = held.current, s = getSelection();
+			let to = url.trim();
+			setUrl(null);
 			state.current.url = null;
-			mark(null);
+			light(null);
 			sheet.current.focus({ preventScroll: true });
-			getSelection().removeAllRanges();
-			getSelection().addRange(r);
+			s.removeAllRanges();
+			s.addRange(r);
 			if (!yes) return look();
-			if (u && !/^[a-z]+:/i.test(u)) u = "https://" + u;
-			if (!u || /^https?:\/\/[^\s]+$/i.test(u)) ed.current.form("a", u);
+			if (to && !/^[a-z]+:/i.test(to)) to = `https://${to}`;
+			if (!to || /^https?:\/\/[^\s]+$/i.test(to)) ed.current.form("a", to);
 			look();
 		}
 		function about() {
-			var r = ed.current.range(), f = r && ed.current.clip();
+			const r = ed.current.range(), f = r && ed.current.clip();
 			if (!r) return;
-			on(null);
-			mark(r.cloneRange());
-			bar[1](null);
+			mark(null);
+			light(r.cloneRange());
+			setBar(null);
 			p.onPiece({
 				text: (f && p.write(f) || r.toString()).trim().slice(0, 4e3),
 				go: true
@@ -5966,19 +5874,19 @@
 		}
 		function pick(n, go) {
 			if (!n) return;
-			on(n);
-			mark(null);
-			if (n.scrollIntoView) n.scrollIntoView({ block: "nearest" });
-			p.onPiece({
+			mark(n);
+			light(null);
+			n.scrollIntoView({ block: "nearest" });
+			p.onPiece?.({
 				text: part(n).slice(0, 4e3),
 				go
 			});
 		}
 		function click(x) {
-			var a = x.target.closest && x.target.closest("a"), root = sheet.current;
+			const to = x.target, a = to.closest("a"), root = sheet.current;
 			if (p.picking) {
 				x.preventDefault();
-				if (root.contains(x.target) && x.target !== root) pick(ed.current.top(x.target), true);
+				if (root.contains(to) && to !== root) pick(ed.current.top(to), true);
 				return;
 			}
 			if (a && live && root.contains(a) && (x.metaKey || x.ctrlKey)) {
@@ -5987,9 +5895,10 @@
 			}
 		}
 		function down(x) {
-			press.current = root_(x.target);
-			if (!live || x.button || x.target.closest(".in-doc-grip, .in-menu")) return;
-			var root = sheet.current, end = root.lastElementChild;
+			const root = sheet.current, to = x.target;
+			press.current = root.contains(to);
+			if (!live || x.button || to.closest(".in-doc-grip, .in-menu")) return;
+			let end = root.lastElementChild;
 			if (press.current || x.clientY < end.getBoundingClientRect().bottom) return;
 			x.preventDefault();
 			root.focus({ preventScroll: true });
@@ -6000,47 +5909,40 @@
 			ed.current.put(end, 0);
 			hint();
 		}
-		function root_(n) {
-			return !!sheet.current && sheet.current.contains(n);
-		}
 		function over(x) {
-			if (!live || drop[0] || x.pointerType === "touch" || x.target.closest && x.target.closest(".in-doc-grip")) return;
-			var n = kids(sheet.current).filter(function(n) {
-				var b = n.getBoundingClientRect();
+			if (!live || drop !== null || x.pointerType === "touch" || x.target.closest(".in-doc-grip")) return;
+			const n = kids(sheet.current).find((n) => {
+				const b = n.getBoundingClientRect();
 				return x.clientY >= b.top - 6 && x.clientY <= b.bottom + 6;
-			})[0];
-			if (n && (!grip[0] || grip[0].n !== n || grip[0].y !== n.offsetTop)) grip[1]({
+			});
+			if (n && (!grip || grip.n !== n || grip.y !== n.offsetTop)) setGrip({
 				n,
 				y: n.offsetTop,
 				tall: n.localName === "hr" ? 0 : Math.min(n.offsetHeight, parseFloat(getComputedStyle(n).lineHeight) || 24)
 			});
 		}
-		function act(f) {
-			return function() {
-				var n = grip[0].n;
-				if (!n.isConnected) return;
-				ed.current.snap();
-				f(n);
-				did(false);
-				grip[1](null);
-			};
-		}
+		const act = (f) => () => {
+			const n = grip.n;
+			if (!n.isConnected) return;
+			ed.current.snap();
+			f(n);
+			did(false);
+			setGrip(null);
+		};
 		function lift(x) {
 			if (x.button) return;
-			var n = grip[0].n, from = x.clientY, moved = false, spot = null;
+			const n = grip.n, from = x.clientY;
+			let moved = false, to = null;
 			function move(y) {
 				if (!moved && Math.abs(y.clientY - from) < 5) return;
 				moved = true;
 				y.preventDefault();
-				var all = kids(sheet.current), i = all.findIndex(function(o) {
-					var b = o.getBoundingClientRect();
+				const all = kids(sheet.current), i = all.findIndex((o) => {
+					const b = o.getBoundingClientRect();
 					return y.clientY < b.top + b.height / 2;
-				});
-				spot = i < 0 ? all.length : i;
-				drop[1]({
-					n,
-					y: i < 0 ? all[all.length - 1].offsetTop + all[all.length - 1].offsetHeight + 6 : all[i].offsetTop - 8
-				});
+				}), end = all[all.length - 1];
+				to = i < 0 ? all.length : i;
+				setDrop(i < 0 ? end.offsetTop + end.offsetHeight + 6 : all[i].offsetTop - 8);
 				n.setAttribute("data-lifted", "");
 			}
 			function end() {
@@ -6048,194 +5950,187 @@
 				window.removeEventListener("pointerup", end);
 				window.removeEventListener("pointercancel", end);
 				n.removeAttribute("data-lifted");
-				drop[1](null);
+				setDrop(null);
 				if (!moved) return;
-				function hush(c) {
-					c.stopPropagation();
-				}
+				const hush = (c) => c.stopPropagation();
 				window.addEventListener("click", hush, true);
-				setTimeout(function() {
-					window.removeEventListener("click", hush, true);
-				}, 0);
-				var to = kids(sheet.current)[spot] || null;
-				if (to !== n && n.nextSibling !== to) {
+				setTimeout(() => window.removeEventListener("click", hush, true), 0);
+				const before = kids(sheet.current)[to] || null;
+				if (before !== n && n.nextSibling !== before) {
 					ed.current.snap();
-					sheet.current.insertBefore(n, to);
+					sheet.current.insertBefore(n, before);
 					did(false);
 				}
-				grip[1](null);
+				setGrip(null);
 			}
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", end);
 			window.addEventListener("pointercancel", end);
 		}
-		var g = grip[0], can = g && /^(P|H[1-6]|PRE)$/.test(g.n.tagName), items = !g ? [] : (can ? [{ heading: "Turn into" }].concat(TURNS.slice(0, 8).map(function(t) {
-			return {
+		const items = [];
+		if (grip) {
+			const n = grip.n;
+			if (/^(P|H[1-6]|PRE)$/.test(n.tagName)) items.push({ heading: "Turn into" }, ...TURNS.slice(0, 8).map((t) => ({
 				label: t[1],
 				icon: t[2],
-				checked: g.n.localName === t[0] ? true : void 0,
-				onSelect: act(function(n) {
-					ed.current.turn(t[0], n);
-				})
-			};
-		}), "-") : []).concat([
-			p.onPiece && {
+				checked: n.localName === t[0] ? true : void 0,
+				onSelect: act((n) => ed.current.turn(t[0], n))
+			})), "-");
+			if (p.onPiece) items.push({
 				label: "Write to the agent about it",
 				icon: "message-square",
-				onSelect: function() {
-					pick(g.n, true);
-				}
-			},
-			{
+				onSelect: () => pick(n, true)
+			});
+			items.push({
 				label: "Move up",
 				icon: "arrow-up",
-				disabled: !g.n.previousElementSibling,
-				onSelect: act(function(n) {
-					n.previousElementSibling.before(n);
-				})
-			},
-			{
+				disabled: !n.previousElementSibling,
+				onSelect: act((n) => n.previousElementSibling.before(n))
+			}, {
 				label: "Move down",
 				icon: "arrow-down",
-				disabled: !g.n.nextElementSibling,
-				onSelect: act(function(n) {
-					n.nextElementSibling.after(n);
-				})
-			},
-			{
+				disabled: !n.nextElementSibling,
+				onSelect: act((n) => n.nextElementSibling.after(n))
+			}, {
 				label: "Take away",
 				icon: "trash-2",
 				danger: true,
-				onSelect: act(function(n) {
-					n.remove();
-				})
-			}
-		].filter(Boolean));
-		function hold(x) {
-			x.preventDefault();
+				onSelect: act((n) => n.remove())
+			});
 		}
-		var b = bar[0], wide = window.innerWidth, side = b && box.current ? Math.max(0, box.current.parentNode.getBoundingClientRect().left) : 0;
+		const hold = (x) => x.preventDefault(), quiet = (x) => x.stopPropagation(), wide = window.innerWidth;
+		let side = bar && box.current ? Math.max(0, box.current.parentNode.getBoundingClientRect().left) : 0;
 		if (side + 232 > wide) side = 0;
-		return h("div", {
+		return /* @__PURE__ */ jsxs("div", {
 			className: cx("in-doc", live && "is-live", p.picking && "is-picking"),
 			onPointerDown: down,
 			onPointerMove: over,
-			onPointerLeave: function() {
-				if (!drop[0] && !(box.current && box.current.querySelector(".in-doc-grip [aria-expanded=\"true\"]"))) grip[1](null);
-			}
-		}, h("div", {
-			ref: box,
-			className: "in-doc-words",
-			onKeyDown: key,
-			onClick: click
-		}, h(Sheet, {
-			key: gen,
-			at: sheet,
-			blocks: base.current.blocks
-		}), live && g && h("div", {
-			className: "in-doc-grip",
-			style: {
-				top: g.y,
-				height: Math.max(g.tall, 20)
+			onPointerLeave: () => {
+				if (drop === null && !box.current?.querySelector(".in-doc-grip [aria-expanded=\"true\"]")) setGrip(null);
 			},
-			onPointerDownCapture: function(x) {
-				if (x.target.closest("button") && !x.target.closest(".in-menu")) lift(x);
-			},
-			onKeyDown: function(x) {
-				x.stopPropagation();
-			}
-		}, h(Menu, {
-			label: "This part",
-			trigger: h(IconButton, {
-				icon: "grip-vertical",
-				label: "Move this part, or press for more"
-			}),
-			items
-		})), drop[0] && h("div", {
-			className: "in-doc-drop",
-			style: { top: drop[0].y }
-		})), b && h("div", {
-			role: "toolbar",
-			"aria-label": "What you marked",
-			className: cx("in-doc-bar", b.y > 60 && "is-over"),
-			style: {
-				left: Math.max(side + 116, Math.min(b.x, wide - 116)),
-				top: b.y > 60 ? b.y - 8 : b.under + 8
-			},
-			onPointerDown: function(x) {
-				x.stopPropagation();
-			},
-			onKeyDown: function(x) {
-				x.stopPropagation();
-			}
-		}, url[0] !== null ? h("form", { onSubmit: function(x) {
-			x.preventDefault();
-			answer(true);
-		} }, h("input", {
-			"aria-label": "Address",
-			autoFocus: true,
-			placeholder: "Address of the page",
-			value: url[0],
-			onChange: function(x) {
-				url[1](x.target.value);
-			},
-			onKeyDown: function(x) {
-				if (x.key === "Escape") {
-					x.preventDefault();
-					answer(false);
-				}
-			}
-		}), h(IconButton, {
-			icon: "check",
-			label: "Set the link",
-			type: "submit"
-		})) : h(R.Fragment, null, live && !b.code && FORMS.map(function(f, i) {
-			return h(IconButton, {
-				key: f[0],
-				icon: f[2],
-				label: f[1],
-				"aria-pressed": !!b.has[i],
-				onMouseDown: hold,
-				onClick: function() {
-					if (f[0] === "a") ask();
-					else {
-						ed.current.form(f[0]);
-						look();
-					}
-				}
-			});
-		}), p.onPiece && h(IconButton, {
-			icon: "message-square",
-			label: "Write to the agent",
-			onMouseDown: hold,
-			onClick: about
-		}))), slash && menu.length > 0 && h("div", {
-			role: "listbox",
-			id,
-			"aria-label": "What comes here",
-			className: "in-menu in-doc-slash",
-			style: Object.assign({ left: Math.min(slash.x, wide - 240) }, window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }),
-			onMouseDown: hold,
-			onPointerDown: function(x) {
-				x.stopPropagation();
-			}
-		}, menu.map(function(t, i) {
-			return h("div", {
-				key: t[0],
-				role: "option",
-				"aria-selected": i === slash.i,
-				className: cx("in-menu-item", i === slash.i && "is-on"),
-				onClick: function() {
-					take(t);
-				}
-			}, h("span", { className: "in-menu-mark" }, h(Icon, {
-				name: t[2],
-				size: 14
-			})), h("span", { className: "in-menu-name" }, t[1]));
-		})), h("span", {
-			role: "status",
-			className: "in-heard"
-		}, slash && menu[slash.i] ? menu[slash.i][1] : ""));
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					ref: box,
+					className: "in-doc-words",
+					onKeyDown: key,
+					onClick: click,
+					children: [
+						/* @__PURE__ */ jsx(Sheet, {
+							at: sheet,
+							blocks
+						}, gen),
+						live && grip && /* @__PURE__ */ jsx("div", {
+							className: "in-doc-grip",
+							style: {
+								top: grip.y,
+								height: Math.max(grip.tall, 20)
+							},
+							onPointerDownCapture: (x) => {
+								const t = x.target;
+								if (t.closest("button") && !t.closest(".in-menu")) lift(x);
+							},
+							onKeyDown: quiet,
+							children: /* @__PURE__ */ jsx(Menu, {
+								label: "This part",
+								trigger: /* @__PURE__ */ jsx(IconButton, {
+									icon: "grip-vertical",
+									label: "Move this part, or press for more"
+								}),
+								items
+							})
+						}),
+						drop !== null && /* @__PURE__ */ jsx("div", {
+							className: "in-doc-drop",
+							style: { top: drop }
+						})
+					]
+				}),
+				bar && /* @__PURE__ */ jsx("div", {
+					role: "toolbar",
+					"aria-label": "What you marked",
+					className: cx("in-doc-bar", bar.y > 60 && "is-over"),
+					style: {
+						left: Math.max(side + 116, Math.min(bar.x, wide - 116)),
+						top: bar.y > 60 ? bar.y - 8 : bar.under + 8
+					},
+					onPointerDown: quiet,
+					onKeyDown: quiet,
+					children: url !== null ? /* @__PURE__ */ jsxs("form", {
+						onSubmit: (x) => {
+							x.preventDefault();
+							answer(true);
+						},
+						children: [/* @__PURE__ */ jsx("input", {
+							"aria-label": "Address",
+							autoFocus: true,
+							placeholder: "Address of the page",
+							value: url,
+							onChange: (x) => setUrl(x.target.value),
+							onKeyDown: (x) => {
+								if (x.key === "Escape") {
+									x.preventDefault();
+									answer(false);
+								}
+							}
+						}), /* @__PURE__ */ jsx(IconButton, {
+							icon: "check",
+							label: "Set the link",
+							type: "submit"
+						})]
+					}) : /* @__PURE__ */ jsxs(react.Fragment, { children: [live && !bar.code && FORMS.map((f, i) => /* @__PURE__ */ jsx(IconButton, {
+						icon: f[2],
+						label: f[1],
+						"aria-pressed": !!bar.has[i],
+						onMouseDown: hold,
+						onClick: () => {
+							if (f[0] === "a") ask();
+							else {
+								ed.current.form(f[0]);
+								look();
+							}
+						}
+					}, f[0])), p.onPiece && /* @__PURE__ */ jsx(IconButton, {
+						icon: "message-square",
+						label: "Write to the agent",
+						onMouseDown: hold,
+						onClick: about
+					})] })
+				}),
+				slash && menu.length > 0 && /* @__PURE__ */ jsx("div", {
+					role: "listbox",
+					id,
+					"aria-label": "What comes here",
+					className: "in-menu in-doc-slash",
+					style: {
+						left: Math.min(slash.x, wide - 240),
+						...window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }
+					},
+					onMouseDown: hold,
+					onPointerDown: quiet,
+					children: menu.map((t, i) => /* @__PURE__ */ jsxs("div", {
+						role: "option",
+						"aria-selected": i === slash.i,
+						className: cx("in-menu-item", i === slash.i && "is-on"),
+						onClick: () => take(t[0]),
+						children: [/* @__PURE__ */ jsx("span", {
+							className: "in-menu-mark",
+							children: /* @__PURE__ */ jsx(Icon, {
+								name: t[2],
+								size: 14
+							})
+						}), /* @__PURE__ */ jsx("span", {
+							className: "in-menu-name",
+							children: t[1]
+						})]
+					}, t[0]))
+				}),
+				/* @__PURE__ */ jsx("span", {
+					role: "status",
+					className: "in-heard",
+					children: slash && menu[slash.i] ? menu[slash.i][1] : ""
+				})
+			]
+		});
 	}
 	// src/index.ts
 	var src_exports = /* @__PURE__ */ __exportAll({
@@ -6310,4 +6205,4 @@
 	var iconNames = Object.keys(ICONS);
 	// src/global.ts
 	window.Intent = { ...src_exports };
-})(React);
+})(React, ReactDOM, ReactDOM);
