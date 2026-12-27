@@ -9,17 +9,16 @@ import { BarDetails } from './ui/bar-details';
 import { Blocks } from './ui/blocks';
 import { TextButton, IconButton } from './ui/button';
 import { Icon } from './ui/icon';
-import { LineNote } from './ui/line-note';
-import { WORKS, STEP, mark } from './ui/mark';
+import { STEP, mark } from './ui/mark';
 import { Menu } from './ui/menu';
+import { Plan } from './ui/plan';
 import { Popover } from './ui/popover';
 import { SectionBar } from './ui/section-bar';
 import { Select } from './ui/select';
-import { placeOf, Place } from './ui/source';
+import { Place } from './ui/source';
 import { Status } from './ui/status';
 import { Table } from './ui/table';
 import { Working } from './ui/working';
-import { safeHref, build } from './ui/written';
 
 var R = React, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 
@@ -477,126 +476,6 @@ function useEnd(box, at, on, whole) {
 }
 
 // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
-
-/* number: its place, for a plan of which nothing has begun. text: a line under the title. A step in the state `you` takes the colour of asks. */
-function Path(p) {
-  return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
-    if (s.milestone) return h('li', { key: i, className: 'in-path-milestone' }, h('span', null, s.milestone), s.note && h('span', { className: 'in-bar-note' }, s.note));
-    var k = STEP[s.state] || STEP.ready;
-    return h('li', { key: s.id || i, 'aria-current': s.current ? 'true' : undefined, className: cx('in-path-step', 'is-' + s.state, s.state === 'you' && 'is-asking') },
-      s.number ? h('span', { 'aria-hidden': true, className: 'in-path-number' }, s.number) : mark(k, s.since),
-      h('span', { className: 'in-path-main' }, s.href || s.onClick ? h('a', Object.assign({ className: 'in-path-title' }, follow(s, s.onClick)), s.title) : h('span', { className: 'in-path-title' }, s.title), s.says && h('span', { className: 'in-path-question' }, s.says), s.text && h('span', { className: 'in-path-waits' }, s.text), s.waits && h('span', { className: 'in-path-waits' }, 'Waits for ', s.waits), s.question && h('span', { className: 'in-path-question' }, s.question), s.actions && h('span', { className: 'in-path-actions' }, s.actions), s.detail && h('div', { className: 'in-path-detail' }, s.detail)),
-      h('span', { className: 'in-path-proof' }, s.state === 'you' && !s.question && !s.says ? [k[1], s.proof].filter(Boolean).map(function (x, n) { return h(R.Fragment, { key: n }, n > 0 && ', ', x); }) : s.proof || (s.number || s.state === 'done' || s.waits || s.question || s.says ? null : k[1])));
-  }));
-}
-/* The agent's own list, to look at. `note` is a word beside a title, `stands` where it is, `links` where to see it, `action` what only you can do, `stages` the way it goes, as Stages takes them.
-   `wide` lets it run from side to side. `on` says that a pull request builds on the one before it, and `end` where it is, such as web#412.
-   `since` is when the work on one in the state `working` began: the time stands at the end of the first line of its title.
-   `small` is for a card or an earlier version: the titles, and their links, without the time. `why` and `when` say how it became this. */
-var TICKET = { todo: ['circle', 'To do'], working: [WORKS, 'An agent works on it'], doing: ['circle-half', 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
-/* The stages that a piece of work goes through, on one line. stages: [{ name, state, times, aside }].
-   state: `now`, `past`, or nothing for later. When none has a state it is only the way, without marks. times: how often it was there.
-   `aside` is beside the way, and stands after the stage that sends work there. */
-var STAGE = { now: ['circle-half', 'Now'], past: ['check', 'Been'] };
-function Stages(p) {
-  var live = p.stages.some(function (s) { return s.state; });
-  return h('ol', { className: 'in-stages', 'aria-label': p.label || 'Stages' }, p.stages.map(function (s, i) {
-    var m = STAGE[s.state] || ['circle', 'Later'];
-    return h('li', { key: s.name, 'aria-current': s.state === 'now' ? 'step' : undefined, className: cx('in-stage', s.state && 'is-' + s.state) },
-      i > 0 && h('span', { 'aria-hidden': true, className: 'in-stage-way' }, s.aside ? '\u21C4' : '\u2192'), live && h(Icon, { name: m[0], size: 12, label: m[1] }), h('span', null, s.name),
-      s.times > 1 && h('span', { className: 'in-stage-times' }, h('span', { 'aria-hidden': true }, s.times + '\u00D7'), h('span', { className: 'in-heard' }, s.times + ' times')));
-  }));
-}
-/* Something that goes through steps, whatever it is. steps: [{ id, name, state, round, by, end, came, back, since }].
-   state: `done`, `now`, `stopped`, `you` when it waits for you, or `next`, which is also what it is without one. Any other word gets a mark of its own and is read out as it is. round: such as 2 of 3, when it went back.
-   by: who does it. end: a time or a count. came: what came of it, words or a part. back: where it goes back to from here, in words.
-   `line` puts it on one line, with only the names, the rounds and `end`, such as 35m. There `end` is how long a step took, all its rounds in one sum. The step that is now gets none: with `since`, when it began, its sign of work counts.
-   A time has room for a longer one, so nothing moves when it grows. When times can come after the first draw, give `timed` with `line`: then every step has that room from the start, and keeps its name where it is narrow.
-   `again` says in words where it goes after the last step. */
-var MOMENT = { done: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
-/* within: it stands under something that has the sign of work already. The step that is now then has a half circle, so nothing is said twice. */
-function Process(p) {
-  // A state that is not known never passes for one that is still to come: it could be one that went wrong.
-  var given = p.steps || [], all = given.map(function (s) { return !s.state ? 'next' : MOMENT.hasOwnProperty(s.state) ? s.state : 'other'; }), here = all.indexOf('now');
-  // It is at the step that goes on now, else at the first that is held up.
-  if (here < 0) here = all.findIndex(function (k) { return k === 'stopped' || k === 'you'; });
-  var steps = given.map(function (s, i) {
-    var k = all[i], timed = p.line && (p.timed || s.end), m = MOMENT[k] || ['idle', 'minus', String(s.state)], name = h('span', { className: 'in-process-name' }, s.name, s.round && ', round ' + s.round, !p.line && s.by && h('span', { className: 'in-process-by' }, ' ', s.by));
-    return h('li', { key: s.id || i, 'aria-current': i === here ? 'step' : undefined, className: cx('is-' + k, 'in-tone-' + m[0], k !== 'done' && k !== 'next' && k !== 'other' && 'is-at', timed && 'has-time') },
-      h('span', { className: 'in-process-mark' }, k === 'now' ? p.within ? h(Icon, { name: 'circle-half', size: 14 }) : h(Working, { since: s.since }) : m[1] && h(Icon, { name: m[1], size: 14 }), h('span', { className: 'in-heard' }, m[2] + ': ')), name,
-      timed && h('span', { className: 'in-process-end' }, s.end && h('span', { className: 'in-heard' }, ', '), s.end && h('span', null, s.end)),
-      !p.line && s.end && h('span', { className: 'in-process-end' }, s.end), !p.line && s.came && h('div', { className: 'in-process-came' }, s.came),
-      !p.line && s.back && h('div', { className: 'in-process-came in-process-back' }, h(Icon, { name: 'undo-2', size: 14 }), h('span', null, s.back)));
-  });
-  if (!steps.length) return null;
-  if (p.line) return h('div', { className: 'in-process-line' }, h('ol', { 'aria-label': p.label || 'Steps' }, steps));
-  return h('ol', { className: 'in-process', 'aria-label': p.label || 'Steps' }, steps, p.again && h('li', { key: 'again', className: 'is-again' }, h('span', { className: 'in-process-mark' }, h(Icon, { name: 'undo-2', size: 14 })), h('span', { className: 'in-process-name' }, p.again)));
-}
-/* A pull request in one line: how it stands where it is kept, its name, and the words that say the rest. state: `open`, `draft`, `merged`, `closed`.
-   says: what holds or moves it, first. failed: what went wrong. Its children are the rest, each a piece of its own. */
-var STANDS = { open: ['done', 'git-pull-request', 'open'], draft: ['idle', 'git-pull-request-draft', 'a draft'], merged: ['idle', 'git-merge', 'merged'], closed: ['fail', 'git-pull-request-closed', 'closed'] };
-function PullRequest(p) {
-  var at = placeOf(p.url), m = STANDS[p.state] || ['idle', 'git-pull-request'], how = m[2] && m[2] + (at ? ' on ' + at.name : '');
-  var it = [h(Icon, { key: 1, name: m[1], size: 14 }), h('span', { key: 2, className: 'in-pr-name' }, p.name), how && h('span', { key: 3, className: 'in-heard' }, ' ' + how)], look = cx('in-pr-link', 'in-tone-' + m[0]), title = how && 'It is ' + how;
-  return h('div', { className: 'in-pr' }, at ? h('a', { className: look, href: p.url, title: title, target: '_blank', rel: 'noopener noreferrer' }, it) : h('span', { className: look, title: title }, it),
-    p.says && h('strong', null, p.says), p.failed && h('span', { className: 'in-pr-failed' }, p.failed), R.Children.toArray(p.children).map(function (x, i) { return h('span', { key: i }, x); }));
-}
-/* How something goes, one line for each thing that you can set. rows: [{ id, title, number, note, choices, more, actions, detail }].
-   choices: what you set, beside the name. more: { label, choice }, a second line for what happens otherwise. actions: moving it or taking it out.
-   note: what you should know about what is set. detail: a form that opens under it. With numbers the order counts, and it is an ordered list. */
-function Setup(p) {
-  var order = p.rows.some(function (r) { return r.number; }), ends = p.rows.some(function (r) { return r.actions; });
-  return h(order ? 'ol' : 'ul', { className: cx('in-setup', order && 'is-order'), 'aria-label': p.label }, p.rows.map(function (r, i) {
-    return h('li', { key: r.id || i, className: 'in-setup-row' }, h('div', { className: 'in-setup-name' }, order && h('span', { 'aria-hidden': true, className: 'in-setup-number' }, r.number), h('strong', null, r.title)),
-      h('div', { className: 'in-setup-choices' }, r.choices), ends && h('div', { className: 'in-setup-actions' }, r.actions),
-      r.more && h('div', { className: 'in-setup-more' }, h('span', null, r.more.label), r.more.choice), r.note && h('p', { className: 'in-setup-more' }, r.note), r.detail && h('div', { className: 'in-setup-detail' }, r.detail));
-  }));
-}
-function Plan(p) {
-  var list = h('ol', { className: cx('in-plan', p.small && 'is-small', p.wide && 'is-wide'), 'aria-label': p.label || 'Plan' }, p.tickets.map(function (t, i) {
-    var on = !p.small && t.on && i > 0, next = p.tickets[i + 1];
-    return h('li', { key: t.id || i, className: cx('is-' + t.state, on && 'is-on', !p.small && next && next.on && 'is-under') }, mark(TICKET[t.state] || TICKET.todo, t.since),
-      h('div', { className: 'in-plan-main' }, h('span', { className: 'in-plan-title' }, on && h('span', { className: 'in-heard' }, 'Builds on the one before it: '), t.title, t.note && h('span', { className: 'in-row-meta' }, t.note)), !p.small && t.stands && h('p', { className: 'in-plan-stands' }, t.stands), !p.small && t.stages && h(Stages, { stages: t.stages }), t.links && h('div', { className: 'in-plan-links' }, t.links)),
-      t.end && h('span', { className: 'in-row-meta' }, t.end),
-      !p.small && t.action && h('div', { className: 'in-plan-action' }, t.action));
-  }));
-  return p.why || p.when ? h('div', null, h('p', { className: 'in-plan-why' }, p.why, ' ', h('span', { className: 'in-row-meta' }, p.when)), list) : list;
-}
-/* What was said, oldest first. mine: you said it. about: what it is about, such as a link. */
-function Talk(p) {
-  return h('ol', { className: 'in-talk', 'aria-label': p.label || 'Conversation' }, p.messages.map(function (m, i) {
-    return h('li', { key: m.id || i, className: m.mine ? 'is-mine' : undefined }, h('div', { className: 'in-talk-head' }, h('strong', null, m.who), h('span', { className: 'in-row-meta' }, m.when)), m.about && h('div', { className: 'in-talk-about' }, m.about), h('p', null, m.text));
-  }));
-}
-/* Who works here, and who works for whom. Each of `groups` is { title, items }, and each item:
-     { id, title, state, works, since, end, asks, href, onClick, current, lead, items, past }
-   works: at it now. since: when that began; the sign then counts from there, and `end` is left out. state: 'idle', 'talk' (a conversation of your own), 'done', 'stopped' or 'failed'. end: a time or a count. asks: what it waits for from you, in words, as in Contents; it stands instead of `end`. items: those that work for it. past: { label, items }, the ones that are finished, folded. */
-var TEAM = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
-function Team(p) {
-  function one(x) {
-    return h('li', { key: x.id }, h('a', Object.assign(follow(x, x.onClick), { 'aria-current': x.current ? 'true' : undefined, className: cx('in-team-line', x.lead && 'is-lead', x.asks && 'is-asking') }),
-      x.works ? h(Working, { label: 'Works', since: x.since }) : h(Icon, { name: TEAM[x.state] || TEAM.idle, size: 14 }), h('span', { className: 'in-team-title', title: typeof x.title === 'string' ? x.title : undefined }, x.title), x.asks ? h('span', { className: 'in-nav-asks' }, x.asks) : !(x.works && momentOf(x.since) !== null) && x.end && h('span', { className: 'in-row-meta' }, x.end)),
-      (x.items && x.items.length > 0 || x.past) && h('div', { className: 'in-team-under' }, x.items && x.items.length > 0 && h('ul', { 'aria-label': 'Works for ' + x.title }, x.items.map(one)),
-        x.past && h('details', { open: x.past.items.some(function (y) { return y.current; }) || undefined }, h('summary', { className: 'in-team-line' }, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' }), x.past.label), h('ul', { 'aria-label': x.past.label }, x.past.items.map(one)))));
-  }
-  return h('nav', { className: 'in-team', 'aria-label': p.label || 'Agents' }, p.groups.filter(function (g) { return g.items.length; }).map(function (g, i) { return h(R.Fragment, { key: i }, g.title && h('h3', null, g.title), h('ul', { 'aria-label': g.title }, g.items.map(one))); }));
-}
-/* Everything that happens while an agent works, in one flow, oldest first. Each of `items` is one of these:
-     { mine, when, about, text }          what you said
-     { says }                             what it says
-     { icon, title, meta, tone, open, body, items }   what it does. now: it does this now, and `since` is when that began. Without a title there is only the sign. tone: 'fail'. body, or items such as those of a helper (label: their name), open under it
-     { note, tone, action }               what happened to the session itself */
-function Flow(p) {
-  return h('ol', { className: 'in-flow', 'aria-label': p.label || 'What happens' }, p.items.map(function (x, i) { return h('li', { key: x.id || i }, flowItem(x)); }));
-}
-function flowItem(x) {
-  if (x.mine) return h('div', { className: 'in-flow-mine' }, h('div', { className: 'in-talk-head' }, h('strong', null, 'You'), h('span', { className: 'in-row-meta' }, x.when)), x.about && h('div', { className: 'in-talk-about' }, x.about), h('p', null, x.text));
-  if (x.says) return h('div', { className: 'in-flow-says' }, x.says);
-  if (x.note) return h(LineNote, { tone: x.tone || 'info', action: x.action }, x.note);
-  var inner = x.items && x.items.length ? h(Flow, { label: x.label || 'What the helper does', items: x.items }) : x.body, name = cx('in-flow-line', x.now && 'is-now', x.tone === 'fail' && 'is-fail');
-  var line = h(R.Fragment, null, x.now ? mark([WORKS, 'Now'], x.since) : h(Icon, { name: x.icon, size: 14 }), h('span', { className: 'in-flow-title' }, x.title), x.meta && h('span', { className: 'in-row-meta' }, x.meta));
-  return inner ? h('details', { open: x.open || undefined, className: 'in-flow-act' }, h('summary', { className: name }, line, h(Icon, { name: 'chevron-right', size: 12, className: 'in-chevron' })), inner) : h('div', { className: 'in-flow-act' }, h('div', { className: name }, line));
-}
 
 /* A page that someone else made, as large as the place it gets. It is shut in: it can run, and reach nothing.
    picking: you choose a part of it, and onPiece({ path, text, html, tag, go }) hears which, or null for "leave it". `go` says that you are done choosing. keep: the mark on what you chose stays. wider: a number; one more goes to what is around it.
@@ -1100,4 +979,4 @@ function Canvas(p) {
     h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
 }
 
-export { Frame, Document, Canvas, Contents, Workspace, Composer, Pictures, Start, Unread, Shell, Breakdown, Timeline, Board, Path, Stages, Process, PullRequest, Setup, Plan, Talk, Team, Flow };
+export { Frame, Document, Canvas, Contents, Workspace, Composer, Pictures, Start, Unread, Shell, Breakdown, Timeline, Board };

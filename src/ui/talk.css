@@ -1,0 +1,5 @@
+.in-talk > li { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
+.in-talk > li.is-mine { background: var(--band); }
+.in-talk-head { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--small); } .in-talk-head strong { font-weight: 600; } .in-talk-head .in-row-meta { margin-left: 0; }
+.in-talk-about { font-size: var(--small); color: var(--ink-soft); }
+.in-talk p { max-width: var(--measure); font-size: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
