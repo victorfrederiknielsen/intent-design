@@ -62,4 +62,6 @@ export * from './ui/composer';
 export * from './ui/start';
 export * from './ui/shell';
 export * from './ui/workspace';
+export * from './ui/frame';
+export * from './ui/canvas';
 export * from './rest.js';

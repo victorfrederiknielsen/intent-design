@@ -254,6 +254,29 @@ button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } 
 /* An icon alone is a small mark: only the icon, in the ink, the same in every theme. A ground comes under the pointer. */
 .in-iconbtn { transition: background-color var(--duration-fast); }
 
+.in-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--fill); cursor: grab; touch-action: none; user-select: none; }
+.in-canvas:active { cursor: grabbing; }
+.in-canvas-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.in-canvas-plane > svg { position: absolute; overflow: visible; fill: none; stroke: var(--edge); stroke-width: calc(2px / var(--z)); pointer-events: none; }
+.in-canvas-thing { position: absolute; }
+/* A mark and a title keep their size, however far away you are. */
+.in-canvas-thing.is-on { outline: calc(3px / var(--z)) solid var(--active); outline-offset: calc(1px / var(--z)); }
+.in-canvas-screen { background: var(--ground); box-shadow: 0 0 0 calc(1px / var(--z)) var(--line); }
+.in-canvas-screen iframe { border: 0; background: Canvas; color-scheme: light; }
+.in-canvas-screen iframe { display: block; width: 100%; height: 100%; pointer-events: none; }
+.in-canvas.is-picking .in-canvas-screen iframe { pointer-events: auto; }
+.in-canvas-title { position: absolute; left: 0; bottom: calc(100% + var(--space-1) / var(--z)); max-width: 100%; min-height: calc(var(--unit) * 6 / var(--z)); overflow: hidden; font-size: calc(var(--small) / var(--z)); font-weight: 500; line-height: calc(var(--unit) * 6 / var(--z)); text-overflow: ellipsis; white-space: nowrap; cursor: inherit; }
+.in-canvas-note { display: flex; flex-direction: column; background: color-mix(in oklab, var(--asks) 32%, var(--ground)); box-shadow: var(--shadow-md); }
+/* From far away a note is too small to read, so the one you chose or write on is as large as text. */
+.in-canvas-note.is-on, .in-canvas-note:focus-within { z-index: 1; transform: scale(max(1, 1 / var(--z))); transform-origin: 0 0; outline-width: calc(3px / max(1, var(--z))) !important; }
+.in-canvas-note-top { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--unit) * 8); padding: 0 var(--space-1) 0 var(--space-3); font-size: var(--tiny); font-weight: 600; }
+.in-canvas-note-top > button { cursor: inherit; } .in-canvas-note-top > button:first-child { flex: 1; }
+.in-canvas-note-top > .in-canvas-drop { display: grid; place-items: center; width: calc(var(--unit) * 7); height: calc(var(--unit) * 7); border-radius: var(--radius-sm); cursor: pointer; } .in-canvas-drop:hover { background: color-mix(in oklab, var(--ink) 14%, transparent); }
+.in-canvas-note textarea { flex: 1; width: 100%; min-height: 0; padding: 0 var(--space-3) var(--space-3); border: 0; background: transparent; line-height: 20px; resize: none; } .in-canvas-note textarea:focus-visible { outline: 0; } .in-canvas-note:has(textarea:focus-visible) { outline: calc(3px / var(--z)) solid var(--active); }
+.in-canvas-tools { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: fit-content; padding: var(--space-1\.5) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-md); cursor: default; }
+.in-canvas-size { min-width: 4ch; text-align: center; font-size: var(--small); font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .in-canvas { flex: none; height: 75vh; } }
+
 /* The whole row is pressed. The dot is an edge, so it stays when a system takes the grounds away. */
 .in-choice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); cursor: pointer; }
 .in-choice:hover { background: var(--hover); }
@@ -383,6 +406,12 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-form { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--measure); }
 .in-form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
+/* It was written for paper, not for the theme around it. */
+.in-frame { border: 0; background: Canvas; color-scheme: light; }
+.in-frame:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
+.in-frame { display: block; flex: 1; width: 100%; min-height: 0; }
+@media (max-width: 767px) { .in-frame { flex: none; height: 75vh; } }
+
 .in-inset:has(+ .in-linenote) { padding-bottom: var(--space-3); border-bottom: 0; }
 .in-inset { padding: var(--space-6); border-bottom: 1px solid var(--line); }
 .in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
@@ -397,7 +426,7 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-large-head { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--head); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
 .in-large-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .in-large-name h2 { display: inline; font-size: var(--text); font-weight: 600; } .in-large-name .in-row-meta { margin-left: var(--space-2); white-space: nowrap; }
 .in-large-body { position: relative; flex: 0 1 auto; min-height: calc(var(--unit) * 24); background: var(--band); overflow-y: auto; overscroll-behavior: contain; }
-.in-large-body img { --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
+.in-large-body img { -webkit-user-drag: none; --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
 .in-large-body img.is-coming { visibility: hidden; } .in-large-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 .in-large-body p { padding: var(--space-8) var(--space-4); text-align: center; color: var(--ink-soft); }
 @media (max-width: 767px) { .in-large { --beside: 0px; width: 100%; border-width: 1px 0; border-radius: 0; } .in-large-body img { width: min(var(--wide), 100%); } }
@@ -819,30 +848,6 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); white-space: nowrap; }
 .in-trail { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; } .in-trail a { flex: none; font-weight: 400; color: var(--ink-soft); } .in-trail a:hover { text-decoration: underline; } .in-trail > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-onit { display: flex; flex: 1 0 100%; align-items: center; gap: var(--space-2); min-width: 0; color: var(--ink); } .in-onit:hover > span:not(.in-onit-does) { text-decoration: underline; } .in-plan-links .in-onit { text-decoration: none; } .in-onit > span:not(.in-onit-does) { flex: 0 1 auto; } .in-onit-does { flex: 1 1 0; color: var(--ink-soft); } .in-onit > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* It was written for paper, not for the theme around it. */
-.in-frame, .in-canvas-screen iframe { border: 0; background: Canvas; color-scheme: light; }
-.in-frame:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
-.in-frame { display: block; flex: 1; width: 100%; min-height: 0; }
-.in-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--fill); cursor: grab; touch-action: none; user-select: none; }
-.in-canvas:active { cursor: grabbing; }
-.in-canvas-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-.in-canvas-plane > svg { position: absolute; overflow: visible; fill: none; stroke: var(--edge); stroke-width: calc(2px / var(--z)); pointer-events: none; }
-.in-canvas-thing { position: absolute; }
-/* A mark and a title keep their size, however far away you are. */
-.in-canvas-thing.is-on { outline: calc(3px / var(--z)) solid var(--active); outline-offset: calc(1px / var(--z)); }
-.in-canvas-screen { background: var(--ground); box-shadow: 0 0 0 calc(1px / var(--z)) var(--line); }
-.in-canvas-screen iframe { display: block; width: 100%; height: 100%; pointer-events: none; }
-.in-canvas.is-picking .in-canvas-screen iframe { pointer-events: auto; }
-.in-canvas-title { position: absolute; left: 0; bottom: calc(100% + var(--space-1) / var(--z)); max-width: 100%; min-height: calc(var(--unit) * 6 / var(--z)); overflow: hidden; font-size: calc(var(--small) / var(--z)); font-weight: 500; line-height: calc(var(--unit) * 6 / var(--z)); text-overflow: ellipsis; white-space: nowrap; cursor: inherit; }
-.in-canvas-note { display: flex; flex-direction: column; background: color-mix(in oklab, var(--asks) 32%, var(--ground)); box-shadow: var(--shadow-md); }
-/* From far away a note is too small to read, so the one you chose or write on is as large as text. */
-.in-canvas-note.is-on, .in-canvas-note:focus-within { z-index: 1; transform: scale(max(1, 1 / var(--z))); transform-origin: 0 0; outline-width: calc(3px / max(1, var(--z))) !important; }
-.in-canvas-note-top { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--unit) * 8); padding: 0 var(--space-1) 0 var(--space-3); font-size: var(--tiny); font-weight: 600; }
-.in-canvas-note-top > button { cursor: inherit; } .in-canvas-note-top > button:first-child { flex: 1; }
-.in-canvas-note-top > .in-canvas-drop { display: grid; place-items: center; width: calc(var(--unit) * 7); height: calc(var(--unit) * 7); border-radius: var(--radius-sm); cursor: pointer; } .in-canvas-drop:hover { background: color-mix(in oklab, var(--ink) 14%, transparent); }
-.in-canvas-note textarea { flex: 1; width: 100%; min-height: 0; padding: 0 var(--space-3) var(--space-3); border: 0; background: transparent; line-height: 20px; resize: none; } .in-canvas-note textarea:focus-visible { outline: 0; } .in-canvas-note:has(textarea:focus-visible) { outline: calc(3px / var(--z)) solid var(--active); }
-.in-canvas-tools { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: fit-content; padding: var(--space-1\.5) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-md); cursor: default; }
-.in-canvas-size { min-width: 4ch; text-align: center; font-size: var(--small); font-variant-numeric: tabular-nums; }
 /* words that you and others write */
 .in-doc { flex: 1 0 auto; background: var(--ground); } .in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
 .in-doc-words { box-sizing: content-box; max-width: calc(42 * var(--strong)); margin: 0 auto; padding: var(--space-6) var(--space-6) calc(var(--space-6) * 3); }
@@ -863,5 +868,4 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 /* What is said about words while you write them. It lies under them, so that they do not move. */
 .in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
 
-@media (max-width: 767px) { .in-frame, .in-canvas { flex: none; height: 75vh; } }
 @media (max-width: 767px) { .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); } }

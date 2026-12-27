@@ -4230,15 +4230,60 @@
 			]
 		});
 	}
-	// src/rest.js
-	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
+	// src/lib/pieces.ts
+	/** What a page says is only believed while you choose, only from that page itself, and only as words. */
+	function usePieces(ref, p) {
+		const now = (0, react.useRef)(p);
+		now.current = p;
+		const say = (words) => ref.current?.contentWindow?.postMessage(words, "*");
+		function tell() {
+			const n = now.current;
+			say({
+				intent: "pick",
+				on: !!n.picking,
+				keep: !!n.keep,
+				z: n.z || 1,
+				wheel: !!n.onWheel
+			});
+		}
+		(0, react.useEffect)(tell, [
+			!!p.picking,
+			!!p.keep,
+			p.z
+		]);
+		(0, react.useEffect)(() => {
+			if (p.wider && now.current.keep) say({ intent: "wider" });
+		}, [p.wider]);
+		(0, react.useEffect)(() => {
+			function hear(e) {
+				const d = e.data, n = now.current;
+				if (!ref.current || e.source !== ref.current.contentWindow || !d || typeof d !== "object") return;
+				if (d.intent === "ready") return tell();
+				if (!n.picking) return;
+				const word = (k, most) => String(d[k] || "").slice(0, most);
+				if (d.intent === "left") n.onPiece?.(null);
+				else if (d.intent === "wheel") n.onWheel?.(d);
+				else if (d.intent === "piece") n.onPiece?.({
+					path: word("path", 1e3),
+					text: word("text", 400),
+					html: word("html", 2e3),
+					tag: word("tag", 40),
+					go: d.go === true
+				});
+			}
+			window.addEventListener("message", hear);
+			return () => window.removeEventListener("message", hear);
+		}, []);
+	}
+	// src/ui/frame.tsx
+	/** A page that someone else made, as large as the place it gets. It is shut in: it can run, and reach nothing. */
 	function Frame(p) {
-		var ref = useRef(null);
+		const ref = (0, react.useRef)(null);
 		usePieces(ref, p);
-		useEffect(function() {
-			if (p.picking && ref.current) ref.current.focus();
+		(0, react.useEffect)(() => {
+			if (p.picking) ref.current?.focus();
 		}, [p.picking]);
-		return h("iframe", {
+		return /* @__PURE__ */ jsx("iframe", {
 			ref,
 			className: "in-frame",
 			title: p.title,
@@ -4246,54 +4291,414 @@
 			sandbox: "allow-scripts"
 		});
 	}
-	function usePieces(ref, p) {
-		var now = useRef(p);
-		now.current = p;
-		function tell() {
-			var w = ref.current && ref.current.contentWindow, n = now.current;
-			if (w) w.postMessage({
-				intent: "pick",
-				on: !!n.picking,
-				keep: !!n.keep,
-				z: n.z || 1,
-				wheel: !!n.onWheel
-			}, "*");
+	// src/ui/canvas.tsx
+	var NOTE = 208, LINE = 20, KEYS = {
+		ArrowLeft: [-10, 0],
+		ArrowRight: [10, 0],
+		ArrowUp: [0, -10],
+		ArrowDown: [0, 10]
+	};
+	function noteLines(text) {
+		return Math.min(14, Math.max(3, text.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 24)), 0)));
+	}
+	function forget(set, id) {
+		set((o) => {
+			const n = { ...o };
+			delete n[id];
+			return n;
+		});
+	}
+	var waits = (give) => !!give && typeof give.then === "function";
+	function tell(give, back) {
+		if (waits(give)) give.then(null, back);
+	}
+	function Screen(p) {
+		const ref = (0, react.useRef)(null);
+		usePieces(ref, p);
+		return /* @__PURE__ */ jsx("iframe", {
+			ref,
+			title: p.title,
+			src: p.src,
+			sandbox: "allow-scripts",
+			tabIndex: p.picking ? 0 : -1,
+			loading: "lazy"
+		});
+	}
+	function arrow(f, t, key) {
+		if (!f || !t) return null;
+		const aside = t.x >= f.x + f.w ? 1 : t.x + t.w <= f.x ? -1 : 0, g = 8;
+		if (aside) {
+			const x1 = aside > 0 ? f.x + f.w + g : f.x - g, x2 = aside > 0 ? t.x - g : t.x + t.w + g, y1 = f.y + f.h / 2, y2 = t.y + t.h / 2, m = (x1 + x2) / 2;
+			return /* @__PURE__ */ jsx("path", { d: `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}M${x2 - 10 * aside} ${y2 - 7}L${x2} ${y2}L${x2 - 10 * aside} ${y2 + 7}` }, key);
 		}
-		useEffect(tell, [
-			!!p.picking,
-			!!p.keep,
-			p.z
-		]);
-		useEffect(function() {
-			if (p.wider && now.current.keep && ref.current) ref.current.contentWindow.postMessage({ intent: "wider" }, "*");
-		}, [p.wider]);
-		useEffect(function() {
-			function hear(e) {
-				var d = e.data, n = now.current;
-				if (!ref.current || e.source !== ref.current.contentWindow || !d || typeof d !== "object") return;
-				if (d.intent === "ready") return tell();
-				if (!n.picking) return;
-				if (d.intent === "left") n.onPiece(null);
-				else if (d.intent === "wheel") n.onWheel && n.onWheel(d);
-				else if (d.intent === "piece") {
-					var w = function(k, most) {
-						return String(d[k] || "").slice(0, most);
-					};
-					n.onPiece({
-						path: w("path", 1e3),
-						text: w("text", 400),
-						html: w("html", 2e3),
-						tag: w("tag", 40),
-						go: d.go === true
-					});
-				}
+		const down = t.y >= f.y ? 1 : -1, x1 = f.x + f.w / 2, x2 = t.x + t.w / 2, y1 = down > 0 ? f.y + f.h + g : f.y - g, y2 = down > 0 ? t.y - g : t.y + t.h + g, m = (y1 + y2) / 2;
+		return /* @__PURE__ */ jsx("path", { d: `M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}M${x2 - 7} ${y2 - 10 * down}L${x2} ${y2}L${x2 + 7} ${y2 - 10 * down}` }, key);
+	}
+	/** Things that lie where you put them, on a ground without an end. */
+	function Canvas(p) {
+		const box = (0, react.useRef)(null), [eye, setEye] = (0, react.useState)(null), [at, setAt] = (0, react.useState)({}), [words, setWords] = (0, react.useState)({}), [fresh, setFresh] = (0, react.useState)(null);
+		const ends = (0, react.useRef)(null), timers = (0, react.useRef)({});
+		const still = !p.onMove, view = eye || {
+			x: 0,
+			y: 0,
+			z: 1
+		}, screens = p.screens || [], notes = [...p.notes || [], ...fresh ? [fresh] : []];
+		const placed = (o, w, h) => {
+			const a = at[o.id];
+			return {
+				x: a ? a[0] : o.x,
+				y: a ? a[1] : o.y,
+				w,
+				h
+			};
+		};
+		const text = (n) => words[n.id] === void 0 ? n.text : words[n.id];
+		const rects = {};
+		screens.forEach((s) => {
+			rects[s.id] = placed(s, s.w, s.h);
+		});
+		notes.forEach((n) => {
+			rects[n.id] = placed(n, NOTE, 48 + LINE * noteLines(text(n)));
+		});
+		const now = (0, react.useRef)({
+			rects,
+			view
+		});
+		now.current = {
+			rects,
+			view
+		};
+		(0, react.useEffect)(() => {
+			const kept = (same) => (o) => {
+				const ids = Object.keys(o), left = ids.filter((id) => !same(id, o[id]));
+				return left.length === ids.length ? o : Object.fromEntries(left.map((id) => [id, o[id]]));
+			};
+			const all = {};
+			[...screens, ...p.notes || []].forEach((t) => {
+				all[t.id] = t;
+			});
+			if (!ends.current) setAt(kept((id, a) => all[id]?.x === a[0] && all[id]?.y === a[1]));
+			setWords(kept((id, t) => !!all[id] && all[id].text === t && !document.activeElement?.closest(`[data-note="${id}"]`)));
+		});
+		function fit() {
+			const all = Object.values(rects), b = box.current.getBoundingClientRect();
+			if (!all.length || !b.width) return setEye({
+				x: 40,
+				y: 60,
+				z: 1
+			});
+			const l = Math.min(...all.map((r) => r.x)), t = Math.min(...all.map((r) => r.y)), w = Math.max(...all.map((r) => r.x + r.w)) - l, d = Math.max(...all.map((r) => r.y + r.h)) - t;
+			const z = Math.min(1, Math.max(.05, Math.min((b.width - 64) / w, (b.height - 124) / d)));
+			setEye({
+				z,
+				x: (b.width - w * z) / 2 - l * z,
+				y: 48 + (b.height - 124 - d * z) / 2 - t * z
+			});
+		}
+		(0, react.useLayoutEffect)(fit, []);
+		/** Zooms around a point of the box, so that what is there stays there. */
+		function zoom(by, x, y) {
+			const b = box.current.getBoundingClientRect(), px = x ?? b.width / 2, py = y ?? b.height / 2;
+			setEye((v) => {
+				const o = v || view, z = Math.min(4, Math.max(.05, o.z * by)), k = z / o.z;
+				return {
+					z,
+					x: px - (px - o.x) * k,
+					y: py - (py - o.y) * k
+				};
+			});
+		}
+		function roll(e) {
+			const m = e.mode ? 20 : 1, side = e.side && !e.dx;
+			if (e.zoom) zoom(Math.exp(-e.dy * m * .01), e.x, e.y);
+			else setEye((v) => {
+				const o = v || view;
+				return {
+					z: o.z,
+					x: o.x - (side ? e.dy : e.dx) * m,
+					y: o.y - (side ? 0 : e.dy) * m
+				};
+			});
+		}
+		/** While you choose, the pointer is in the screen, so the screen tells of the wheel. */
+		const rolled = (id) => (d) => {
+			const r = now.current.rects[id], v = now.current.view, num = (x) => isFinite(x) ? Number(x) : 0;
+			roll({
+				x: v.x + (r.x + num(d.x)) * v.z,
+				y: v.y + (r.y + num(d.y)) * v.z,
+				dx: num(d.dx),
+				dy: num(d.dy),
+				mode: d.mode,
+				zoom: d.zoom,
+				side: d.side
+			});
+		};
+		(0, react.useEffect)(() => {
+			const el = box.current;
+			function wheel(e) {
+				if (e.target.tagName === "TEXTAREA" && document.activeElement === e.target && !e.ctrlKey) return;
+				e.preventDefault();
+				const b = el.getBoundingClientRect();
+				roll({
+					x: e.clientX - b.left,
+					y: e.clientY - b.top,
+					dx: e.deltaX,
+					dy: e.deltaY,
+					mode: e.deltaMode,
+					zoom: e.ctrlKey || e.metaKey,
+					side: e.shiftKey
+				});
 			}
-			window.addEventListener("message", hear);
-			return function() {
-				window.removeEventListener("message", hear);
+			el.addEventListener("wheel", wheel, { passive: false });
+			return () => {
+				el.removeEventListener("wheel", wheel);
+				ends.current?.();
 			};
 		}, []);
+		function drag(e, move, done) {
+			if (e.button) return;
+			ends.current?.();
+			const x = e.clientX, y = e.clientY;
+			let moved = false;
+			function go(m) {
+				if (!moved && Math.abs(m.clientX - x) + Math.abs(m.clientY - y) < 4) return;
+				moved = true;
+				move(m.clientX - x, m.clientY - y);
+			}
+			function end() {
+				window.removeEventListener("pointermove", go);
+				window.removeEventListener("pointerup", end);
+				window.removeEventListener("pointercancel", end);
+				ends.current = null;
+				if (moved) done?.();
+			}
+			ends.current = end;
+			window.addEventListener("pointermove", go);
+			window.addEventListener("pointerup", end);
+			window.addEventListener("pointercancel", end);
+		}
+		function put(id, x, y) {
+			const to = [Math.round(x), Math.round(y)];
+			now.current.rects[id] = {
+				...now.current.rects[id],
+				x: to[0],
+				y: to[1]
+			};
+			setAt((o) => ({
+				...o,
+				[id]: to
+			}));
+		}
+		function keep(id) {
+			if (id === "new") return;
+			const a = now.current.rects[id];
+			tell(p.onMove(id, a.x, a.y), () => forget(setAt, id));
+		}
+		/** What moves a thing: its title, and the thing itself. */
+		const hold = (id) => (e) => {
+			if (e.button) return;
+			e.stopPropagation();
+			p.onPick?.(id);
+			const r = rects[id], z = view.z;
+			if (!still) drag(e, (dx, dy) => put(id, r.x + dx / z, r.y + dy / z), () => keep(id));
+		};
+		const keys = (id) => (e) => {
+			const k = KEYS[e.key];
+			if (!k || still || e.metaKey || e.ctrlKey || e.altKey) return;
+			e.preventDefault();
+			p.onPick?.(id);
+			const r = now.current.rects[id], n = e.shiftKey ? 5 : 1;
+			put(id, r.x + k[0] * n, r.y + k[1] * n);
+			clearTimeout(timers.current[id]);
+			timers.current[id] = setTimeout(() => keep(id), 500);
+		};
+		function add() {
+			const b = box.current.getBoundingClientRect();
+			forget(setAt, "new");
+			forget(setWords, "new");
+			setFresh({
+				id: "new",
+				who: "You",
+				text: "",
+				x: Math.round((b.width / 2 - view.x) / view.z - NOTE / 2),
+				y: Math.round((b.height / 2 - view.y) / view.z - 60)
+			});
+		}
+		(0, react.useEffect)(() => {
+			if (fresh) box.current.querySelector("[data-note=\"new\"] textarea")?.focus({ preventScroll: true });
+		}, [fresh]);
+		const write = (n) => () => {
+			const t = text(n), id = n.id, isNew = id === "new", r = now.current.rects[id];
+			if (isNew && !t.trim()) return setFresh(null);
+			if (t === n.text) return forget(setWords, id);
+			if (!t.trim()) return tell(p.onDrop?.(id), () => forget(setWords, id));
+			const give = p.onNote?.({
+				id: isNew ? null : id,
+				text: t,
+				x: r.x,
+				y: r.y
+			});
+			if (!isNew) return;
+			if (waits(give)) give.then(() => setFresh(null), () => {});
+			else setFresh(null);
+		};
+		function named(id) {
+			const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id);
+			return s ? s.title : n ? `the note “${n.text}”` : id;
+		}
+		function spot(id) {
+			const r = rects[id];
+			return {
+				left: r.x,
+				top: r.y,
+				width: r.w,
+				height: r.h
+			};
+		}
+		const arrows = p.arrows || [];
+		return /* @__PURE__ */ jsxs("section", {
+			ref: box,
+			className: cx("in-canvas", p.picking && "is-picking"),
+			"aria-label": p.label || "Board",
+			onPointerDown: (e) => {
+				if (e.target.closest(".in-canvas-tools, .in-canvas-thing")) return;
+				p.onPick?.(null);
+				const v = view;
+				drag(e, (dx, dy) => setEye({
+					z: v.z,
+					x: v.x + dx,
+					y: v.y + dy
+				}));
+			},
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-canvas-plane",
+					style: {
+						"--z": view.z,
+						transform: `translate(${view.x}px,${view.y}px) scale(${view.z})`,
+						visibility: eye ? void 0 : "hidden"
+					},
+					children: [
+						/* @__PURE__ */ jsx("svg", {
+							"aria-hidden": true,
+							width: 1,
+							height: 1,
+							children: arrows.map((a, i) => arrow(rects[a[0]], rects[a[1]], i))
+						}),
+						screens.map((s) => /* @__PURE__ */ jsxs("div", {
+							className: cx("in-canvas-thing in-canvas-screen", p.picked === s.id && "is-on"),
+							style: spot(s.id),
+							onPointerDown: hold(s.id),
+							children: [/* @__PURE__ */ jsx("button", {
+								type: "button",
+								className: "in-canvas-title",
+								"aria-pressed": p.picked === s.id,
+								onKeyDown: keys(s.id),
+								onClick: () => p.onPick?.(s.id),
+								children: s.title
+							}), /* @__PURE__ */ jsx(Screen, {
+								title: s.title,
+								src: s.src,
+								picking: p.picking,
+								keep: p.keep === s.id,
+								wider: p.wider,
+								z: view.z,
+								onWheel: rolled(s.id),
+								onPiece: (x) => p.onPiece?.(s.id, x)
+							})]
+						}, s.id)),
+						notes.map((n) => /* @__PURE__ */ jsxs("div", {
+							"data-note": n.id,
+							className: cx("in-canvas-thing in-canvas-note", p.picked === n.id && "is-on"),
+							style: spot(n.id),
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "in-canvas-note-top",
+								onPointerDown: hold(n.id),
+								children: [/* @__PURE__ */ jsx("button", {
+									type: "button",
+									"aria-label": `Note by ${n.who}`,
+									"aria-pressed": p.picked === n.id,
+									onKeyDown: keys(n.id),
+									onClick: () => p.onPick?.(n.id),
+									children: n.who
+								}), !still && n.id !== "new" && /* @__PURE__ */ jsx("button", {
+									type: "button",
+									className: "in-canvas-drop",
+									"aria-label": "Take this note away",
+									onPointerDown: (e) => e.stopPropagation(),
+									onClick: () => tell(p.onDrop?.(n.id)),
+									children: /* @__PURE__ */ jsx(Icon, {
+										name: "x",
+										size: 14
+									})
+								})]
+							}), /* @__PURE__ */ jsx("textarea", {
+								"aria-label": "Note",
+								placeholder: "Write a note",
+								readOnly: still && n.id !== "new" && words[n.id] === void 0,
+								value: text(n),
+								onFocus: () => {
+									if (n.id !== "new") p.onPick?.(n.id);
+								},
+								onChange: (e) => {
+									const t = e.target.value;
+									setWords((o) => ({
+										...o,
+										[n.id]: t
+									}));
+								},
+								onBlur: write(n),
+								onKeyDown: (e) => {
+									if (e.key === "Escape") {
+										e.preventDefault();
+										e.stopPropagation();
+										e.currentTarget.blur();
+									}
+								}
+							})]
+						}, n.id))
+					]
+				}),
+				arrows.length > 0 && /* @__PURE__ */ jsx("ul", {
+					className: "in-heard",
+					"aria-label": "Arrows",
+					children: arrows.map((a, i) => /* @__PURE__ */ jsx("li", { children: `From ${named(a[0])} to ${named(a[1])}` }, i))
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-canvas-tools",
+					children: [
+						/* @__PURE__ */ jsx(IconButton, {
+							icon: "minus",
+							label: "Smaller",
+							onClick: () => zoom(.8)
+						}),
+						/* @__PURE__ */ jsx("span", {
+							className: "in-canvas-size",
+							children: `${Math.round(view.z * 100)}%`
+						}),
+						/* @__PURE__ */ jsx(IconButton, {
+							icon: "plus",
+							label: "Larger",
+							onClick: () => zoom(1.25)
+						}),
+						/* @__PURE__ */ jsx(IconButton, {
+							icon: "rotate-ccw",
+							label: "Reset the view",
+							onClick: fit
+						}),
+						!still && /* @__PURE__ */ jsx(IconButton, {
+							icon: "sticky-note",
+							label: "Add a note",
+							onClick: add
+						}),
+						p.tools
+					]
+				})
+			]
+		});
 	}
+	// src/rest.js
+	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 	var TURNS = [
 		[
 			"p",
@@ -5831,469 +6236,6 @@
 			role: "status",
 			className: "in-heard"
 		}, slash && menu[slash.i] ? menu[slash.i][1] : ""));
-	}
-	function Screen(p) {
-		var ref = useRef(null);
-		usePieces(ref, p);
-		return h("iframe", {
-			ref,
-			title: p.title,
-			src: p.src,
-			sandbox: "allow-scripts",
-			tabIndex: p.picking ? 0 : -1,
-			loading: "lazy"
-		});
-	}
-	var NOTE = 208, LINE = 20, KEYS = {
-		ArrowLeft: [-10, 0],
-		ArrowRight: [10, 0],
-		ArrowUp: [0, -10],
-		ArrowDown: [0, 10]
-	};
-	function noteLines(text) {
-		return Math.min(14, Math.max(3, text.split("\n").reduce(function(n, l) {
-			return n + Math.max(1, Math.ceil(l.length / 24));
-		}, 0)));
-	}
-	function Canvas(p) {
-		var box = useRef(null), eye = useState(null), at = useState({}), words = useState({}), fresh = useState(null), ends = useRef(null), timers = useRef({}), now = useRef({});
-		var still = !p.onMove, view = eye[0] || {
-			x: 0,
-			y: 0,
-			z: 1
-		}, notes = (p.notes || []).concat(fresh[0] ? [fresh[0]] : []);
-		function placed(o, w, tall) {
-			var a = at[0][o.id];
-			return {
-				x: a ? a[0] : o.x,
-				y: a ? a[1] : o.y,
-				w,
-				h: tall
-			};
-		}
-		function text(n) {
-			return words[0][n.id] === void 0 ? n.text : words[0][n.id];
-		}
-		var rects = {};
-		(p.screens || []).forEach(function(s) {
-			rects[s.id] = placed(s, s.w, s.h);
-		});
-		notes.forEach(function(n) {
-			rects[n.id] = placed(n, NOTE, 48 + LINE * noteLines(text(n)));
-		});
-		now.current = {
-			rects,
-			view
-		};
-		useEffect(function() {
-			function kept(same) {
-				return function(o) {
-					var n = {}, ids = Object.keys(o);
-					ids.forEach(function(id) {
-						if (!same(id, o[id])) n[id] = o[id];
-					});
-					return Object.keys(n).length === ids.length ? o : n;
-				};
-			}
-			var all = {};
-			(p.screens || []).concat(p.notes || []).forEach(function(t) {
-				all[t.id] = t;
-			});
-			if (!ends.current) at[1](kept(function(id, a) {
-				return all[id] && all[id].x === a[0] && all[id].y === a[1];
-			}));
-			words[1](kept(function(id, t) {
-				return all[id] && all[id].text === t && !(document.activeElement && document.activeElement.closest("[data-note=\"" + id + "\"]"));
-			}));
-		});
-		function fit() {
-			var all = Object.keys(rects).map(function(k) {
-				return rects[k];
-			}), b = box.current.getBoundingClientRect();
-			if (!all.length || !b.width) return eye[1]({
-				x: 40,
-				y: 60,
-				z: 1
-			});
-			var l = Math.min.apply(null, all.map(function(r) {
-				return r.x;
-			})), t = Math.min.apply(null, all.map(function(r) {
-				return r.y;
-			})), w = Math.max.apply(null, all.map(function(r) {
-				return r.x + r.w;
-			})) - l, d = Math.max.apply(null, all.map(function(r) {
-				return r.y + r.h;
-			})) - t;
-			var z = Math.min(1, Math.max(.05, Math.min((b.width - 64) / w, (b.height - 124) / d)));
-			eye[1]({
-				z,
-				x: (b.width - w * z) / 2 - l * z,
-				y: 48 + (b.height - 124 - d * z) / 2 - t * z
-			});
-		}
-		useLayoutEffect(function() {
-			fit();
-		}, []);
-		function zoom(by, x, y) {
-			var b = box.current.getBoundingClientRect();
-			if (x === void 0) {
-				x = b.width / 2;
-				y = b.height / 2;
-			}
-			eye[1](function(v) {
-				v = v || view;
-				var z = Math.min(4, Math.max(.05, v.z * by)), k = z / v.z;
-				return {
-					z,
-					x: x - (x - v.x) * k,
-					y: y - (y - v.y) * k
-				};
-			});
-		}
-		function roll(e) {
-			var m = e.mode ? 20 : 1;
-			if (e.zoom) zoom(Math.exp(-e.dy * m * .01), e.x, e.y);
-			else eye[1](function(v) {
-				v = v || view;
-				return {
-					z: v.z,
-					x: v.x - (e.side && !e.dx ? e.dy : e.dx) * m,
-					y: v.y - (e.side && !e.dx ? 0 : e.dy) * m
-				};
-			});
-		}
-		function rolled(id) {
-			return function(d) {
-				var r = now.current.rects[id], v = now.current.view, num = function(x) {
-					return isFinite(x) ? Number(x) : 0;
-				};
-				roll({
-					x: v.x + (r.x + num(d.x)) * v.z,
-					y: v.y + (r.y + num(d.y)) * v.z,
-					dx: num(d.dx),
-					dy: num(d.dy),
-					mode: d.mode,
-					zoom: d.zoom,
-					side: d.side
-				});
-			};
-		}
-		useEffect(function() {
-			var el = box.current;
-			function wheel(e) {
-				if (e.target.tagName === "TEXTAREA" && document.activeElement === e.target && !e.ctrlKey) return;
-				e.preventDefault();
-				var b = el.getBoundingClientRect();
-				roll({
-					x: e.clientX - b.left,
-					y: e.clientY - b.top,
-					dx: e.deltaX,
-					dy: e.deltaY,
-					mode: e.deltaMode,
-					zoom: e.ctrlKey || e.metaKey,
-					side: e.shiftKey
-				});
-			}
-			el.addEventListener("wheel", wheel, { passive: false });
-			return function() {
-				el.removeEventListener("wheel", wheel);
-				if (ends.current) ends.current();
-			};
-		}, []);
-		function drag(e, move, done) {
-			if (e.button) return;
-			if (ends.current) ends.current();
-			var x = e.clientX, y = e.clientY, moved = false;
-			function go(m) {
-				if (!moved && Math.abs(m.clientX - x) + Math.abs(m.clientY - y) < 4) return;
-				moved = true;
-				move(m.clientX - x, m.clientY - y);
-			}
-			function end() {
-				window.removeEventListener("pointermove", go);
-				window.removeEventListener("pointerup", end);
-				window.removeEventListener("pointercancel", end);
-				ends.current = null;
-				if (moved && done) done();
-			}
-			ends.current = end;
-			window.addEventListener("pointermove", go);
-			window.addEventListener("pointerup", end);
-			window.addEventListener("pointercancel", end);
-		}
-		function forget(set, id) {
-			set(function(o) {
-				var n = Object.assign({}, o);
-				delete n[id];
-				return n;
-			});
-		}
-		function tell(give, back) {
-			if (give && give.then) give.then(null, back);
-		}
-		function put(id, x, y) {
-			at[1](function(o) {
-				var n = Object.assign({}, o);
-				n[id] = [Math.round(x), Math.round(y)];
-				now.current.rects[id] = Object.assign({}, now.current.rects[id], {
-					x: n[id][0],
-					y: n[id][1]
-				});
-				return n;
-			});
-		}
-		function keep(id) {
-			if (id === "new") return;
-			var a = now.current.rects[id];
-			tell(p.onMove(id, a.x, a.y), function() {
-				forget(at[1], id);
-			});
-		}
-		function hold(id) {
-			return function(e) {
-				if (e.button) return;
-				e.stopPropagation();
-				p.onPick && p.onPick(id);
-				var r = rects[id], z = view.z;
-				if (!still) drag(e, function(dx, dy) {
-					put(id, r.x + dx / z, r.y + dy / z);
-				}, function() {
-					keep(id);
-				});
-			};
-		}
-		function keys(id) {
-			return function(e) {
-				var k = KEYS[e.key];
-				if (!k || still || e.metaKey || e.ctrlKey || e.altKey) return;
-				e.preventDefault();
-				p.onPick && p.onPick(id);
-				var r = now.current.rects[id], n = e.shiftKey ? 5 : 1;
-				put(id, r.x + k[0] * n, r.y + k[1] * n);
-				clearTimeout(timers.current[id]);
-				timers.current[id] = setTimeout(function() {
-					keep(id);
-				}, 500);
-			};
-		}
-		function add() {
-			var b = box.current.getBoundingClientRect();
-			forget(at[1], "new");
-			forget(words[1], "new");
-			fresh[1]({
-				id: "new",
-				who: "You",
-				text: "",
-				x: Math.round((b.width / 2 - view.x) / view.z - NOTE / 2),
-				y: Math.round((b.height / 2 - view.y) / view.z - 60)
-			});
-		}
-		useEffect(function() {
-			if (fresh[0]) {
-				var el = box.current.querySelector("[data-note=\"new\"] textarea");
-				if (el) el.focus({ preventScroll: true });
-			}
-		}, [fresh[0]]);
-		function write(n) {
-			return function() {
-				var t = text(n), id = n.id, r = now.current.rects[id];
-				if (id === "new" && !t.trim()) return fresh[1](null);
-				if (t === n.text) return forget(words[1], id);
-				if (!t.trim()) return tell(p.onDrop(id), function() {
-					forget(words[1], id);
-				});
-				var give = p.onNote({
-					id: id === "new" ? null : id,
-					text: t,
-					x: r.x,
-					y: r.y
-				});
-				if (id === "new" && give && give.then) give.then(function() {
-					fresh[1](null);
-				}, function() {});
-				else if (id === "new") fresh[1](null);
-			};
-		}
-		function arrow(a, i) {
-			var f = rects[a[0]], t = rects[a[1]];
-			if (!f || !t) return null;
-			var aside = t.x >= f.x + f.w ? 1 : t.x + t.w <= f.x ? -1 : 0, d, e, x1, y1, x2, y2, m, g = 8;
-			if (aside) {
-				x1 = aside > 0 ? f.x + f.w + g : f.x - g;
-				x2 = aside > 0 ? t.x - g : t.x + t.w + g;
-				y1 = f.y + f.h / 2;
-				y2 = t.y + t.h / 2;
-				m = (x1 + x2) / 2;
-				d = "M" + x1 + " " + y1 + "C" + m + " " + y1 + " " + m + " " + y2 + " " + x2 + " " + y2;
-				e = "M" + (x2 - 10 * aside) + " " + (y2 - 7) + "L" + x2 + " " + y2 + "L" + (x2 - 10 * aside) + " " + (y2 + 7);
-			} else {
-				var down = t.y >= f.y ? 1 : -1;
-				x1 = f.x + f.w / 2;
-				x2 = t.x + t.w / 2;
-				y1 = down > 0 ? f.y + f.h + g : f.y - g;
-				y2 = down > 0 ? t.y - g : t.y + t.h + g;
-				m = (y1 + y2) / 2;
-				d = "M" + x1 + " " + y1 + "C" + x1 + " " + m + " " + x2 + " " + m + " " + x2 + " " + y2;
-				e = "M" + (x2 - 7) + " " + (y2 - 10 * down) + "L" + x2 + " " + y2 + "L" + (x2 + 7) + " " + (y2 - 10 * down);
-			}
-			return h("path", {
-				key: i,
-				d: d + e
-			});
-		}
-		function named(id) {
-			var s = (p.screens || []).filter(function(x) {
-				return x.id === id;
-			})[0];
-			if (s) return s.title;
-			var n = notes.filter(function(x) {
-				return x.id === id;
-			})[0];
-			return n ? "the note “" + n.text + "”" : id;
-		}
-		function spot(id) {
-			var r = rects[id];
-			return {
-				left: r.x,
-				top: r.y,
-				width: r.w,
-				height: r.h
-			};
-		}
-		return h("section", {
-			ref: box,
-			className: cx("in-canvas", p.picking && "is-picking"),
-			"aria-label": p.label || "Board",
-			onPointerDown: function(e) {
-				if (e.target.closest(".in-canvas-tools, .in-canvas-thing")) return;
-				p.onPick && p.onPick(null);
-				var v = view;
-				drag(e, function(dx, dy) {
-					eye[1]({
-						z: v.z,
-						x: v.x + dx,
-						y: v.y + dy
-					});
-				});
-			}
-		}, h("div", {
-			className: "in-canvas-plane",
-			style: {
-				"--z": view.z,
-				transform: "translate(" + view.x + "px," + view.y + "px) scale(" + view.z + ")",
-				visibility: eye[0] ? void 0 : "hidden"
-			}
-		}, h("svg", {
-			"aria-hidden": true,
-			width: 1,
-			height: 1
-		}, (p.arrows || []).map(arrow)), (p.screens || []).map(function(s) {
-			return h("div", {
-				key: s.id,
-				className: cx("in-canvas-thing in-canvas-screen", p.picked === s.id && "is-on"),
-				style: spot(s.id),
-				onPointerDown: hold(s.id)
-			}, h("button", {
-				type: "button",
-				className: "in-canvas-title",
-				"aria-pressed": p.picked === s.id,
-				onKeyDown: keys(s.id),
-				onClick: function() {
-					p.onPick && p.onPick(s.id);
-				}
-			}, s.title), h(Screen, {
-				title: s.title,
-				src: s.src,
-				picking: p.picking,
-				keep: p.keep === s.id,
-				wider: p.wider,
-				z: view.z,
-				onWheel: rolled(s.id),
-				onPiece: function(x) {
-					p.onPiece && p.onPiece(s.id, x);
-				}
-			}));
-		}), notes.map(function(n) {
-			return h("div", {
-				key: n.id,
-				"data-note": n.id,
-				className: cx("in-canvas-thing in-canvas-note", p.picked === n.id && "is-on"),
-				style: spot(n.id)
-			}, h("div", {
-				className: "in-canvas-note-top",
-				onPointerDown: hold(n.id)
-			}, h("button", {
-				type: "button",
-				"aria-label": "Note by " + n.who,
-				"aria-pressed": p.picked === n.id,
-				onKeyDown: keys(n.id),
-				onClick: function() {
-					p.onPick && p.onPick(n.id);
-				}
-			}, n.who), !still && n.id !== "new" && h("button", {
-				type: "button",
-				className: "in-canvas-drop",
-				"aria-label": "Take this note away",
-				onPointerDown: function(e) {
-					e.stopPropagation();
-				},
-				onClick: function() {
-					tell(p.onDrop(n.id));
-				}
-			}, h(Icon, {
-				name: "x",
-				size: 14
-			}))), h("textarea", {
-				"aria-label": "Note",
-				placeholder: "Write a note",
-				readOnly: still && n.id !== "new" && words[0][n.id] === void 0,
-				value: text(n),
-				onFocus: function() {
-					p.onPick && n.id !== "new" && p.onPick(n.id);
-				},
-				onChange: function(e) {
-					var t = e.target.value;
-					words[1](function(o) {
-						var c = Object.assign({}, o);
-						c[n.id] = t;
-						return c;
-					});
-				},
-				onBlur: write(n),
-				onKeyDown: function(e) {
-					if (e.key === "Escape") {
-						e.preventDefault();
-						e.stopPropagation();
-						e.target.blur();
-					}
-				}
-			}));
-		})), (p.arrows || []).length > 0 && h("ul", {
-			className: "in-heard",
-			"aria-label": "Arrows"
-		}, p.arrows.map(function(a, i) {
-			return h("li", { key: i }, "From " + named(a[0]) + " to " + named(a[1]));
-		})), h("div", { className: "in-canvas-tools" }, h(IconButton, {
-			icon: "minus",
-			label: "Smaller",
-			onClick: function() {
-				zoom(.8);
-			}
-		}), h("span", { className: "in-canvas-size" }, Math.round(view.z * 100) + "%"), h(IconButton, {
-			icon: "plus",
-			label: "Larger",
-			onClick: function() {
-				zoom(1.25);
-			}
-		}), h(IconButton, {
-			icon: "rotate-ccw",
-			label: "Reset the view",
-			onClick: fit
-		}), !still && h(IconButton, {
-			icon: "sticky-note",
-			label: "Add a note",
-			onClick: add
-		}), p.tools));
 	}
 	// src/index.ts
 	var src_exports = /* @__PURE__ */ __exportAll({

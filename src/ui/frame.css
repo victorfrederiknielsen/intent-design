@@ -1,0 +1,5 @@
+/* It was written for paper, not for the theme around it. */
+.in-frame { border: 0; background: Canvas; color-scheme: light; }
+.in-frame:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
+.in-frame { display: block; flex: 1; width: 100%; min-height: 0; }
+@media (max-width: 767px) { .in-frame { flex: none; height: 75vh; } }

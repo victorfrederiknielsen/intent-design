@@ -5,7 +5,7 @@
 .in-large-head { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--head); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
 .in-large-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .in-large-name h2 { display: inline; font-size: var(--text); font-weight: 600; } .in-large-name .in-row-meta { margin-left: var(--space-2); white-space: nowrap; }
 .in-large-body { position: relative; flex: 0 1 auto; min-height: calc(var(--unit) * 24); background: var(--band); overflow-y: auto; overscroll-behavior: contain; }
-.in-large-body img { --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
+.in-large-body img { -webkit-user-drag: none; --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
 .in-large-body img.is-coming { visibility: hidden; } .in-large-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 .in-large-body p { padding: var(--space-8) var(--space-4); text-align: center; color: var(--ink-soft); }
 @media (max-width: 767px) { .in-large { --beside: 0px; width: 100%; border-width: 1px 0; border-radius: 0; } .in-large-body img { width: min(var(--wide), 100%); } }
