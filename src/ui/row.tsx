@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 
@@ -21,5 +21,7 @@ export type RowsProps = { /** What is in the list, read out. */ label?: string; 
 // registry: .in-rows-list > :where(li)
 /** A list of rows that share their columns. How it is laid out follows from its own width. */
 export function Rows({ label, children }: RowsProps) {
-  return <div className="in-rows"><div className="in-rows-in"><ul aria-label={label} className="in-rows-list">{Children.toArray(children).map((row, i) => <li key={i}>{row}</li>)}</ul></div></div>;
+  // Each item has the key of its row, so a row that moves stays the same element and keeps the focus. toArray gives every element a key; plain text has none.
+  const items = Children.toArray(children).map((row, i) => <li key={isValidElement(row) ? row.key : i}>{row}</li>);
+  return <div className="in-rows"><div className="in-rows-in"><ul aria-label={label} className="in-rows-list">{items}</ul></div></div>;
 }

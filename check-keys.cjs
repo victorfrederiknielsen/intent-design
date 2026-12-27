@@ -175,6 +175,26 @@ const server = http.createServer((q, s) => {
     await p.click('text=Stop a link'); is('a step is a link', await p.evaluate(() => location.hash), '#/step');
     await p.close();
   }
+  // A list that changes while a row in it, or its source, has the focus.
+  async function rows() {
+    const p = await open(url + 'keys.html');
+    await p.evaluate(() => {
+      const h = React.createElement, I = window.Intent, root = ReactDOM.createRoot(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'list' })));
+      const row = (t, key) => h(I.Row, { key, title: t, href: '#/' + t, source: h(I.Source, { url: 'https://github.com/a/b/pull/1' }, 'b#' + t), onClick: () => window.said.push(t) });
+      // The rows by their key, in a fragment, or without a key after one that is not always there.
+      const ways = { keyed: l => [l.map(t => row(t, t))], fragment: l => [h(React.Fragment, null, l.map(t => row(t, t)))], 'no key': l => [l.includes('new') && row('new'), row('one'), row('two')] };
+      window.list = (way, l) => ReactDOM.flushSync(() => root.render(h(I.Rows, { key: way }, ...ways[way](l))));
+      window.hold = q => { window.held = document.querySelectorAll('#list .in-row')[1].querySelector(q); window.held.focus(); };
+    });
+    const list = (way, ...l) => p.evaluate(([way, l]) => window.list(way, l), [way, l]), same = () => p.evaluate(() => document.activeElement === window.held), names = () => p.$$eval('#list .in-row-title', n => n.map(e => e.textContent));
+    for (const way of ['keyed', 'fragment', 'no key']) for (const [what, q, words] of [['row', '.in-row-title', 'two'], ['source', '.in-source', 'b#two']]) {
+      await list(way, 'one', 'two'); await p.evaluate(q => window.hold(q), q); await list(way, 'new', 'one', 'two');
+      is(`${way}: a new row on top leaves the focus on the same ${what}`, [await same(), await at(p), await names()], [true, words, ['new', 'one', 'two']]);
+      if (what === 'row') { await keys(p, 'Enter'); is(`${way}: Enter opens that row`, [await said(p), await p.evaluate(() => location.hash)], [['two'], '#/two']); }
+      if (way !== 'no key') for (const l of [['two', 'new', 'one'], ['one', 'new', 'two'], ['two', 'one'], ['two']]) { await list(way, ...l); is(`${way}: so does the order ${l.join(', ')}, on the ${what}`, [await same(), await names()], [true, l]); }
+    }
+    await p.close();
+  }
   async function guide() {
     for (const [page, button, box] of [['dialog', 'Drop project', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
       const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
@@ -183,7 +203,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, large, rest, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, rows, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });

@@ -1962,7 +1962,7 @@
 				children: /* @__PURE__ */ jsx("ul", {
 					"aria-label": label,
 					className: "in-rows-list",
-					children: react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", { children: row }, i))
+					children: react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", { children: row }, (0, react.isValidElement)(row) ? row.key : i))
 				})
 			})
 		});
