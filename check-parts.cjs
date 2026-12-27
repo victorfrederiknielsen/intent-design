@@ -237,6 +237,14 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('A button has no stroke in a dark theme', await stroke(), [false, false]); await against('zinc'); is('It has one in a light theme', await stroke(), [true, true]);
     },
     async () => {
+      const two = `h(Intent.Button, null, 'a'), h(Intent.Button, { variant: 'outline' }, 'b')`, at = `h('div', null, h('section', null, ${two}), h(Intent.Ask, { title: 'c', actions: h('i', null, ${two}) }), h(Intent.Decision, { open: true, when: 'now', title: 'd', actions: h('i', null, ${two}) }), h(Intent.LineNote, { tone: 'fail', action: h('i', null, ${two}) }, 'e'), h(Intent.Ask, { title: 'f' }, h('dialog', { open: true }, ${two})))`;
+      for (const colorScheme of ['dark', 'light']) {
+        const p = await open(at, 1200, null, { colorScheme }), t = (l) => Promise.all(l.map(p.token)), dark = colorScheme === 'dark';
+        await p.evaluate((d) => { const x = Theme.THEMES.find((y) => y.id === (d ? 'zinc-dark' : 'zinc')), e = document.documentElement; for (const k in x.values) e.style.setProperty('--' + k, x.values[k]); e.style.colorScheme = d ? 'dark' : 'light'; }, dark); await p.still();
+        is(`Buttons take the colour of what they stand on only in a dark theme: ${colorScheme}`, await p.$$eval('.in-btn', (l) => l.map((e) => getComputedStyle(e).backgroundColor)), await t(dark ? ['main', 'lit', 'asks-main', 'asks-lit', 'asks-main', 'asks-lit', 'failed-main', 'failed-lit', 'main', 'lit'] : Array(5).fill(['ink', 'ground']).flat()));
+      }
+    },
+    async () => {
       const p = await open(`h('div', { style: { padding: 40 } }, h(Intent.IconButton, { icon: 'copy', label: 'b' }))`), look = () => p.$eval('.in-iconbtn', (e) => { const c = getComputedStyle(e); return [c.boxShadow, c.transform, c.backgroundColor]; });
       const rest = await look(); await p.hover('.in-iconbtn'); await p.waitForTimeout(250); const over = await look();
       is('An icon button lies flat and does not move', [rest.slice(0, 2), over.slice(0, 2)], [['none', 'none'], ['none', 'none']]); is('It has a ground only under the pointer', [rest[2], over[2] === rest[2]], ['rgba(0, 0, 0, 0)', false]);

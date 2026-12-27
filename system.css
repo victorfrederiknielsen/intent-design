@@ -40,6 +40,16 @@
   --asks-icon: color-mix(in oklab, var(--asks) 75%, var(--ink));
   --active-ground: color-mix(in oklab, var(--active) 14%, var(--ground));
   --active-over: color-mix(in oklab, var(--active) 36%, var(--ground));
+  --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
+  --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --asks-main: color-mix(in oklab, var(--asks) 42%, var(--ground));
+  --asks-main-over: color-mix(in oklab, var(--asks) 44%, var(--ground));
+  --asks-lit: color-mix(in oklab, var(--asks) 22%, var(--ground));
+  --asks-lit-over: color-mix(in oklab, var(--asks) 27%, var(--ground));
+  --failed-main: color-mix(in oklab, var(--failed) 42%, var(--ground));
+  --failed-main-over: color-mix(in oklab, var(--failed) 44%, var(--ground));
+  --failed-lit: color-mix(in oklab, var(--failed) 22%, var(--ground));
+  --failed-lit-over: color-mix(in oklab, var(--failed) 27%, var(--ground));
   /* type: from the text size and one ratio */
   --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93); --strong: calc(var(--text) * 1.07);
   --prose-in: calc(var(--text) * 1.22); --prose: calc(var(--text) * 1.29);
@@ -58,7 +68,7 @@
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
   /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */
   --raised-edge: light-dark(var(--edge), transparent);
-  --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over));
+  --press-ink: light-dark(var(--ground), var(--ink));
   /* On a dark ground a shadow hardly shows. There a raised thing is lighter instead, and its top edge catches the light. */
   --shadow-glint: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .14));
   --shadow-sunk: inset 0 1px 3px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .5));
@@ -70,6 +80,10 @@
   --veil: rgb(0 0 0 / .4);
   --duration-fast: 150ms; --duration-slide: 180ms; --ease-slide: cubic-bezier(.2, 0, 0, 1);
 }
+/* What you press in a dark theme takes the colour of what it stands on. What opens over the page has a plain ground again. */
+:root, [data-scope], dialog, [popover], .in-menu { --press: light-dark(var(--ink), var(--main)); --press-over: light-dark(var(--ink-soft), var(--main-over)); --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over)); }
+:is(.in-ask, .is-asking, .in-linenote-you) { --press: light-dark(var(--ink), var(--asks-main)); --press-over: light-dark(var(--ink-soft), var(--asks-main-over)); --raised: light-dark(var(--ground), var(--asks-lit)); --raised-over: light-dark(var(--hover), var(--asks-lit-over)); }
+.in-linenote-fail { --press: light-dark(var(--ink), var(--failed-main)); --press-over: light-dark(var(--ink-soft), var(--failed-main-over)); --raised: light-dark(var(--ground), var(--failed-lit)); --raised-over: light-dark(var(--hover), var(--failed-lit-over)); }
 :root, [data-scope] { background: var(--ground); color: var(--ink); }
 body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 
@@ -95,8 +109,8 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-btn-md { height: var(--control); padding: 0 calc(var(--unit) * 3.5); }
 .in-btn-sm { height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--small); }
 .in-btn-xs { height: var(--control-xs); padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); gap: calc(var(--unit) * 1.5); }
-.in-btn-default { background: var(--ink); color: var(--ground); }
-.in-btn-default:hover:not(:disabled) { background: var(--ink-soft); }
+.in-btn-default { background: var(--press); color: var(--press-ink); }
+.in-btn-default:hover:not(:disabled) { background: var(--press-over); }
 .in-btn-outline { background: var(--raised); border-color: var(--raised-edge); }
 .in-btn-ghost { background: var(--hover); border-color: light-dark(var(--line), transparent); }
 .in-btn-outline:hover:not(:disabled) { background: var(--raised-over); }
@@ -234,9 +248,9 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 .in-select.is-quiet .in-icon { right: var(--space-2); }
 .in-select.is-quiet select:hover { background-color: var(--hover); }
 .in-select.is-quiet option { background: var(--ground); color: var(--ink); }
-.in-send { display: grid; flex-shrink: 0; place-items: center; width: calc(var(--unit) * 8); height: calc(var(--unit) * 8); border-radius: var(--radius-md); background: var(--ink); color: var(--ground); cursor: pointer; }
-.in-send:hover { background: var(--ink-soft); }
-.in-send:active { background: var(--ink); }
+.in-send { display: grid; flex-shrink: 0; place-items: center; width: calc(var(--unit) * 8); height: calc(var(--unit) * 8); border-radius: var(--radius-md); background: var(--press); color: var(--press-ink); cursor: pointer; }
+.in-send:hover { background: var(--press-over); }
+.in-send:active { background: var(--press); }
 .in-send.is-quiet { background: var(--hover); color: var(--ink); } .in-send.is-quiet:hover { background: var(--fill); } .in-icon.is-full { fill: currentColor; }
 .in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
 
