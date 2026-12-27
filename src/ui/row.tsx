@@ -23,5 +23,5 @@ export type RowsProps = { /** What is in the list, read out. */ label?: string; 
 export function Rows({ label, children }: RowsProps) {
   // Each item has the key of its row, so a row that moves stays the same element and keeps the focus. toArray gives every element a key; plain text has none.
   const items = Children.toArray(children).map((row, i) => <li key={isValidElement(row) ? row.key : i}>{row}</li>);
-  return <div className="in-rows"><div className="in-rows-in"><ul aria-label={label} className="in-rows-list">{items}</ul></div></div>;
+  return <div className="in-rows in-room"><div className="in-room-in"><ul aria-label={label} className="in-rows-list">{items}</ul></div></div>;
 }

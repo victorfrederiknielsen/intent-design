@@ -48,6 +48,7 @@
   --active-fill: color-mix(in oklab, var(--active) 26%, var(--ground));
   --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
   --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --second: color-mix(in oklab, var(--ink) 52%, var(--ground));
   --turned: color-mix(in oklab, var(--ink) 46%, var(--ground));
   --asks-main: color-mix(in oklab, var(--asks) 42%, var(--ground));
   --asks-main-over: color-mix(in oklab, var(--asks) 44%, var(--ground));
@@ -145,6 +146,15 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .is-asking.is-asking:focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
 .is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark) { color: var(--asks-icon); }
 .in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
+
+/* A part that asks how wide it is itself, and not the window. It stands in two boxes: .in-room, and in it .in-room-in, which is the container.
+   A container has no width of its own, so a parent that sizes itself to its content would make it nothing. The two points ask for the room of the wide form, and the space between them breaks where there is less. */
+.in-room::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 75em; }
+.in-room-in { container-type: inline-size; white-space: normal; }
+/* Its sides are those of the bands around it. */
+.in-room-in > * { --side: var(--space-6); }
+@media (max-width: 767px) { .in-room-in > * { --side: var(--space-4); } }
+@container (width <= 34em) { .in-room-in > * { --side: var(--space-4); } }
 
 .in-ask { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--asks-line); background: var(--asks-wash); }
 /* The answers are level with the first line. Without room beside the words they come under them. */
@@ -340,6 +350,57 @@ button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } 
 .in-contents .in-nav-item > .in-path-mark { flex-shrink: 0; margin-top: 1px; }
 .in-contents .in-nav-label { white-space: normal; overflow-wrap: anywhere; }
 
+/* The bars, and beside them the figures of one day. */
+.in-days { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--unit) * 75); border-bottom: 1px solid var(--line); font-size: var(--tiny); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.in-days-chart { --tall: calc(var(--unit) * 40); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-3); min-width: 0; padding: var(--space-5) var(--side) var(--space-3); }
+/* Each number of the scale stands at its line. */
+.in-days-scale { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--tall) + 1lh); margin-top: -.5lh; text-align: right; white-space: nowrap; } .in-days-tick { min-height: 1lh; }
+.in-days-plot { position: relative; display: flex; container-type: inline-size; touch-action: pan-y; }
+.in-days-plot::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--tall) / 2); border: solid var(--line); border-width: 1px 0; pointer-events: none; }
+/* What you press here is a place to go to, as a row is: it stays flat, and its ground changes. */
+.in-day { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex: 1 1 0; min-width: 0; max-width: 25%; height: calc(var(--tall) + var(--space-1) + 1lh + var(--space-1)); color: inherit; }
+.in-day:hover { background: var(--hover); } .in-day[aria-checked=true] { background: var(--fill); color: var(--ink); font-weight: 600; } .in-day:focus-visible { z-index: 1; outline-offset: -2px; }
+/* The floor is drawn by each day, so a day that is not known has none. */
+.in-day-bar { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--tall); } .in-day-bar:not(.is-unknown) { border-bottom: 1px solid var(--line); }
+/* However small, an amount keeps 2 pixels. The second one has 2 more, which are the room between them. */
+.in-day-part, .in-day-zero { --tone: var(--ink); display: block; flex: none; width: max(1px, min(62%, var(--unit) * 8)); min-height: 2px; background: var(--tone) padding-box; print-color-adjust: exact; }
+.in-day-part.is-second, .in-day-zero { --tone: var(--second); } .in-day-part.is-second:not(:last-child) { min-height: 4px; border-bottom: 2px solid transparent; }
+/* It shows where a day is as wide as the sign. */
+.in-day-unknown { max-width: clamp(0px, (100cqi / var(--many) - 1.2ch) * 999, 2ch); overflow: hidden; font-size: var(--small); font-weight: 600; }
+
+/* A date shows only where it has room: a day is 100cqi / --many wide. A box in between is none or whole, as the difference counts 999 times. So it is right before any script runs, and on a server. */
+.in-day-date { --words: 2ch; --alone: clamp(0px, (100cqi / var(--many) - var(--words) - .6ch) * 999, 1lh); --second-day: clamp(0px, (100cqi * 2 / var(--many) - var(--words) * 1.5 - .6ch) * 999, 1lh); --week: clamp(0px, (100cqi * var(--every, 1) / var(--many) - var(--words) * 1.5 - .6ch) * 999, 1lh);
+  position: absolute; top: calc(var(--tall) + var(--space-1)); left: 50%; display: flex; max-height: var(--alone); overflow: hidden; white-space: nowrap; transform: translateX(-50%); }
+.has-months .in-day-date { --words: 5.2ch; }
+.in-day-date.is-second-day { max-height: max(var(--alone), var(--second-day)); } .in-day-date.is-week { max-height: max(var(--alone), var(--week)); }
+/* The seventh day back is not a second one. So it waits until every second day has no room. */
+.in-day-date.is-odd-week { max-height: max(var(--alone), min(var(--week), 1lh - var(--second-day))); }
+/* The last one stays inside the chart. */
+.in-day-date.is-last { left: min(50%, 100% - var(--words) / 2); }
+.in-day-week { max-width: clamp(0px, (100cqi / var(--many) - 7ch) * 999, 5ch); overflow: hidden; } .in-day-week::after { content: '\a0'; }
+
+.in-days-figures { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--side); border-left: 1px solid var(--line); color: var(--ink); }
+.in-days-title { display: grid; font-size: var(--small); } .in-days-said, .in-days-title::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; } .in-days-title::before { content: attr(data-longest); content: attr(data-longest) / ''; visibility: hidden; font-weight: 600; }
+.in-days-when { font-weight: 600; } .in-days-note { margin-left: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); }
+/* The figures go on top, side by side, so that a finger does not cover them. */
+@container (width <= 50em) {
+  .in-days { grid-template-columns: minmax(0, 1fr); } .in-days-chart { gap: 0 var(--space-2); padding-top: var(--space-4); padding-bottom: var(--space-2); }
+  .in-days-figures { order: -1; gap: var(--space-2); padding-top: var(--space-3); padding-bottom: var(--space-3); border-left: 0; border-bottom: 1px solid var(--line); }
+  .in-days-figures .in-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--unit) * 24), 1fr)); gap: var(--space-2) var(--space-3); } .in-days-figures .in-facts > div { display: block; }
+}
+@container (width <= 34em) { .in-days-figures .in-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1\.5) var(--space-3); } .in-days-figures .in-facts > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); } }
+
+/* The same as a table. */
+.in-days.is-table { display: block; border-bottom: 0; color: var(--ink); } .is-table .in-days-when { font-weight: 400; white-space: nowrap; }
+.is-table .in-table tr > :first-child { padding-left: var(--side); } .is-table .in-table tr > :last-child { padding-right: var(--side); } .is-table .in-table tr > :not(:first-child) { text-align: right; }
+.is-table .in-table td:not(:first-child) { white-space: nowrap; }
+@container (width <= 34em) { .is-table .in-days-note { display: block; margin: 0; } .is-table .in-table :is(th, td) { padding-left: var(--space-1\.5); padding-right: var(--space-1\.5); } }
+/* Where the browser chooses the colours the first amount is full and the second is a frame. */
+@media (forced-colors: active) {
+  .in-day-part, .in-day-zero { forced-color-adjust: none; --tone: CanvasText; } .in-day-part.is-second { background: Canvas padding-box; outline: 1px solid CanvasText; outline-offset: -1px; } .in-day-part.is-second:not(:last-child) { border-bottom: 0; margin-bottom: 1px; }
+  .in-day[aria-checked=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
 .in-decision-head .in-row-meta { margin-left: 0; }
 .in-decision { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
 .in-decision-head { display: flex; align-items: center; gap: var(--space-2); }
@@ -449,6 +510,16 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 @media (max-width: 767px) { .in-inset { padding-left: var(--space-4); padding-right: var(--space-4); } }
 @media (max-width: 767px) { .in-inset { padding-top: var(--space-4); padding-bottom: var(--space-4); } }
 
+.in-key { display: inline-flex; align-items: baseline; gap: var(--space-1\.5); max-width: 100%; font-size: var(--tiny); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.in-key-word { min-width: 0; overflow-wrap: anywhere; }
+/* In a bar the room between two is more than between a mark and its word. */
+.in-bar > .in-key { margin-left: var(--space-2); }
+/* Flat and square, as it is for reading. Each colour stands off the page and off a bar: theme.js has the pairs. What waits for you takes the darker tone of its icon, as asks itself is too light for a mark this small. */
+.in-key-mark { --tone: var(--ink); flex: none; display: block; width: var(--space-3); height: var(--space-3); background: var(--tone); print-color-adjust: exact; } .in-key > .in-key-mark { align-self: flex-start; margin-top: calc((1lh - var(--space-3)) / 2); }
+.in-key-mark.is-idle { --tone: var(--second); } .in-key-mark.is-done { --tone: var(--done); } .in-key-mark.is-fail { --tone: var(--failed); } .in-key-mark.is-running { --tone: var(--active); } .in-key-mark.is-you { --tone: var(--asks-icon); }
+/* Where the browser chooses the colours a mark has the colour of text, and the shape tells apart what is neutral and what is wrong. */
+@media (forced-colors: active) { .in-key-mark { forced-color-adjust: none; background: CanvasText; border: 0 solid CanvasText; } .in-key-mark.is-idle { background: Canvas; border-width: 1px; } .in-key-mark.is-fail { background: Canvas; border-width: 4px; } }
+
 /* One picture, large. It fits the window. When it would then be less than half as wide as it can be, as a long page is, it keeps its width and scrolls. */
 .in-large { --beside: var(--space-4); --head: var(--header-height); flex-direction: column; min-width: min(100% - 2 * var(--beside), var(--unit) * 120); max-width: calc(100% - 2 * var(--beside)); max-height: calc(100% - 2 * var(--beside)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-lg); overflow: hidden; }
 .in-large::backdrop { background: var(--veil); }
@@ -506,6 +577,26 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-menu-mark { display: grid; place-items: center; width: calc(var(--unit) * 4); height: calc(var(--unit) * 4); color: var(--ink-soft); }
 .in-menu-item kbd { margin-left: auto; font: 400 var(--tiny) var(--mono); color: var(--ink-soft); }
 .in-menu-name { overflow-wrap: anywhere; }
+
+/* The names, the values and the words of all of them stand on the same three lines. A number has a line at its left and on top, and those of the first column and row fall outside the band. */
+.in-numbers { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; overflow: clip; border-bottom: 1px solid var(--line); }
+.in-number { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: var(--space-1); margin: -1px 0 0 -1px; padding: var(--space-4) var(--side); border: solid var(--line); border-width: 1px 0 0 1px; font-size: var(--tiny); color: var(--ink-soft); }
+.in-number-name { align-self: end; font-size: var(--small); overflow-wrap: anywhere; }
+.in-number-value { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-1) var(--space-3); min-width: 0; margin: 0; color: var(--ink); }
+.in-number-is { min-width: 0; font-size: var(--prose-2); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .in-number-unknown { color: var(--ink-soft); }
+.in-number-about { display: flex; flex-wrap: wrap; align-content: start; gap: 0 var(--space-3); min-width: 0; margin: 0; font-variant-numeric: tabular-nums; } .in-number-word { min-width: 0; overflow-wrap: anywhere; }
+@container (width > 34em) {
+  .in-numbers:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The last of an odd number has the row to itself, so there is no hole. */
+  .in-number:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container (width > 54em) { .in-numbers:has(> :nth-child(3)):not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .in-number:last-child:nth-child(3) { grid-column: auto; } }
+@container (width > 72em) { .in-numbers:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .in-number:last-child:nth-child(n + 4) { grid-column: auto; } }
+/* On a phone it is a list: the name with its value at the end, and the words under both. */
+@container (width <= 34em) {
+  .in-number { grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(0, 1fr) fit-content(70%); align-items: center; column-gap: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .in-number-name { align-self: center; color: var(--ink); } .in-number-value { flex-direction: row-reverse; justify-content: flex-start; } .in-number-is { text-align: right; } .in-number-about { grid-column: 1 / -1; }
+}
 
 .in-output { max-height: calc(var(--unit) * 90); margin: 0 0 var(--space-2); padding: var(--space-3) var(--gutter, var(--space-6)) var(--space-3) calc(var(--gutter, var(--space-6)) + var(--unit) * 6); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--band); font: 400 var(--tiny)/1.6 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; } .in-output:focus-visible { outline-offset: -2px; }
 .in-diff { margin-bottom: var(--space-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 400 var(--tiny)/1.7 var(--mono); }
@@ -671,9 +762,6 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 @media (max-width: 767px) { .in-row-age { grid-column: 2; } }
 
 /* Rows: a state and a source are as wide as the widest in the list, and stand under each other. */
-.in-rows-in { container-type: inline-size; }
-/* A container has no width of its own, so a parent that sizes itself to its content would make it nothing. These two points ask for the room of the wide form, and the space between them breaks where there is less. */
-.in-rows::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 70em; }
 .in-rows-list { display: grid; grid-template-columns: minmax(0, 2.2fr) max-content fit-content(30%) minmax(0, 1.8fr) max-content; column-gap: var(--space-4); }
 .in-rows-list > li, .in-rows-list .in-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 /* The name and its source are two cells here. A name goes on in the next line. */
@@ -830,6 +918,22 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-talk-about { font-size: var(--small); color: var(--ink-soft); }
 .in-talk p { max-width: var(--measure); font-size: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* The squares take what is left. The words of each kind, and what stands at the end, line up over all rows. */
+.in-tally { font-size: var(--small); font-variant-numeric: tabular-nums; }
+.in-tally-list { display: grid; grid-template-columns: fit-content(30%) minmax(0, 1fr) repeat(var(--kinds), fit-content(11em)); } .in-tally-list.has-end { grid-template-columns: fit-content(30%) minmax(0, 1fr) repeat(var(--kinds), fit-content(11em)) fit-content(11em); }
+.in-tally-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-6); padding: calc(var(--unit) * 2.5) var(--side); border-bottom: 1px solid var(--line); }
+.in-tally-name { font-weight: 500; overflow-wrap: anywhere; } .in-tally-end { grid-column: -2; text-align: right; color: var(--ink-soft); }
+.in-tally-squares { display: flex; flex-wrap: wrap; gap: calc(var(--unit) * .75); min-width: 0; color: var(--ink-soft); }
+.in-tally-said { display: grid; grid-column: 3 / span var(--kinds); grid-template-columns: subgrid; } .in-tally-unknown { grid-column: 2 / span calc(var(--kinds) + 1); color: var(--ink-soft); }
+.in-tally-each { padding: var(--space-2) var(--side); border-bottom: 1px solid var(--line); font-size: var(--tiny); color: var(--ink-soft); }
+/* The name with what stands at the end, then the squares, then the words. */
+@container (width <= 47em) {
+  .in-tally-list, .in-tally-list.has-end { grid-template-columns: minmax(0, 1fr); }
+  .in-tally-row { grid-template-columns: minmax(0, 1fr) fit-content(60%); gap: var(--space-2) var(--space-3); }
+  .in-tally-name { grid-area: 1 / 1; } .in-tally-end { grid-area: 1 / 2; } .in-tally-squares, .in-tally-unknown { grid-area: 2 / 1 / auto / 3; }
+  .in-tally-said { grid-area: 3 / 1 / auto / 3; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+}
+
 /* Who works for whom: a line joins the ones below to the one above. */
 .in-team { padding: var(--space-1) 0 var(--space-2); } .in-team ul { margin: 0; padding: 0; list-style: none; }
 .in-team h3 { padding: var(--space-3) var(--gutter, var(--space-5)) var(--space-1); font-size: var(--small); font-weight: 600; }
@@ -869,6 +973,11 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-timeline .in-table { font-size: var(--small); overflow-wrap: break-word; font-variant-numeric: tabular-nums; } .in-timeline .in-table :is(th, td) { padding: var(--space-1\.5) var(--space-3); }
 @media (max-width: 767px) { .in-timeline-lanes.has-names { grid-template-columns: minmax(0, 1fr); } .in-timeline-name { margin-top: var(--space-1); } .in-timeline .in-table :is(th, td) { padding: var(--space-1\.5) var(--space-2); } }
 
+/* A bar for each day, the last one in the ink. A day with nothing keeps a line, and one that is not known is a gap. */
+.in-trend { --wide: calc(var(--unit) * 1.25); position: relative; display: inline-flex; align-items: flex-end; gap: calc(var(--unit) * .5); height: var(--space-6); } .in-trend.is-many { --wide: calc(var(--unit) * .75); gap: 1px; } .in-trend.is-most { --wide: 1px; }
+.in-trend-bar { display: block; flex: none; width: var(--wide); min-height: 1px; background: var(--second); print-color-adjust: exact; } .in-trend-bar:last-child { background: var(--ink); } .in-trend-bar.is-unknown { background: none; }
+@media (forced-colors: active) { .in-trend-bar:not(.is-unknown) { forced-color-adjust: none; background: CanvasText; } }
+
 .in-withaside { display: flex; flex-wrap: wrap; flex: 1; align-content: stretch; }
 .in-withaside-main { display: flex; flex-direction: column; flex: 999 1 calc(var(--unit) * 130); min-width: 0; }
 /* It goes below when the 130 and 75 units do not fit beside each other, however wide the window is. Not with a container: that takes the width of the content away from a parent that sizes itself to it.
@@ -881,9 +990,9 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 /* Here 100% is the width of the aside. Beside the text that is 75 units and a thousandth of what is left. More is below, with the sides of the page, and so is less, for what is as wide as the aside. */
 .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li { padding-left: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); }
 .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); }
-/* Rows are a container, and their columns need sides that are known before a share of the width is. */
-.in-aside .in-rows-list .in-row { padding-left: clamp(var(--space-5), var(--space-5) + (100cqi - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100cqi - var(--unit) * 76) * 99, var(--space-6)); }
-@media (max-width: 767px) { .in-aside .in-rows-list .in-row { padding-left: var(--space-4); padding-right: var(--space-4); } }
+/* Rows, Numbers, Days and Tally are containers, and their columns need sides that are known before a share of the width is. */
+.in-aside .in-room-in > * { --side: clamp(var(--space-5), var(--space-5) + (100cqi - var(--unit) * 76) * 99, var(--space-6)); } .in-aside .in-rows-list .in-row { padding-left: var(--side); padding-right: var(--side); }
+@media (max-width: 767px) { .in-aside .in-room-in > * { --side: var(--space-4); } }
 @media (max-width: 767px) { .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li, .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
 .in-working { display: inline-block; flex: none; width: var(--mark); font-size: var(--tiny); font-weight: 600; line-height: calc(var(--unit) * 5); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--active-ink);

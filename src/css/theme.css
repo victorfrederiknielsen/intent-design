@@ -47,6 +47,7 @@
   --active-fill: color-mix(in oklab, var(--active) 26%, var(--ground));
   --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
   --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --second: color-mix(in oklab, var(--ink) 52%, var(--ground));
   --turned: color-mix(in oklab, var(--ink) 46%, var(--ground));
   --asks-main: color-mix(in oklab, var(--asks) 42%, var(--ground));
   --asks-main-over: color-mix(in oklab, var(--asks) 44%, var(--ground));

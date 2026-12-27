@@ -27,9 +27,6 @@
 @media (max-width: 767px) { .in-row-age { grid-column: 2; } }
 
 /* Rows: a state and a source are as wide as the widest in the list, and stand under each other. */
-.in-rows-in { container-type: inline-size; }
-/* A container has no width of its own, so a parent that sizes itself to its content would make it nothing. These two points ask for the room of the wide form, and the space between them breaks where there is less. */
-.in-rows::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 70em; }
 .in-rows-list { display: grid; grid-template-columns: minmax(0, 2.2fr) max-content fit-content(30%) minmax(0, 1.8fr) max-content; column-gap: var(--space-4); }
 .in-rows-list > li, .in-rows-list .in-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 /* The name and its source are two cells here. A name goes on in the next line. */

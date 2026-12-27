@@ -1956,9 +1956,9 @@
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, children }) {
 		return /* @__PURE__ */ jsx("div", {
-			className: "in-rows",
+			className: "in-rows in-room",
 			children: /* @__PURE__ */ jsx("div", {
-				className: "in-rows-in",
+				className: "in-room-in",
 				children: /* @__PURE__ */ jsx("ul", {
 					"aria-label": label,
 					className: "in-rows-list",
@@ -1973,6 +1973,436 @@
 			className: "in-facts",
 			"aria-label": label,
 			children: items.filter((f) => !!f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "").map(([name, value]) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("dt", { children: name }), /* @__PURE__ */ jsx("dd", { children: value })] }, name))
+		});
+	}
+	// src/ui/key.tsx
+	/** A mark and its word, so that a colour never speaks alone. */
+	function Key({ tone, children }) {
+		return /* @__PURE__ */ jsxs("span", {
+			className: "in-key",
+			children: [/* @__PURE__ */ jsx("i", {
+				"aria-hidden": true,
+				className: `in-key-mark is-${tone || "first"}`
+			}), /* @__PURE__ */ jsx("span", {
+				className: "in-key-word",
+				children
+			})]
+		});
+	}
+	// src/ui/trend.tsx
+	/** How a number went, day by day, as small as a word. */
+	function Trend({ label, values, format = String }) {
+		const known = values.filter((v) => v !== null), most = Math.max(0, ...known), last = values[values.length - 1];
+		const say = (v) => v === null || v === void 0 ? "not known" : format(v);
+		if (!values.length) return null;
+		const said = known.length ? `lowest ${format(Math.min(...known))}, highest ${format(Math.max(...known))}, last ${say(last)}. One by one: ${values.map(say).join(", ")}.` : "not known.";
+		return /* @__PURE__ */ jsxs("span", {
+			className: cx("in-trend", values.length > 14 && "is-many", values.length > 31 && "is-most"),
+			children: [/* @__PURE__ */ jsx("span", {
+				className: "in-heard",
+				children: `${label}: ${said}`
+			}), values.map((v, i) => /* @__PURE__ */ jsx("i", {
+				"aria-hidden": true,
+				className: cx("in-trend-bar", v === null && "is-unknown"),
+				style: { height: v !== null && most > 0 ? `${Math.max(0, v) / most * 100}%` : void 0 }
+			}, i))]
+		});
+	}
+	// src/ui/numbers.tsx
+	/** The figures of a period, side by side in one band. How many stand beside each other follows from its own width. */
+	function Numbers({ label, items }) {
+		const all = items.filter((n) => !!n);
+		if (!all.length) return null;
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-room",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-room-in",
+				children: /* @__PURE__ */ jsx("dl", {
+					"aria-label": label,
+					className: "in-numbers",
+					children: all.map((n) => {
+						const about = react.Children.toArray(n.about);
+						return /* @__PURE__ */ jsxs("div", {
+							className: "in-number",
+							children: [
+								/* @__PURE__ */ jsx("dt", {
+									className: "in-number-name",
+									children: n.name
+								}),
+								/* @__PURE__ */ jsxs("dd", {
+									className: "in-number-value",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "in-number-is",
+										children: n.value ?? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+											"aria-hidden": true,
+											className: "in-number-unknown",
+											children: "?"
+										}), /* @__PURE__ */ jsx("span", {
+											className: "in-heard",
+											children: "not known"
+										})] })
+									}), n.trend]
+								}),
+								about.length > 0 && /* @__PURE__ */ jsx("dd", {
+									className: "in-number-about",
+									children: about.map((x, i) => /* @__PURE__ */ jsx("span", {
+										className: "in-number-word",
+										children: x
+									}, (0, react.isValidElement)(x) ? x.key : i))
+								})
+							]
+						}, n.name);
+					})
+				})
+			})
+		});
+	}
+	// src/lib/day.ts
+	var WEEK = [
+		"Sunday",
+		"Monday",
+		"Tuesday",
+		"Wednesday",
+		"Thursday",
+		"Friday",
+		"Saturday"
+	], DAY = 864e5;
+	var MONTHS$1 = [
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December"
+	];
+	/** The beginning of a day such as 2026-12-18. A day is a date and has no zone, so it is the same everywhere, also on a server. */
+	function at(day) {
+		return /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(`${day}T00:00:00Z`) : NaN;
+	}
+	/** Friday 18 December. What is no date stays as it is. */
+	function wordsOf(day) {
+		const ms = at(day), d = new Date(ms);
+		return isNaN(ms) ? {
+			weekday: "",
+			date: day,
+			month: ""
+		} : {
+			weekday: WEEK[d.getUTCDay()],
+			date: String(d.getUTCDate()),
+			month: MONTHS$1[d.getUTCMonth()]
+		};
+	}
+	/** In order, each day once, with the ones that are missing between them. */
+	function everyDay(days, missing) {
+		const by = new Map(days.map((d) => [d.day, d])), list = [...by.values()];
+		if (list.some((d) => isNaN(at(d.day)))) return list;
+		list.sort((a, b) => at(a.day) - at(b.day));
+		const from = at(list[0]?.day || ""), to = at(list[list.length - 1]?.day || ""), many = Math.round((to - from) / DAY) + 1;
+		if (!(many <= Math.max(400, list.length * 7))) return list;
+		return Array.from({ length: many }, (_, i) => {
+			const day = new Date(from + i * DAY).toISOString().slice(0, 10);
+			return by.get(day) || missing(day);
+		});
+	}
+	/** The top of the scale: the smallest round number that holds the highest amount, and whose half is round too. Whole amounts, such as cents or runs, have a whole half. */
+	function topOf(amounts) {
+		const most = Math.max(0, ...amounts);
+		if (!most) return 0;
+		if (most <= 10 && amounts.every(Number.isInteger)) return 2 * Math.ceil(most / 2);
+		const ten = 10 ** Math.floor(Math.log10(most)), all = amounts.every(Number.isInteger);
+		return [
+			1,
+			2,
+			2.5,
+			5,
+			10,
+			20
+		].map((n) => +(n * ten).toPrecision(3)).find((n) => n >= most * (1 - 1e-9) && (!all || Number.isInteger(n / 2))) || most;
+	}
+	// src/ui/days.tsx
+	var plain = (n) => n.toLocaleString("en", { maximumSignificantDigits: 12 });
+	/** Dates stand at every day, every second one, or every week, two weeks and so on, counted back from the last. */
+	var WEEKS = [
+		448,
+		224,
+		112,
+		56,
+		28,
+		14,
+		7
+	];
+	/** What each day took, as bars, with the figures of the day you are on beside them. */
+	function Days({ label, kinds, days: given, format = plain, table }) {
+		const [chosen, setChosen] = (0, react.useState)(null), [over, setOver] = (0, react.useState)(null);
+		const names = kinds.filter((k) => !!k), extra = [...new Set(given.flatMap((d) => (d.more || []).map(([name]) => name)))];
+		const days = everyDay(given, (day) => ({
+			day,
+			amounts: null
+		})).map((d) => {
+			const amounts = names.map((_, i) => {
+				const a = d.amounts?.[i];
+				return typeof a === "number" && isFinite(a) ? a : null;
+			}), known = amounts.filter((a) => a !== null), all = known.length === amounts.length;
+			const { weekday, date, month } = wordsOf(d.day), title = [
+				weekday,
+				date,
+				month
+			].filter(Boolean).join(" "), write = (a) => a === null ? null : format(a), sum = known.reduce((n, a) => n + a, 0);
+			const figures = [
+				...names.map((n, i) => [n, write(amounts[i])]),
+				...names.length > 1 ? [["Total", write(all ? sum : null)]] : [],
+				...extra.map((n) => {
+					const v = d.more?.find((m) => m[0] === n)?.[1];
+					return [n, v === null || v === void 0 ? null : String(v)];
+				})
+			];
+			return {
+				day: d.day,
+				note: d.note,
+				weekday,
+				date,
+				month,
+				title,
+				amounts,
+				all,
+				none: !known.length,
+				high: known.reduce((n, a) => n + Math.max(0, a), 0),
+				figures
+			};
+		});
+		const end = days.length - 1, last = days[end];
+		if (!last) return null;
+		const now = days.find((d) => d.day === chosen) || last, shown = days.find((d) => d.day === over) || now;
+		function choose(day) {
+			setOver(null);
+			setChosen(day === last.day ? null : day);
+		}
+		const unknown = /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+			"aria-hidden": true,
+			className: "in-days-lost",
+			children: "?"
+		}), /* @__PURE__ */ jsx("span", {
+			className: "in-heard",
+			children: "not known"
+		})] });
+		if (table) return /* @__PURE__ */ jsx("div", {
+			className: "in-room",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-room-in",
+				children: /* @__PURE__ */ jsx("div", {
+					role: "group",
+					"aria-label": label,
+					className: "in-days is-table",
+					children: /* @__PURE__ */ jsx(Table, {
+						columns: ["Day", ...now.figures.map(([n]) => n)],
+						rows: [...days].reverse().map((d) => [/* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+							className: "in-days-when",
+							children: [
+								d.weekday.slice(0, 3),
+								d.date,
+								d.month.slice(0, 3)
+							].filter(Boolean).join(" ")
+						}), d.note && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
+							className: "in-days-note",
+							children: d.note
+						})] })] }), ...d.figures.map(([, v]) => v ?? unknown)])
+					})
+				})
+			})
+		});
+		const top = topOf(days.map((d) => d.high)), known = days.some((d) => !d.none), high = (a) => ({ height: `${+(a / top * 100).toFixed(2)}%` });
+		const zero = known ? format(0) : "", ticks = [
+			top ? format(top) : "",
+			top ? format(top / 2) : "",
+			zero
+		];
+		if (ticks[0] === zero) ticks[0] = "";
+		if (ticks[1] === zero || ticks[1] === ticks[0]) ticks[1] = "";
+		function key(e) {
+			const list = [...e.currentTarget.children], i = list.indexOf(e.target);
+			const to = {
+				ArrowRight: i + 1,
+				ArrowDown: i + 1,
+				ArrowLeft: i - 1,
+				ArrowUp: i - 1,
+				PageDown: i + 7,
+				PageUp: i - 7,
+				Home: 0,
+				End: end
+			}[e.key];
+			if (i < 0 || to === void 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+			e.preventDefault();
+			const n = Math.max(0, Math.min(end, to));
+			choose(days[n].day);
+			list[n]?.focus();
+		}
+		function slide(e) {
+			if (e.pointerType !== "touch") return;
+			const i = [...e.currentTarget.children].findIndex((x) => e.clientX < x.getBoundingClientRect().right), d = days[i < 0 ? end : i];
+			if (d && d !== now) choose(d.day);
+		}
+		const longest = days.map((d) => d.note ? `${d.title} ${d.note}` : d.title).reduce((a, b) => b.length > a.length ? b : a);
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-room",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-room-in",
+				children: /* @__PURE__ */ jsxs("div", {
+					role: "group",
+					"aria-label": label,
+					className: "in-days",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "in-days-chart",
+						children: [/* @__PURE__ */ jsx("div", {
+							className: "in-days-scale",
+							"aria-hidden": true,
+							children: ticks.map((t, i) => /* @__PURE__ */ jsx("span", {
+								className: "in-days-tick",
+								children: t
+							}, i))
+						}), /* @__PURE__ */ jsx("div", {
+							role: "radiogroup",
+							"aria-label": label,
+							className: cx("in-days-plot", days.length > 31 && "has-months"),
+							style: { "--many": days.length },
+							onKeyDown: key,
+							onPointerMove: slide,
+							onPointerLeave: () => setOver(null),
+							children: days.map((d, i) => {
+								const back = end - i, weeks = back ? WEEKS.find((w) => back % w === 0) : 1e3;
+								return /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									role: "radio",
+									"aria-checked": d === now,
+									tabIndex: d === now ? 0 : -1,
+									className: "in-day",
+									onClick: (e) => {
+										choose(d.day);
+										e.currentTarget.focus();
+									},
+									onFocus: () => {
+										if (d !== now) choose(d.day);
+									},
+									onPointerEnter: (e) => {
+										if (e.pointerType !== "touch") setOver(d.day);
+									},
+									"aria-label": `${d.title}${d.note ? `, ${d.note}` : ""}: ${d.figures.map(([n, v]) => `${n} ${v ?? "not known"}`).join(", ")}`,
+									children: [/* @__PURE__ */ jsxs("span", {
+										"aria-hidden": true,
+										className: cx("in-day-bar", d.none && "is-unknown"),
+										children: [
+											!d.all && /* @__PURE__ */ jsx("span", {
+												className: "in-day-unknown",
+												children: "?"
+											}),
+											d.amounts.map((a, n) => a !== null && a > 0 ? /* @__PURE__ */ jsx("i", {
+												className: cx("in-day-part", n > 0 && "is-second"),
+												style: high(a)
+											}, n) : null).reverse(),
+											d.all && !d.high && /* @__PURE__ */ jsx("i", { className: "in-day-zero" })
+										]
+									}), /* @__PURE__ */ jsx("span", {
+										"aria-hidden": true,
+										className: cx("in-day-date", weeks ? back % 14 === 7 ? "is-odd-week" : "is-week" : back % 2 === 0 && "is-second-day", !back && "is-last"),
+										style: weeks ? { "--every": weeks } : void 0,
+										children: days.length > 31 ? `${d.date} ${d.month.slice(0, 3)}` : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+											className: "in-day-week",
+											children: d.weekday.slice(0, 3)
+										}), d.date] })
+									})]
+								}, d.day);
+							})
+						})]
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "in-days-figures",
+						children: [/* @__PURE__ */ jsx("p", {
+							className: "in-days-title",
+							"data-longest": longest,
+							children: /* @__PURE__ */ jsxs("span", {
+								className: "in-days-said",
+								children: [/* @__PURE__ */ jsx("strong", {
+									className: "in-days-when",
+									children: shown.title
+								}), shown.note && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
+									className: "in-days-note",
+									children: shown.note
+								})] })]
+							})
+						}), /* @__PURE__ */ jsx(Facts, {
+							label: shown.title,
+							items: shown.figures.map(([n, v]) => [n, v ?? "Not known"])
+						})]
+					})]
+				})
+			})
+		});
+	}
+	// src/ui/tally.tsx
+	/** More squares than this in one row are hard to look at, and nobody counts them. */
+	var LIMIT = 120;
+	var whole = (n) => n && n > 0 ? Math.ceil(n) : 0;
+	/** One square for each thing, in the colour of its kind, with the numbers in words beside them. Without a row there is nothing: that is for the page to say. */
+	function Tally({ label, kinds, rows }) {
+		if (!rows.length) return null;
+		const squares = (r, each) => kinds.reduce((n, _, i) => n + Math.ceil(whole(r.counts?.[i]) / each), 0);
+		let each = 1;
+		for (let ten = 1; each < Number.MAX_SAFE_INTEGER / 10 && rows.some((r) => squares(r, each) > Math.max(LIMIT, kinds.length)); ten *= 10) for (const n of [
+			2,
+			5,
+			10
+		]) {
+			each = n * ten;
+			if (rows.every((x) => squares(x, each) <= LIMIT)) break;
+		}
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-room",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-room-in",
+				children: /* @__PURE__ */ jsxs("div", {
+					className: "in-tally",
+					style: { "--kinds": kinds.length },
+					children: [/* @__PURE__ */ jsx("ul", {
+						"aria-label": label,
+						className: cx("in-tally-list", rows.some((r) => r.end) && "has-end"),
+						children: rows.map((r) => /* @__PURE__ */ jsxs("li", {
+							className: "in-tally-row",
+							children: [
+								/* @__PURE__ */ jsx("span", {
+									className: "in-tally-name",
+									children: r.name
+								}),
+								!r.counts ? /* @__PURE__ */ jsx("span", {
+									className: "in-tally-unknown",
+									children: "Not known"
+								}) : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+									className: "in-tally-squares",
+									"aria-hidden": true,
+									children: squares(r, each) ? kinds.flatMap((k, i) => Array.from({ length: Math.ceil(whole(r.counts[i]) / each) }, (_, n) => /* @__PURE__ */ jsx("i", { className: `in-key-mark is-${k.tone || "first"}` }, `${k.word} ${n}`))) : "None"
+								}), /* @__PURE__ */ jsx("span", {
+									className: "in-tally-said",
+									children: kinds.map((k, i) => /* @__PURE__ */ jsx(Key, {
+										tone: k.tone,
+										children: `${(r.counts[i] || 0).toLocaleString("en")} ${k.word}`
+									}, k.word))
+								})] }),
+								r.end && /* @__PURE__ */ jsx("span", {
+									className: "in-tally-end",
+									children: r.end
+								})
+							]
+						}, r.name))
+					}), each > 1 && /* @__PURE__ */ jsx("p", {
+						className: "in-tally-each",
+						"aria-hidden": true,
+						children: `1 square stands for ${each.toLocaleString("en")}, or for what is left.`
+					})]
+				})
+			})
 		});
 	}
 	// src/lib/browser.ts
@@ -6202,6 +6632,7 @@
 		Command: () => Command,
 		Composer: () => Composer,
 		Contents: () => Contents,
+		Days: () => Days,
 		Decision: () => Decision,
 		Dialog: () => Dialog,
 		Diff: () => Diff,
@@ -6215,11 +6646,13 @@
 		Icon: () => Icon,
 		IconButton: () => IconButton,
 		Inset: () => Inset,
+		Key: () => Key,
 		LargePicture: () => LargePicture,
 		LineNote: () => LineNote,
 		Loading: () => Loading,
 		Markdown: () => Markdown,
 		Menu: () => Menu,
+		Numbers: () => Numbers,
 		Output: () => Output,
 		PageHeader: () => PageHeader,
 		Palette: () => Palette,
@@ -6247,9 +6680,11 @@
 		Switch: () => Switch,
 		Table: () => Table,
 		Talk: () => Talk,
+		Tally: () => Tally,
 		Team: () => Team,
 		TextButton: () => TextButton,
 		Timeline: () => Timeline,
+		Trend: () => Trend,
 		Unread: () => Unread,
 		WithAside: () => WithAside,
 		Working: () => Working,
