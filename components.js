@@ -2220,6 +2220,582 @@
 			]
 		});
 	}
+	// src/ui/path.tsx
+	function Path({ steps, label }) {
+		return /* @__PURE__ */ jsx("ol", {
+			className: "in-path",
+			"aria-label": label || "Path",
+			children: steps.map((s, i) => {
+				if (s.milestone) return /* @__PURE__ */ jsxs("li", {
+					className: "in-path-milestone",
+					children: [/* @__PURE__ */ jsx("span", { children: s.milestone }), "note" in s && s.note && /* @__PURE__ */ jsx("span", {
+						className: "in-bar-note",
+						children: s.note
+					})]
+				}, i);
+				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP[state] || STEP.ready;
+				return /* @__PURE__ */ jsxs("li", {
+					"aria-current": current ? "true" : void 0,
+					className: cx("in-path-step", `is-${state}`, state === "you" && "is-asking"),
+					children: [
+						number ? /* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							className: "in-path-number",
+							children: number
+						}) : mark(k, since),
+						/* @__PURE__ */ jsxs("span", {
+							className: "in-path-main",
+							children: [
+								href || onClick ? /* @__PURE__ */ jsx("a", {
+									className: "in-path-title",
+									...follow({ href }, onClick),
+									children: title
+								}) : /* @__PURE__ */ jsx("span", {
+									className: "in-path-title",
+									children: title
+								}),
+								says && /* @__PURE__ */ jsx("span", {
+									className: "in-path-question",
+									children: says
+								}),
+								text && /* @__PURE__ */ jsx("span", {
+									className: "in-path-waits",
+									children: text
+								}),
+								waits && /* @__PURE__ */ jsxs("span", {
+									className: "in-path-waits",
+									children: ["Waits for ", waits]
+								}),
+								question && /* @__PURE__ */ jsx("span", {
+									className: "in-path-question",
+									children: question
+								}),
+								actions && /* @__PURE__ */ jsx("span", {
+									className: "in-path-actions",
+									children: actions
+								}),
+								detail && /* @__PURE__ */ jsx("div", {
+									className: "in-path-detail",
+									children: detail
+								})
+							]
+						}),
+						/* @__PURE__ */ jsx("span", {
+							className: "in-path-proof",
+							children: state === "you" && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [n > 0 && ", ", x] }, n)) : proof || (number || state === "done" || waits || question || says ? null : k[1])
+						})
+					]
+				}, id || i);
+			})
+		});
+	}
+	// src/ui/stages.tsx
+	var STAGE = {
+		now: ["circle-half", "Now"],
+		past: ["check", "Been"]
+	};
+	/** The stages that a piece of work goes through, on one line. */
+	function Stages({ stages, label }) {
+		const live = stages.some((s) => s.state);
+		return /* @__PURE__ */ jsx("ol", {
+			className: "in-stages",
+			"aria-label": label || "Stages",
+			children: stages.map((s, i) => {
+				const [icon, word] = STAGE[s.state || ""] || ["circle", "Later"];
+				return /* @__PURE__ */ jsxs("li", {
+					"aria-current": s.state === "now" ? "step" : void 0,
+					className: cx("in-stage", s.state && `is-${s.state}`),
+					children: [
+						i > 0 && /* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							className: "in-stage-way",
+							children: s.aside ? "⇄" : "→"
+						}),
+						live && /* @__PURE__ */ jsx(Icon, {
+							name: icon,
+							size: 12,
+							label: word
+						}),
+						/* @__PURE__ */ jsx("span", { children: s.name }),
+						s.times > 1 && /* @__PURE__ */ jsxs("span", {
+							className: "in-stage-times",
+							children: [/* @__PURE__ */ jsx("span", {
+								"aria-hidden": true,
+								children: `${s.times}\u00D7`
+							}), /* @__PURE__ */ jsx("span", {
+								className: "in-heard",
+								children: `${s.times} times`
+							})]
+						})
+					]
+				}, s.name);
+			})
+		});
+	}
+	// src/ui/process.tsx
+	var MOMENT = {
+		done: [
+			"done",
+			"check",
+			"Done"
+		],
+		now: [
+			"running",
+			null,
+			"Now"
+		],
+		next: [
+			"idle",
+			null,
+			"To come"
+		],
+		stopped: [
+			"fail",
+			"circle-alert",
+			"Stopped"
+		],
+		you: [
+			"you",
+			"circle-help",
+			"Waits for you"
+		]
+	};
+	/** Something that goes through steps, whatever it is. */
+	function Process({ steps, label, line, timed: room, within, again }) {
+		const given = steps || [], all = given.map((s) => !s.state ? "next" : Object.hasOwn(MOMENT, s.state) ? s.state : "other");
+		if (!given.length) return null;
+		const here = all.includes("now") ? all.indexOf("now") : all.findIndex((k) => k === "stopped" || k === "you");
+		const items = given.map((s, i) => {
+			const k = all[i], timed = line && (room || s.end), [tone, icon, word] = k === "other" ? [
+				"idle",
+				"minus",
+				String(s.state)
+			] : MOMENT[k];
+			return /* @__PURE__ */ jsxs("li", {
+				"aria-current": i === here ? "step" : void 0,
+				className: cx(`is-${k}`, `in-tone-${tone}`, k !== "done" && k !== "next" && k !== "other" && "is-at", !!timed && "has-time"),
+				children: [
+					/* @__PURE__ */ jsxs("span", {
+						className: "in-process-mark",
+						children: [k === "now" ? within ? /* @__PURE__ */ jsx(Icon, {
+							name: "circle-half",
+							size: 14
+						}) : /* @__PURE__ */ jsx(Working, { since: s.since }) : icon && /* @__PURE__ */ jsx(Icon, {
+							name: icon,
+							size: 14
+						}), /* @__PURE__ */ jsx("span", {
+							className: "in-heard",
+							children: `${word}: `
+						})]
+					}),
+					/* @__PURE__ */ jsxs("span", {
+						className: "in-process-name",
+						children: [
+							s.name,
+							s.round && /* @__PURE__ */ jsxs(react.Fragment, { children: [", round ", s.round] }),
+							!line && s.by && /* @__PURE__ */ jsxs("span", {
+								className: "in-process-by",
+								children: [" ", s.by]
+							})
+						]
+					}),
+					timed && /* @__PURE__ */ jsxs("span", {
+						className: "in-process-end",
+						children: [s.end && /* @__PURE__ */ jsx("span", {
+							className: "in-heard",
+							children: ", "
+						}), s.end && /* @__PURE__ */ jsx("span", { children: s.end })]
+					}),
+					!line && s.end && /* @__PURE__ */ jsx("span", {
+						className: "in-process-end",
+						children: s.end
+					}),
+					!line && s.came && /* @__PURE__ */ jsx("div", {
+						className: "in-process-came",
+						children: s.came
+					}),
+					!line && s.back && /* @__PURE__ */ jsxs("div", {
+						className: "in-process-came in-process-back",
+						children: [/* @__PURE__ */ jsx(Icon, {
+							name: "undo-2",
+							size: 14
+						}), /* @__PURE__ */ jsx("span", { children: s.back })]
+					})
+				]
+			}, s.id || i);
+		});
+		if (line) return /* @__PURE__ */ jsx("div", {
+			className: "in-process-line",
+			children: /* @__PURE__ */ jsx("ol", {
+				"aria-label": label || "Steps",
+				children: items
+			})
+		});
+		return /* @__PURE__ */ jsxs("ol", {
+			className: "in-process",
+			"aria-label": label || "Steps",
+			children: [items, again && /* @__PURE__ */ jsxs("li", {
+				className: "is-again",
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "in-process-mark",
+					children: /* @__PURE__ */ jsx(Icon, {
+						name: "undo-2",
+						size: 14
+					})
+				}), /* @__PURE__ */ jsx("span", {
+					className: "in-process-name",
+					children: again
+				})]
+			}, "again")]
+		});
+	}
+	// src/ui/pull-request.tsx
+	var STANDS = {
+		open: [
+			"done",
+			"git-pull-request",
+			"open"
+		],
+		draft: [
+			"idle",
+			"git-pull-request-draft",
+			"a draft"
+		],
+		merged: [
+			"idle",
+			"git-merge",
+			"merged"
+		],
+		closed: [
+			"fail",
+			"git-pull-request-closed",
+			"closed"
+		]
+	};
+	/** A pull request in one line. */
+	function PullRequest({ name, url, state, says, failed, children }) {
+		const at = placeOf(url), [tone, icon, word] = state && STANDS[state] || [
+			"idle",
+			"git-pull-request",
+			void 0
+		], how = word && word + (at ? ` on ${at.name}` : "");
+		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			/* @__PURE__ */ jsx(Icon, {
+				name: icon,
+				size: 14
+			}),
+			/* @__PURE__ */ jsx("span", {
+				className: "in-pr-name",
+				children: name
+			}),
+			how && /* @__PURE__ */ jsx("span", {
+				className: "in-heard",
+				children: ` ${how}`
+			})
+		] }), look = cx("in-pr-link", `in-tone-${tone}`), title = how && `It is ${how}`;
+		return /* @__PURE__ */ jsxs("div", {
+			className: "in-pr",
+			children: [
+				at ? /* @__PURE__ */ jsx("a", {
+					className: look,
+					href: url,
+					title,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: inside
+				}) : /* @__PURE__ */ jsx("span", {
+					className: look,
+					title,
+					children: inside
+				}),
+				says && /* @__PURE__ */ jsx("strong", { children: says }),
+				failed && /* @__PURE__ */ jsx("span", {
+					className: "in-pr-failed",
+					children: failed
+				}),
+				react.Children.toArray(children).map((x, i) => /* @__PURE__ */ jsx("span", { children: x }, i))
+			]
+		});
+	}
+	// src/ui/setup.tsx
+	/** How something goes, one line for each thing that you can set. */
+	function Setup({ rows, label }) {
+		const order = rows.some((r) => r.number), ends = rows.some((r) => r.actions);
+		return /* @__PURE__ */ jsx(order ? "ol" : "ul", {
+			className: cx("in-setup", order && "is-order"),
+			"aria-label": label,
+			children: rows.map((r, i) => /* @__PURE__ */ jsxs("li", {
+				className: "in-setup-row",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "in-setup-name",
+						children: [order && /* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							className: "in-setup-number",
+							children: r.number
+						}), /* @__PURE__ */ jsx("strong", { children: r.title })]
+					}),
+					/* @__PURE__ */ jsx("div", {
+						className: "in-setup-choices",
+						children: r.choices
+					}),
+					ends && /* @__PURE__ */ jsx("div", {
+						className: "in-setup-actions",
+						children: r.actions
+					}),
+					r.more && /* @__PURE__ */ jsxs("div", {
+						className: "in-setup-more",
+						children: [/* @__PURE__ */ jsx("span", { children: r.more.label }), r.more.choice]
+					}),
+					r.note && /* @__PURE__ */ jsx("p", {
+						className: "in-setup-more",
+						children: r.note
+					}),
+					r.detail && /* @__PURE__ */ jsx("div", {
+						className: "in-setup-detail",
+						children: r.detail
+					})
+				]
+			}, r.id || i))
+		});
+	}
+	// src/ui/plan.tsx
+	var TICKET = {
+		todo: ["circle", "To do"],
+		working: [WORKS, "An agent works on it"],
+		doing: ["circle-half", "In progress"],
+		open: ["git-pull-request", "PR open"],
+		done: ["check", "Done"],
+		dropped: ["x", "Left out"]
+	};
+	/** The agent's own list, to look at. */
+	function Plan({ tickets, label, small, wide, why, when }) {
+		const list = /* @__PURE__ */ jsx("ol", {
+			className: cx("in-plan", small && "is-small", wide && "is-wide"),
+			"aria-label": label || "Plan",
+			children: tickets.map((t, i) => {
+				const on = !small && t.on && i > 0;
+				return /* @__PURE__ */ jsxs("li", {
+					className: cx(`is-${t.state}`, on && "is-on", !small && tickets[i + 1]?.on && "is-under"),
+					children: [
+						mark(TICKET[t.state] || TICKET.todo, t.since),
+						/* @__PURE__ */ jsxs("div", {
+							className: "in-plan-main",
+							children: [
+								/* @__PURE__ */ jsxs("span", {
+									className: "in-plan-title",
+									children: [
+										on && /* @__PURE__ */ jsx("span", {
+											className: "in-heard",
+											children: "Builds on the one before it: "
+										}),
+										t.title,
+										t.note && /* @__PURE__ */ jsx("span", {
+											className: "in-row-meta",
+											children: t.note
+										})
+									]
+								}),
+								!small && t.stands && /* @__PURE__ */ jsx("p", {
+									className: "in-plan-stands",
+									children: t.stands
+								}),
+								!small && t.stages && /* @__PURE__ */ jsx(Stages, { stages: t.stages }),
+								t.links && /* @__PURE__ */ jsx("div", {
+									className: "in-plan-links",
+									children: t.links
+								})
+							]
+						}),
+						t.end && /* @__PURE__ */ jsx("span", {
+							className: "in-row-meta",
+							children: t.end
+						}),
+						!small && t.action && /* @__PURE__ */ jsx("div", {
+							className: "in-plan-action",
+							children: t.action
+						})
+					]
+				}, t.id || i);
+			})
+		});
+		return why || when ? /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("p", {
+			className: "in-plan-why",
+			children: [
+				why,
+				" ",
+				/* @__PURE__ */ jsx("span", {
+					className: "in-row-meta",
+					children: when
+				})
+			]
+		}), list] }) : list;
+	}
+	// src/ui/talk.tsx
+	/** What was said, oldest first. */
+	function Talk({ messages, label }) {
+		return /* @__PURE__ */ jsx("ol", {
+			className: "in-talk",
+			"aria-label": label || "Conversation",
+			children: messages.map((m, i) => /* @__PURE__ */ jsxs("li", {
+				className: m.mine ? "is-mine" : void 0,
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "in-talk-head",
+						children: [/* @__PURE__ */ jsx("strong", { children: m.who }), /* @__PURE__ */ jsx("span", {
+							className: "in-row-meta",
+							children: m.when
+						})]
+					}),
+					m.about && /* @__PURE__ */ jsx("div", {
+						className: "in-talk-about",
+						children: m.about
+					}),
+					/* @__PURE__ */ jsx("p", { children: m.text })
+				]
+			}, m.id || i))
+		});
+	}
+	// src/ui/team.tsx
+	var TEAM = {
+		idle: "circle",
+		talk: "message-square",
+		done: "check",
+		stopped: "square",
+		failed: "circle-alert"
+	};
+	function one(x) {
+		const under = x.items && x.items.length > 0;
+		return /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsxs("a", {
+			...follow(x, x.onClick),
+			"aria-current": x.current ? "true" : void 0,
+			className: cx("in-team-line", x.lead && "is-lead", !!x.asks && "is-asking"),
+			children: [
+				x.works ? /* @__PURE__ */ jsx(Working, {
+					label: "Works",
+					since: x.since
+				}) : /* @__PURE__ */ jsx(Icon, {
+					name: TEAM[x.state || "idle"] || "circle",
+					size: 14
+				}),
+				/* @__PURE__ */ jsx("span", {
+					className: "in-team-title",
+					title: typeof x.title === "string" ? x.title : void 0,
+					children: x.title
+				}),
+				x.asks ? /* @__PURE__ */ jsx("span", {
+					className: "in-nav-asks",
+					children: x.asks
+				}) : !(x.works && momentOf(x.since) !== null) && x.end && /* @__PURE__ */ jsx("span", {
+					className: "in-row-meta",
+					children: x.end
+				})
+			]
+		}), (under || x.past) && /* @__PURE__ */ jsxs("div", {
+			className: "in-team-under",
+			children: [under && /* @__PURE__ */ jsx("ul", {
+				"aria-label": `Works for ${x.title}`,
+				children: x.items.map(one)
+			}), x.past && /* @__PURE__ */ jsxs("details", {
+				open: x.past.items.some((y) => y.current) || void 0,
+				children: [/* @__PURE__ */ jsxs("summary", {
+					className: "in-team-line",
+					children: [/* @__PURE__ */ jsx(Icon, {
+						name: "chevron-right",
+						size: 12,
+						className: "in-chevron"
+					}), x.past.label]
+				}), /* @__PURE__ */ jsx("ul", {
+					"aria-label": x.past.label,
+					children: x.past.items.map(one)
+				})]
+			})]
+		})] }, x.id);
+	}
+	/** Who works here, and who works for whom. */
+	function Team({ groups, label }) {
+		return /* @__PURE__ */ jsx("nav", {
+			className: "in-team",
+			"aria-label": label || "Agents",
+			children: groups.filter((g) => g.items.length).map((g, i) => /* @__PURE__ */ jsxs(react.Fragment, { children: [g.title && /* @__PURE__ */ jsx("h3", { children: g.title }), /* @__PURE__ */ jsx("ul", {
+				"aria-label": g.title,
+				children: g.items.map(one)
+			})] }, i))
+		});
+	}
+	// src/ui/flow.tsx
+	/** Everything that happens while an agent works, in one flow, oldest first. */
+	function Flow({ items, label }) {
+		return /* @__PURE__ */ jsx("ol", {
+			className: "in-flow",
+			"aria-label": label || "What happens",
+			children: items.map((x, i) => /* @__PURE__ */ jsx("li", { children: item(x) }, x.id || i))
+		});
+	}
+	function item(x) {
+		if ("mine" in x && x.mine) return /* @__PURE__ */ jsxs("div", {
+			className: "in-flow-mine",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-talk-head",
+					children: [/* @__PURE__ */ jsx("strong", { children: "You" }), /* @__PURE__ */ jsx("span", {
+						className: "in-row-meta",
+						children: x.when
+					})]
+				}),
+				x.about && /* @__PURE__ */ jsx("div", {
+					className: "in-talk-about",
+					children: x.about
+				}),
+				/* @__PURE__ */ jsx("p", { children: x.text })
+			]
+		});
+		if ("says" in x && x.says) return /* @__PURE__ */ jsx("div", {
+			className: "in-flow-says",
+			children: x.says
+		});
+		if ("note" in x && x.note) return /* @__PURE__ */ jsx(LineNote, {
+			tone: x.tone || "info",
+			action: x.action,
+			children: x.note
+		});
+		const a = x, inner = a.items && a.items.length ? /* @__PURE__ */ jsx(Flow, {
+			label: a.label || "What the helper does",
+			items: a.items
+		}) : a.body, look = cx("in-flow-line", a.now && "is-now", a.tone === "fail" && "is-fail");
+		const line = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			a.now ? mark([WORKS, "Now"], a.since) : /* @__PURE__ */ jsx(Icon, {
+				name: a.icon,
+				size: 14
+			}),
+			/* @__PURE__ */ jsx("span", {
+				className: "in-flow-title",
+				children: a.title
+			}),
+			a.meta && /* @__PURE__ */ jsx("span", {
+				className: "in-row-meta",
+				children: a.meta
+			})
+		] });
+		return inner ? /* @__PURE__ */ jsxs("details", {
+			open: a.open || void 0,
+			className: "in-flow-act",
+			children: [/* @__PURE__ */ jsxs("summary", {
+				className: look,
+				children: [line, /* @__PURE__ */ jsx(Icon, {
+					name: "chevron-right",
+					size: 12,
+					className: "in-chevron"
+				})]
+			}), inner]
+		}) : /* @__PURE__ */ jsx("div", {
+			className: "in-flow-act",
+			children: /* @__PURE__ */ jsx("div", {
+				className: look,
+				children: line
+			})
+		});
+	}
 	// src/lib/phone.ts
 	var PHONE = "(max-width: 767px)";
 	function usePhone() {
@@ -3461,296 +4037,6 @@
 			at
 		]);
 		useLayoutEffect(stick);
-	}
-	function Path(p) {
-		return h("ol", {
-			className: "in-path",
-			"aria-label": p.label || "Path"
-		}, p.steps.map(function(s, i) {
-			if (s.milestone) return h("li", {
-				key: i,
-				className: "in-path-milestone"
-			}, h("span", null, s.milestone), s.note && h("span", { className: "in-bar-note" }, s.note));
-			var k = STEP[s.state] || STEP.ready;
-			return h("li", {
-				key: s.id || i,
-				"aria-current": s.current ? "true" : void 0,
-				className: cx("in-path-step", "is-" + s.state, s.state === "you" && "is-asking")
-			}, s.number ? h("span", {
-				"aria-hidden": true,
-				className: "in-path-number"
-			}, s.number) : mark(k, s.since), h("span", { className: "in-path-main" }, s.href || s.onClick ? h("a", Object.assign({ className: "in-path-title" }, follow(s, s.onClick)), s.title) : h("span", { className: "in-path-title" }, s.title), s.says && h("span", { className: "in-path-question" }, s.says), s.text && h("span", { className: "in-path-waits" }, s.text), s.waits && h("span", { className: "in-path-waits" }, "Waits for ", s.waits), s.question && h("span", { className: "in-path-question" }, s.question), s.actions && h("span", { className: "in-path-actions" }, s.actions), s.detail && h("div", { className: "in-path-detail" }, s.detail)), h("span", { className: "in-path-proof" }, s.state === "you" && !s.question && !s.says ? [k[1], s.proof].filter(Boolean).map(function(x, n) {
-				return h(R.Fragment, { key: n }, n > 0 && ", ", x);
-			}) : s.proof || (s.number || s.state === "done" || s.waits || s.question || s.says ? null : k[1])));
-		}));
-	}
-	var TICKET = {
-		todo: ["circle", "To do"],
-		working: [WORKS, "An agent works on it"],
-		doing: ["circle-half", "In progress"],
-		open: ["git-pull-request", "PR open"],
-		done: ["check", "Done"],
-		dropped: ["x", "Left out"]
-	};
-	var STAGE = {
-		now: ["circle-half", "Now"],
-		past: ["check", "Been"]
-	};
-	function Stages(p) {
-		var live = p.stages.some(function(s) {
-			return s.state;
-		});
-		return h("ol", {
-			className: "in-stages",
-			"aria-label": p.label || "Stages"
-		}, p.stages.map(function(s, i) {
-			var m = STAGE[s.state] || ["circle", "Later"];
-			return h("li", {
-				key: s.name,
-				"aria-current": s.state === "now" ? "step" : void 0,
-				className: cx("in-stage", s.state && "is-" + s.state)
-			}, i > 0 && h("span", {
-				"aria-hidden": true,
-				className: "in-stage-way"
-			}, s.aside ? "⇄" : "→"), live && h(Icon, {
-				name: m[0],
-				size: 12,
-				label: m[1]
-			}), h("span", null, s.name), s.times > 1 && h("span", { className: "in-stage-times" }, h("span", { "aria-hidden": true }, s.times + "×"), h("span", { className: "in-heard" }, s.times + " times")));
-		}));
-	}
-	var MOMENT = {
-		done: [
-			"done",
-			"check",
-			"Done"
-		],
-		now: [
-			"running",
-			null,
-			"Now"
-		],
-		next: [
-			"idle",
-			null,
-			"To come"
-		],
-		stopped: [
-			"fail",
-			"circle-alert",
-			"Stopped"
-		],
-		you: [
-			"you",
-			"circle-help",
-			"Waits for you"
-		]
-	};
-	function Process(p) {
-		var given = p.steps || [], all = given.map(function(s) {
-			return !s.state ? "next" : MOMENT.hasOwnProperty(s.state) ? s.state : "other";
-		}), here = all.indexOf("now");
-		if (here < 0) here = all.findIndex(function(k) {
-			return k === "stopped" || k === "you";
-		});
-		var steps = given.map(function(s, i) {
-			var k = all[i], timed = p.line && (p.timed || s.end), m = MOMENT[k] || [
-				"idle",
-				"minus",
-				String(s.state)
-			], name = h("span", { className: "in-process-name" }, s.name, s.round && ", round " + s.round, !p.line && s.by && h("span", { className: "in-process-by" }, " ", s.by));
-			return h("li", {
-				key: s.id || i,
-				"aria-current": i === here ? "step" : void 0,
-				className: cx("is-" + k, "in-tone-" + m[0], k !== "done" && k !== "next" && k !== "other" && "is-at", timed && "has-time")
-			}, h("span", { className: "in-process-mark" }, k === "now" ? p.within ? h(Icon, {
-				name: "circle-half",
-				size: 14
-			}) : h(Working, { since: s.since }) : m[1] && h(Icon, {
-				name: m[1],
-				size: 14
-			}), h("span", { className: "in-heard" }, m[2] + ": ")), name, timed && h("span", { className: "in-process-end" }, s.end && h("span", { className: "in-heard" }, ", "), s.end && h("span", null, s.end)), !p.line && s.end && h("span", { className: "in-process-end" }, s.end), !p.line && s.came && h("div", { className: "in-process-came" }, s.came), !p.line && s.back && h("div", { className: "in-process-came in-process-back" }, h(Icon, {
-				name: "undo-2",
-				size: 14
-			}), h("span", null, s.back)));
-		});
-		if (!steps.length) return null;
-		if (p.line) return h("div", { className: "in-process-line" }, h("ol", { "aria-label": p.label || "Steps" }, steps));
-		return h("ol", {
-			className: "in-process",
-			"aria-label": p.label || "Steps"
-		}, steps, p.again && h("li", {
-			key: "again",
-			className: "is-again"
-		}, h("span", { className: "in-process-mark" }, h(Icon, {
-			name: "undo-2",
-			size: 14
-		})), h("span", { className: "in-process-name" }, p.again)));
-	}
-	var STANDS = {
-		open: [
-			"done",
-			"git-pull-request",
-			"open"
-		],
-		draft: [
-			"idle",
-			"git-pull-request-draft",
-			"a draft"
-		],
-		merged: [
-			"idle",
-			"git-merge",
-			"merged"
-		],
-		closed: [
-			"fail",
-			"git-pull-request-closed",
-			"closed"
-		]
-	};
-	function PullRequest(p) {
-		var at = placeOf(p.url), m = STANDS[p.state] || ["idle", "git-pull-request"], how = m[2] && m[2] + (at ? " on " + at.name : "");
-		var it = [
-			h(Icon, {
-				key: 1,
-				name: m[1],
-				size: 14
-			}),
-			h("span", {
-				key: 2,
-				className: "in-pr-name"
-			}, p.name),
-			how && h("span", {
-				key: 3,
-				className: "in-heard"
-			}, " " + how)
-		], look = cx("in-pr-link", "in-tone-" + m[0]), title = how && "It is " + how;
-		return h("div", { className: "in-pr" }, at ? h("a", {
-			className: look,
-			href: p.url,
-			title,
-			target: "_blank",
-			rel: "noopener noreferrer"
-		}, it) : h("span", {
-			className: look,
-			title
-		}, it), p.says && h("strong", null, p.says), p.failed && h("span", { className: "in-pr-failed" }, p.failed), R.Children.toArray(p.children).map(function(x, i) {
-			return h("span", { key: i }, x);
-		}));
-	}
-	function Setup(p) {
-		var order = p.rows.some(function(r) {
-			return r.number;
-		}), ends = p.rows.some(function(r) {
-			return r.actions;
-		});
-		return h(order ? "ol" : "ul", {
-			className: cx("in-setup", order && "is-order"),
-			"aria-label": p.label
-		}, p.rows.map(function(r, i) {
-			return h("li", {
-				key: r.id || i,
-				className: "in-setup-row"
-			}, h("div", { className: "in-setup-name" }, order && h("span", {
-				"aria-hidden": true,
-				className: "in-setup-number"
-			}, r.number), h("strong", null, r.title)), h("div", { className: "in-setup-choices" }, r.choices), ends && h("div", { className: "in-setup-actions" }, r.actions), r.more && h("div", { className: "in-setup-more" }, h("span", null, r.more.label), r.more.choice), r.note && h("p", { className: "in-setup-more" }, r.note), r.detail && h("div", { className: "in-setup-detail" }, r.detail));
-		}));
-	}
-	function Plan(p) {
-		var list = h("ol", {
-			className: cx("in-plan", p.small && "is-small", p.wide && "is-wide"),
-			"aria-label": p.label || "Plan"
-		}, p.tickets.map(function(t, i) {
-			var on = !p.small && t.on && i > 0, next = p.tickets[i + 1];
-			return h("li", {
-				key: t.id || i,
-				className: cx("is-" + t.state, on && "is-on", !p.small && next && next.on && "is-under")
-			}, mark(TICKET[t.state] || TICKET.todo, t.since), h("div", { className: "in-plan-main" }, h("span", { className: "in-plan-title" }, on && h("span", { className: "in-heard" }, "Builds on the one before it: "), t.title, t.note && h("span", { className: "in-row-meta" }, t.note)), !p.small && t.stands && h("p", { className: "in-plan-stands" }, t.stands), !p.small && t.stages && h(Stages, { stages: t.stages }), t.links && h("div", { className: "in-plan-links" }, t.links)), t.end && h("span", { className: "in-row-meta" }, t.end), !p.small && t.action && h("div", { className: "in-plan-action" }, t.action));
-		}));
-		return p.why || p.when ? h("div", null, h("p", { className: "in-plan-why" }, p.why, " ", h("span", { className: "in-row-meta" }, p.when)), list) : list;
-	}
-	function Talk(p) {
-		return h("ol", {
-			className: "in-talk",
-			"aria-label": p.label || "Conversation"
-		}, p.messages.map(function(m, i) {
-			return h("li", {
-				key: m.id || i,
-				className: m.mine ? "is-mine" : void 0
-			}, h("div", { className: "in-talk-head" }, h("strong", null, m.who), h("span", { className: "in-row-meta" }, m.when)), m.about && h("div", { className: "in-talk-about" }, m.about), h("p", null, m.text));
-		}));
-	}
-	var TEAM = {
-		idle: "circle",
-		talk: "message-square",
-		done: "check",
-		stopped: "square",
-		failed: "circle-alert"
-	};
-	function Team(p) {
-		function one(x) {
-			return h("li", { key: x.id }, h("a", Object.assign(follow(x, x.onClick), {
-				"aria-current": x.current ? "true" : void 0,
-				className: cx("in-team-line", x.lead && "is-lead", x.asks && "is-asking")
-			}), x.works ? h(Working, {
-				label: "Works",
-				since: x.since
-			}) : h(Icon, {
-				name: TEAM[x.state] || TEAM.idle,
-				size: 14
-			}), h("span", {
-				className: "in-team-title",
-				title: typeof x.title === "string" ? x.title : void 0
-			}, x.title), x.asks ? h("span", { className: "in-nav-asks" }, x.asks) : !(x.works && momentOf(x.since) !== null) && x.end && h("span", { className: "in-row-meta" }, x.end)), (x.items && x.items.length > 0 || x.past) && h("div", { className: "in-team-under" }, x.items && x.items.length > 0 && h("ul", { "aria-label": "Works for " + x.title }, x.items.map(one)), x.past && h("details", { open: x.past.items.some(function(y) {
-				return y.current;
-			}) || void 0 }, h("summary", { className: "in-team-line" }, h(Icon, {
-				name: "chevron-right",
-				size: 12,
-				className: "in-chevron"
-			}), x.past.label), h("ul", { "aria-label": x.past.label }, x.past.items.map(one)))));
-		}
-		return h("nav", {
-			className: "in-team",
-			"aria-label": p.label || "Agents"
-		}, p.groups.filter(function(g) {
-			return g.items.length;
-		}).map(function(g, i) {
-			return h(R.Fragment, { key: i }, g.title && h("h3", null, g.title), h("ul", { "aria-label": g.title }, g.items.map(one)));
-		}));
-	}
-	function Flow(p) {
-		return h("ol", {
-			className: "in-flow",
-			"aria-label": p.label || "What happens"
-		}, p.items.map(function(x, i) {
-			return h("li", { key: x.id || i }, flowItem(x));
-		}));
-	}
-	function flowItem(x) {
-		if (x.mine) return h("div", { className: "in-flow-mine" }, h("div", { className: "in-talk-head" }, h("strong", null, "You"), h("span", { className: "in-row-meta" }, x.when)), x.about && h("div", { className: "in-talk-about" }, x.about), h("p", null, x.text));
-		if (x.says) return h("div", { className: "in-flow-says" }, x.says);
-		if (x.note) return h(LineNote, {
-			tone: x.tone || "info",
-			action: x.action
-		}, x.note);
-		var inner = x.items && x.items.length ? h(Flow, {
-			label: x.label || "What the helper does",
-			items: x.items
-		}) : x.body, name = cx("in-flow-line", x.now && "is-now", x.tone === "fail" && "is-fail");
-		var line = h(R.Fragment, null, x.now ? mark([WORKS, "Now"], x.since) : h(Icon, {
-			name: x.icon,
-			size: 14
-		}), h("span", { className: "in-flow-title" }, x.title), x.meta && h("span", { className: "in-row-meta" }, x.meta));
-		return inner ? h("details", {
-			open: x.open || void 0,
-			className: "in-flow-act"
-		}, h("summary", { className: name }, line, h(Icon, {
-			name: "chevron-right",
-			size: 12,
-			className: "in-chevron"
-		})), inner) : h("div", { className: "in-flow-act" }, h("div", { className: name }, line));
 	}
 	function Frame(p) {
 		var ref = useRef(null);

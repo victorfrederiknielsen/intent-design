@@ -1,0 +1,8 @@
+/* Who works for whom: a line joins the ones below to the one above. */
+.in-team { padding: var(--space-1) 0 var(--space-2); } .in-team ul { margin: 0; padding: 0; list-style: none; }
+.in-team h3 { padding: var(--space-3) var(--gutter, var(--space-5)) var(--space-1); font-size: var(--small); font-weight: 600; }
+.in-team-line { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-sm); padding: var(--space-1) var(--gutter, var(--space-5)); font-size: var(--small); color: var(--ink-soft); list-style: none; cursor: pointer; }
+.in-team-line > .in-icon { flex: none; width: var(--mark); } .in-team-line:hover { background: var(--hover); } .in-team-line[aria-current] { background: var(--fill); color: var(--ink); }
+.in-team-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-team-line.is-lead .in-team-title { font-weight: 600; color: var(--ink); } .in-team-line .in-row-meta { flex: none; margin: 0; }
+.in-team-under { margin-left: calc(var(--gutter, var(--space-5)) + var(--mark) / 2); border-left: 1px solid var(--line); } .in-team-under .in-team-line { padding-left: var(--space-4); }
+.in-team-line:focus-visible { outline-offset: -2px; } .in-team-line::-webkit-details-marker { display: none; } .in-team details[open] > summary .in-chevron { transform: rotate(90deg); }

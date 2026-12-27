@@ -1,0 +1,5 @@
+/* The icon and its colour say how a pull request stands. The words after its name say what holds or moves it. */
+.in-pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0\.5) var(--space-3); min-width: 0; font-size: var(--small); color: var(--ink-soft); overflow-wrap: anywhere; } .in-pr > * { min-width: 0; }
+.in-pr-link { position: relative; display: inline-flex; align-items: baseline; gap: var(--space-1\.5); color: var(--ink); } .in-pr-link > .in-icon { flex: none; align-self: center; color: var(--word); }
+.in-pr a.in-pr-link { text-decoration: none; } a.in-pr-link > .in-pr-name { text-decoration: underline; text-underline-offset: 3px; } a.in-pr-link:hover > .in-pr-name { text-decoration-thickness: 2px; }
+.in-pr > strong { font-weight: 500; color: var(--ink); } .in-pr-failed { color: var(--failed-ink); }

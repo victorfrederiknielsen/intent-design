@@ -28,16 +28,18 @@ function nameless(source, css, own) {
     if (node.type === 'JSXElement') {
       const { name, attributes } = node.openingElement, look = attributes.find((x) => x.name?.name === 'className'), names = look ? [...written(source.slice(look.start, look.end))] : [], mine = names.find((c) => own.has(c));
       const plain = /^[a-z]/.test(name.name || '') && !names.length;
-      here = mine ? `.${mine}` : plain && over ? `${over} > :where(${name.name})` : undefined;
+      // Only what has no class at all, as one with a class beside it can be of another part.
+      const tag = look || attributes.some((x) => x.type === 'JSXSpreadAttribute') ? name.name : `${name.name}:not([class])`;
+      here = mine ? `.${mine}` : plain && over ? `${over} > :where(${tag})` : undefined;
       if (plain) here ? out.add(here) : lost.add(name.name);
     } else if (/Function/.test(node.type) && !over) here = undefined;
     for (const k in node) if (k !== 'parent') walk(node[k], here);
   })(program);
   // What stands in nothing that the code shows here can still be named by the CSS, as `.in-dialog h2`.
-  for (const m of bare(css).matchAll(/\.(in-[a-z][\w-]*)(?::[^\s>{},]*)? (?:> )?([a-z][a-z0-9]*)(?![\w-])/g)) if (own.has(m[1]) && lost.has(m[2])) out.add(`.${m[1]} :where(${m[2]})`);
+  for (const m of bare(css).matchAll(/\.(in-[a-z][\w-]*)(?::[^\s>{},]*)? (?:> )?([a-z][a-z0-9]*)(?![\w-])/g)) if (own.has(m[1]) && lost.has(m[2])) out.add(`.${m[1]} :where(${m[2]}:not([class]))`);
   // What is built without tags in the code is named there, after `registry:`.
   for (const m of source.matchAll(/^\/\/ registry: (.+)$/gm)) out.add(m[1]);
-  return [...out].filter((x) => !/:where\((svg|path|br)\)$/.test(x));
+  return [...out].filter((x) => !/:where\((svg|path|br|title)(:not\(\[class\]\))?\)$/.test(x));
 }
 // Classes that share an element with one of another part, as `in-menu in-popover`. That one puts the element back, and doing it twice would undo its CSS.
 const guests = (source, others) => new Set([...source.matchAll(/className="([^"]*)"|\bcx\(([^;]*?)\)/g)].map((m) => [...written(m[0])]).filter((l) => l.some((c) => others.has(c))).flat());
