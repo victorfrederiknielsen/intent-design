@@ -17,8 +17,8 @@ const file = (name, content) => ({ path: `intent/${name}`, type: 'registry:compo
 const bare = (text) => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
 const written = (code) => new Set(bare(code).match(/(?<![\w-])in-[a-z][\w-]*(?<!-)(?![\w-])/g));
 const styled = (css) => new Set([...bare(css).matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
-function nameless(source, own) {
-  const { program, errors } = parseSync('part.tsx', source), out = new Set();
+function nameless(source, css, own) {
+  const { program, errors } = parseSync('part.tsx', source), out = new Set(), lost = new Set();
   if (errors.length) throw new Error(errors[0].message);
   // over: how to reach what this stands in, or nothing when the code does not say.
   (function walk(node, over) {
@@ -29,12 +29,16 @@ function nameless(source, own) {
       const { name, attributes } = node.openingElement, look = attributes.find((x) => x.name?.name === 'className'), names = look ? [...written(source.slice(look.start, look.end))] : [], mine = names.find((c) => own.has(c));
       const plain = /^[a-z]/.test(name.name || '') && !names.length;
       here = mine ? `.${mine}` : plain && over ? `${over} > :where(${name.name})` : undefined;
-      if (plain && here) out.add(here);
+      if (plain) here ? out.add(here) : lost.add(name.name);
     } else if (/Function/.test(node.type) && !over) here = undefined;
     for (const k in node) if (k !== 'parent') walk(node[k], here);
   })(program);
+  // What stands in nothing that the code shows here can still be named by the CSS, as `.in-dialog h2`.
+  for (const m of bare(css).matchAll(/\.(in-[a-z][\w-]*)(?::[^\s>{},]*)? (?:> )?([a-z][a-z0-9]*)(?![\w-])/g)) if (own.has(m[1]) && lost.has(m[2])) out.add(`.${m[1]} :where(${m[2]})`);
   return [...out].filter((x) => !/:where\((svg|path|br)\)$/.test(x));
 }
+// Classes that share an element with one of another part, as `in-menu in-popover`. That one puts the element back, and doing it twice would undo its CSS.
+const guests = (source, others) => new Set([...source.matchAll(/className="([^"]*)"|\bcx\(([^;]*?)\)/g)].map((m) => [...written(m[0])]).filter((l) => l.some((c) => others.has(c))).flat());
 const reset = (names, more = []) => names.length + more.length ? `:is(${[...names.map((n) => `.${n}`), ...more].join(', ')}):where(:not(svg)) {
   all: revert; box-sizing: border-box;
   &::before, &::after { box-sizing: border-box; }
@@ -62,6 +66,7 @@ ${terms}
 :root {
 ${Object.keys(light).map((k) => `  --${k}: light-dark(${light[k]}, ${dark[k]});`).join('\n')}
   --text: 14px; --ratio: 1.25; --unit: 4px; --corner: 8px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace; --face: ui-sans-serif, system-ui, sans-serif; --face-read: ui-serif, Georgia, serif;
 }
 
 ${relations.slice(from)}
@@ -89,10 +94,10 @@ for (const [name, part] of parts) {
 const under = (name, seen = new Set()) => { for (const n of parts.get(name).needs) if (!seen.has(n)) { seen.add(n); under(n, seen); } return seen; };
 for (const [name, { source, css, classes, looks, needs }] of parts) {
   const below = [...under(name)].filter((n) => n !== name), theirs = new Set(below.flatMap((n) => parts.get(n).classes.filter((c) => parts.get(n).styles.has(c))));
-  const mine = classes.filter((c) => !theirs.has(c)).sort();
+  const beside = guests(source, new Set([...theirs, ...shared])), mine = classes.filter((c) => !theirs.has(c) && !beside.has(c)).sort();
   // Two parts that put back the same class, and do not know of each other, would undo each other's CSS.
   for (const [other, o] of parts) if (other !== name && !below.includes(other) && !under(other).has(name)) for (const c of mine) if (o.classes.includes(c) && o.styles.has(c)) throw new Error(`${name} and ${other} both write .${c}: put its CSS in shared.css, or let one use the other`);
-  const look = css || mine.length ? own(reset(mine, nameless(source, new Set([...mine, ...written(source)].filter((c) => shared.has(c) || !theirs.has(c)))).sort()) + css) : '';
+  const look = css || mine.length ? own(reset(mine, nameless(source, css, new Set([...mine, ...written(source)].filter((c) => shared.has(c) || !theirs.has(c)))).sort()) + css) : '';
   const code = `'use client';\n\n${['theme', ...looks, ...(look ? [name] : [])].map((f) => `import './${f}.css';\n`).join('')}${own(source).replaceAll("'../lib/", "'./lib/")}`;
   items.push({
     name, type: 'registry:component', title: name[0].toUpperCase() + name.slice(1), description: `${name[0].toUpperCase() + name.slice(1)} of the Intent design system.`,

@@ -16,11 +16,11 @@ npx shadcn@latest add https://victorfrederiknielsen.github.io/intent-design/r/bu
 import { Button } from '@/components/intent/button'
 ```
 
-Button, TextButton, IconButton, Field, Form, Select, Switch, Setting, Segmented, Choices, Icon, Status, Working, Loading, Badge, Progress and Blocks can be installed now. The page of each in the guide has its command. The others follow.
+Button, TextButton, IconButton, Field, Form, Select, Switch, Setting, Segmented, Choices, Icon, Status, Working, Loading, Badge, Progress, Blocks, Dialog, Menu, Popover, Several, Palette and LargePicture can be installed now. The page of each in the guide has its command. The others follow.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
 - **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.
-- **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page.
+- **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page, and `--in-mono` in `theme.css` is the one for code.
 - **Light or dark:** as `color-scheme` on your page says, or the class or `data-theme` `dark`.
 - **What changed since:** add `--diff` to the command, and it shows how your copy differs.
 

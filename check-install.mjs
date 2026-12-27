@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 
 const root = path.dirname(fileURLToPath(import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'intent-install-')), bad = [];
-const run = async (cmd, cwd) => { try { return (await promisify(exec)(cmd, { cwd, maxBuffer: 1e8, env: { ...process.env, CI: '1' } })).stdout; } catch (e) { throw new Error(`${cmd}\n${e.stdout}\n${e.stderr}`); } };
+const run = async (cmd, at) => { const { cwd, ...env } = typeof at === 'string' ? { cwd: at } : at; try { return (await promisify(exec)(cmd, { cwd, maxBuffer: 1e8, env: { ...process.env, CI: '1', ...env } })).stdout; } catch (e) { throw new Error(`${cmd}\n${e.stdout}\n${e.stderr}`); } };
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
 const serve = (dir) => new Promise((done) => { const s = http.createServer((q, r) => { const f = path.join(dir, path.normalize(q.url === '/' ? '/index.html' : q.url)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.setHeader('content-type', TYPES[path.extname(f).slice(1)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1', () => done({ url: `http://127.0.0.1:${s.address().port}`, close: () => s.close() })); });
 
@@ -20,16 +20,33 @@ const parts = JSON.parse(fs.readFileSync(path.join(tmp, 'r/registry.json'), 'utf
 
 // check-install.jsx has every part once. The same parts in both: here as an app writes them, there with window.Intent.
 const PAGE = fs.readFileSync(path.join(root, 'check-install.jsx'), 'utf8').trim();
+// What opens over the page, in a development build: there React does everything twice, which is where an effect goes wrong. An app is made that way while people work on it.
+const TRY = `function Try() {
+  const [open, set] = useState(''), [at, go] = useState<string | number | null>(null), out = () => set('');
+  return <><Button onClick={() => set('dialog')}>Dialog</Button><Button onClick={() => set('palette')}>Palette</Button><Button onClick={() => go(1)}>Picture</Button>
+    <Menu label="Menu" trigger={<Button>Menu</Button>} items={[{ label: 'One' }, { label: 'Two' }]} /><Popover label="Popover" trigger={<Button>Popover</Button>}><Button>In it</Button></Popover>
+    <Dialog open={open === 'dialog'} onClose={out} title="Sure?">Words</Dialog><Palette open={open === 'palette'} onClose={out} groups={[]} /><LargePicture at={at} onAt={go} items={[{ id: 1 }]} /></>;
+}
+`;
+const tries = async (page) => {
+  for (const [name, box] of [['Dialog', 'dialog.in-dialog'], ['Palette', 'dialog.in-palette'], ['Picture', 'dialog.in-large'], ['Menu', '[role=menu]'], ['Popover', '[role=dialog].in-popover']]) {
+    const button = page.getByRole('button', { name, exact: true }); await button.click(); await page.waitForTimeout(150);
+    const seen = await page.evaluate((s) => { const e = document.querySelector(s); return e ? [e.matches(':modal, :popover-open'), e.contains(document.activeElement)].join() : 'closed'; }, box);
+    if (seen !== 'true,true') bad.push(`strict mode, ${name}: over the page and with the focus is ${seen}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(50);
+    if (await page.locator(box).count() || !(await button.evaluate((e) => e === document.activeElement))) bad.push(`strict mode, ${name}: Escape does not close it, or the focus is not back`);
+  }
+};
 const BODY = 'body { margin: 0; font: 400 14px/1.45 Arial, sans-serif; }';
 const RUDE = `${BODY} button { padding: .6em 1.2em; border: 3px solid red; border-radius: 20px; background: pink; color: red; font-size: 2em; } input, select, textarea { margin: 9px; font-size: 2em; color: red; } p { margin: 2em; color: red; } a { color: red; text-decoration: underline; } label { font-size: 2em; margin: 1em; } h1, h2, h3, h4 { margin: 1em; color: red; font: 700 3em serif; } ul, ol, dl { margin: 1em; padding: 2em; } li, dt, dd { margin: 5px; color: red; } table, td, th { border: 2px solid red; padding: 9px; } span, strong, em, code, kbd, pre, i { color: red; letter-spacing: 3px; } img { border: 5px solid red; }`;
 
-// Left out: what Tailwind sets on a whole page and nobody sees here, such as the style of a border that has no width.
-const looks = () => [...document.querySelectorAll('#t *:not(svg *, option)')].flatMap((e) => [null, '::before'].filter((s) => !s || getComputedStyle(e, s).content !== 'none').map((s) => { const c = getComputedStyle(e, s); return [`${e.tagName}.${e.getAttribute('class') || ''}${s || ''}`, Object.fromEntries([...c].filter((k) => !k.startsWith('--') && !/^(animation|transition|color-scheme$|background-position|appearance$|tab-size$|text-size-adjust$|-webkit-tap|vertical-align$)/.test(k) && !(/^border-.*-style$/.test(k) && c.getPropertyValue(k.replace('style', 'width')) === '0px') && !(k === 'box-sizing' && e.tagName === 'svg')).map((k) => [k, c.getPropertyValue(k)]))]; }));
+// Left out: what Tailwind sets on a whole page and nobody sees here, such as the style of a border that has no width. How a box is measured shows in its size.
+const looks = () => [...document.querySelectorAll('#t *:not(svg *, option)')].flatMap((e) => [null, '::before'].filter((s) => !s || getComputedStyle(e, s).content !== 'none').map((s) => { const c = getComputedStyle(e, s); return [`${e.tagName}.${e.getAttribute('class') || ''}${s || ''}`, Object.fromEntries([...c].filter((k) => !k.startsWith('--') && !/^(animation|transition|color-scheme$|background-position|appearance$|tab-size$|text-size-adjust$|-webkit-tap|vertical-align$)/.test(k) && !(/^border-.*-style$/.test(k) && c.getPropertyValue(k.replace('style', 'width')) === '0px') && k !== 'box-sizing').map((k) => [k, c.getPropertyValue(k)]))]; }));
 const open = async (url, colorScheme) => { const p = await browser.newPage({ viewport: { width: 1200, height: 900 }, colorScheme, reducedMotion: 'reduce' }); p.on('pageerror', (e) => bad.push(`${url}: ${e.message}`)); await p.goto(url); return p; };
 const guide = await serve(root), here = {};
 await Promise.all(['light', 'dark'].map(async (mode) => {
   const p = await open(guide.url, mode); await p.waitForFunction(() => window.PAGES);
-  await p.addStyleTag({ content: BODY + `:root { background: ${mode === 'dark' ? '#0f0f11' : '#fff'}; }` });
+  await p.addStyleTag({ content: BODY + `:root { background: ${mode === 'dark' ? '#0f0f11' : '#fff'}; --mono: ui-monospace, SFMono-Regular, Menlo, monospace !important; }` });
   const { transformWithOxc } = await import('vite'), { code } = await transformWithOxc(`window.DRAWN = (${PAGE});`, 'page.jsx', { jsx: { runtime: 'classic' } });
   await p.evaluate((c) => { document.body.innerHTML = '<div id="root"></div>'; (0, eval)(`(() => { const { ${Object.keys(window.Intent)} } = window.Intent; ${c} })()`); ReactDOM.flushSync(() => ReactDOM.createRoot(document.getElementById('root')).render(window.DRAWN)); }, code);
   here[mode] = await p.evaluate(looks);
@@ -46,8 +63,8 @@ await Promise.all([['tailwind', BODY], ['rude', RUDE]].map(async ([name, css]) =
   const before = fs.readFileSync(path.join(app, 'src/index.css'), 'utf8');
   await run(`npx -y shadcn@latest add ${parts.map((p) => `@intent/${p}`).join(' ')} --yes`, app);
   if (fs.readFileSync(path.join(app, 'src/index.css'), 'utf8') !== before) bad.push(`${name}: the page styles of the app were changed`);
-  const from = Object.fromEntries(parts.flatMap((n) => [...fs.readFileSync(path.join(root, 'src/ui', `${n}.tsx`), 'utf8').matchAll(/export function ([A-Z]\w*)/g)].map((m) => [m[1], n]))), used = [...new Set([...PAGE.matchAll(/<([A-Z]\w+)/g)].map((m) => m[1]))];
-  put('src/App.tsx', `${used.map((n) => `import { ${n} } from '@/components/intent/${from[n]}';`).join('\n')}\nexport default function App() { return (${PAGE}); }\n`);
+  const from = Object.fromEntries(parts.flatMap((n) => [...fs.readFileSync(path.join(root, 'src/ui', `${n}.tsx`), 'utf8').matchAll(/export function ([A-Z]\w*)/g)].map((m) => [m[1], n]))), used = [...new Set([...(PAGE + TRY).matchAll(/<([A-Z]\w+)[ >]/g)].map((m) => m[1]))];
+  put('src/App.tsx', `import { useState } from 'react';\n${used.map((n) => `import { ${n} } from '@/components/intent/${from[n]}';`).join('\n')}\nexport default function App() { return location.hash ? <Try /> : (${PAGE}); }\n${TRY}`);
   await run('npm run build', app);
   const live = await serve(path.join(app, 'dist'));
   for (const mode of ['light', 'dark']) {
@@ -57,6 +74,10 @@ await Promise.all([['tailwind', BODY], ['rude', RUDE]].map(async ([name, css]) =
     there.forEach(([what, s], i) => { const g = here[mode][i], off = Object.keys(s).filter((k) => s[k] !== g[1][k]); if (what !== g[0] || off.length) bad.push(`${name}, ${mode}, ${what}: ${off.slice(0, 5).map((k) => `${k} ${s[k]}, want ${g[1][k]}`).join('; ')}`); });
   }
   live.close();
+  if (wind) {
+    await run('npx vite build --mode development --outDir dev', { cwd: app, NODE_ENV: 'development' });
+    const dev = await serve(path.join(app, 'dev')), p = await open(`${dev.url}/#try`, 'dark'); await tries(p); dev.close();
+  }
 }));
 await browser.close(); site.close(); guide.close(); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(bad.slice(0, 40).join('\n')); console.log(`${parts.length} parts installed in 2 apps; ${bad.length} problems`);
