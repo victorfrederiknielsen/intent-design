@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { everyDay, topOf, wordsOf } from '../lib/day';
 import { Facts } from './facts';
@@ -31,11 +31,24 @@ export type DaysProps = {
 const plain = (n: number) => n.toLocaleString('en', { maximumSignificantDigits: 12 });
 /** Dates stand at every day, every second one, or every week, two weeks and so on, counted back from the last. */
 const WEEKS = [448, 224, 112, 56, 28, 14, 7];
+/** So many pixels sideways, and a finger slides. */
+const SLIDES = 8;
 
 /** What each day took, as bars, with the figures of the day you are on beside them. */
 export function Days({ label, kinds, days: given, format = plain, table }: DaysProps) {
-  // Kept by its date. Without a choice it is the last day, also when a new one comes.
+  // Kept by its date, also when it is the last day. Until someone chooses, it is the last day, also when a new one comes.
   const [chosen, setChosen] = useState<string | null>(null), [over, setOver] = useState<string | null>(null);
+  const plot = useRef<HTMLDivElement>(null), held = useRef<HTMLElement | null>(null), finger = useRef<{ id: number; x: number; y: number; was: string | null; slides: boolean } | null>(null);
+  // The focus goes with the day you are on, also when its own day is gone. Only a focus that was on a day moves.
+  useLayoutEffect(() => {
+    const el = held.current, to = plot.current?.querySelector<HTMLElement>('[aria-checked=true]');
+    if (!to) held.current = null;
+    if (!el || !to || el === to) return;
+    const on = document.activeElement, free = !on || on === document.body;
+    // In a frame that does not have the focus, it would be taken from the page around it.
+    if ((el.isConnected || free) && (document.hasFocus() || window.parent === window)) to.focus({ preventScroll: true });
+    else if (!el.isConnected) held.current = null;
+  });
   const names = kinds.filter((k): k is string => !!k), extra = [...new Set(given.flatMap((d) => (d.more || []).map(([name]) => name)))];
   const days = everyDay(given, (day): DaysDay => ({ day, amounts: null })).map((d) => {
     const amounts = names.map((_, i) => { const a = d.amounts?.[i]; return typeof a === 'number' && isFinite(a) ? a : null; }), known = amounts.filter((a) => a !== null), all = known.length === amounts.length;
@@ -46,7 +59,7 @@ export function Days({ label, kinds, days: given, format = plain, table }: DaysP
   const end = days.length - 1, last = days[end];
   if (!last) return null;
   const now = days.find((d) => d.day === chosen) || last, shown = days.find((d) => d.day === over) || now;
-  function choose(day: string) { setOver(null); setChosen(day === last!.day ? null : day); }
+  function choose(day: string) { setOver(null); setChosen(day); }
 
   const unknown = <><span aria-hidden className="in-days-lost">?</span><span className="in-heard">not known</span></>;
   if (table) return <div className="in-room"><div className="in-room-in"><div role="group" aria-label={label} className="in-days is-table">
@@ -65,28 +78,43 @@ export function Days({ label, kinds, days: given, format = plain, table }: DaysP
     if (i < 0 || to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault(); const n = Math.max(0, Math.min(end, to)); choose(days[n]!.day); list[n]?.focus();
   }
-  // A finger is wider than a day, so it can slide to the one it means. Up and down still scrolls the page.
+  // When only the window loses the focus, the day still has it.
+  function blur(e: FocusEvent<HTMLDivElement>) { if (document.activeElement !== e.target) held.current = null; }
+  // A finger is wider than a day, so it can slide to the one it means. Up and down scrolls the page and chooses nothing.
+  function touch(e: PointerEvent<HTMLDivElement>) { if (e.pointerType === 'touch' && e.isPrimary) finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, was: chosen, slides: false }; }
   function slide(e: PointerEvent<HTMLDivElement>) {
-    if (e.pointerType !== 'touch') return;
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId) return;
+    const x = Math.abs(e.clientX - f.x), y = Math.abs(e.clientY - f.y);
+    if (!f.slides && (x < SLIDES || x <= y)) return;
+    f.slides = true;
     const list = [...e.currentTarget.children], i = list.findIndex((x) => e.clientX < x.getBoundingClientRect().right), d = days[i < 0 ? end : i];
     if (d && d !== now) choose(d.day);
   }
+  function lift(e: PointerEvent<HTMLDivElement>) {
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId) return;
+    if (f.slides && e.type === 'pointercancel') setChosen(f.was);
+    finger.current = null;
+  }
+  const lost = days.filter((d) => !d.all).length;
   const longest = days.map((d) => d.note ? `${d.title} ${d.note}` : d.title).reduce((a, b) => b.length > a.length ? b : a);
   return <div className="in-room"><div className="in-room-in"><div role="group" aria-label={label} className="in-days">
     <div className="in-days-chart">
       <div className="in-days-scale" aria-hidden>{ticks.map((t, i) => <span key={i} className="in-days-tick">{t}</span>)}</div>
-      <div role="radiogroup" aria-label={label} className={cx('in-days-plot', days.length > 31 && 'has-months')} style={{ '--many': days.length } as CSSProperties} onKeyDown={key} onPointerMove={slide} onPointerLeave={() => setOver(null)}>{days.map((d, i) => {
+      <div ref={plot} role="radiogroup" aria-label={label} className={cx('in-days-plot', days.length > 31 && 'has-months')} style={{ '--many': days.length } as CSSProperties} onKeyDown={key} onFocus={(e) => { held.current = e.target; }} onBlur={blur} onPointerDown={touch} onPointerMove={slide} onPointerUp={lift} onPointerCancel={lift} onPointerLeave={() => setOver(null)}>{days.map((d, i) => {
         const back = end - i, weeks = back ? WEEKS.find((w) => back % w === 0) : 1000;
         return <button key={d.day} type="button" role="radio" aria-checked={d === now} tabIndex={d === now ? 0 : -1} className="in-day" onClick={(e) => { choose(d.day); e.currentTarget.focus(); }} onFocus={() => { if (d !== now) choose(d.day); }} onPointerEnter={(e) => { if (e.pointerType !== 'touch') setOver(d.day); }}
           aria-label={`${d.title}${d.note ? `, ${d.note}` : ''}: ${d.figures.map(([n, v]) => `${n} ${v ?? 'not known'}`).join(', ')}`}>
           <span aria-hidden className={cx('in-day-bar', d.none && 'is-unknown')}>
-            {!d.all && <span className="in-day-unknown">?</span>}
+            {!d.all && <><i className="in-day-lost" /><span className="in-day-unknown">?</span></>}
             {d.amounts.map((a, n) => a !== null && a > 0 ? <i key={n} className={cx('in-day-part', n > 0 && 'is-second')} style={high(a)} /> : null).reverse()}
             {d.all && !d.high && <i className="in-day-zero" />}
           </span>
           <span aria-hidden className={cx('in-day-date', weeks ? back % 14 === 7 ? 'is-odd-week' : 'is-week' : back % 2 === 0 && 'is-second-day', !back && 'is-last')} style={weeks ? { '--every': weeks } as CSSProperties : undefined}>{days.length > 31 ? `${d.date} ${d.month.slice(0, 3)}` : <><span className="in-day-week">{d.weekday.slice(0, 3)}</span>{d.date}</>}</span>
         </button>;
       })}</div>
+      {lost > 0 && <p className="in-days-known"><i aria-hidden className="in-day-lost" />{`${lost} of ${days.length} ${days.length === 1 ? 'day' : 'days'} ${lost === 1 ? 'is' : 'are'} not fully known.`}</p>}
     </div>
     {/* The longest words hold the room, so nothing moves when you go to another day. */}
     <div className="in-days-figures"><p className="in-days-title" data-longest={longest}><span className="in-days-said"><strong className="in-days-when">{shown.title}</strong>{shown.note && <> <span className="in-days-note">{shown.note}</span></>}</span></p>

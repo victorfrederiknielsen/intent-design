@@ -13,7 +13,10 @@
 /* However small, an amount keeps 2 pixels. The second one has 2 more, which are the room between them. */
 .in-day-part, .in-day-zero { --tone: var(--ink); display: block; flex: none; width: max(1px, min(62%, var(--unit) * 8)); min-height: 2px; background: var(--tone) padding-box; print-color-adjust: exact; }
 .in-day-part.is-second, .in-day-zero { --tone: var(--second); } .in-day-part.is-second:not(:last-child) { min-height: 4px; border-bottom: 2px solid transparent; }
-/* It shows where a day is as wide as the sign. */
+/* Above the scale, where no amount comes: a line that stands over each day that is not fully known, however narrow. Under the chart it stands before the words that say so. */
+.in-day-lost { --tone: var(--ink); position: absolute; top: calc(var(--space-3) * -1); width: max(1px, min(62%, 2px)); height: var(--space-2); background: var(--tone); print-color-adjust: exact; }
+.in-days-known { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); } .in-days-known .in-day-lost { position: static; flex: none; width: 2px; }
+/* The question mark shows where a day is as wide as it. */
 .in-day-unknown { max-width: clamp(0px, (100cqi / var(--many) - 1.2ch) * 999, 2ch); overflow: hidden; font-size: var(--small); font-weight: 600; }
 
 /* A date shows only where it has room: a day is 100cqi / --many wide. A box in between is none or whole, as the difference counts 999 times. So it is right before any script runs, and on a server. */
@@ -45,6 +48,6 @@
 @container (width <= 34em) { .is-table .in-days-note { display: block; margin: 0; } .is-table .in-table :is(th, td) { padding-left: var(--space-1\.5); padding-right: var(--space-1\.5); } }
 /* Where the browser chooses the colours the first amount is full and the second is a frame. */
 @media (forced-colors: active) {
-  .in-day-part, .in-day-zero { forced-color-adjust: none; --tone: CanvasText; } .in-day-part.is-second { background: Canvas padding-box; outline: 1px solid CanvasText; outline-offset: -1px; } .in-day-part.is-second:not(:last-child) { border-bottom: 0; margin-bottom: 1px; }
+  .in-day-part, .in-day-zero, .in-day-lost { forced-color-adjust: none; --tone: CanvasText; } .in-day-part.is-second { background: Canvas padding-box; outline: 1px solid CanvasText; outline-offset: -1px; } .in-day-part.is-second:not(:last-child) { border-bottom: 0; margin-bottom: 1px; }
   .in-day[aria-checked=true] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

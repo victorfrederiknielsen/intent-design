@@ -2137,9 +2137,20 @@
 		14,
 		7
 	];
+	/** So many pixels sideways, and a finger slides. */
+	var SLIDES = 8;
 	/** What each day took, as bars, with the figures of the day you are on beside them. */
 	function Days({ label, kinds, days: given, format = plain, table }) {
 		const [chosen, setChosen] = (0, react.useState)(null), [over, setOver] = (0, react.useState)(null);
+		const plot = (0, react.useRef)(null), held = (0, react.useRef)(null), finger = (0, react.useRef)(null);
+		(0, react.useLayoutEffect)(() => {
+			const el = held.current, to = plot.current?.querySelector("[aria-checked=true]");
+			if (!to) held.current = null;
+			if (!el || !to || el === to) return;
+			const on = document.activeElement, free = !on || on === document.body;
+			if ((el.isConnected || free) && (document.hasFocus() || window.parent === window)) to.focus({ preventScroll: true });
+			else if (!el.isConnected) held.current = null;
+		});
 		const names = kinds.filter((k) => !!k), extra = [...new Set(given.flatMap((d) => (d.more || []).map(([name]) => name)))];
 		const days = everyDay(given, (day) => ({
 			day,
@@ -2181,7 +2192,7 @@
 		const now = days.find((d) => d.day === chosen) || last, shown = days.find((d) => d.day === over) || now;
 		function choose(day) {
 			setOver(null);
-			setChosen(day === last.day ? null : day);
+			setChosen(day);
 		}
 		const unknown = /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
 			"aria-hidden": true,
@@ -2242,11 +2253,34 @@
 			choose(days[n].day);
 			list[n]?.focus();
 		}
+		function blur(e) {
+			if (document.activeElement !== e.target) held.current = null;
+		}
+		function touch(e) {
+			if (e.pointerType === "touch" && e.isPrimary) finger.current = {
+				id: e.pointerId,
+				x: e.clientX,
+				y: e.clientY,
+				was: chosen,
+				slides: false
+			};
+		}
 		function slide(e) {
-			if (e.pointerType !== "touch") return;
+			const f = finger.current;
+			if (!f || f.id !== e.pointerId) return;
+			const x = Math.abs(e.clientX - f.x), y = Math.abs(e.clientY - f.y);
+			if (!f.slides && (x < SLIDES || x <= y)) return;
+			f.slides = true;
 			const i = [...e.currentTarget.children].findIndex((x) => e.clientX < x.getBoundingClientRect().right), d = days[i < 0 ? end : i];
 			if (d && d !== now) choose(d.day);
 		}
+		function lift(e) {
+			const f = finger.current;
+			if (!f || f.id !== e.pointerId) return;
+			if (f.slides && e.type === "pointercancel") setChosen(f.was);
+			finger.current = null;
+		}
+		const lost = days.filter((d) => !d.all).length;
 		const longest = days.map((d) => d.note ? `${d.title} ${d.note}` : d.title).reduce((a, b) => b.length > a.length ? b : a);
 		return /* @__PURE__ */ jsx("div", {
 			className: "in-room",
@@ -2258,66 +2292,84 @@
 					className: "in-days",
 					children: [/* @__PURE__ */ jsxs("div", {
 						className: "in-days-chart",
-						children: [/* @__PURE__ */ jsx("div", {
-							className: "in-days-scale",
-							"aria-hidden": true,
-							children: ticks.map((t, i) => /* @__PURE__ */ jsx("span", {
-								className: "in-days-tick",
-								children: t
-							}, i))
-						}), /* @__PURE__ */ jsx("div", {
-							role: "radiogroup",
-							"aria-label": label,
-							className: cx("in-days-plot", days.length > 31 && "has-months"),
-							style: { "--many": days.length },
-							onKeyDown: key,
-							onPointerMove: slide,
-							onPointerLeave: () => setOver(null),
-							children: days.map((d, i) => {
-								const back = end - i, weeks = back ? WEEKS.find((w) => back % w === 0) : 1e3;
-								return /* @__PURE__ */ jsxs("button", {
-									type: "button",
-									role: "radio",
-									"aria-checked": d === now,
-									tabIndex: d === now ? 0 : -1,
-									className: "in-day",
-									onClick: (e) => {
-										choose(d.day);
-										e.currentTarget.focus();
-									},
-									onFocus: () => {
-										if (d !== now) choose(d.day);
-									},
-									onPointerEnter: (e) => {
-										if (e.pointerType !== "touch") setOver(d.day);
-									},
-									"aria-label": `${d.title}${d.note ? `, ${d.note}` : ""}: ${d.figures.map(([n, v]) => `${n} ${v ?? "not known"}`).join(", ")}`,
-									children: [/* @__PURE__ */ jsxs("span", {
-										"aria-hidden": true,
-										className: cx("in-day-bar", d.none && "is-unknown"),
-										children: [
-											!d.all && /* @__PURE__ */ jsx("span", {
-												className: "in-day-unknown",
-												children: "?"
-											}),
-											d.amounts.map((a, n) => a !== null && a > 0 ? /* @__PURE__ */ jsx("i", {
-												className: cx("in-day-part", n > 0 && "is-second"),
-												style: high(a)
-											}, n) : null).reverse(),
-											d.all && !d.high && /* @__PURE__ */ jsx("i", { className: "in-day-zero" })
-										]
-									}), /* @__PURE__ */ jsx("span", {
-										"aria-hidden": true,
-										className: cx("in-day-date", weeks ? back % 14 === 7 ? "is-odd-week" : "is-week" : back % 2 === 0 && "is-second-day", !back && "is-last"),
-										style: weeks ? { "--every": weeks } : void 0,
-										children: days.length > 31 ? `${d.date} ${d.month.slice(0, 3)}` : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
-											className: "in-day-week",
-											children: d.weekday.slice(0, 3)
-										}), d.date] })
-									})]
-								}, d.day);
+						children: [
+							/* @__PURE__ */ jsx("div", {
+								className: "in-days-scale",
+								"aria-hidden": true,
+								children: ticks.map((t, i) => /* @__PURE__ */ jsx("span", {
+									className: "in-days-tick",
+									children: t
+								}, i))
+							}),
+							/* @__PURE__ */ jsx("div", {
+								ref: plot,
+								role: "radiogroup",
+								"aria-label": label,
+								className: cx("in-days-plot", days.length > 31 && "has-months"),
+								style: { "--many": days.length },
+								onKeyDown: key,
+								onFocus: (e) => {
+									held.current = e.target;
+								},
+								onBlur: blur,
+								onPointerDown: touch,
+								onPointerMove: slide,
+								onPointerUp: lift,
+								onPointerCancel: lift,
+								onPointerLeave: () => setOver(null),
+								children: days.map((d, i) => {
+									const back = end - i, weeks = back ? WEEKS.find((w) => back % w === 0) : 1e3;
+									return /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										role: "radio",
+										"aria-checked": d === now,
+										tabIndex: d === now ? 0 : -1,
+										className: "in-day",
+										onClick: (e) => {
+											choose(d.day);
+											e.currentTarget.focus();
+										},
+										onFocus: () => {
+											if (d !== now) choose(d.day);
+										},
+										onPointerEnter: (e) => {
+											if (e.pointerType !== "touch") setOver(d.day);
+										},
+										"aria-label": `${d.title}${d.note ? `, ${d.note}` : ""}: ${d.figures.map(([n, v]) => `${n} ${v ?? "not known"}`).join(", ")}`,
+										children: [/* @__PURE__ */ jsxs("span", {
+											"aria-hidden": true,
+											className: cx("in-day-bar", d.none && "is-unknown"),
+											children: [
+												!d.all && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("i", { className: "in-day-lost" }), /* @__PURE__ */ jsx("span", {
+													className: "in-day-unknown",
+													children: "?"
+												})] }),
+												d.amounts.map((a, n) => a !== null && a > 0 ? /* @__PURE__ */ jsx("i", {
+													className: cx("in-day-part", n > 0 && "is-second"),
+													style: high(a)
+												}, n) : null).reverse(),
+												d.all && !d.high && /* @__PURE__ */ jsx("i", { className: "in-day-zero" })
+											]
+										}), /* @__PURE__ */ jsx("span", {
+											"aria-hidden": true,
+											className: cx("in-day-date", weeks ? back % 14 === 7 ? "is-odd-week" : "is-week" : back % 2 === 0 && "is-second-day", !back && "is-last"),
+											style: weeks ? { "--every": weeks } : void 0,
+											children: days.length > 31 ? `${d.date} ${d.month.slice(0, 3)}` : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+												className: "in-day-week",
+												children: d.weekday.slice(0, 3)
+											}), d.date] })
+										})]
+									}, d.day);
+								})
+							}),
+							lost > 0 && /* @__PURE__ */ jsxs("p", {
+								className: "in-days-known",
+								children: [/* @__PURE__ */ jsx("i", {
+									"aria-hidden": true,
+									className: "in-day-lost"
+								}), `${lost} of ${days.length} ${days.length === 1 ? "day" : "days"} ${lost === 1 ? "is" : "are"} not fully known.`]
 							})
-						})]
+						]
 					}), /* @__PURE__ */ jsxs("div", {
 						className: "in-days-figures",
 						children: [/* @__PURE__ */ jsx("p", {
