@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 
@@ -14,4 +14,12 @@ export function Row({ title, meta, source, status, reason, failed, age, current,
   return <a {...way} className="in-row">
     <span className="in-row-main"><span className="in-row-title">{title}</span>{beside}</span>{rest}
   </a>;
+}
+
+export type RowsProps = { /** What is in the list, read out. */ label?: string; /** Each one a Row, with or without a source. */ children?: ReactNode };
+
+// registry: .in-rows-list > :where(li)
+/** A list of rows that share their columns. How it is laid out follows from its own width. */
+export function Rows({ label, children }: RowsProps) {
+  return <div className="in-rows"><div className="in-rows-in"><ul aria-label={label} className="in-rows-list">{Children.toArray(children).map((row, i) => <li key={i}>{row}</li>)}</ul></div></div>;
 }

@@ -1953,6 +1953,20 @@
 			}), rest]
 		});
 	}
+	/** A list of rows that share their columns. How it is laid out follows from its own width. */
+	function Rows({ label, children }) {
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-rows",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-rows-in",
+				children: /* @__PURE__ */ jsx("ul", {
+					"aria-label": label,
+					className: "in-rows-list",
+					children: react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", { children: row }, i))
+				})
+			})
+		});
+	}
 	// src/ui/facts.tsx
 	function Facts({ items, label }) {
 		return /* @__PURE__ */ jsx("dl", {
@@ -6218,6 +6232,7 @@
 		Progress: () => Progress,
 		PullRequest: () => PullRequest,
 		Row: () => Row,
+		Rows: () => Rows,
 		SectionBar: () => SectionBar,
 		Segmented: () => Segmented,
 		Select: () => Select,

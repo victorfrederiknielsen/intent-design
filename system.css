@@ -670,6 +670,31 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 @media (max-width: 767px) { .in-row-reason { grid-column: 1; } }
 @media (max-width: 767px) { .in-row-age { grid-column: 2; } }
 
+/* Rows: a state and a source are as wide as the widest in the list, and stand under each other. */
+.in-rows-in { container-type: inline-size; }
+/* A container has no width of its own, so a parent that sizes itself to its content would make it nothing. These two points ask for the room of the wide form, and the space between them breaks where there is less. */
+.in-rows::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 70em; }
+.in-rows-list { display: grid; grid-template-columns: minmax(0, 2.2fr) max-content fit-content(30%) minmax(0, 1.8fr) max-content; column-gap: var(--space-4); }
+.in-rows-list > li, .in-rows-list .in-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+/* The name and its source are two cells here. A name goes on in the next line. */
+.in-rows-list .has-source > .in-row-main { display: contents; }
+.in-rows-list :is(.in-row-main, .in-row-name) { grid-area: 1 / 1; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+.in-rows-list .in-row-status { grid-area: 1 / 2; } .in-rows-list .in-row-main > :not(.in-row-name, .in-row-title, .in-row-meta) { grid-area: 1 / 3; justify-self: start; min-width: 0; }
+.in-rows-list .in-row-reason { grid-area: 1 / 4; } .in-rows-list .in-row-age { grid-area: 1 / 5; }
+/* Two lines: the name with its state and age, and under it the source and the reason. */
+@container (max-width: 61em) {
+  .in-rows-list { grid-template-columns: fit-content(50%) minmax(0, 1fr) max-content max-content; }
+  .in-rows-list :is(.in-row-main, .in-row-name) { grid-area: 1 / 1 / auto / 3; } .in-rows-list .in-row-status { grid-area: 1 / 3; justify-self: end; } .in-rows-list .in-row-age { grid-area: 1 / 4; }
+  .in-rows-list .in-row-main > :not(.in-row-name, .in-row-title, .in-row-meta) { grid-area: 2 / 1; } .in-rows-list .in-row-reason { grid-area: 2 / 1 / auto / 5; } .in-rows-list .has-source > .in-row-reason { grid-column: 2 / 5; }
+}
+/* Three on a phone: the reason has the last one to itself. Without a source it takes that place, beside the age. The state stands on two columns and the age on one, so a long state takes no room from the source. */
+@container (max-width: 34em) {
+  .in-rows-list { grid-template-columns: minmax(0, 1fr) max-content max-content; } .in-rows-list .in-row { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .in-rows-list :is(.in-row-main, .in-row-name) { grid-area: 1 / 1; } .in-rows-list .in-row-status { grid-area: 1 / 2 / auto / 4; } .in-rows-list .in-row-age { grid-area: auto / 3; }
+  .in-rows-list .in-row-main > :not(.in-row-name, .in-row-title, .in-row-meta) { grid-column: 1 / 3; }
+  .in-rows-list .in-row-reason { grid-area: 2 / 1 / auto / 3; } .in-rows-list .has-source > .in-row-reason { grid-area: 3 / 1 / auto / 4; }
+}
+
 .in-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1\.5) var(--space-2); min-height: var(--bar-height); padding: var(--space-1\.5) var(--space-6); border-bottom: 1px solid var(--line); background: var(--band); font-size: var(--small); }
 /* A small control fits in the height of the bar: above and below it is only the room that is left. */
 .in-bar:has(:where(.in-btn-sm, .in-btn-xs, .in-select.is-sm, .in-command.is-xs)) { padding-top: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); padding-bottom: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); }
@@ -856,6 +881,9 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 /* Here 100% is the width of the aside. Beside the text that is 75 units and a thousandth of what is left. More is below, with the sides of the page, and so is less, for what is as wide as the aside. */
 .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li { padding-left: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); }
 .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); }
+/* Rows are a container, and their columns need sides that are known before a share of the width is. */
+.in-aside .in-rows-list .in-row { padding-left: clamp(var(--space-5), var(--space-5) + (100cqi - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100cqi - var(--unit) * 76) * 99, var(--space-6)); }
+@media (max-width: 767px) { .in-aside .in-rows-list .in-row { padding-left: var(--space-4); padding-right: var(--space-4); } }
 @media (max-width: 767px) { .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li, .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
 .in-working { display: inline-block; flex: none; width: var(--mark); font-size: var(--tiny); font-weight: 600; line-height: calc(var(--unit) * 5); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--active-ink);
