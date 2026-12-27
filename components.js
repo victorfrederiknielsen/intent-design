@@ -1707,42 +1707,7 @@
 			children: /* @__PURE__ */ jsx(PaletteBox, { ...box })
 		}) : null;
 	}
-	// src/rest.js
-	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-	function useKept(name, start) {
-		var key = name && "intent:" + name;
-		var s = useState(function() {
-			try {
-				var v = key && localStorage.getItem(key);
-				return v ? v === "yes" : start;
-			} catch (e) {
-				return start;
-			}
-		});
-		return [s[0], function(v) {
-			s[1](v);
-			try {
-				if (key) localStorage.setItem(key, v ? "yes" : "no");
-			} catch (e) {}
-		}];
-	}
-	var PHONE = "(max-width: 767px)";
-	function usePhone() {
-		var s = useState(function() {
-			return matchMedia(PHONE).matches;
-		});
-		R.useEffect(function() {
-			var m = matchMedia(PHONE), f = function() {
-				s[1](m.matches);
-			};
-			f();
-			m.addEventListener("change", f);
-			return function() {
-				m.removeEventListener("change", f);
-			};
-		}, []);
-		return s[0];
-	}
+	// src/ui/source.tsx
 	var PLACES = [{
 		name: "Linear",
 		host: "linear.app",
@@ -1752,28 +1717,28 @@
 		host: "github.com",
 		d: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
 	}];
+	/** The name and mark of an address, or null when it is not a page on the web. */
 	function placeOf(url) {
+		let u;
 		try {
-			var u = new URL(url);
-		} catch (e) {
+			u = new URL(url);
+		} catch {
 			return null;
 		}
 		if (!/^https?:$/.test(u.protocol)) return null;
-		var host = u.hostname.toLowerCase(), known = PLACES.filter(function(x) {
-			return host === x.host || host.slice(-x.host.length - 1) === "." + x.host;
-		})[0];
+		const host = u.hostname.toLowerCase(), known = PLACES.find((x) => host === x.host || host.endsWith(`.${x.host}`));
 		return {
 			name: known ? known.name : host,
 			mark: known ? known.d : null
 		};
 	}
 	function placeMark(at, size, name) {
-		if (!at.mark) return h(Icon, {
+		if (!at.mark) return /* @__PURE__ */ jsx(Icon, {
 			name: "link-2",
 			size,
 			label: name
 		});
-		return h("svg", {
+		return /* @__PURE__ */ jsxs("svg", {
 			viewBox: "0 0 24 24",
 			width: size || 16,
 			height: size || 16,
@@ -1781,23 +1746,494 @@
 			className: "in-icon in-place",
 			"aria-hidden": name ? void 0 : true,
 			role: name ? "img" : void 0,
-			"aria-label": name
-		}, name && h("title", null, name), h("path", { d: at.mark }));
+			"aria-label": name,
+			children: [name && /* @__PURE__ */ jsx("title", { children: name }), /* @__PURE__ */ jsx("path", { d: at.mark })]
+		});
 	}
-	function Place(p) {
-		var at = placeOf(p.url);
-		return at && placeMark(at, p.size, "Kept in " + at.name);
+	/** Only the mark of where something is kept. */
+	function Place({ url, size }) {
+		const at = placeOf(url);
+		return at && placeMark(at, size, `Kept in ${at.name}`);
 	}
-	function Source(p) {
-		var at = placeOf(p.url);
-		return at && h("a", {
-			className: cx("in-source", p.children && "is-small"),
-			href: p.url,
-			title: p.title,
+	/** The way to where something is kept. */
+	function Source({ url, title, children }) {
+		const at = placeOf(url);
+		return at && /* @__PURE__ */ jsxs("a", {
+			className: cx("in-source", !!children && "is-small"),
+			href: url,
+			title,
 			target: "_blank",
-			rel: "noopener noreferrer"
-		}, placeMark(at, p.children ? 14 : 16), h("span", null, p.children || "Open in " + at.name));
+			rel: "noopener noreferrer",
+			children: [placeMark(at, children ? 14 : 16), /* @__PURE__ */ jsx("span", { children: children || `Open in ${at.name}` })]
+		});
 	}
+	// src/ui/page-header.tsx
+	function PageHeader({ title, up, upHref, onUp, right, children }) {
+		return /* @__PURE__ */ jsxs("header", {
+			className: "in-header",
+			children: [
+				up ? /* @__PURE__ */ jsxs(react.Fragment, { children: [
+					/* @__PURE__ */ jsx("a", {
+						className: "in-crumb",
+						...follow({ href: upHref }, onUp),
+						children: up
+					}),
+					/* @__PURE__ */ jsx("span", {
+						"aria-hidden": true,
+						className: "in-slash",
+						children: "/"
+					}),
+					/* @__PURE__ */ jsx("h1", {
+						className: "in-crumb-title",
+						children: title
+					})
+				] }) : /* @__PURE__ */ jsx("h1", {
+					className: "in-title",
+					children: title
+				}),
+				children,
+				/* @__PURE__ */ jsx("span", { className: "in-spacer" }),
+				right
+			]
+		});
+	}
+	// src/ui/section-bar.tsx
+	function SectionBar({ title, count, right, className, children }) {
+		return /* @__PURE__ */ jsxs("div", {
+			className: cx("in-bar", className),
+			children: [
+				/* @__PURE__ */ jsxs("h2", {
+					className: "in-bar-title",
+					children: [title, count !== void 0 && /* @__PURE__ */ jsx("span", {
+						className: "in-bar-count",
+						children: count
+					})]
+				}),
+				children,
+				right !== void 0 && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", { className: "in-spacer" }), /* @__PURE__ */ jsx("span", {
+					className: "in-bar-right",
+					children: right
+				})] })
+			]
+		});
+	}
+	// src/lib/kept.ts
+	/** What a person chose, kept for the next time. Without a name nothing is kept. Storage may be off; then it starts as given. */
+	function useKept(name, start) {
+		const key = name && `intent:${name}`;
+		const [now, set] = (0, react.useState)(() => {
+			try {
+				const v = key && localStorage.getItem(key);
+				return v ? v === "yes" : start;
+			} catch {
+				return start;
+			}
+		});
+		return [now, (v) => {
+			set(v);
+			try {
+				if (key) localStorage.setItem(key, v ? "yes" : "no");
+			} catch {}
+		}];
+	}
+	// src/ui/bar-details.tsx
+	/** A bar that opens what is under it. */
+	function BarDetails({ title, count, note, open: given, defaultOpen, remember, onToggle, children }) {
+		const [kept, keep] = useKept(remember, !!defaultOpen);
+		function turn(e) {
+			if (e.target !== e.currentTarget) return;
+			const now = e.currentTarget.open;
+			if (now !== kept) keep(now);
+			onToggle?.(now);
+		}
+		return /* @__PURE__ */ jsxs("details", {
+			open: given === void 0 ? kept : given,
+			onToggle: turn,
+			className: "in-details",
+			children: [/* @__PURE__ */ jsxs("summary", {
+				className: "in-bar",
+				children: [
+					/* @__PURE__ */ jsx(Icon, {
+						name: "chevron-right",
+						size: 14,
+						className: "in-chevron"
+					}),
+					/* @__PURE__ */ jsxs("span", {
+						className: "in-bar-title",
+						children: [title, count !== void 0 && /* @__PURE__ */ jsx("span", {
+							className: "in-bar-count",
+							children: count
+						})]
+					}),
+					note && /* @__PURE__ */ jsx("span", {
+						className: "in-bar-note",
+						children: note
+					})
+				]
+			}), children]
+		});
+	}
+	// src/ui/inset.tsx
+	/** Room around what does not go from edge to edge. */
+	function Inset({ children }) {
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-inset",
+			children
+		});
+	}
+	// src/ui/line-note.tsx
+	function LineNote({ tone, action, children }) {
+		return /* @__PURE__ */ jsxs("div", {
+			role: tone === "fail" ? "alert" : tone ? "status" : void 0,
+			className: cx("in-linenote", tone && `in-linenote-${tone}`),
+			children: [/* @__PURE__ */ jsx("span", { children }), action]
+		});
+	}
+	// src/ui/with-aside.tsx
+	function WithAside({ aside, label, children }) {
+		return /* @__PURE__ */ jsxs("div", {
+			className: "in-withaside",
+			children: [/* @__PURE__ */ jsx("div", {
+				className: "in-withaside-main",
+				children
+			}), /* @__PURE__ */ jsx("aside", {
+				"aria-label": label,
+				className: "in-aside",
+				children: aside
+			})]
+		});
+	}
+	function AsideSection({ title, children }) {
+		return /* @__PURE__ */ jsxs("section", {
+			className: "in-aside-section",
+			children: [title && /* @__PURE__ */ jsx("h3", { children: title }), children]
+		});
+	}
+	// src/ui/table.tsx
+	function Table({ columns, rows }) {
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-table-wrap",
+			children: /* @__PURE__ */ jsxs("table", {
+				className: "in-table",
+				children: [/* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsx("tr", { children: columns.map((c, i) => /* @__PURE__ */ jsx("th", {
+					scope: "col",
+					children: c
+				}, i)) }) }), /* @__PURE__ */ jsx("tbody", { children: rows.map((r, i) => /* @__PURE__ */ jsx("tr", { children: r.map((c, j) => /* @__PURE__ */ jsx("td", { children: c }, j)) }, i)) })]
+			})
+		});
+	}
+	// src/ui/row.tsx
+	function Row({ title, meta, status, reason, failed, age, current, href, onClick }) {
+		return /* @__PURE__ */ jsxs("a", {
+			...follow({ href }, onClick),
+			"aria-current": current ? "true" : void 0,
+			className: "in-row",
+			children: [
+				/* @__PURE__ */ jsxs("span", {
+					className: "in-row-main",
+					children: [/* @__PURE__ */ jsx("span", {
+						className: "in-row-title",
+						children: title
+					}), meta && /* @__PURE__ */ jsx("span", {
+						className: "in-row-meta",
+						children: meta
+					})]
+				}),
+				status && /* @__PURE__ */ jsx("span", {
+					className: "in-row-status",
+					children: status
+				}),
+				reason && /* @__PURE__ */ jsx("span", {
+					className: cx("in-row-reason", failed && "is-fail"),
+					children: reason
+				}),
+				age && /* @__PURE__ */ jsx("span", {
+					className: "in-row-age",
+					children: age
+				})
+			]
+		});
+	}
+	// src/ui/facts.tsx
+	function Facts({ items, label }) {
+		return /* @__PURE__ */ jsx("dl", {
+			className: "in-facts",
+			"aria-label": label,
+			children: items.filter((f) => !!f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "").map(([name, value]) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("dt", { children: name }), /* @__PURE__ */ jsx("dd", { children: value })] }, name))
+		});
+	}
+	// src/ui/written.tsx
+	var TAGS = {
+		H1: "h2",
+		H2: "h2",
+		H3: "h3",
+		H4: "h4",
+		H5: "h4",
+		H6: "h4",
+		P: "p",
+		UL: "ul",
+		OL: "ol",
+		LI: "li",
+		STRONG: "strong",
+		B: "strong",
+		EM: "em",
+		I: "em",
+		DEL: "del",
+		S: "del",
+		CODE: "code",
+		PRE: "pre",
+		BLOCKQUOTE: "blockquote",
+		BR: "br",
+		HR: "hr",
+		THEAD: "thead",
+		TBODY: "tbody",
+		TR: "tr",
+		TH: "th",
+		TD: "td"
+	};
+	var DROPPED = /^(script|style|template|iframe|object|embed|noscript|svg|math|title|textarea|select|button)$/i;
+	function safeHref(v) {
+		try {
+			return /^(https?|mailto):$/.test(new URL(v, "https://relative.invalid/").protocol) ? v : void 0;
+		} catch {
+			return;
+		}
+	}
+	/** Builds one node of a page that never runs again, if it is known. */
+	function build(node, key) {
+		if (node.nodeType === 3) return node.data;
+		if (node.nodeType !== 1 || DROPPED.test(node.nodeName)) return null;
+		const el = node, name = el.nodeName;
+		let kids = Array.from(el.childNodes, build);
+		if (/^(TABLE|THEAD|TBODY|TR|UL|OL)$/.test(name)) kids = kids.filter((k) => typeof k !== "string" || k.trim());
+		if (name === "IMG") return el.getAttribute("alt") || null;
+		if (name === "A") {
+			const href = safeHref(el.getAttribute("href") || "");
+			return el.hasAttribute("href") && href !== void 0 ? (0, react.createElement)("a", {
+				key,
+				href,
+				rel: "noopener noreferrer"
+			}, kids) : (0, react.createElement)(react.Fragment, { key }, kids);
+		}
+		if (name === "TABLE") return /* @__PURE__ */ jsx("div", {
+			className: "in-table-wrap",
+			children: (0, react.createElement)("table", { className: "in-table" }, kids)
+		}, key);
+		const tag = Object.hasOwn(TAGS, name) && TAGS[name];
+		if (tag === "br" || tag === "hr") return (0, react.createElement)(tag, { key });
+		return (0, react.createElement)(tag || react.Fragment, { key }, kids);
+	}
+	// src/ui/markdown.tsx
+	function Markdown({ html, size, children }) {
+		const made = (0, react.useMemo)(() => html ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, build) : null, [html]);
+		return /* @__PURE__ */ jsx("div", {
+			className: cx("in-md", size === "block" && "in-md-block"),
+			children: made || children
+		});
+	}
+	// src/ui/command.tsx
+	/** A command is there to be copied, so the whole of it is one button. */
+	function Command({ children }) {
+		const [said, set] = (0, react.useState)(""), code = (0, react.useRef)(null), timer = (0, react.useRef)(void 0);
+		(0, react.useEffect)(() => () => clearTimeout(timer.current), []);
+		function say(v) {
+			set(v);
+			clearTimeout(timer.current);
+			timer.current = setTimeout(() => set(""), v === "Copied" ? 2e3 : 6e3);
+		}
+		function copy() {
+			Promise.resolve().then(() => navigator.clipboard.writeText(children)).then(() => say("Copied"), () => {
+				if (code.current) getSelection()?.selectAllChildren(code.current);
+				say("Not copied");
+			});
+		}
+		return /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsxs("button", {
+			type: "button",
+			className: "in-command",
+			"aria-label": `Copy ${children}`,
+			title: said === "Not copied" ? "It is selected: copy it with your keyboard" : said || "Copy",
+			onClick: copy,
+			children: [/* @__PURE__ */ jsx("code", {
+				ref: code,
+				children
+			}), /* @__PURE__ */ jsxs("span", {
+				className: "in-command-do",
+				children: [/* @__PURE__ */ jsx(Icon, {
+					name: said === "Copied" ? "check" : said ? "x" : "copy",
+					size: 16
+				}), said === "Not copied" && said]
+			})]
+		}), /* @__PURE__ */ jsx("span", {
+			role: "status",
+			className: "in-heard",
+			children: said === "Not copied" ? "Not copied. It is selected: copy it with your keyboard." : said
+		})] });
+	}
+	// src/ui/event-log.tsx
+	function EventLog({ events, label }) {
+		return /* @__PURE__ */ jsx("ol", {
+			className: "in-log",
+			"aria-label": label || "Events",
+			children: events.map((e, i) => e.divider ? /* @__PURE__ */ jsx("li", {
+				className: "in-log-divider",
+				children: /* @__PURE__ */ jsx("span", { children: e.divider })
+			}, i) : row(e, i))
+		});
+	}
+	function row(e, i) {
+		return /* @__PURE__ */ jsxs("li", {
+			className: cx("in-log-row", e.tone && `in-log-${e.tone}`),
+			children: [
+				/* @__PURE__ */ jsx("time", { children: e.at }),
+				/* @__PURE__ */ jsx(Icon, {
+					name: e.icon || "circle",
+					size: 14
+				}),
+				/* @__PURE__ */ jsxs("span", {
+					className: "in-log-text",
+					children: [e.text, e.code && /* @__PURE__ */ jsx("code", { children: e.code })]
+				}),
+				/* @__PURE__ */ jsx("span", {
+					className: "in-log-end",
+					children: e.end
+				})
+			]
+		}, i);
+	}
+	// src/ui/output.tsx
+	/** What a program printed. */
+	function Output({ text, label }) {
+		return /* @__PURE__ */ jsx("pre", {
+			className: "in-output",
+			tabIndex: 0,
+			"aria-label": label || "What it printed",
+			children: text
+		});
+	}
+	var DIFF = {
+		"+": [
+			"is-more",
+			"+",
+			"Added: "
+		],
+		"-": [
+			"is-less",
+			"−",
+			"Removed: "
+		]
+	};
+	/** The lines of a change. */
+	function Diff({ lines, label }) {
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-diff",
+			role: "group",
+			"aria-label": label || "What changed",
+			children: lines.map((l, i) => {
+				const [look, sign, word] = DIFF[l.charAt(0)] || [
+					void 0,
+					"",
+					""
+				];
+				return /* @__PURE__ */ jsxs("div", {
+					className: cx(look) || void 0,
+					children: [/* @__PURE__ */ jsx("i", {
+						"aria-hidden": true,
+						children: sign
+					}), /* @__PURE__ */ jsxs("span", { children: [word && /* @__PURE__ */ jsx("span", {
+						className: "in-heard",
+						children: word
+					}), l.slice(1) || "\xA0"] })]
+				}, i);
+			})
+		});
+	}
+	// src/ui/ask.tsx
+	/** Something only you can answer. */
+	function Ask({ title, text, actions, label, children }) {
+		return /* @__PURE__ */ jsxs("section", {
+			className: "in-ask",
+			"aria-label": label || "Needs you",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "in-ask-line",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "in-ask-words",
+					children: [Array.isArray(title) ? /* @__PURE__ */ jsx("ul", {
+						className: "in-ask-title",
+						children: title.map((t, i) => /* @__PURE__ */ jsx("li", { children: t }, i))
+					}) : /* @__PURE__ */ jsx("p", {
+						className: "in-ask-title",
+						children: title
+					}), text && /* @__PURE__ */ jsx("p", { children: text })]
+				}), actions && /* @__PURE__ */ jsx("div", {
+					className: "in-ask-answers",
+					children: actions
+				})]
+			}), children]
+		});
+	}
+	// src/ui/decision.tsx
+	function Decision({ title, open, when, answer, suggestion, why, replaces, actions, children }) {
+		return /* @__PURE__ */ jsxs("div", {
+			className: cx("in-decision", open && "is-open", open && !!when && "is-asking"),
+			children: [
+				when && /* @__PURE__ */ jsxs("div", {
+					className: "in-decision-head",
+					children: [open ? /* @__PURE__ */ jsx(Status, {
+						tone: "you",
+						children: "Open"
+					}) : /* @__PURE__ */ jsx(Status, {
+						tone: "done",
+						children: "Decided"
+					}), /* @__PURE__ */ jsx("span", {
+						className: "in-row-meta",
+						children: when
+					})]
+				}),
+				/* @__PURE__ */ jsx("p", {
+					className: "in-decision-title",
+					children: title
+				}),
+				answer && /* @__PURE__ */ jsx("p", {
+					className: "in-decision-suggestion",
+					children: answer
+				}),
+				suggestion && /* @__PURE__ */ jsxs("p", {
+					className: "in-decision-suggestion",
+					children: [/* @__PURE__ */ jsx("span", { children: "The agent would choose: " }), suggestion]
+				}),
+				why && /* @__PURE__ */ jsx("p", {
+					className: "in-decision-why",
+					children: why
+				}),
+				replaces && /* @__PURE__ */ jsxs("p", {
+					className: "in-decision-why",
+					children: ["Replaces: ", /* @__PURE__ */ jsx("s", { children: replaces })]
+				}),
+				actions && /* @__PURE__ */ jsx("div", {
+					className: "in-decision-actions",
+					children: actions
+				}),
+				children && /* @__PURE__ */ jsx("div", {
+					className: "in-decision-form",
+					children
+				})
+			]
+		});
+	}
+	// src/lib/phone.ts
+	var PHONE = "(max-width: 767px)";
+	function usePhone() {
+		const [is, set] = (0, react.useState)(() => matchMedia(PHONE).matches);
+		(0, react.useEffect)(() => {
+			const m = matchMedia(PHONE), f = () => set(m.matches);
+			f();
+			m.addEventListener("change", f);
+			return () => m.removeEventListener("change", f);
+		}, []);
+		return is;
+	}
+	// src/rest.js
+	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 	function fitting(choices, typed) {
 		var q = typed.slice(1).toLowerCase(), rank = function(c) {
 			var n = c.name.slice(1).toLowerCase(), at = n.indexOf(q);
@@ -2139,63 +2575,6 @@
 			className: "in-main",
 			tabIndex: -1
 		}, p.children));
-	}
-	function PageHeader(p) {
-		return h("header", { className: "in-header" }, p.up ? h(R.Fragment, null, h("a", Object.assign({ className: "in-crumb" }, follow({ href: p.upHref }, p.onUp)), p.up), h("span", {
-			"aria-hidden": true,
-			className: "in-slash"
-		}, "/"), h("h1", { className: "in-crumb-title" }, p.title)) : h("h1", { className: "in-title" }, p.title), p.children, h("span", { className: "in-spacer" }), p.right);
-	}
-	function SectionBar(p) {
-		return h("div", { className: cx("in-bar", p.className) }, h("h2", { className: "in-bar-title" }, p.title, p.count !== void 0 && h("span", { className: "in-bar-count" }, p.count)), p.children, p.right !== void 0 && h(R.Fragment, null, h("span", { className: "in-spacer" }), h("span", { className: "in-bar-right" }, p.right)));
-	}
-	function BarDetails(p) {
-		var kept = useKept(p.remember, !!p.defaultOpen);
-		function turn(e) {
-			if (e.target !== e.currentTarget) return;
-			var now = e.currentTarget.open;
-			if (now !== kept[0]) kept[1](now);
-			p.onToggle && p.onToggle(now);
-		}
-		return h("details", {
-			open: p.open === void 0 ? kept[0] : p.open,
-			onToggle: turn,
-			className: "in-details"
-		}, h("summary", { className: "in-bar" }, h(Icon, {
-			name: "chevron-right",
-			size: 14,
-			className: "in-chevron"
-		}), h("span", { className: "in-bar-title" }, p.title, p.count !== void 0 && h("span", { className: "in-bar-count" }, p.count)), p.note && h("span", { className: "in-bar-note" }, p.note)), p.children);
-	}
-	function Inset(p) {
-		return h("div", { className: "in-inset" }, p.children);
-	}
-	function LineNote(p) {
-		return h("div", {
-			role: p.tone === "fail" ? "alert" : p.tone ? "status" : void 0,
-			className: cx("in-linenote", p.tone && "in-linenote-" + p.tone)
-		}, h("span", null, p.children), p.action);
-	}
-	function WithAside(p) {
-		return h("div", { className: "in-withaside" }, h("div", { className: "in-withaside-main" }, p.children), h("aside", {
-			"aria-label": p.label,
-			className: "in-aside"
-		}, p.aside));
-	}
-	function AsideSection(p) {
-		return h("section", { className: "in-aside-section" }, p.title && h("h3", null, p.title), p.children);
-	}
-	function Table(p) {
-		return h("div", { className: "in-table-wrap" }, h("table", { className: "in-table" }, h("thead", null, h("tr", null, p.columns.map(function(c, i) {
-			return h("th", {
-				key: i,
-				scope: "col"
-			}, c);
-		}))), h("tbody", null, p.rows.map(function(r, i) {
-			return h("tr", { key: i }, r.map(function(c, j) {
-				return h("td", { key: j }, c);
-			}));
-		}))));
 	}
 	function Breakdown(p) {
 		var s = useState(function() {
@@ -2788,22 +3167,6 @@
 			}
 		}, all[0] ? "Hide the list" : "Show all " + many + " stretches as a list"), all[0] && h("div", { id }, lanes.map(table))));
 	}
-	function Row(p) {
-		return h("a", Object.assign(follow(p, p.onClick), {
-			"aria-current": p.current ? "true" : void 0,
-			className: "in-row"
-		}), h("span", { className: "in-row-main" }, h("span", { className: "in-row-title" }, p.title), p.meta && h("span", { className: "in-row-meta" }, p.meta)), p.status && h("span", { className: "in-row-status" }, p.status), p.reason && h("span", { className: cx("in-row-reason", p.failed && "is-fail") }, p.reason), p.age && h("span", { className: "in-row-age" }, p.age));
-	}
-	function Facts(p) {
-		return h("dl", {
-			className: "in-facts",
-			"aria-label": p.label
-		}, p.items.filter(function(f) {
-			return f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "";
-		}).map(function(f) {
-			return h("div", { key: f[0] }, h("dt", null, f[0]), h("dd", null, f[1]));
-		}));
-	}
 	function boardTime(word, text) {
 		return text ? h("span", { className: "in-time in-board-time" }, h("span", { className: "in-heard" }, word + " "), text) : null;
 	}
@@ -3099,128 +3462,6 @@
 		]);
 		useLayoutEffect(stick);
 	}
-	var TAGS = {
-		H1: "h2",
-		H2: "h2",
-		H3: "h3",
-		H4: "h4",
-		H5: "h4",
-		H6: "h4",
-		P: "p",
-		UL: "ul",
-		OL: "ol",
-		LI: "li",
-		STRONG: "strong",
-		B: "strong",
-		EM: "em",
-		I: "em",
-		DEL: "del",
-		S: "del",
-		CODE: "code",
-		PRE: "pre",
-		BLOCKQUOTE: "blockquote",
-		BR: "br",
-		HR: "hr",
-		THEAD: "thead",
-		TBODY: "tbody",
-		TR: "tr",
-		TH: "th",
-		TD: "td"
-	};
-	var DROPPED = /^(script|style|template|iframe|object|embed|noscript|svg|math|title|textarea|select|button)$/i;
-	function safeHref(v) {
-		try {
-			return /^(https?|mailto):$/.test(new URL(v, "https://relative.invalid/").protocol) ? v : void 0;
-		} catch (e) {
-			return;
-		}
-	}
-	function build(node, key) {
-		if (node.nodeType === 3) return node.data;
-		if (node.nodeType !== 1 || DROPPED.test(node.nodeName)) return null;
-		var name = node.nodeName, kids = Array.prototype.map.call(node.childNodes, build);
-		if (/^(TABLE|THEAD|TBODY|TR|UL|OL)$/.test(name)) kids = kids.filter(function(k) {
-			return typeof k !== "string" || k.trim();
-		});
-		if (name === "IMG") return node.getAttribute("alt") || null;
-		if (name === "A") {
-			var href = safeHref(node.getAttribute("href") || "");
-			return node.hasAttribute("href") && href !== void 0 ? h("a", {
-				key,
-				href,
-				rel: "noopener noreferrer"
-			}, kids) : h(R.Fragment, { key }, kids);
-		}
-		if (name === "TABLE") return h("div", {
-			key,
-			className: "in-table-wrap"
-		}, h("table", { className: "in-table" }, kids));
-		var tag = Object.prototype.hasOwnProperty.call(TAGS, name) && TAGS[name];
-		if (tag === "br" || tag === "hr") return h(tag, { key });
-		return tag ? h(tag, { key }, kids) : h(R.Fragment, { key }, kids);
-	}
-	function Markdown(p) {
-		var made = R.useMemo(function() {
-			return p.html ? Array.prototype.map.call(new DOMParser().parseFromString(p.html, "text/html").body.childNodes, build) : null;
-		}, [p.html]);
-		return h("div", { className: cx("in-md", p.size === "block" && "in-md-block") }, made || p.children);
-	}
-	function Command(p) {
-		var s = useState(""), code = R.useRef(null), timer = R.useRef(0);
-		R.useEffect(function() {
-			return function() {
-				clearTimeout(timer.current);
-			};
-		}, []);
-		function say(v) {
-			s[1](v);
-			clearTimeout(timer.current);
-			timer.current = setTimeout(function() {
-				s[1]("");
-			}, v === "Copied" ? 2e3 : 6e3);
-		}
-		function copy() {
-			Promise.resolve().then(function() {
-				return navigator.clipboard.writeText(p.children);
-			}).then(function() {
-				say("Copied");
-			}, function() {
-				if (code.current) getSelection().selectAllChildren(code.current);
-				say("Not copied");
-			});
-		}
-		return h(R.Fragment, null, h("button", {
-			type: "button",
-			className: "in-command",
-			"aria-label": "Copy " + p.children,
-			title: s[0] === "Not copied" ? "It is selected: copy it with your keyboard" : s[0] || "Copy",
-			onClick: copy
-		}, h("code", { ref: code }, p.children), h("span", { className: "in-command-do" }, h(Icon, {
-			name: s[0] === "Copied" ? "check" : s[0] ? "x" : "copy",
-			size: 16
-		}), s[0] === "Not copied" && s[0])), h("span", {
-			role: "status",
-			className: "in-heard"
-		}, s[0] === "Not copied" ? "Not copied. It is selected: copy it with your keyboard." : s[0]));
-	}
-	function EventLog(p) {
-		return h("ol", {
-			className: "in-log",
-			"aria-label": p.label || "Events"
-		}, p.events.map(function(e, i) {
-			if (e.divider) return h("li", {
-				key: i,
-				className: "in-log-divider"
-			}, h("span", null, e.divider));
-			return h("li", {
-				key: i,
-				className: cx("in-log-row", e.tone && "in-log-" + e.tone)
-			}, h("time", null, e.at), h(Icon, {
-				name: e.icon || "circle",
-				size: 14
-			}), h("span", { className: "in-log-text" }, e.text, e.code && h("code", null, e.code)), h("span", { className: "in-log-end" }, e.end));
-		}));
-	}
 	function Path(p) {
 		return h("ol", {
 			className: "in-path",
@@ -3510,53 +3751,6 @@
 			size: 12,
 			className: "in-chevron"
 		})), inner) : h("div", { className: "in-flow-act" }, h("div", { className: name }, line));
-	}
-	function Output(p) {
-		return h("pre", {
-			className: "in-output",
-			tabIndex: 0,
-			"aria-label": p.label || "What it printed"
-		}, p.text);
-	}
-	var DIFF = {
-		"+": [
-			"is-more",
-			"+",
-			"Added: "
-		],
-		"-": [
-			"is-less",
-			"−",
-			"Removed: "
-		]
-	};
-	function Diff(p) {
-		return h("div", {
-			className: "in-diff",
-			role: "group",
-			"aria-label": p.label || "What changed"
-		}, p.lines.map(function(l, i) {
-			var k = DIFF[l[0]] || [
-				void 0,
-				"",
-				""
-			];
-			return h("div", {
-				key: i,
-				className: k[0]
-			}, h("i", { "aria-hidden": true }, k[1]), h("span", null, k[2] && h("span", { className: "in-heard" }, k[2]), l.slice(1) || "\xA0"));
-		}));
-	}
-	function Ask(p) {
-		return h("section", {
-			className: "in-ask",
-			"aria-label": p.label || "Needs you"
-		}, h("div", { className: "in-ask-line" }, h("div", { className: "in-ask-words" }, Array.isArray(p.title) ? h("ul", { className: "in-ask-title" }, p.title.map(function(t, i) {
-			return h("li", { key: i }, t);
-		})) : h("p", { className: "in-ask-title" }, p.title), p.text && h("p", null, p.text)), p.actions && h("div", { className: "in-ask-answers" }, p.actions)), p.children);
-	}
-	function Decision(p) {
-		return h("div", { className: cx("in-decision", p.open && "is-open", p.open && p.when && "is-asking") }, p.when && h("div", { className: "in-decision-head" }, p.open ? h(Status, { tone: "you" }, "Open") : h(Status, { tone: "done" }, "Decided"), h("span", { className: "in-row-meta" }, p.when)), h("p", { className: "in-decision-title" }, p.title), p.answer && h("p", { className: "in-decision-suggestion" }, p.answer), p.suggestion && h("p", { className: "in-decision-suggestion" }, h("span", null, "The agent would choose: "), p.suggestion), p.why && h("p", { className: "in-decision-why" }, p.why), p.replaces && h("p", { className: "in-decision-why" }, "Replaces: ", h("s", null, p.replaces)), p.actions && h("div", { className: "in-decision-actions" }, p.actions), p.children && h("div", { className: "in-decision-form" }, p.children));
 	}
 	function Frame(p) {
 		var ref = useRef(null);
