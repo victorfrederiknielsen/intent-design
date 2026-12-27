@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "types": "tsc",
+    "check:install": "node check-install.mjs",
     "check": "tsc && node build.mjs --check && node check.mjs && node check-parts.cjs && node check-pages.cjs && node check-keys.cjs"
   },
   "devDependencies": {
