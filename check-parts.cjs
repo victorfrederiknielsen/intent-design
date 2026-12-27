@@ -708,6 +708,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.keyboard.type('?'); is('You just go on writing', await sheet.innerText(), 'One!?');
       await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); take(TOLD); }); is('Nor does the app when it draws them', [await sheet.innerText(), await stays()], ['One!?', true]);
       await p.evaluate(() => take('One')); is('The words of before are drawn when the app goes back to them', await sheet.innerText(), 'One');
+      // A caret can stand between two lines, in none of them.
+      const between = async (at, key) => { await p.evaluate(() => take('A\n\nB')); await sheet.focus(); await sheet.evaluate((e, n) => (n === 'all' ? getSelection().selectAllChildren(e) : getSelection().collapse(e, n)), at); await p.keyboard.press(key); if (at !== 'all') await p.keyboard.type('x'); const t = await sheet.evaluate((e) => [...e.children].map((c) => c.textContent)); await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); take('C'); }); return t; };
+      is('Enter before the first line, between two and after the last one', [await between(0, 'Enter'), await between(1, 'Enter'), await between(2, 'Enter')], [['', 'xA', 'B'], ['A', '', 'xB'], ['A', 'B', 'x']]);
+      is('Tab with everything marked leaves the words alone', await between('all', 'Tab'), ['A', 'B']);
     },
     // Choices: one of a few, each with what it means.
     async () => {
