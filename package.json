@@ -4,9 +4,17 @@
   "version": "0.1.0",
   "description": "The design system of Intent: goals, relations and parts, for any theme",
   "scripts": {
-    "check": "node check.mjs && node check-parts.cjs && node check-pages.cjs && node check-keys.cjs"
+    "build": "node build.mjs",
+    "types": "tsc",
+    "check": "tsc && node build.mjs --check && node check.mjs && node check-parts.cjs && node check-pages.cjs && node check-keys.cjs"
   },
   "devDependencies": {
-    "playwright": "^1.50.0"
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "playwright": "^1.50.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   }
 }

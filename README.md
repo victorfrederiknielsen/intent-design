@@ -12,15 +12,17 @@ Add this repository as a submodule, so the app stays on a version until you move
 git submodule add https://github.com/victorfrederiknielsen/intent-design.git design
 ```
 
-Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. There is no build step. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
+Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step for that. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
 
 | File | What it holds |
 | --- | --- |
 | `theme.js` | The relations between colours, the pairs that must stay readable, and the themes |
 | `system.css` | The same relations as CSS, and the look of every part |
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
-| `components.js` | The parts, in React, and the icons |
+| `src/` | The parts, in React. Those in `src/ui` are in TypeScript, one file each. The others are still in `src/rest.js` |
+| `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
+| `build.mjs`, `vite.config.mts` | How `components.js` is built |
 | `check.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
@@ -54,6 +56,8 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
+- Change a part in `src/`, then run `npm run build` and commit `components.js` with it. The check fails when they differ.
+- A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes, and out of `src/rest.js`.
 - If you change a relation in `theme.js`, change the same line in `system.css`. The check fails when they differ.
 
 ```sh
@@ -61,7 +65,7 @@ npm install && npx playwright install chromium
 npm run check
 ```
 
-The check measures the contrast of every theme, tries what the parts promise in a browser, opens every page at three widths, and uses the dialog, the menu, the palette and the large picture with the keyboard.
+The check looks at the types, measures the contrast of every theme, tries what the parts promise in a browser, opens every page at three widths, and uses the dialog, the menu, the palette and the large picture with the keyboard.
 
 ## Still open
 
