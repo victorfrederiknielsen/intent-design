@@ -1,0 +1,15 @@
+.in-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.6fr) calc(var(--unit) * 14); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); }
+.in-row { transition: background-color var(--duration-fast); }
+.in-row:hover { background: var(--hover); }
+.in-row[aria-current] { background: var(--fill); }
+.in-row:focus-visible { outline-offset: -2px; }
+.in-row-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-row-title { font-weight: 500; }
+/* The reason is what an agent asks or says: it wraps, it is never cut. */
+.in-row-reason { min-width: 0; overflow-wrap: anywhere; font-size: var(--small); color: var(--ink-soft); }
+.in-row-reason.is-fail { color: var(--failed-ink); }
+.in-row-age { grid-column: -2; text-align: right; font-size: var(--tiny); color: var(--ink-soft); white-space: nowrap; }
+@media (max-width: 767px) { .in-row { padding-left: var(--space-4); padding-right: var(--space-4); } }
+@media (max-width: 767px) { .in-row { grid-template-columns: minmax(0, 1fr) auto; } }
+@media (max-width: 767px) { .in-row-reason { grid-column: 1; } }
+@media (max-width: 767px) { .in-row-age { grid-column: 2; } }

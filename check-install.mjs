@@ -46,7 +46,7 @@ const open = async (url, colorScheme) => { const p = await browser.newPage({ vie
 const guide = await serve(root), here = {};
 await Promise.all(['light', 'dark'].map(async (mode) => {
   const p = await open(guide.url, mode); await p.waitForFunction(() => window.PAGES);
-  await p.addStyleTag({ content: BODY + `:root { background: ${mode === 'dark' ? '#0f0f11' : '#fff'}; --mono: ui-monospace, SFMono-Regular, Menlo, monospace !important; }` });
+  await p.addStyleTag({ content: BODY + `:root { background: ${mode === 'dark' ? '#0f0f11' : '#fff'}; --mono: ui-monospace, SFMono-Regular, Menlo, monospace !important; --face-read: ui-serif, Georgia, serif !important; }` });
   const { transformWithOxc } = await import('vite'), { code } = await transformWithOxc(`window.DRAWN = (${PAGE});`, 'page.jsx', { jsx: { runtime: 'classic' } });
   await p.evaluate((c) => { document.body.innerHTML = '<div id="root"></div>'; (0, eval)(`(() => { const { ${Object.keys(window.Intent)} } = window.Intent; ${c} })()`); ReactDOM.flushSync(() => ReactDOM.createRoot(document.getElementById('root')).render(window.DRAWN)); }, code);
   here[mode] = await p.evaluate(looks);

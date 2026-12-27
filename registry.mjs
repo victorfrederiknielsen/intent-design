@@ -35,6 +35,8 @@ function nameless(source, css, own) {
   })(program);
   // What stands in nothing that the code shows here can still be named by the CSS, as `.in-dialog h2`.
   for (const m of bare(css).matchAll(/\.(in-[a-z][\w-]*)(?::[^\s>{},]*)? (?:> )?([a-z][a-z0-9]*)(?![\w-])/g)) if (own.has(m[1]) && lost.has(m[2])) out.add(`.${m[1]} :where(${m[2]})`);
+  // What is built without tags in the code is named there, after `registry:`.
+  for (const m of source.matchAll(/^\/\/ registry: (.+)$/gm)) out.add(m[1]);
   return [...out].filter((x) => !/:where\((svg|path|br)\)$/.test(x));
 }
 // Classes that share an element with one of another part, as `in-menu in-popover`. That one puts the element back, and doing it twice would undo its CSS.
@@ -92,8 +94,9 @@ for (const [name, part] of parts) {
   part.needs = [...new Set([...part.imports, ...part.looks])].filter((n) => n !== name);
 }
 const under = (name, seen = new Set()) => { for (const n of parts.get(name).needs) if (!seen.has(n)) { seen.add(n); under(n, seen); } return seen; };
-for (const [name, { source, css, classes, looks, needs }] of parts) {
+for (const [name, { source, css, classes, styles, looks, needs }] of parts) {
   const below = [...under(name)].filter((n) => n !== name), theirs = new Set(below.flatMap((n) => parts.get(n).classes.filter((c) => parts.get(n).styles.has(c))));
+  for (const c of classes) if (!styles.has(c)) for (const [other, o] of parts) if (!below.includes(other) && other !== name && new RegExp(`(^|[}\\n,] ?)\\.${c} \\{`).test(bare(o.css))) throw new Error(`${name} writes .${c}, and its CSS is in ${other}.css: put it in shared.css, or let ${name} use ${other}`);
   const beside = guests(source, new Set([...theirs, ...shared])), mine = classes.filter((c) => !theirs.has(c) && !beside.has(c)).sort();
   // Two parts that put back the same class, and do not know of each other, would undo each other's CSS.
   for (const [other, o] of parts) if (other !== name && !below.includes(other) && !under(other).has(name)) for (const c of mine) if (o.classes.includes(c) && o.styles.has(c)) throw new Error(`${name} and ${other} both write .${c}: put its CSS in shared.css, or let one use the other`);

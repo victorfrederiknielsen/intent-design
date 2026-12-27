@@ -5,8 +5,21 @@
 
 .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
 
+.in-bar-note { font-size: var(--small); font-weight: 400; color: var(--ink-soft); }
+
 /* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. */
 .in-btn, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
 @media (hover: hover) { :is(.in-btn, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
 :is(.in-btn, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
 .in-btn:disabled, .in-select:has(:disabled) { box-shadow: none; }
+
+.in-chevron { color: var(--ink-soft); transition: transform var(--duration-fast); }
+:is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
+/* What waits for you takes the colour itself: its ground and its icon, whatever the icon is. A word says for what.
+   It is named twice to weigh more than the parts it colours, wherever their CSS comes. */
+.is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
+.is-asking.is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current]):hover { background: var(--asks-over); }
+.is-asking.is-asking[aria-current] { background: var(--asks-fill); }
+.is-asking.is-asking:focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
+.is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark) { color: var(--asks-icon); }
+.in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }

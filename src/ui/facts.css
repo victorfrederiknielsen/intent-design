@@ -1,0 +1,5 @@
+.in-facts { display: flex; flex-direction: column; gap: var(--space-1\.5); margin: 0; font-size: var(--small); }
+.in-facts > div { display: grid; grid-template-columns: calc(var(--unit) * 24) minmax(0, 1fr); gap: var(--space-3); }
+.in-facts dt { color: var(--ink-soft); }
+.in-facts dd { margin: 0; overflow-wrap: anywhere; }
+.in-facts a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
