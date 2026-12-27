@@ -4,7 +4,40 @@ The design system of Intent, an app that keeps what you want, how it works and w
 
 Read the guide at <https://victorfrederiknielsen.github.io/intent-design/>, or open `index.html` in a browser. Each change on `main` goes to that page by itself. To compare typefaces, add `?try` to the address: every page then wears another set.
 
-## Use it in an app
+## Install a part
+
+For an app with its own toolchain, React and TypeScript. The [shadcn](https://ui.shadcn.com/docs/cli) command copies a part into it, with its styles and the parts it needs. Then the copy is yours.
+
+```sh
+npx shadcn@latest add https://victorfrederiknielsen.github.io/intent-design/r/button.json
+```
+
+```tsx
+import { Button } from '@/components/intent/button'
+```
+
+Button, TextButton, IconButton, Field, Form, Select, Switch, Setting, Segmented, Choices and Icon can be installed now. The page of each in the guide has its command. The others follow.
+
+- **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
+- **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.
+- **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page.
+- **Light or dark:** as `color-scheme` on your page says, or the class or `data-theme` `dark`.
+- **What changed since:** add `--diff` to the command, and it shows how your copy differs.
+
+The command needs a `components.json`. An app with Tailwind gets one from `npx shadcn@latest init`. Without Tailwind, write this one, and let `@/` point to `src/` in `tsconfig.json` and `vite.config.ts`:
+
+```json
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": { "config": "", "css": "src/index.css", "baseColor": "zinc", "cssVariables": true },
+  "aliases": { "components": "@/components", "ui": "@/components/ui", "lib": "@/lib", "utils": "@/lib/utils", "hooks": "@/hooks" }
+}
+```
+
+## Use it in an app without a build step
 
 Add this repository as a submodule, so the app stays on a version until you move it:
 
@@ -22,6 +55,8 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `src/` | The parts, in React. Those in `src/ui` are in TypeScript, one file each, with its CSS beside it. The others are still in `src/rest.js` and `src/css/rest.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
+| `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
+| `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
 | `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
 | `check.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
@@ -58,6 +93,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
 - A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes and its CSS beside it, and out of `src/rest.js` and `src/css/rest.css`.
+- After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. It needs a network.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
 
 ```sh

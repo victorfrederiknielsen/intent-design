@@ -123,9 +123,14 @@ function RulePage(p) { var d = p.page.d;
     h(Pair, { yes: d.yes, no: d.no }), h(Parts, { id: d.id }), h(Next, p)); }
 function Parts(p) { var l = G.PARTS.filter(function (x) { return x.rules.indexOf(p.id) >= 0; }); return l.length ? h(F, null, h('h2', { className: 's-group' }, 'Where you see it'), h('div', { className: 's-tiles' }, l.map(function (x) { return h(Tile, { key: x.id, href: '#' + x.id, t: x.n, g: x.g }, h(Mini, { d: x })); }))) : null; }
 function List(p) { return h('div', null, h('h2', null, p.t), h('ul', { className: 's-li' }, p.items.map(function (x) { return h('li', { key: x }, txt(x)); }))); }
+var REGISTRY = 'https://victorfrederiknielsen.github.io/intent-design/r/';
 function PartPage(p) { var d = p.page.d, el = d.x();
   return h(F, null, h(Hero, { title: d.n, goal: d.g, stacked: d.wide }, d.wide ? h('div', { className: 's-wide' }, el) : h('div', { className: 's-stage' }, h('div', { className: 's-big' }, el))),
     d.isNew ? h('div', { className: 's-lead' }, h('p', null, 'New for this app and still open. Its shape is a first proposal, to work out together.')) : null,
+    d.add ? h('section', { className: 's-sec' }, h('div', { className: 's-sec-text' }, h('h2', null, 'Put it in your app'), h('div', { className: 's-add' },
+      h('p', { className: 's-prose' }, 'This copies the part to your app in TypeScript, with its styles and what else it needs. From then on it is yours to change.'),
+      E('Command', null, 'npx shadcn@latest add ' + REGISTRY + d.add + '.json'), E('Command', null, "import { " + d.n + " } from '@/components/intent/" + d.add + "'"),
+      h('p', { className: 's-prose' }, 'Your app needs React and a ', h('code', null, 'components.json'), '. It does not need Tailwind. ', h('a', { href: 'https://github.com/victorfrederiknielsen/intent-design#install-a-part', style: { textDecoration: 'underline', textUnderlineOffset: 4 } }, 'How to begin'))))) : null,
     d.v ? h('section', { className: 's-sec' }, h('div', { className: 's-sec-text' }, h('h2', null, 'Forms it takes')), h('div', { className: 's-grid', style: { borderTop: '1px solid var(--line)' } }, d.v.map(function (x) { var e = x[2](); return h('div', { key: x[0], className: 's-cell' }, h('div', { className: 's-cell-show' }, h('div', { className: isBand(e) ? 'is-band' : '' }, e)), h('div', { className: 's-cell-text' }, h('h3', null, x[0]), h('p', null, x[1]))); }))) : null,
     h('section', { className: 's-sec s-two', style: { borderTop: 0 } }, h(List, { t: 'Use it for', items: d.use }), h(List, { t: 'Not for', items: d.not })),
     d.yes ? h(Pair, { yes: d.yes, no: d.no }) : null,
