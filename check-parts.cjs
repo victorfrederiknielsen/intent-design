@@ -101,6 +101,21 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Markdown drops the rest', await p.$$eval('.in-md :is(img,script,svg,iframe,form,style,[onclick])', (a) => a.length), 0);
       is('Markdown keeps the words', await p.innerText('.in-md').then((t) => ['One', 'bad', 'a chart', 'kept', 'V'].every((w) => t.includes(w))), true);
     },
+    async () => {
+      // The room counts and not the window, and a theme can have another unit.
+      const p = await open(`h('div', { id: 'w', 'data-scope': '' }, h(Intent.WithAside, { aside: h(React.Fragment, null, h(Intent.AsideSection, null, 'a'), h(Intent.SectionBar, { title: 'b' })) }, 'c'))`, 1200);
+      const at = (unit, units) => p.evaluate(([unit, units]) => { const w = document.querySelector('#w'); w.style.setProperty('--unit', unit + 'px'); w.style.width = units * unit + 'px'; const a = document.querySelector('.in-aside'), m = document.querySelector('.in-withaside-main'), c = getComputedStyle(a), q = a.getBoundingClientRect();
+        return [q.top >= m.getBoundingClientRect().bottom ? 'below' : 'beside', Math.round(q.width / unit), c.borderTopWidth, c.borderLeftWidth, ...[...a.children].map((e) => parseFloat(getComputedStyle(e).paddingLeft) / unit)]; }, [unit, units]);
+      for (const unit of [4, 5]) is(`An aside with no room beside the text is as wide as it, with a unit of ${unit}`, [await at(unit, 204), await at(unit, 140), await at(unit, 206)], [['below', 204, '1px', '0px', 6, 6], ['below', 140, '1px', '0px', 6, 6], ['beside', 75, '0px', '1px', 5, 5]]);
+      await p.setViewportSize({ width: 390, height: 800 }); is('On a phone it has the sides of a phone', await at(4, 97.5), ['below', 98, '1px', '0px', 4, 4]);
+    },
+    async () => {
+      const select = (more) => `h(Intent.Select, { label: 's', ${more} options: ['one', 'two'] })`, bar = (right) => `h(Intent.SectionBar, { title: 'a', right: ${right} })`;
+      const p = await open(`h('div', null, h('p', null, ${select('')}, ${select("size: 'sm',")}, h(Intent.Command, null, 'x'), h(Intent.Command, { size: 'xs' }, 'x')), ${[select("size: 'sm',"), "h(Intent.Command, { size: 'xs' }, 'x')", "h(Intent.Button, { size: 'sm' }, 'x')", "h(Intent.Button, { size: 'xs' }, 'x')", "'x'"].map(bar)})`), high = (s) => p.$$eval(s, (l) => l.map((e) => e.getBoundingClientRect().height));
+      is('Select and Command have two sizes', [await high('p select'), await high('p .in-command')], [[36, 32], [36, 28]]);
+      is('A bar keeps its height with a small control', await high('.in-bar'), [40, 40, 40, 40, 40]);
+      await p.setViewportSize({ width: 390, height: 800 }); is('Also on a phone', await high('.in-bar'), [40, 40, 40, 40, 40]);
+    },
     async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(true)); await p.click('.in-command code'); await p.waitForTimeout(80); is('Command says copied', [await p.getAttribute('.in-command', 'title'), await p.innerText('[role=status]')], ['Copied', 'Copied']); is('Command is one button, named by what it does', await p.$$eval('button', (b) => b.map((x) => x.getAttribute('aria-label'))), ['Copy intent next']); },
     async () => { const p = await open(`h(Intent.Command, null, 'intent next')`, 1200, clipboard(false)); await p.click('.in-command code'); await p.waitForTimeout(80); is('Command says when it was refused, and selects the text', [await p.innerText('.in-command-do'), await p.evaluate(() => String(getSelection()))], ['Not copied', 'intent next']); },
     async () => {

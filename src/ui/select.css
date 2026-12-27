@@ -2,6 +2,9 @@
 .in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-glint); font-size: var(--text); }
 .in-select:hover select:where(:not(:disabled)) { background: light-dark(var(--raised), var(--raised-over)); }
 .in-select .in-icon { position: absolute; right: calc(var(--unit) * 2.5); color: var(--ink-soft); pointer-events: none; }
+/* No wider than its longest choice, and it stays that wide beside a long title. */
+.in-select.is-sm { flex-shrink: 0; height: var(--control-sm); min-width: 0; max-width: 100%; }
+.in-select.is-sm select { height: var(--control-sm); padding: 0 calc(var(--unit) * 7.5) 0 var(--space-3); font-size: var(--small); } .in-select.is-sm .in-icon { right: var(--space-2); }
 .in-select.is-quiet, .in-select.is-quiet:is(:hover, :active) { min-width: 0; box-shadow: none; transform: none; }
 .in-select.is-quiet select { height: var(--control-sm); padding: 0 var(--space-6) 0 var(--space-2); border-color: transparent; background: transparent; box-shadow: none; font-size: var(--small); field-sizing: content; }
 .in-select.is-quiet .in-icon { right: var(--space-2); }

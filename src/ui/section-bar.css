@@ -1,4 +1,6 @@
 .in-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1\.5) var(--space-2); min-height: var(--bar-height); padding: var(--space-1\.5) var(--space-6); border-bottom: 1px solid var(--line); background: var(--band); font-size: var(--small); }
+/* A small control fits in the height of the bar: above and below it is only the room that is left. */
+.in-bar:has(:where(.in-btn-sm, .in-btn-xs, .in-select.is-sm, .in-command.is-xs)) { padding-top: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); padding-bottom: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); }
 .in-bar .in-seg { padding: 2px; } .in-bar .in-seg button { padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); }
 .in-bar-title { font-size: var(--small); font-weight: 600; color: var(--ink); }
 .in-bar-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
