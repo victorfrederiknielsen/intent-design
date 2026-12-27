@@ -107,3 +107,7 @@ The check looks at the types, measures the contrast of every theme, tries what t
 
 - The parts of a project are first proposals. The screens in `content.js` are drafts.
 - `Menu` has one level. A menu in a menu is left out until a screen needs it.
+
+## License
+
+[MIT](LICENSE). The text goes with every installed part, at the top of `theme.css`. The fonts have their own license, in `fonts/OFL.txt`, and so do the icons, in `NOTICE`.

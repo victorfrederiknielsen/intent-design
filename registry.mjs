@@ -14,7 +14,11 @@ globalThis.window = undefined;
 (0, eval)(fs.readFileSync(new URL('theme.js', import.meta.url), 'utf8'));
 const [light, dark] = ['zinc', 'zinc-dark'].map((id) => globalThis.Theme.THEMES.find((t) => t.id === id).values);
 const relations = read('css/theme.css'), from = relations.indexOf(':root, [data-scope] {');
-const theme = own(`/* The theme and the relations of the Intent design system. Change the values in the first block to make it yours.
+const terms = fs.readFileSync(new URL('LICENSE', import.meta.url), 'utf8').trim();
+const theme = `/*
+${terms}
+*/
+` + own(`/* The theme and the relations of the Intent design system. Change the values in the first block to make it yours.
    It is light or dark as \`color-scheme\` says, or a class or data-theme with that name. An element with data-scope can carry values of its own. */
 :root {
 ${Object.keys(light).map((k) => `  --${k}: light-dark(${light[k]}, ${dark[k]});`).join('\n')}
