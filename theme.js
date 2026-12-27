@@ -22,7 +22,9 @@
   RELATIONS.push(['asks-ground', 14, 'asks', 'ground', 'A row or a card that waits for you, and the word of a state that does.'],
     ['asks-over', 20, 'asks', 'ground', 'The same under the pointer.'],
     ['asks-fill', 26, 'asks', 'ground', 'A row that waits for you, when it is the one you are on.'],
-    ['asks-icon', 75, 'asks', 'ink', 'The icon of a row that waits for you.']);
+    ['asks-icon', 75, 'asks', 'ink', 'The icon of a row that waits for you.'],
+    ['active-ground', 14, 'active', 'ground', 'Behind the time of what works.'],
+    ['active-over', 36, 'active', 'ground', 'The light that passes there.']);
   // The pairs that must hold in every theme: text, ground, least contrast.
   var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5],
     // What stands in a step that goes on now: its words, a pull request in any state, and the marks.
@@ -31,6 +33,7 @@
   ['asks-ground', 'asks-over', 'asks-fill'].forEach(function (g) { CHECKS.push(['ink', g, 7], ['asks-ink', g, 4.5], ['asks-icon', g, 3], ['ink-soft', g, 4.5]); });
   // What else stands on a card or a step that waits: a state, pull requests, and the marks.
   ['asks-ground', 'asks-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5], ['done-ink', g, 4.5], ['failed-ink', g, 4.5], ['edge', g, 3], ['ink-faint', g, 3], ['active', g, 3]); });
+  ['active-ground', 'active-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5]); });
   var L = { active: '#155dfc', asks: '#d97706', done: '#16a34a', failed: '#dc2626' }, D = { active: '#6ea0fb', asks: '#f5b13d', done: '#4ade80', failed: '#f28587' };
   function t(id, name, dark, ground, ink, states) { return { id: id, name: name, dark: dark, values: Object.assign({ ground: ground, ink: ink }, states || (dark ? D : L)) }; }
   var THEMES = [
