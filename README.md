@@ -16,7 +16,7 @@ npx shadcn@latest add https://victorfrederiknielsen.github.io/intent-design/r/bu
 import { Button } from '@/components/intent/button'
 ```
 
-The page of each part in the guide has its command. Parts without one follow. Output, Diff and Icon have no page: they are `output` and `icon`.
+The page of each part in the guide has its command. Output, Diff and Icon have no page: they are `output` and `icon`.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
 - **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.

@@ -53,8 +53,10 @@ export function editor(root: HTMLElement, tell: () => void) {
     if (cell) return cell;
     const p = find('p, h1, h2, h3, h4, h5, h6'), li = find('li');
     if (li && (!p || !li.contains(p) || li.firstElementChild === p)) return li;
-    return p || top(n);
+    return p || top(n) || root.firstElementChild as HTMLElement;
   }
+  /** A caret that stands between two lines goes to the one that follows, or to the end of the last. */
+  function settle() { const r = range(); if (!r || !r.collapsed || r.startContainer !== root) return; const n = root.childNodes[r.startOffset]; if (n) toStart(n); else if (root.lastChild) toEnd(root.lastChild); }
   /** Only the words of an item, without the list under it. */
   function own(u: HTMLElement) { const r = document.createRange(); r.selectNodeContents(u); if (u.localName === 'li') { const sub = u.querySelector('ul, ol, pre, blockquote'); if (sub) r.setEndBefore(sub); } return r; }
   function empty(u: HTMLElement) { return words(own(u).toString()).trim() === ''; }
@@ -238,8 +240,9 @@ export function editor(root: HTMLElement, tell: () => void) {
     });
   }
   function enter() {
+    settle();
     let r = range()!;
-    if (!r.collapsed) { document.execCommand('delete'); tidy(); r = range()!; }
+    if (!r.collapsed) { document.execCommand('delete'); tidy(); settle(); r = range()!; }
     let u = unit(r.startContainer);
     const tag = u.localName;
     if (tag === 'pre') {
@@ -316,13 +319,14 @@ export function editor(root: HTMLElement, tell: () => void) {
     });
   }
   function paste(text: string, read: (text: string) => readonly { view: ReactNode }[]) {
+    settle();
     let r = range();
     if (!r || !text) return;
     snap();
     let u = unit(r.startContainer);
     const url = /^https?:\/\/\S+$/.test(text.trim()) && text.trim();
     if (url && !r.collapsed && !within(r.startContainer, 'pre')) { past.pop(); return form('a', url); }
-    if (!r.collapsed) { document.execCommand('delete'); tidy(); r = range()!; u = unit(r.startContainer); }
+    if (!r.collapsed) { document.execCommand('delete'); tidy(); settle(); r = range()!; u = unit(r.startContainer); }
     if (u.localName === 'pre' || within(r.startContainer, 'code')) { type(u.localName === 'pre' ? text.replace(/\r\n?/g, '\n') : text.replace(/\s+/g, ' ')); return tell(); }
     const all = drawn(read(text)), cell = /^t[dh]$/.test(u.localName);
     if (!all.length) { type(/\n/.test(text) ? ' ' : text); return tell(); }
@@ -344,7 +348,7 @@ export function editor(root: HTMLElement, tell: () => void) {
   /** What is marked, or nothing inside code. */
   function clip() { const r = range()!; return unit(r.startContainer).localName === 'pre' ? null : make('div', [r.cloneContents()]); }
   return {
-    snap, tidy, turn, form, has, within, unit, top, before, after, empty, enter, erase, sign, paste, more, less, leave, type, range, put, toStart, toEnd, clip, was, fill,
+    snap, settle, tidy, turn, form, has, within, unit, top, before, after, empty, enter, erase, sign, paste, more, less, leave, type, range, put, toStart, toEnd, clip, was, fill,
     undo() { back(past, next); }, redo() { back(next, past); },
   };
 }

@@ -4740,7 +4740,15 @@
 			if (cell) return cell;
 			const p = find("p, h1, h2, h3, h4, h5, h6"), li = find("li");
 			if (li && (!p || !li.contains(p) || li.firstElementChild === p)) return li;
-			return p || top(n);
+			return p || top(n) || root.firstElementChild;
+		}
+		/** A caret that stands between two lines goes to the one that follows, or to the end of the last. */
+		function settle() {
+			const r = range();
+			if (!r || !r.collapsed || r.startContainer !== root) return;
+			const n = root.childNodes[r.startOffset];
+			if (n) toStart(n);
+			else if (root.lastChild) toEnd(root.lastChild);
 		}
 		/** Only the words of an item, without the list under it. */
 		function own(u) {
@@ -5066,10 +5074,12 @@
 			});
 		}
 		function enter() {
+			settle();
 			let r = range();
 			if (!r.collapsed) {
 				document.execCommand("delete");
 				tidy();
+				settle();
 				r = range();
 			}
 			let u = unit(r.startContainer);
@@ -5222,6 +5232,7 @@
 			});
 		}
 		function paste(text, read) {
+			settle();
 			let r = range();
 			if (!r || !text) return;
 			snap();
@@ -5234,6 +5245,7 @@
 			if (!r.collapsed) {
 				document.execCommand("delete");
 				tidy();
+				settle();
 				r = range();
 				u = unit(r.startContainer);
 			}
@@ -5273,6 +5285,7 @@
 		}
 		return {
 			snap,
+			settle,
 			tidy,
 			turn,
 			form,
@@ -5728,12 +5741,14 @@
 			}
 		}
 		function key(x) {
-			const e = ed.current, k = x.key, s = state.current.slash, r = e.range(), stop = () => {
+			const e = ed.current, k = x.key, s = state.current.slash, stop = () => {
 				x.preventDefault();
 				x.stopPropagation();
 			};
 			if (x.nativeEvent.isComposing) return;
 			if (p.picking) return choose(x, stop);
+			if (live) e.settle();
+			const r = e.range();
 			if (!live || !r) return;
 			if (s && menu.length) {
 				if (k === "ArrowDown" || k === "ArrowUp") {

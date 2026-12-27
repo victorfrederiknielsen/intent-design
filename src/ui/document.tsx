@@ -177,9 +177,11 @@ export function Document(p: DocumentProps) {
     else if (k === 'Enter' && at >= 0) { stop(); pick(all[at], true); }
   }
   function key(x: KeyboardEvent) {
-    const e = ed.current, k = x.key, s = state.current.slash, r = e.range(), stop = () => { x.preventDefault(); x.stopPropagation(); };
+    const e = ed.current, k = x.key, s = state.current.slash, stop = () => { x.preventDefault(); x.stopPropagation(); };
     if (x.nativeEvent.isComposing) return;
     if (p.picking) return choose(x, stop);
+    if (live) e.settle();
+    const r = e.range();
     if (!live || !r) return;
     if (s && menu.length) {
       if (k === 'ArrowDown' || k === 'ArrowUp') { stop(); return setSlash({ ...s, i: (s.i + (k === 'ArrowDown' ? 1 : -1) + menu.length) % menu.length }); }
