@@ -42,6 +42,7 @@
   --active-over: color-mix(in oklab, var(--active) 36%, var(--ground));
   --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
   --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --turned: color-mix(in oklab, var(--ink) 46%, var(--ground));
   --asks-main: color-mix(in oklab, var(--asks) 42%, var(--ground));
   --asks-main-over: color-mix(in oklab, var(--asks) 44%, var(--ground));
   --asks-lit: color-mix(in oklab, var(--asks) 22%, var(--ground));
@@ -71,7 +72,11 @@
   --press-ink: light-dark(var(--ground), var(--ink));
   /* On a dark ground a shadow hardly shows. There a raised thing is lighter instead, and its top edge catches the light. */
   --shadow-glint: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .14));
-  --shadow-sunk: inset 0 1px 3px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .5));
+  /* What is sunk has an edge in a light theme. In a dark one it is a well: darker than the page, in shadow at the top, and its lower rim catches the light. */
+  --sunk: light-dark(var(--ground), color-mix(in oklab, var(--ground) 74%, black)); --sunk-edge: light-dark(var(--edge), transparent); --sunk-edge-over: light-dark(var(--ink), transparent);
+  --shadow-well: inset 0 2px 5px light-dark(transparent, rgb(0 0 0 / .9)), inset 0 1px 1px light-dark(transparent, rgb(0 0 0 / .7)), 0 1px 0 light-dark(transparent, rgb(255 255 255 / .17)), 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .055));
+  --shadow-well-over: 0 1px 0 light-dark(transparent, rgb(255 255 255 / .32)), var(--shadow-well);
+  --shadow-sunk: inset 0 1px 3px light-dark(rgb(0 0 0 / .14), transparent), var(--shadow-well);
   --shadow-raised: var(--shadow-glint), 0 1px 1px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4)), 0 2px 5px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .45));
   --shadow-lifted: var(--shadow-glint), 0 2px 2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .4)), 0 6px 14px -2px light-dark(rgb(0 0 0 / .28), rgb(0 0 0 / .7));
   --shadow-md: 0 4px 10px -2px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .6)); --shadow-lg: 0 12px 28px -6px light-dark(rgb(0 0 0 / .24), rgb(0 0 0 / .75));
@@ -170,29 +175,31 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 
 .in-field { display: flex; flex-direction: column; gap: var(--space-1\.5); }
 .in-field label { font-size: var(--small); font-weight: 500; }
-.in-input { width: 100%; height: var(--control); padding: 0 var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--ground); box-shadow: var(--shadow-sunk); font-size: var(--text); }
-.in-input:hover { border-color: var(--ink); }
+.in-input { width: 100%; height: var(--control); padding: 0 var(--space-3); border: 1px solid var(--sunk-edge); border-radius: var(--radius-md); background: var(--sunk); box-shadow: var(--shadow-sunk); font-size: var(--text); }
+.in-input:hover:not(:disabled) { border-color: var(--sunk-edge-over); box-shadow: var(--shadow-well-over), var(--shadow-sunk); }
+.in-input:disabled { opacity: .5; }
 .in-textarea { height: auto; padding: var(--space-2) var(--space-3); resize: vertical; }
 .in-input::placeholder, .in-composer textarea::placeholder, .in-palette input::placeholder { color: var(--ink-faint); opacity: 1; }
-.in-input[aria-invalid] { border-color: var(--failed); }
+.in-input[aria-invalid], .in-input[aria-invalid]:hover:not(:disabled) { border-color: light-dark(var(--failed), transparent); background: light-dark(var(--ground), color-mix(in oklab, var(--failed) 15%, var(--sunk))); box-shadow: 0 1px 0 light-dark(transparent, var(--failed)), var(--shadow-sunk); }
 .in-hint { font-size: var(--small); color: var(--ink-soft); }
 .in-hint.is-error { color: var(--failed-ink); }
 .in-select { position: relative; display: inline-flex; border-radius: var(--radius-md); align-items: center; min-width: calc(var(--unit) * 36); }
-.in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-glint); font-size: var(--text); }
+.in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-glint); font-size: var(--text); }
+.in-select:hover select:where(:not(:disabled)) { background: light-dark(var(--raised), var(--raised-over)); }
 .in-select .in-icon { position: absolute; right: calc(var(--unit) * 2.5); color: var(--ink-soft); pointer-events: none; }
-.in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--edge); --slide: calc(var(--unit) * 4); }
-.in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: var(--hover); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
-.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: var(--raised); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
-.in-switch input:checked { --off: var(--ink); background: var(--ink); }
-.in-switch input:checked::before { background: var(--ground); transform: translateX(var(--slide)); }
-.in-switch:hover input:not(:disabled) { --off: var(--ink); }
+.in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--sunk-edge); --slide: calc(var(--unit) * 4); }
+.in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: light-dark(var(--ground), var(--turned)); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
+.in-switch input:checked { --off: var(--sunk-edge-over); background: light-dark(var(--ink), var(--turned)); }
+.in-switch input:checked::before { background: light-dark(var(--ground), var(--ink-soft)); transform: translateX(var(--slide)); }
+.in-switch:hover input:not(:disabled) { --off: var(--sunk-edge-over); }
 .in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
 .in-switch:active input:not(:disabled)::before { box-shadow: none; }
 .in-switch input:disabled, .in-switch input:disabled::before { box-shadow: none; opacity: .5; }
 .in-setting { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
 .in-setting-words { flex: 0 1 calc(var(--unit) * 160); min-width: 0; } .in-setting-words strong { font-size: var(--strong); font-weight: 600; } .in-setting-words p { color: var(--ink-soft); } .in-setting-words .in-row-meta { margin: 0; }
 .in-switch.is-off { color: var(--ink-faint); cursor: default; }
-.in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--hover); box-shadow: var(--shadow-sunk); }
+.in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid light-dark(var(--line), transparent); border-radius: var(--radius-lg); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
 .in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }
@@ -200,12 +207,12 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 .in-choice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); cursor: pointer; }
 .in-choice:hover { background: var(--hover); }
 .in-choice:has(:checked) { background: var(--band); }
-.in-choice input { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: var(--space-4); height: var(--space-4); margin: var(--space-0\.5) 0 0; border: 1px solid var(--edge); border-radius: var(--radius-full); background: var(--raised); cursor: inherit; }
-.in-choice input:checked { border-color: var(--ink); background: var(--ground); }
-.in-choice input:checked::before { content: ''; border: calc(var(--unit) * 1.25) solid var(--ink); border-radius: var(--radius-full); }
+.in-choice input { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: var(--space-4); height: var(--space-4); margin: var(--space-0\.5) 0 0; border: 1px solid var(--sunk-edge); border-radius: var(--radius-full); background: var(--sunk); box-shadow: var(--shadow-well); cursor: inherit; }
+.in-choice input:checked { border-color: var(--sunk-edge-over); }
+.in-choice input:checked::before { content: ''; border: calc(var(--unit) * 1.25) solid light-dark(var(--ink), var(--ink-soft)); border-radius: var(--radius-full); }
 /* The focus goes round the row, so a mark without a dot never looks chosen. */
 .in-choice:has(:focus-visible) { outline: 2px solid var(--edge); outline-offset: -2px; } .in-choice input:focus-visible { outline: none; }
-.in-choice:hover input:not(:disabled) { border-color: var(--ink); }
+.in-choice:hover input:not(:disabled) { border-color: var(--sunk-edge-over); box-shadow: var(--shadow-well-over); }
 .in-choice-words { flex: 0 1 var(--measure); min-width: 0; overflow-wrap: anywhere; color: var(--ink-soft); } .in-choice-words > * { display: block; } .in-choice-words strong { font-weight: 500; color: var(--ink); }
 .in-choices.is-off .in-choice { cursor: default; } .in-choices.is-off .in-choice:not(:has(:checked)) { background: none; } .in-choices.is-off .in-choice-words > * { color: var(--ink-faint); } .in-choices.is-off input { opacity: .5; }
 /* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */

@@ -237,6 +237,19 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('A button has no stroke in a dark theme', await stroke(), [false, false]); await against('zinc'); is('It has one in a light theme', await stroke(), [true, true]);
     },
     async () => {
+      const p = await open(`h('div', null, h(Intent.Field, { label: 'a' }), h(Intent.Select, { label: 'b', options: ['b'] }), h(Intent.Switch, null, 'c'), h(Intent.Segmented, { label: 'd', options: ['d', 'e'] }), h(Intent.Choices, { label: 'f', options: ['f', 'g'] }), h(Intent.Field, { label: 'h', error: 'i' }), h(Intent.Field, { label: 'j', disabled: true }))`);
+      const wear = (id) => p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; }, id);
+      const all = '.in-input, .in-select select, .in-switch input, .in-seg, .in-choice input', lines = () => p.$$eval(all, (l) => l.map((e) => !/, 0\)|\/ 0\)/.test(getComputedStyle(e).borderTopColor)));
+      await p.addStyleTag({ content: '* { transition: none !important; }' });
+      for (const id of ['zinc-dark', 'stroopwafel-dark', 'blueprint']) {
+        await wear(id); is(`Nothing in a form has a stroke in ${id}`, [...new Set(await lines())], [false]);
+        const [well, page] = await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), light = (v) => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((a, b) => a + b); }; return ['.in-input', ':root'].map((s) => light(getComputedStyle(document.querySelector(s)).backgroundColor)); }); is(`What you type in is darker than the page in ${id}`, well < page, true);
+        is(`An error still looks different in ${id}`, await p.$$eval('.in-input', (l) => getComputedStyle(l[0]).backgroundColor !== getComputedStyle(l[1]).backgroundColor && getComputedStyle(l[0]).boxShadow !== getComputedStyle(l[1]).boxShadow), true);
+      }
+      await wear('zinc'); is('All of it has one in a light theme', [...new Set(await lines())], [true]);
+      is('A field you cannot use fades', await p.$$eval('.in-input', (l) => l.map((e) => getComputedStyle(e).opacity)), ['1', '1', '0.5']);
+    },
+    async () => {
       const two = `h(Intent.Button, null, 'a'), h(Intent.Button, { variant: 'outline' }, 'b')`, at = `h('div', null, h('section', null, ${two}), h(Intent.Ask, { title: 'c', actions: h('i', null, ${two}) }), h(Intent.Decision, { open: true, when: 'now', title: 'd', actions: h('i', null, ${two}) }), h(Intent.LineNote, { tone: 'fail', action: h('i', null, ${two}) }, 'e'), h(Intent.Ask, { title: 'f' }, h('dialog', { open: true }, ${two})))`;
       for (const colorScheme of ['dark', 'light']) {
         const p = await open(at, 1200, null, { colorScheme }), t = (l) => Promise.all(l.map(p.token)), dark = colorScheme === 'dark';
