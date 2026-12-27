@@ -186,9 +186,9 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       // The page itself writes down when the part was drawn and when its word came: how fast it is read here does not count.
       const saw = `window.SAW = {}; new MutationObserver(() => { const e = document.querySelector('#t .in-loading'); if (!e) return; SAW.drawn ??= performance.now(); if (e.textContent) SAW.word ??= performance.now(); }).observe(document, { childList: true, subtree: true, characterData: true })`;
-      const p = await open(`h('div', null, h(Intent.Loading), h(Intent.Working, { label: 'Works' }))`, 1200, saw), moves = () => p.$eval('.in-working i', (i) => getComputedStyle(i).animationName);
+      const p = await open(`h('div', null, h(Intent.Loading), h(Intent.Working, { label: 'Works' }))`, 1200, saw), moves = () => p.$eval('.in-working', (i) => getComputedStyle(i).animationName);
       await p.waitForFunction(() => window.SAW.word); const { drawn, word } = await p.evaluate(() => window.SAW);
-      is('Loading waits a second before it shows', word - drawn > 990 || `${Math.round(word - drawn)} ms`, true); is('and then says so', await p.innerText('.in-loading'), 'Loading');
+      is('Loading waits a second before it shows', word - drawn > 990 || `${Math.round(word - drawn)} ms`, true); is('and then says so', await p.locator('.in-loading').ariaSnapshot(), '- status: Loading');
       is('Working moves', await moves(), 'in-working'); await p.emulateMedia({ reducedMotion: 'reduce' }); is('and stands still for who wants that', await moves(), 'none');
     },
     async () => {
@@ -361,23 +361,23 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       const five = ['done', 'now', 'next', 'stopped', 'you'], p = await open(`h('div', null, h(Intent.Process, { label: 'All', again: 'Then again', steps: ${JSON.stringify(five)}.map((state) => ({ state, name: state, came: state === 'now' ? h(Intent.Process, { line: true, label: 'Inside', steps: [{ state: 'done', name: 'x' }, { state: 'stopped', name: 'y' }] }) : 'came' })) }), h('p', null, 'after'))`);
       const li = '.in-process > li', css = (e, k) => p.$$eval(e, (l, k) => l.map((x) => getComputedStyle(x)[k]), k), now = () => p.$$eval('[aria-current]', (l) => l.map((e) => [e.getAttribute('aria-current'), e.querySelector('.in-process-name').textContent]));
-      is('Every state is said before the name', await p.$$eval(li, (l) => l.map((e) => e.children[0].textContent + e.children[1].textContent)), ['Done: done', 'Now: now', 'To come: next', 'Stopped: stopped', 'Waits for you: you', 'Then again']);
-      is('Every state has a shape of its own', await p.$$eval(li, (l) => new Set(l.slice(0, 5).map((e) => { const m = e.firstChild, b = getComputedStyle(m, '::before'); return [m.querySelector('svg')?.innerHTML, b.content, b.width, b.outlineStyle].join(); })).size), 5);
+      is('Every state is said before the name', await p.$$eval(li, (l) => l.map((e) => e.children[0].textContent + e.children[1].textContent)), ['Done: done', '···Now: now', 'To come: next', 'Stopped: stopped', 'Waits for you: you', 'Then again']);
+      is('Every state has a shape of its own', await p.$$eval(li, (l) => new Set(l.slice(0, 5).map((e) => { const m = e.firstChild, b = getComputedStyle(m, '::before'); return [m.querySelector('svg, .in-working')?.innerHTML, b.content, b.width, b.outlineStyle].join(); })).size), 5);
       is('The step it is at is the current one, also in a process inside a step', await now(), [['step', 'now'], ['step', 'y']]);
       is('No rule between the steps, and one that closes them', [await css(li, 'borderTopWidth'), await css(li, 'borderBottomWidth'), await css('.in-process', 'borderBottomWidth')], [Array(6).fill('0px'), Array(6).fill('0px'), ['1px']]);
       const ground = await css(li, 'backgroundColor'); is('Only the step that is now has a ground', ground.map((g) => g !== 'rgba(0, 0, 0, 0)'), [false, true, false, false, false, false]);
       const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-      is('The dot and the ring are there without colours', await p.$eval('.is-now > .in-process-mark', (e) => { const s = getComputedStyle(e, '::before'); return [matchMedia('(forced-colors: active)').matches, s.borderTopStyle, s.outlineStyle, s.boxShadow]; }), [true, 'solid', 'solid', 'none']);
+      is('The sign of work can be read without colours', await p.$eval('.is-now .in-working', (e) => [matchMedia('(forced-colors: active)').matches, getComputedStyle(e).color !== 'rgba(0, 0, 0, 0)']), [true, true]);
     },
     async () => {
       const step = "{ state: 'now', name: 'Fix', round: '2 of 3', by: 'Subagent', end: '6 min', back: 'Then back to Review' }", steps = `[{ state: 'done', name: 'Build', by: 'claude', end: '13:02', came: 'Committed' }, { state: 'done', name: 'Review' }, ${step}, { name: 'Open' }]`;
       const p = await open(`h('div', null, h(Intent.Process, { steps: ${steps} }), h('div', { id: 'box' }, h(Intent.Process, { line: true, label: 'Way', steps: ${steps}.map(({ end, ...s }) => s) })), h('div', { id: 'way' }, h(Intent.Process, { line: true, steps: [{ name: 'Build' }, { name: 'Open' }] })), h('div', { style: { display: 'flex' } }, h(Intent.Process, { line: true, label: 'In a row', steps: ${steps}.map(({ end, ...s }) => s) })))`);
       const line = '#box li', seen = (box) => p.$$eval(box + ' .in-process-name', (l) => l.filter((e) => e.getBoundingClientRect().width > 1).map((e) => e.textContent));
-      is('In full it says who, when, what came of it and where it goes back to', await p.$$eval('.in-process > li', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ').trim())), ['Done: Build claude 13:02 Committed', 'Done: Review', 'Now: Fix, round 2 of 3 Subagent 6 min Then back to Review', 'To come: Open']);
-      is('On one line only the names and the round, and no room for a time', [await p.locator('.in-process-line :is(.in-process-end, .has-time)').count(), await p.$$eval(line, (l) => l.map((e) => e.textContent)), await seen('#box')], [0, ['Done: Build', 'Done: Review', 'Now: Fix, round 2 of 3', 'To come: Open'], ['Build', 'Review', 'Fix, round 2 of 3', 'Open']]);
+      is('In full it says who, when, what came of it and where it goes back to', await p.$$eval('.in-process > li', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ').trim())), ['Done: Build claude 13:02 Committed', 'Done: Review', '··· Now: Fix, round 2 of 3 Subagent 6 min Then back to Review', 'To come: Open']);
+      is('On one line only the names and the round, and no room for a time', [await p.locator('.in-process-line :is(.in-process-end, .has-time)').count(), await p.$$eval(line, (l) => l.map((e) => e.textContent)), await seen('#box')], [0, ['Done: Build', 'Done: Review', '···Now: Fix, round 2 of 3', 'To come: Open'], ['Build', 'Review', 'Fix, round 2 of 3', 'Open']]);
       const flat = () => p.$$eval(line, (l) => new Set(l.map((e) => { const b = e.getBoundingClientRect(); return Math.round(b.top + b.height / 2); })).size); is('It is one line', await flat(), 1);
       await p.evaluate(() => { for (const id of ['box', 'way']) document.getElementById(id).style.width = '260px'; });
-      is('In a narrow place every mark stays, and the word of the step it is at', [await p.$$eval('#box .in-process-mark', (l) => l.filter((e) => e.getBoundingClientRect().width === 16).length), await seen('#box'), await flat()], [4, ['Fix, round 2 of 3'], 1]);
+      is('In a narrow place every mark stays, and the word of the step it is at', [await p.$$eval('#box .in-process-mark', (l) => l.filter((e) => e.getBoundingClientRect().width >= 16).length), await seen('#box'), await flat()], [4, ['Fix, round 2 of 3'], 1]);
       is('The others are still read out', (await p.locator('#box ol').ariaSnapshot()).match(/Build|Review|Open/g), ['Build', 'Review', 'Open']); is('A way that nothing is on keeps its words', await seen('#way'), ['Build', 'Open']);
       is('In a row of other things it has a width', await p.getByRole('list', { name: 'In a row' }).evaluate((e) => e.getBoundingClientRect().width > 300), true);
       await p.setViewportSize({ width: 390, height: 800 }); is('No sideways scroll on a phone', await p.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -391,8 +391,8 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       const p = await open(`h(() => { const [t, set] = React.useState(['35m', undefined]); window.time = (a, b) => ReactDOM.flushSync(() => set([a, b])); const steps = (x) => [{ state: 'done', name: 'Build', end: x }, { state: 'done', name: 'Review', round: '2 of 3', end: x }, { state: 'now', name: 'Fix' }, { name: 'Open' }];
         return h('div', null, h('div', { id: 'some' }, h(Intent.Process, { line: true, label: 'Some', steps: steps(t[0]) })), h('div', { id: 'timed' }, h(Intent.Process, { line: true, timed: true, label: 'Timed', steps: steps(t[1]) })), h(Intent.Process, { steps: [{ state: 'done', name: 'Full', end: '35m' }] }), h('p', { id: 'after' }, 'after')); })`);
-      const read = (id) => p.$$eval(`#${id} li`, (l) => l.map((e) => e.textContent)), none = ['Done: Build', 'Done: Review, round 2 of 3', 'Now: Fix', 'To come: Open'];
-      is('A time is read after the state, the name and the round', await read('some'), ['Done: Build, 35m', 'Done: Review, round 2 of 3, 35m', 'Now: Fix', 'To come: Open']);
+      const read = (id) => p.$$eval(`#${id} li`, (l) => l.map((e) => e.textContent)), none = ['Done: Build', 'Done: Review, round 2 of 3', '···Now: Fix', 'To come: Open'];
+      is('A time is read after the state, the name and the round', await read('some'), ['Done: Build, 35m', 'Done: Review, round 2 of 3, 35m', '···Now: Fix', 'To come: Open']);
       is('Room for a time says nothing', await read('timed'), none);
       const look = (at) => p.locator(at).first().evaluate((e) => { const s = getComputedStyle(e); return [s.fontSize, s.color, s.fontWeight, s.fontVariantNumeric]; }); is('It looks as in the full form', await look('#some .in-process-end').catch(() => null), await look('.in-process > li > .in-process-end'));
       // Every place but that of the times themselves, and the line that fills what they leave.
@@ -427,7 +427,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('It shows what it asks and not the place; without it the place stays', [await row.nth(0).locator('.in-place').count(), await row.nth(4).locator('.in-place').count()], [0, 1]);
       is('The row has the colour, and more of it where you are', [await ground(0), await ground(1), await ground(2)], [wait, here, wait]);
       is('Where you are is also heavier', [await look(0, '.in-nav-label', 'fontWeight'), await look(1, '.in-nav-label', 'fontWeight')], ['400', '500']);
-      is('An icon, a state and the sign of work take the colour', [await look(0, '.in-icon', 'color'), await look(1, '.in-path-mark .in-icon', 'color'), await look(3, '.in-working i', 'backgroundColor')], [icon, icon, icon]);
+      is('An icon and a state take the colour', [await look(0, '.in-icon', 'color'), await look(1, '.in-path-mark .in-icon', 'color')], [icon, icon]); is('The sign of work stays blue', (await look(3, '.in-working', 'backgroundImage')).includes(await token('active-over')), true);
       is('The word has the ink of asks, a weight heavier', [await look(0, '.in-nav-asks', 'color'), await look(0, '.in-nav-asks', 'fontWeight')], [await token('asks-ink'), '500']);
       is('A row that asks nothing is as it was', [await ground(4), await ground(5), await look(4, '.in-icon', 'color'), await row.nth(4).getAttribute('class')], [clear, await token('fill'), await token('ink-soft'), 'in-nav-item']);
       for (const [i, want] of [[0, over], [1, here]]) { await row.nth(i).hover(); await still(); is('Under the pointer it keeps its colour, and where you are stays the strongest, row ' + i, await ground(i), want); }
@@ -438,7 +438,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const p = await open(`h('div', { style: { width: 320 } }, h(Intent.Team, { groups: [{ items: [{ id: 1, title: 'Orchestrator', lead: true, state: 'talk', current: true, asks: 'Needs you', end: '2 min', items: [{ id: 2, title: 'Tell the owner', works: true, asks: 'Needs you' }, { id: 3, title: 'Review', works: true, end: '3 min' }], past: { label: 'Finished', items: [] } }] }, { title: 'Yours', items: [{ id: 4, title: 'Tests', state: 'talk', asks: 'Needs you' }, { id: 5, title: 'Import', state: 'talk' }] }] }))`);
       const line = (t) => p.locator('a.in-team-line', { hasText: t }), [wait, over, here, icon] = await Promise.all(['asks-ground', 'asks-over', 'asks-fill', 'asks-icon'].map(p.token));
       is('A line that waits for you has the ground, also under another; where you are has more', [await p.look(line('Tests')), await p.look(line('Tell')), await p.look(line('Orch'))], [wait, wait, here]);
-      is('Its icon or the sign of work has the colour; another sign keeps its own', [await p.look(line('Tests').locator('svg'), 'color'), await p.look(line('Tell').locator('i').first()), await p.look(line('Review').locator('i').first())], [icon, icon, await p.token('active')]);
+      const sign = (t) => p.look(line(t).locator('.in-working'), 'backgroundImage'); is('Its icon has the colour, and the sign of work stays blue', [await p.look(line('Tests').locator('svg'), 'color'), await sign('Tell') === await sign('Review')], [icon, true]);
       is('What it asks is in its name, instead of the time, and there is no dot', [(await p.locator('.in-team').ariaSnapshot()).match(/link "[^"]*"/g), await p.locator('.in-dot').count()], [['link "Orchestrator Needs you"', 'link "Works Tell the owner Needs you"', 'link "Works Review 3 min"', 'link "Tests Needs you"', 'link "Import"'], 0]);
       is('A line that asks nothing is plain', [await p.look(line('Import')), await p.look(line('Import').locator('svg'), 'color')], ['rgba(0, 0, 0, 0)', await p.token('ink-soft')]);
       for (const [t, want] of [['Tests', over], ['Tell', over], ['Orch', here], ['Import', await p.token('hover')]]) { await line(t).hover(); await p.still(); is('Under the pointer: ' + t, await p.look(line(t)), want); }
@@ -482,27 +482,28 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.click('[aria-label="Hide the sidebar"]'); is('Folded it keeps the colour and its name', [await p.look(it.nth(0)), await it.nth(0).getAttribute('title')], [await p.token('asks-ground'), 'Links, needs you, 1']);
     },
     async () => {
-      const p = await open(`h('p', null, 'x')`), say = (l, total) => p.evaluate(([l, t]) => l.map((s) => Intent.duration(s * 1000, t)), [l, total]);
-      is('How long, in one form that keeps its seconds', await say([-5, 0, 42.9, 59, 60, 65, 3599, 3600, 11565, 93850]), ['0s', '0s', '42s', '59s', '1m 0s', '1m 5s', '59m 59s', '1h 0m 0s', '3h 12m 45s', '26h 4m 10s']);
-      is('A total has no seconds from a minute on', await say([0, 42, 60, 3060, 3600, 10800, 23040, 93850], true), ['0s', '42s', '1m', '51m', '1h', '3h', '6h 24m', '26h 4m']);
+      const p = await open(`h('p', null, 'x')`), say = (l) => p.evaluate((l) => l.map((s) => Intent.duration(s * 1000)), l);
+      is('How long something took has no seconds from a minute on', await say([-5, 42.9, 60, 3060, 3600, 10800, 23040, 93850]), ['0s', '42s', '1m', '51m', '1h', '3h', '6h 24m', '26h 4m']);
       is('What is not a number has no form', await p.evaluate(() => [undefined, null, NaN, Infinity, '5'].map((v) => Intent.duration(v))), ['', '', '', '', '']);
     },
     async () => {
-      const p = await open(`h(() => { const [l, set] = React.useState([]); window.show = set; return h('div', null, l.map((since, i) => h(Intent.Working, { key: i, label: 'Works', since }))); })`), show = (l) => p.evaluate((l) => { ReactDOM.flushSync(() => show(l)); return [...document.querySelectorAll('.in-working')].map((e) => e.parentElement.querySelector(':scope > .in-time')?.textContent ?? null); }, l);
+      const p = await open(`h(() => { const [l, set] = React.useState([]); window.show = set; return h('div', null, l.map((since, i) => h(Intent.Working, { key: i, label: 'Works', since }))); })`), show = (l) => p.evaluate((l) => { ReactDOM.flushSync(() => show(l)); return [...document.querySelectorAll('.in-working')].map((e) => e.textContent); }, l);
       await p.evaluate(() => { Date.now = () => Date.UTC(2026, 11, 23, 18, 50, 41); });
-      is('A moment is UTC text, text with a zone or milliseconds; one to come is 0s', await show(['2026-12-23 18:49:36', '2026-12-23T18:49:36.500Z', '2026-12-23 19:49:36+01:00', Date.UTC(2026, 11, 23, 18, 49, 36), '2026-12-23 19:00:00']), ['1m 5s', '1m 5s', '1m 5s', '1m 5s', '0s']);
-      is('Without a moment that is known there is only the sign', await show([undefined, null, '', 0, 'soon', '2026-99-99 10:00:00']), Array(6).fill(null));
-      is('The sign is said and the time is not', [await show(['2026-12-23 18:49:36']), await p.locator('#t').ariaSnapshot()], [['1m 5s'], '- img "Works"']);
+      is('A moment is UTC text, text with a zone or milliseconds; one to come is 0s', await show(['2026-12-23 18:49:36', '2026-12-23T18:49:36.500Z', '2026-12-23 19:49:36+01:00', Date.UTC(2026, 11, 23, 18, 49, 36), '2026-12-23 19:00:00']), ['1m', '1m', '1m', '1m', '0s']);
+      is('A state that is only a time is still said', await p.evaluate(() => { const b = document.body.appendChild(document.createElement('div')); b.id = 's'; ReactDOM.flushSync(() => ReactDOM.createRoot(b).render(h(Intent.Status, { tone: 'running', since: Date.now() - 740000 }))); return [b.textContent, b.querySelector('[role=img]').getAttribute('aria-label')]; }), ['12m', 'Works']); await p.evaluate(() => document.getElementById('s').remove());
+      is('Never more than three characters', await p.evaluate(() => { const now = Date.now(); ReactDOM.flushSync(() => show([59, 60, 3599, 3600, 359999, 360000, 8640000].map((s) => now - s * 1000))); return [...document.querySelectorAll('.in-working')].map((e) => e.textContent); }), ['59s', '1m', '59m', '1h', '99h', '4d', '100d']);
+      is('Without a moment that is known there are three dots', await show([undefined, null, '', 0, 'soon', '2026-99-99 10:00:00']), Array(6).fill('···'));
+      is('The sign is said and the time is not', [await show(['2026-12-23 18:49:36']), await p.locator('#t').ariaSnapshot()], [['1m'], '- img "Works"']);
     },
     async () => {
       const init = () => { window.waits = new Set(); const s = setTimeout, c = clearTimeout; window.setTimeout = (f, ms, ...a) => { const id = s(() => { waits.delete(id); f(...a); }, ms); if (new Error().stack.includes('components.js')) waits.add(id); return id; }; window.clearTimeout = (id) => { waits.delete(id); c(id); }; };
-      const p = await open(`h(() => { const [n, set] = React.useState(3); window.show = set; return h('div', null, Array.from({ length: n }, (_, i) => h(Intent.Elapsed, { key: i, since: START - i * 60000 }))); })`, 1200, `(${init})(); window.START = Date.now()`), secs = () => p.$$eval('.in-time', (l) => l.map((e) => { const m = /(?:(\d+)m )?(\d+)s/.exec(e.textContent); return (m[1] || 0) * 60 + +m[2]; })), timers = () => p.evaluate(() => waits.size);
-      const from = await secs(); await p.waitForFunction((t) => parseInt(document.querySelector('.in-time').textContent) >= t + 2, from[0]); const to = await secs();
-      is('Every time counts, and together', [to[1] - to[0], to[2] - to[0]], [60, 120]); is('with one timer', await timers(), 1);
-      await p.emulateMedia({ reducedMotion: 'reduce' }); const less = (await secs())[0]; await p.waitForFunction((t) => parseInt(document.querySelector('.in-time').textContent) > t, less); is('It counts with less movement too', (await secs())[0] > less, true);
+      const p = await open(`h(() => { const [n, set] = React.useState(3); window.show = set; return h('div', null, Array.from({ length: n }, (_, i) => h(Intent.Working, { key: i, since: START - i * 60000 }))); })`, 1200, `(${init})(); window.START = Date.now()`), said = () => p.$$eval('.in-working', (l) => l.map((e) => e.textContent)), secs = async () => parseInt((await said())[0]), timers = () => p.evaluate(() => waits.size);
+      const from = await secs(); await p.waitForFunction((t) => parseInt(document.querySelector('.in-working').textContent) >= t + 2, from);
+      is('Every time counts', (await said()).slice(1), ['1m', '2m']); is('with one timer', await timers(), 1);
+      await p.emulateMedia({ reducedMotion: 'reduce' }); const less = await secs(); await p.waitForFunction((t) => parseInt(document.querySelector('.in-working').textContent) > t, less); is('It counts with less movement too', await secs() > less, true);
       await p.evaluate(() => { const now = Date.now; Date.now = () => now() + 3600000; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); is('Nothing runs while the page is out of sight', await timers(), 0);
-      await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); is('Back on the page it is right at once', [/^1h /.test(await p.locator('.in-time').first().innerText()), await timers()], [true, 1]);
-      await p.evaluate(() => show(0)); await p.waitForFunction(() => !document.querySelector('.in-time')); is('It stops when there is none', await timers(), 0);
+      await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); is('Back on the page it is right at once', [(await said())[0], await timers()], ['1h', 1]);
+      await p.evaluate(() => show(0)); await p.waitForFunction(() => !document.querySelector('.in-working')); is('It stops when there is none', await timers(), 0);
     },
     // Nothing beside a time moves when it grows. The words are long enough to wrap or to be cut.
     ...[[1200, 'zinc'], [1200, 'zinc-dark'], [390, 'zinc'], [390, 'zinc-dark']].map(([width, theme]) => async () => {
@@ -515,34 +516,36 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
         h(Intent.Plan, { wide: true, tickets: all.map((title, id) => ({ id, title, state: 'working', since, note: id % 2 ? 'a note' : undefined, stands: long, end: 'web#412' })) }), h(Intent.Plan, { tickets: [{ id: 1, title: long, state: 'working', since }] }),
         h(Intent.Board, { tiles: { title: 'Now', items: [{ id: 't', card: true, title: long, works: true, since }] }, lanes: [{ id: 'l', title: 'Lane', items: [{ id: 'c', card: true, title: long, works: true, since, blocks: [{ id: 1, state: 'working' }], ask: { label: 'Decide' } }] }] }),
         h(Intent.Palette, { busy: true, since, groups: [], placeholder: long }), h(Intent.Pictures, { items: [{ id: 1, src: ${JSON.stringify(pic)}, busy: true, since }, { id: 2, busy: true, since }] })); })`, width, `window.START = Date.now()`);
-      await p.waitForSelector('.in-palette-search .in-time'); await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; return document.fonts.ready; }, theme); await p.still();
+      await p.waitForSelector('.in-palette-search .in-working'); await p.evaluate((id) => { const t = Theme.THEMES.find((x) => x.id === id), e = document.documentElement; for (const k in t.values) e.style.setProperty('--' + k, t.values[k]); e.style.colorScheme = t.dark ? 'dark' : 'light'; return document.fonts.ready; }, theme); await p.still();
       const at = (s) => p.evaluate((s) => {
         Date.now = () => START + s * 1000; document.dispatchEvent(new Event('visibilitychange'));
         return new Promise((done) => requestAnimationFrame(() => setTimeout(() => {
-          const out = [], r = (x) => Math.round(x * 100) / 100, walk = document.createTreeWalker(document.getElementById('t'), NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (n.className === 'in-time' || n.classList?.contains('in-time') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+          const out = [], r = (x) => Math.round(x * 100) / 100, walk = document.createTreeWalker(document.getElementById('t'), NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (n.parentElement.closest('.in-working') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
           for (let n; (n = walk.nextNode());) {
             // Of a name that is cut, the first box is the whole of it. A second one is what is left to see.
             if (n.nodeType === 3) { const cut = n.parentElement.matches('.in-team-title, .in-flow-title'), g = document.createRange(); g.selectNodeContents(n); out.push([n.data.slice(0, 20), ...[...g.getClientRects()].slice(0, cut ? 1 : undefined).flatMap((b) => [r(b.left), r(b.top), r(b.width), r(b.height)])]); continue; }
-            // The bars move by themselves. What gives up room keeps its place and its height, and so does what holds only the sign and the time.
-            if (n.matches('.in-working i')) continue; const b = n.getBoundingClientRect(), gives = n.matches('.in-team-title, .in-flow-title, .in-palette input, .in-works');
-            out.push([n.className.baseVal ?? n.className, r(b.left), r(b.top), r(b.height), gives ? 0 : r(b.width)]);
+            const b = n.getBoundingClientRect(); out.push([n.className.baseVal ?? n.className, r(b.left), r(b.top), r(b.height), r(b.width)]);
           }
-          const times = [...document.querySelectorAll('.in-time')], rows = [...document.querySelectorAll('.in-plan > li, .in-team-line, .in-flow-line, .in-palette-search, .in-picture')];
-          done({ out, said: [...new Set(times.map((e) => e.textContent))], many: times.length, wide: document.documentElement.scrollWidth, over: rows.filter((e) => { const t = e.querySelector('.in-time')?.getBoundingClientRect(), b = e.getBoundingClientRect(); return t && (t.left < b.left || t.right > b.right || t.height > 24); }).length });
+          const times = [...document.querySelectorAll('.in-working')];
+          done({ out, said: [...new Set(times.map((e) => e.textContent))], many: times.length, wide: document.documentElement.scrollWidth, over: times.filter((e) => e.scrollWidth > Math.ceil(e.getBoundingClientRect().width)).length });
         }, 0)));
       }, s);
       const first = await at(0), where = `${width} ${theme}`; is(`${where}: every part has its time`, [first.many, first.said], [width < 768 ? 26 : 27, ['0s']]);
-      for (const [s, words] of [[9, '9s'], [10, '10s'], [59, '59s'], [60, '1m 0s'], [70, '1m 10s'], [3599, '59m 59s'], [3600, '1h 0m 0s'], [45296, '12h 34m 56s'], [93850, '26h 4m 10s'], [446399, '123h 59m 59s']]) {
-        const now = await at(s); is(`${where}, ${words}: all say it, inside their row`, [now.said, now.over, now.wide], [[words], 0, first.wide]);
+      for (const [s, words] of [[9, '9s'], [59, '59s'], [60, '1m'], [3599, '59m'], [3600, '1h'], [359999, '99h'], [360000, '4d']]) {
+        const now = await at(s); is(`${where}, ${words}: all say it, inside their place`, [now.said, now.over, now.wide], [[words], 0, first.wide]);
         is(`${where}, ${words}: nothing beside it moves`, now.out.map((x, i) => [first.out[i], x]).filter(([a, b]) => JSON.stringify(a) !== JSON.stringify(b)).slice(0, 3), []);
       }
     }),
     async () => {
       const p = await open(`h('div', null, h(Intent.Loading, { now: true }), h(Intent.Pictures, { items: [{ id: 1, busy: true }] }), h(Intent.Palette, { busy: true, groups: [] }), h(Intent.Contents, { groups: [[{ label: 'A', state: 'working', since: 1 }]] }), h(Intent.Team, { groups: [{ items: [{ id: 1, title: 'A', works: true, end: '2 min' }, { id: 2, title: 'B', works: true, since: 1, asks: 'Read it' }, { id: 3, title: 'C', since: 1, end: 'then' }] }] }), h(Intent.Plan, { small: true, tickets: [{ id: 1, title: 'A', state: 'working', since: 1 }] }), h(Intent.Plan, { tickets: [{ id: 1, title: 'A', state: 'open', since: 1 }] }), h(Intent.Board, { lanes: [{ id: 'l', title: 'L', items: [{ id: 'a', card: true, title: 'A', works: true, text: 'x', ask: { label: 'Decide' } }] }] }))`);
       await p.waitForSelector('.in-palette-none .in-working'); is('There is one sign of work everywhere', await p.$$eval('.in-loading, .in-picture-wait', (l) => l.map((e) => [e.querySelectorAll('.in-working').length, e.querySelectorAll('svg').length])), Array(4).fill([1, 0]));
-      is('Loading keeps its word and a picture its name', [await p.locator('.in-loading').first().innerText(), await p.getByRole('img', { name: 'Screenshot 1 is on its way' }).count()], ['Loading', 1]);
-      is('No time without a moment, in a menu, in a small plan, beside what it asks, or when nothing works', [await p.locator('.in-time').count(), await p.$$eval('.in-team-line .in-row-meta', (l) => l.map((e) => e.textContent))], [0, ['2 min', 'then']]);
-      is('The sign on a card that waits for you has the colour', [await p.look(p.locator('.in-board-card .in-working i').first()), await p.locator('.in-board-text').innerText()], [await p.token('asks-icon'), '']);
+      is('Loading keeps its word and a picture its name', [await p.locator('.in-loading').first().innerText(), await p.getByRole('img', { name: 'Screenshot 1 is on its way' }).count()], ['···\nLoading', 1]);
+      is('What does not work has no time, and what it asks stands instead of the end', [await p.locator('.in-team-line:last-child, .in-plan .is-open').locator('.in-working').count() - 2, await p.$$eval('.in-team-line .in-row-meta', (l) => l.map((e) => e.textContent))], [0, ['2 min', 'then']]);
+      is('The sign on a card that waits for you stays blue, with its word', [(await p.look(p.locator('.in-board-card .in-working').first(), 'backgroundImage')).includes(await p.token('active-over')), await p.locator('.in-board-text').innerText()], [true, '···\nWorks']);
+    },
+    async () => {
+      const p = await open(`h('div', null, [false, true].map((line) => h(Intent.Process, { key: line, line, steps: [{ state: 'done', name: 'Build', end: '4m' }, { state: 'now', name: 'Check', since: Date.now() - 700000 }, { name: 'Merge' }] })))`);
+      is('The step that goes on now has the sign of work, with its time', await p.$$eval('.in-process-mark .in-working', (l) => l.map((e) => [e.textContent, e.closest('li').getAttribute('aria-current')])), [['11m', 'step'], ['11m', 'step']]);
     },
     // A table whose rows open. The closed rows hold the widest numbers and the longest words, so a width that follows only what is shown would jump.
     ...[1200, 390].map((width) => async () => {
