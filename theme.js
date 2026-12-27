@@ -25,15 +25,29 @@
     ['asks-icon', 75, 'asks', 'ink', 'The icon of a row that waits for you.'],
     ['active-ground', 14, 'active', 'ground', 'Behind the time of what works.'],
     ['active-over', 36, 'active', 'ground', 'The light that passes there.']);
+  // The buttons of a dark theme. The main one is no longer the ink itself, and on a coloured ground both take that colour.
+  RELATIONS.push(['main', 34, 'ink', 'ground', 'The main button in a dark theme: the lightest thing you press, and not white.'],
+    ['main-over', 36, 'ink', 'ground', 'The same under the pointer.']);
+  ['asks', 'failed'].forEach(function (s) {
+    RELATIONS.push([s + '-main', 42, s, 'ground', 'The main button in a dark theme, where it stands on this colour.'],
+      [s + '-main-over', 44, s, 'ground', 'The same under the pointer.'],
+      [s + '-lit', 22, s, 'ground', 'What else you press there.'],
+      [s + '-lit-over', 27, s, 'ground', 'The same under the pointer.']);
+  });
   // The pairs that must hold in every theme: text, ground, least contrast.
   var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5],
     // What stands in a step that goes on now: its words, a pull request in any state, and the marks.
     ['ink-soft', 'active-wash', 4.5], ['done-ink', 'active-wash', 4.5], ['failed-ink', 'active-wash', 4.5], ['asks-ink', 'active-wash', 4.5], ['edge', 'active-wash', 3], ['active', 'active-wash', 3], ['active', 'ground', 3]];
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   ['asks-ground', 'asks-over', 'asks-fill'].forEach(function (g) { CHECKS.push(['ink', g, 7], ['asks-ink', g, 4.5], ['asks-icon', g, 3], ['ink-soft', g, 4.5]); });
+  // The pairs that only a dark theme draws.
+  var DARK = [];
   // What else stands on a card or a step that waits: a state, pull requests, and the marks.
   ['asks-ground', 'asks-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5], ['done-ink', g, 4.5], ['failed-ink', g, 4.5], ['edge', g, 3], ['ink-faint', g, 3], ['active', g, 3]); });
   ['active-ground', 'active-over'].forEach(function (g) { CHECKS.push(['active-ink', g, 4.5]); });
+  ['main', 'main-over', 'asks-main', 'asks-main-over', 'asks-lit', 'asks-lit-over', 'failed-main', 'failed-main-over', 'failed-lit', 'failed-lit-over'].forEach(function (g) { DARK.push(['ink', g, 4.5]); });
+  // A line that tells something gives its own words to the button at its end.
+  ['asks', 'failed'].forEach(function (s) { DARK.push([s + '-ink', s + '-lit', 4.5], [s + '-ink', s + '-lit-over', 4.5]); });
   var L = { active: '#155dfc', asks: '#d97706', done: '#16a34a', failed: '#dc2626' }, D = { active: '#6ea0fb', asks: '#f5b13d', done: '#4ade80', failed: '#f28587' };
   function t(id, name, dark, ground, ink, states) { return { id: id, name: name, dark: dark, values: Object.assign({ ground: ground, ink: ink }, states || (dark ? D : L)) }; }
   var THEMES = [
@@ -60,7 +74,7 @@
   function resolve(values) { var o = Object.assign({}, values); RELATIONS.forEach(function (r) { var a = lab(o[r[2]]), b = lab(o[r[3]]), p = r[1] / 100; o[r[0]] = hex(a.map(function (x, i) { return x * p + b[i] * (1 - p); })); }); return o; }
   function lum(h) { var r = rgb(h); return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; }
   function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
-  function check(values) { var c = resolve(values); return CHECKS.map(function (k) { var n = contrast(c[k[0]], c[k[1]]); return { text: k[0], on: k[1], least: k[2], is: n, ok: n >= k[2] }; }); }
+  function check(values) { var c = resolve(values); return CHECKS.concat(lum(c.ground) < lum(c.ink) ? DARK : []).map(function (k) { var n = contrast(c[k[0]], c[k[1]]); return { text: k[0], on: k[1], least: k[2], is: n, ok: n >= k[2] }; }); }
   var css = function () { return ':root, [data-theme] {\n' + RELATIONS.map(function (r) { return '  --' + r[0] + ': color-mix(in oklab, var(--' + r[2] + ') ' + r[1] + '%, var(--' + r[3] + '));'; }).join('\n') + '\n}\n'; };
-  root.Theme = { RELATIONS: RELATIONS, STATES: STATES, CHECKS: CHECKS, THEMES: THEMES, resolve: resolve, contrast: contrast, check: check, css: css };
+  root.Theme = { RELATIONS: RELATIONS, STATES: STATES, CHECKS: CHECKS, DARK: DARK, THEMES: THEMES, resolve: resolve, contrast: contrast, check: check, css: css };
 })(typeof window === 'undefined' ? globalThis : window);
