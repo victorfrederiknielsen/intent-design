@@ -1,0 +1,10 @@
+.in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--sunk-edge); --slide: calc(var(--unit) * 4); }
+.in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: light-dark(var(--ground), var(--turned)); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
+.in-switch input:checked { --off: var(--sunk-edge-over); background: light-dark(var(--ink), var(--turned)); }
+.in-switch input:checked::before { background: light-dark(var(--ground), var(--ink-soft)); transform: translateX(var(--slide)); }
+.in-switch:hover input:not(:disabled) { --off: var(--sunk-edge-over); }
+.in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
+.in-switch:active input:not(:disabled)::before { box-shadow: none; }
+.in-switch input:disabled, .in-switch input:disabled::before { box-shadow: none; opacity: .5; }
+.in-switch.is-off { color: var(--ink-faint); cursor: default; }

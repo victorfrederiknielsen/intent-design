@@ -1,0 +1,2 @@
+.in-form { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--measure); }
+.in-form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
