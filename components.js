@@ -1940,6 +1940,10 @@
 			children: items.filter((f) => !!f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "").map(([name, value]) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("dt", { children: name }), /* @__PURE__ */ jsx("dd", { children: value })] }, name))
 		});
 	}
+	// src/lib/browser.ts
+	var never = () => () => {};
+	/** Whether there is a page. Not on a server, and not in the first draw over what a server drew. */
+	var useBrowser = () => (0, react.useSyncExternalStore)(never, () => true, () => false);
 	// src/ui/written.tsx
 	var TAGS = {
 		H1: "h2",
@@ -2003,7 +2007,7 @@
 	}
 	// src/ui/markdown.tsx
 	function Markdown({ html, size, children }) {
-		const made = (0, react.useMemo)(() => html ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, build) : null, [html]);
+		const page = useBrowser(), made = (0, react.useMemo)(() => html && page ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, build) : null, [html, page]);
 		return /* @__PURE__ */ jsx("div", {
 			className: cx("in-md", size === "block" && "in-md-block"),
 			children: made || children
@@ -2211,10 +2215,10 @@
 						children: s.note
 					})]
 				}, i);
-				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP[state] || STEP.ready;
+				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP[state || "ready"] || STEP.ready;
 				return /* @__PURE__ */ jsxs("li", {
 					"aria-current": current ? "true" : void 0,
-					className: cx("in-path-step", `is-${state}`, state === "you" && "is-asking"),
+					className: cx("in-path-step", state && `is-${state}`, state === "you" && "is-asking"),
 					children: [
 						number ? /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
@@ -3373,16 +3377,13 @@
 	}
 	// src/lib/phone.ts
 	var PHONE = "(max-width: 767px)";
-	function usePhone() {
-		const [is, set] = (0, react.useState)(() => matchMedia(PHONE).matches);
-		(0, react.useEffect)(() => {
-			const m = matchMedia(PHONE), f = () => set(m.matches);
-			f();
-			m.addEventListener("change", f);
-			return () => m.removeEventListener("change", f);
-		}, []);
-		return is;
-	}
+	var hear = (f) => {
+		const m = matchMedia(PHONE);
+		m.addEventListener("change", f);
+		return () => m.removeEventListener("change", f);
+	};
+	/** A server does not know, so there it is no phone. */
+	var usePhone = () => (0, react.useSyncExternalStore)(hear, () => matchMedia(PHONE).matches, () => false);
 	// src/ui/board.tsx
 	/** A length of time, as text. The word before it is only read out. */
 	function boardTime(word, text) {
@@ -6013,7 +6014,7 @@
 				onSelect: act((n) => n.remove())
 			});
 		}
-		const hold = (x) => x.preventDefault(), quiet = (x) => x.stopPropagation(), wide = window.innerWidth;
+		const hold = (x) => x.preventDefault(), quiet = (x) => x.stopPropagation(), wide = bar || slash ? window.innerWidth : 0;
 		let side = bar && box.current ? Math.max(0, box.current.parentNode.getBoundingClientRect().left) : 0;
 		if (side + 232 > wide) side = 0;
 		return /* @__PURE__ */ jsxs("div", {

@@ -8,7 +8,7 @@ export type PathStep = {
   id?: string | number;
   title: ReactNode;
   /** One in the state `you` takes the colour of asks. */
-  state: StepState;
+  state?: StepState;
   /** When the work on it began, for the state `working`. */
   since?: Moment | null;
   /** Its place, for a plan of which nothing has begun. */
@@ -36,8 +36,8 @@ export type PathProps = { steps: readonly (PathStep | { /** A name above the ste
 export function Path({ steps, label }: PathProps) {
   return <ol className="in-path" aria-label={label || 'Path'}>{steps.map((s, i) => {
     if (s.milestone) return <li key={i} className="in-path-milestone"><span>{s.milestone}</span>{'note' in s && s.note && <span className="in-bar-note">{s.note}</span>}</li>;
-    const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state] || STEP.ready;
-    return <li key={id || i} aria-current={current ? 'true' : undefined} className={cx('in-path-step', `is-${state}`, state === 'you' && 'is-asking')}>
+    const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state || 'ready'] || STEP.ready;
+    return <li key={id || i} aria-current={current ? 'true' : undefined} className={cx('in-path-step', state && `is-${state}`, state === 'you' && 'is-asking')}>
       {number ? <span aria-hidden className="in-path-number">{number}</span> : mark(k, since)}
       <span className="in-path-main">
         {href || onClick ? <a className="in-path-title" {...follow({ href }, onClick)}>{title}</a> : <span className="in-path-title">{title}</span>}

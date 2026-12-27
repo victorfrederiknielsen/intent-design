@@ -22,9 +22,10 @@ The page of each part in the guide has its command. Output, Diff and Icon have n
 - **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.
 - **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page, and `--in-mono` in `theme.css` is the one for code.
 - **Light or dark:** as `color-scheme` on your page says, or the class or `data-theme` `dark`.
+- **On a server**, as in Next.js, each part can be drawn. A `Markdown` with `html` gets its words in the browser, as only that can read them.
 - **What changed since:** add `--diff` to the command, and it shows how your copy differs.
 
-The command needs a `components.json`. An app with Tailwind gets one from `npx shadcn@latest init`. Without Tailwind, write this one, and let `@/` point to `src/` in `tsconfig.json` and `vite.config.ts`:
+The command needs a `components.json`. An app with Tailwind gets one from `npx shadcn@latest init`. Without Tailwind, write this one, and let `@/` point to `src/` in `tsconfig.json` and `vite.config.ts`. When your `tsconfig.json` only refers to others, as in a new Vite app, write `paths` in it as well: the command reads no other, and else makes a folder with the name `@`.
 
 ```json
 {
@@ -58,7 +59,7 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
 | `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
 | `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
-| `check.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
+| `check.mjs`, `check-registry.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
 `Dialog`, `Menu`, `Popover` and `Palette` are drawn in place when you give them only their content, as the guide does. They become real when an app controls them:
