@@ -1,15 +1,15 @@
 /* The parts that are not in TypeScript yet, as they were. Each moves to a file of its own in ui/. */
 import * as React from 'react';
 import { cx } from './lib/cx';
-import { choice } from './lib/choice';
 import { follow } from './lib/follow';
-import { duration, momentOf, useLate } from './lib/time';
-import { Icon } from './ui/icon';
-import { Button, TextButton, IconButton } from './ui/button';
-import { Select } from './ui/select';
-import { Switch } from './ui/switch';
+import { momentOf, duration } from './lib/time';
 import { Blocks } from './ui/blocks';
-import { Loading } from './ui/loading';
+import { TextButton, IconButton } from './ui/button';
+import { Icon } from './ui/icon';
+import { WORKS, STEP, mark } from './ui/mark';
+import { Menu } from './ui/menu';
+import { Popover } from './ui/popover';
+import { Select } from './ui/select';
 import { Status } from './ui/status';
 import { Working } from './ui/working';
 
@@ -532,291 +532,6 @@ function useEnd(box, at, on, whole) {
 
 // Overlays. Drawn in place they are samples. Dialog and Palette become real with `open`, Menu with a `trigger`.
 
-/* The browser's own modal: the page behind cannot be reached, and the focus goes back where it was.
-   `loose` also closes when you press beside it. back() may name another place for the focus to go to. */
-function Modal(p) {
-  // Where you were is read before anything is drawn: a field with autoFocus has the focus before the effect runs.
-  var ref = useRef(null), close = useRef(null), from = useState(function () { return document.activeElement; })[0];
-  close.current = p.onClose;
-  useLayoutEffect(function () {
-    var el = ref.current, back = from, leaving = false, began = false;
-    function ask() { close.current && close.current(); }
-    // The app decides whether it closes, so its state and the screen stay the same.
-    function cancel(e) { if (e.target === el) { e.preventDefault(); ask(); } }
-    function closed(e) { if (e.target === el && !leaving) ask(); }
-    function tab(e) {
-      if (e.key !== 'Tab' || e.defaultPrevented) return;
-      var all = Array.prototype.filter.call(el.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'), function (n) { return !n.disabled && n.tabIndex >= 0 && n.getClientRects().length; });
-      if (!all.length) return e.preventDefault();
-      var at = document.activeElement, edge = e.shiftKey ? all[0] : all[all.length - 1];
-      if (at === edge || !el.contains(at) || at === el) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
-    }
-    function beside(e) { var b = el.getBoundingClientRect(); return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); }
-    // Both ends of the press, so that selecting text out of the box does not close it.
-    function down(e) { began = beside(e); }
-    function press(e) { if (p.loose && began && beside(e)) ask(); }
-    el.addEventListener('cancel', cancel); el.addEventListener('close', closed); el.addEventListener('keydown', tab); el.addEventListener('pointerdown', down); el.addEventListener('click', press);
-    el.showModal();
-    // At the side the way out comes first, so the focus goes on to what you came to fill in.
-    var field = p.fields && el.querySelector('input, textarea, select');
-    if (field) field.focus();
-    return function () { leaving = true; if (el.open) el.close(); back = p.back && p.back() || back; if (back && back.isConnected && back !== document.body) back.focus(); };
-  }, []);
-  return h('dialog', { ref: ref, 'aria-label': p.label, className: p.className }, p.children);
-}
-function dialogParts(p) { return [h('h2', { key: 'h' }, p.title), h('div', { key: 'b', className: 'in-dialog-body' }, p.children), p.actions && h('div', { key: 'a', className: 'in-dialog-actions' }, p.actions)]; }
-/* open, onClose. Without `open` it is drawn in place. `side` lets it stand at the side of the page, with room to read, and `over` says what it belongs to. */
-function Dialog(p) {
-  var look = cx('in-dialog', p.side && 'is-side'), parts = dialogParts(p);
-  if (p.side) parts.unshift(h('div', { key: 'x', className: 'in-dialog-out' }, p.over && h('span', { className: 'in-row-meta' }, p.over), h('span', { className: 'in-spacer' }), h(IconButton, { icon: 'x', label: 'Close', onClick: p.onClose })));
-  if (p.open === undefined) return h('div', { role: 'dialog', 'aria-label': p.title, className: look }, parts);
-  return p.open ? h(Modal, { label: p.title, onClose: p.onClose, fields: p.side, className: look }, parts) : null;
-}
-/* One of the pictures of Pictures, large over the page. items: the same ones. at: the id of the one that is open; without it nothing shows. onAt(id) goes to another one, and onAt(null) closes.
-   When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt. An id that is not in items yet waits for it.
-   Leave it in place while it is closed: it keeps an Escape that is still held away from the page. label: what the pictures are, for a screen reader. */
-function LargePicture(p) {
-  var items = p.items || [], n = items.length, many = n > 1, last = useRef(null), list = useRef(null), head = useRef(null), body = useRef(null), hear = useRef(null), found = useRef(null), held = useRef(false), s = useState({});
-  var closed = p.at === undefined || p.at === null, at = closed ? -1 : place(p.at);
-  function place(id) { return items.findIndex(function (i) { return i.id === id; }); }
-  // The id that was there and no longer is, not one that is still to come.
-  var gone = !closed && at < 0 && found.current === p.at;
-  if (at >= 0) found.current = p.at;
-  else if (!closed && last.current) at = still(last.current);
-  // Where the one you look at is now. When it is gone: what comes after the nearest one before it that stayed.
-  function still(was) {
-    var now = place(was.id), before = was.at;
-    if (now >= 0) return now;
-    if (!was.ids.some(function (i) { return place(i) >= 0; })) return Math.min(was.at, n - 1);
-    while (before-- > 0) if (place(was.ids[before]) >= 0) return Math.min(place(was.ids[before]) + 1, n - 1);
-    return 0;
-  }
-  var x = items[at], open = !!x, id = open ? x.id : null;
-  if (open) {
-    if (!last.current) list.current = document.activeElement && document.activeElement.closest('.in-pictures');
-    last.current = { id: id, at: at, ids: items.map(function (i) { return i.id; }) };
-  }
-  function go(step) { if (many) p.onAt(items[(at + step + n) % n].id); }
-  function close() { p.onAt(null); }
-  // The small picture you ended at, or the nearest one in its row that can be pressed. Of two as near, the later one.
-  function back() {
-    var was = last.current, ids = was.ids.map(String), to, least = Infinity;
-    if (list.current) list.current.querySelectorAll('[data-picture]').forEach(function (b) {
-      var i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
-      if (i >= 0 && far <= least) { least = far; to = b; }
-    });
-    return to;
-  }
-  hear.current = function (e) {
-    var k = e.key, el = body.current, page = el.clientHeight * .9, down = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, Home: -el.scrollHeight, End: el.scrollHeight }[k];
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest('dialog').contains(e.target)) return;
-    if (k === 'Escape') { held.current = true; close(); } else if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); else if (down) el.scrollTop += down; else return;
-    e.preventDefault(); e.stopPropagation();
-  };
-  // Held a little longer, the Escape that closed it comes again. That is not a press for the page, where it can stop an agent.
-  useEffect(function () {
-    function again(e) { if (e.key !== 'Escape' || !held.current) return; if (e.repeat) { e.preventDefault(); e.stopPropagation(); } else held.current = false; }
-    function up(e) { if (e.type === 'blur' || e.key === 'Escape') held.current = false; }
-    window.addEventListener('keydown', again, true); window.addEventListener('keyup', up, true); window.addEventListener('blur', up);
-    return function () { window.removeEventListener('keydown', again, true); window.removeEventListener('keyup', up, true); window.removeEventListener('blur', up); };
-  }, []);
-  // On the document and before the page: after a press on the picture the focus is nowhere, and Escape there can mean something else.
-  useLayoutEffect(function () {
-    if (!open) return;
-    function key(e) { hear.current(e); }
-    document.addEventListener('keydown', key, true); head.current.querySelectorAll('button')[many ? 1 : 0].focus();
-    return function () { document.removeEventListener('keydown', key, true); };
-  }, [open]);
-  useLayoutEffect(function () { if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector('button').focus(); }, [open, many]);
-  useLayoutEffect(function () { if (open) body.current.scrollTop = 0; }, [id]);
-  useEffect(function () {
-    // What failed is tried again when you open it again.
-    if (!open) { last.current = null; found.current = null; s[1](function (o) { return o.failed ? {} : o; }); }
-    if (gone) p.onAt(id);
-  }, [closed, open, gone, id, p.at]);
-  if (!open) return null;
-  // What is known of a picture belongs to its address, so another one starts anew.
-  var name = x.label || (many ? 'Screenshot ' + (at + 1) + ' of ' + n : 'Screenshot'), count = x.label && many && at + 1 + ' of ' + n, seen = s[0].src === x.src ? s[0] : {};
-  var words = seen.failed ? 'This screenshot could not be loaded.' : !x.src && (x.busy ? 'This screenshot is on its way.' : 'There is no picture to show here.');
-  return h(Modal, { label: (p.label ? p.label + ': ' : '') + name + (count ? ', ' + count : ''), onClose: close, back: back, loose: true, className: 'in-large' },
-    h('div', { ref: head, className: 'in-large-head' }, h('div', { role: 'status', className: 'in-large-name' }, h('h2', null, name), count && ' ', count && h('span', { className: 'in-row-meta' }, count)),
-      many && h(Button, { variant: 'outline', size: 'xs', onClick: function () { go(-1); } }, 'Previous'), many && h(Button, { variant: 'outline', size: 'xs', onClick: function () { go(1); } }, 'Next'), h(IconButton, { icon: 'x', label: 'Close', onClick: close })),
-    h('div', { ref: body, className: 'in-large-body' },
-      words ? h('p', { key: id, role: x.busy && !x.src ? 'status' : 'alert' }, words)
-        // Until the next one is there the last one keeps its room, unseen, so the box does not jump.
-        : h('img', { src: x.src, alt: x.label || 'Screenshot ' + (at + 1), draggable: false, className: seen.src ? undefined : 'is-coming', style: s[0].wide && { '--wide': s[0].wide + 'px', '--tall': s[0].tall },
-          onLoad: function (e) { var i = e.currentTarget, w = i.naturalWidth || 300; s[1]({ src: x.src, wide: w, tall: (i.naturalHeight || 150) / w }); }, onError: function () { s[1]({ src: x.src, failed: true }); } }),
-      !words && !seen.src && h('div', { key: 'wait' + id, className: 'in-large-wait' }, h(Loading))));
-}
-
-/* What stands under a heading, up to the next rule or heading, is one group. */
-function menuGroups(items) {
-  var out = [], now = null;
-  items.forEach(function (it, i) {
-    if (it === '-') { now = null; out.push({ rule: true, key: i }); }
-    else if (it.heading) { now = { heading: it.heading, items: [], key: i }; out.push(now); }
-    else { if (!now) { now = { items: [], key: i }; out.push(now); } now.items.push(it); }
-  });
-  return out;
-}
-function menuBody(p, live, choose) {
-  return menuGroups(p.items).map(function (g) {
-    if (g.rule) return h('div', { key: g.key, role: 'separator', className: 'in-menu-sep' });
-    var list = g.items.map(function (it, i) {
-      return h('button', { key: i, type: 'button', role: it.checked === undefined ? 'menuitem' : 'menuitemradio', 'aria-checked': it.checked, 'aria-disabled': it.disabled || undefined, tabIndex: live ? -1 : undefined, onClick: function (e) { choose(it, e); }, className: cx('in-menu-item', it.danger && 'is-danger') }, h('span', { className: 'in-menu-mark' }, it.checked ? h(Icon, { name: 'check', size: 14 }) : it.icon && h(Icon, { name: it.icon, size: 14 })), h('span', { className: 'in-menu-name' }, it.label), it.hint && h('kbd', null, it.hint));
-    });
-    return g.heading ? h('div', { key: g.key, role: 'group', 'aria-label': g.heading }, h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.heading), list) : h(R.Fragment, { key: g.key }, list);
-  });
-}
-/* Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-function usePlaced(ref, p, begin) {
-  useLayoutEffect(function () {
-    var el = ref.current, button = p.button;
-    function place() {
-      var b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, gap = 4;
-      var left = p.align === 'end' ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-      el.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap)) + 'px';
-      el.style.top = (under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))) + 'px';
-    }
-    function outside(e) {
-      if (el.contains(e.target) || button.contains(e.target)) return;
-      p.close();
-      // What you pressed gets the focus. If it takes none, the trigger has it back.
-      setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) button.focus(); }, 0);
-    }
-    if (el.showPopover) el.showPopover();
-    place(); begin();
-    document.addEventListener('pointerdown', outside, true); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
-    return function () { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
-  }, []);
-}
-function PopoverBox(p) {
-  var ref = useRef(null);
-  usePlaced(ref, p, function () { var first = ref.current.querySelector('button, a[href], input, textarea, select'); (first || ref.current).focus(); });
-  function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p.button.focus(); p.close(); } }
-  // The way out goes back to the page, not to its end, where the top layer stands.
-  function leave(e) { if (e.relatedTarget && !ref.current.contains(e.relatedTarget) && e.relatedTarget !== p.button) p.close(); }
-  return h('div', { ref: ref, id: p.id, role: 'dialog', 'aria-label': p.label, popover: 'manual', tabIndex: -1, className: 'in-menu in-popover', onKeyDown: key, onBlur: leave }, p.children);
-}
-/* A few words and one thing to do, beside the button that opens it. trigger: a Button or IconButton. Without one it is drawn in place. */
-function Popover(p) {
-  var s = useState(false), id = R.useId(), wrap = useRef(null), t = p.trigger;
-  if (!t) return h('div', { role: 'group', 'aria-label': p.label, className: 'in-menu in-popover' }, p.children);
-  return h('span', { ref: wrap, className: 'in-menu-anchor' },
-    R.cloneElement(t, { 'aria-haspopup': 'dialog', 'aria-expanded': s[0], 'aria-controls': s[0] ? id : undefined, onClick: function (e) { t.props.onClick && t.props.onClick(e); if (s[0]) e.currentTarget.focus(); s[1](!s[0]); } }),
-    s[0] && h(PopoverBox, { id: id, label: p.label, align: p.align, button: wrap.current.querySelector('button, a'), close: function () { s[1](false); } }, p.children));
-}
-/* One, several or all of something, where a select would let you choose only one. It says what is chosen.
-   value: what is chosen, and nothing means `all`, which is also the words for it. many: the words for more than two. action: what stands under it. */
-function Several(p) {
-  var v = p.value, named = p.options.map(choice).filter(function (o) { return v.indexOf(o.value) >= 0; }).map(function (o) { return o.label; });
-  var says = !named.length ? p.all : named.length < 3 ? named.join(' and ') : named.length + ' ' + p.many;
-  function turn(o) { return function (on) { p.onChange(on ? v.concat(o.value) : v.filter(function (x) { return x !== o.value; })); }; }
-  // Enter turns it too, and does not send the form around it.
-  function key(e) { if (e.key === 'Enter' && e.target.type === 'checkbox') { e.preventDefault(); e.target.click(); } }
-  return h(Popover, { label: p.label, trigger: h('button', { type: 'button', className: 'in-several', 'aria-label': p.label + ': ' + says }, h('span', null, says), h(Icon, { name: 'chevron-down' })) },
-    h('div', { className: 'in-several-list', onKeyDown: key }, h(Switch, { checked: !named.length, disabled: !named.length, onChange: function () { p.onChange([]); } }, p.all), p.options.map(function (o) { o = choice(o); return h(Switch, { key: o.value, checked: v.indexOf(o.value) >= 0, onChange: turn(o) }, o.label); })), p.action);
-}
-/* The list that a trigger opens. */
-function MenuList(p) {
-  var ref = useRef(null), typed = useRef({ text: '', at: 0 });
-  function items() { return Array.prototype.slice.call(ref.current.querySelectorAll('[role^="menuitem"]')); }
-  function go(i) { var all = items(); if (all.length) all[(i + all.length) % all.length].focus(); }
-  usePlaced(ref, p, function () { go(p.from); });
-  function key(e) {
-    var all = items(), at = all.indexOf(document.activeElement), k = e.key;
-    if (k === 'Tab') { p.button.focus(); p.close(); return; }
-    if (k === 'ArrowDown') go(at + 1);
-    else if (k === 'ArrowUp') go(at < 0 ? -1 : at - 1);
-    else if (k === 'Home') go(0);
-    else if (k === 'End') go(-1);
-    else if (k === 'Escape') { p.button.focus(); p.close(); }
-    else if (k.length === 1 && k !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      var t = typed.current, now = Date.now();
-      t.text = (now - t.at < 700 ? t.text : '') + k.toLowerCase(); t.at = now;
-      // The same letter again goes to the next one that starts with it.
-      var same = t.text.split('').every(function (c) { return c === t.text[0]; }), want = same ? t.text[0] : t.text, from = same ? at + 1 : Math.max(at, 0);
-      for (var i = 0; i < all.length; i++) { var n = (from + i) % all.length; if (all[n].querySelector('.in-menu-name').textContent.toLowerCase().indexOf(want) === 0) { go(n); break; } }
-    } else return;
-    e.preventDefault(); e.stopPropagation();
-  }
-  return h('div', { ref: ref, id: p.id, role: 'menu', 'aria-label': p.label, popover: 'manual', className: 'in-menu', onKeyDown: key }, p.children);
-}
-/* trigger: a Button, TextButton or IconButton. An item takes onSelect, disabled. */
-function Menu(p) {
-  var s = useState(null), id = R.useId(), wrap = useRef(null), live = !!p.trigger;
-  function close() { s[1](null); }
-  function button() { return wrap.current.querySelector('button, a'); }
-  function choose(it, e) {
-    if (it.disabled) return e.preventDefault();
-    // The focus is back first, so a dialog that opens from here can return it too.
-    if (live) { button().focus(); close(); }
-    it.onSelect && it.onSelect(it); p.onSelect && p.onSelect(it);
-  }
-  if (!live) return h('div', { role: 'menu', 'aria-label': p.label, className: 'in-menu' }, menuBody(p, false, choose));
-  var t = p.trigger;
-  return h('span', { ref: wrap, className: 'in-menu-anchor' },
-    R.cloneElement(t, { 'aria-haspopup': 'menu', 'aria-expanded': !!s[0], 'aria-controls': s[0] ? id : undefined,
-      onClick: function (e) { t.props.onClick && t.props.onClick(e); if (s[0]) e.currentTarget.focus(); s[1](s[0] ? null : { from: 0 }); },
-      onKeyDown: function (e) { t.props.onKeyDown && t.props.onKeyDown(e); if (!s[0] && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); s[1]({ from: e.key === 'ArrowDown' ? 0 : -1 }); } } }),
-    s[0] && h(MenuList, { id: id, label: p.label, align: p.align, from: s[0].from, button: button(), close: close }, menuBody(p, true, choose)));
-}
-
-function PaletteBox(p) {
-  var s = useState(''), a = useState(0), id = R.useId(), list = useRef(null), moved = useRef(false), q = s[0].trim().toLowerCase(), n = 0;
-  // An app that searches by itself gives the results that match, and sets `filter` to false. `busy` and `note` say why there are none.
-  // With `since`, the search itself says that it is busy, and for how long.
-  var timed = !!p.busy && momentOf(p.since) !== null, late = useLate(timed);
-  var groups = p.groups.map(function (g) { return { label: g.label, items: p.filter === false ? g.items : g.items.filter(function (i) { return i.label.toLowerCase().indexOf(q) >= 0; }) }; }).filter(function (g) { return g.items.length; });
-  var all = groups.reduce(function (o, g) { return o.concat(g.items); }, []), on = Math.min(a[0], all.length - 1);
-  useEffect(function () { var el = list.current.querySelector('.is-on'); if (el && moved.current) el.scrollIntoView({ block: 'nearest' }); moved.current = true; }, [on]);
-  function choose(it) {
-    if (!it) return;
-    p.onClose && p.onClose();
-    it.onSelect && it.onSelect(it); p.onSelect && p.onSelect(it);
-    if (it.href) window.location.assign(it.href);
-  }
-  function key(e) {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === 'ArrowDown' && all.length) a[1]((on + 1) % all.length);
-    else if (e.key === 'ArrowUp' && all.length) a[1]((on - 1 + all.length) % all.length);
-    else if (e.key === 'Enter') choose(all[on]);
-    else return;
-    e.preventDefault();
-  }
-  var none = p.note || (timed ? late ? 'Searching' : '\u00a0' : p.busy && h(Loading, null, 'Searching')) || 'Nothing matches “' + s[0] + '”.';
-  return h(R.Fragment, null,
-    h('div', { className: 'in-palette-search' }, late ? h(Working, { since: p.since }) : h(Icon, { name: 'search' }), h('input', { role: 'combobox', 'aria-label': p.label || 'Search', 'aria-expanded': all.length > 0, 'aria-controls': id, 'aria-autocomplete': 'list', 'aria-activedescendant': all.length ? id + on : undefined, autoComplete: 'off', spellCheck: false, placeholder: p.placeholder, value: s[0], onChange: function (e) { s[1](e.target.value); a[1](0); p.onQuery && p.onQuery(e.target.value); }, onKeyDown: key })),
-    h('div', { ref: list, id: id, role: 'listbox', 'aria-label': 'Results', className: 'in-palette-list' }, groups.map(function (g) {
-      return h('div', { key: g.label || '', role: g.label ? 'group' : undefined, 'aria-label': g.label }, g.label && h('div', { 'aria-hidden': true, className: 'in-menu-label' }, g.label), g.items.map(function (it) {
-        var i = n++;
-        return h('button', { key: i, id: id + i, type: 'button', role: 'option', 'aria-selected': i === on, tabIndex: -1, onMouseMove: function () { if (i !== on) a[1](i); }, onClick: function () { choose(it); }, className: cx('in-menu-item', i === on && 'is-on') }, it.state ? mark(STEP[it.state] || STEP.ready) : h('span', { className: 'in-menu-mark' }, it.icon && h(Icon, { name: it.icon })), h('span', { className: 'in-palette-hit' }, it.label, it.meta && ' ', it.meta && h('span', { className: 'in-row-meta' }, it.meta)), it.hint && h('kbd', null, it.hint));
-      }));
-    })),
-    !all.length && h('p', { 'aria-hidden': true, className: 'in-palette-none' }, none),
-    h('span', { role: 'status', className: 'in-heard' }, !all.length ? none : q ? all.length + (all.length === 1 ? ' result' : ' results') : ''));
-}
-/* An item takes a label, meta beside it, an icon or the state of a step, and a hint at the end, such as a key.
-   busy: it still searches. since: when that began.
-   open, onClose, and onOpen for Command or Control and K. Without `open` it is drawn in place. */
-function Palette(p) {
-  var now = useRef(p); now.current = p;
-  useEffect(function () {
-    function key(e) {
-      var q = now.current;
-      if (!q.onOpen || e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      if (q.open) q.onClose && q.onClose();
-      // A question that is open comes first.
-      else if (!document.querySelector('dialog[open]')) q.onOpen();
-    }
-    window.addEventListener('keydown', key);
-    return function () { window.removeEventListener('keydown', key); };
-  }, []);
-  if (p.open === undefined) return h('div', { className: 'in-palette' }, h(PaletteBox, p));
-  return p.open ? h(Modal, { label: p.label || 'Search', onClose: p.onClose, loose: true, className: 'in-palette' }, h(PaletteBox, p)) : null;
-}
-
 // Content
 // Written text comes from people and agents, so nothing in it is trusted: it is read into a page that never runs,
 // and only the elements below are built again. Anything else keeps its words and loses its element.
@@ -856,11 +571,6 @@ function EventLog(p) {
   }));
 }
 
-// The parts of a project
-/* An icon, or the sign of an agent at work. The word is read out. */
-function mark(k, since) { return h('span', { className: 'in-path-mark' }, k[0] === WORKS ? h(Working, { label: k[1], since: since }) : h(Icon, { name: k[0], size: 14, label: k[1] })); }
-/* `working` is `running` or `doing` with an agent on it at this moment. */
-var WORKS = 'works', STEP = { done: ['check', 'Done'], working: [WORKS, 'An agent works on it'], running: ['circle-half', 'In progress'], ready: ['circle', 'Ready'], proposed: ['circle', 'Planned'], blocked: ['ban', 'Waits'], you: ['circle-help', 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'] };
 /* number: its place, for a plan of which nothing has begun. text: a line under the title. A step in the state `you` takes the colour of asks. */
 function Path(p) {
   return h('ol', { className: 'in-path', 'aria-label': p.label || 'Path' }, p.steps.map(function (s, i) {
@@ -1498,4 +1208,4 @@ function Canvas(p) {
     h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
 }
 
-export { Frame, Document, Canvas, placeOf, Place, Source, Contents, Workspace, Popover, Several, Ask, Facts, Composer, Pictures, LargePicture, Start, Unread, Shell, PageHeader, SectionBar, BarDetails, Inset, LineNote, WithAside, AsideSection, Table, Breakdown, Timeline, Row, Board, Dialog, Menu, Palette, Markdown, Command, EventLog, Path, Stages, Process, PullRequest, Setup, Plan, Talk, Team, Flow, Output, Diff, Decision };
+export { Frame, Document, Canvas, placeOf, Place, Source, Contents, Workspace, Ask, Facts, Composer, Pictures, Start, Unread, Shell, PageHeader, SectionBar, BarDetails, Inset, LineNote, WithAside, AsideSection, Table, Breakdown, Timeline, Row, Board, Markdown, Command, EventLog, Path, Stages, Process, PullRequest, Setup, Plan, Talk, Team, Flow, Output, Diff, Decision };

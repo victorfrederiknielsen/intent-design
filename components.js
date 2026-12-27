@@ -933,6 +933,780 @@
 			children: states.map((state, n) => /* @__PURE__ */ jsx("i", { className: `is-${state}` }, n))
 		});
 	}
+	// src/ui/modal.tsx
+	/** The browser's own modal: the page behind cannot be reached, and the focus goes back where it was. */
+	function Modal({ label, onClose, back: other, loose, fields, className, children }) {
+		const ref = (0, react.useRef)(null), close = (0, react.useRef)(onClose), [from] = (0, react.useState)(() => document.activeElement);
+		close.current = onClose;
+		(0, react.useLayoutEffect)(() => {
+			const el = ref.current;
+			let leaving = false, began = false;
+			const ask = () => close.current?.();
+			function cancel(e) {
+				if (e.target === el) {
+					e.preventDefault();
+					ask();
+				}
+			}
+			function closed(e) {
+				if (e.target === el && !leaving && !el.open) ask();
+			}
+			function tab(e) {
+				if (e.key !== "Tab" || e.defaultPrevented) return;
+				const all = [...el.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")].filter((n) => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length);
+				const first = all[0], last = all[all.length - 1];
+				if (!first || !last) return e.preventDefault();
+				const at = document.activeElement;
+				if (at === (e.shiftKey ? first : last) || !el.contains(at) || at === el) {
+					e.preventDefault();
+					(e.shiftKey ? last : first).focus();
+				}
+			}
+			function beside(e) {
+				const b = el.getBoundingClientRect();
+				return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom);
+			}
+			function down(e) {
+				began = beside(e);
+			}
+			function press(e) {
+				if (loose && began && beside(e)) ask();
+			}
+			el.addEventListener("cancel", cancel);
+			el.addEventListener("close", closed);
+			el.addEventListener("keydown", tab);
+			el.addEventListener("pointerdown", down);
+			el.addEventListener("click", press);
+			el.showModal();
+			if (fields) el.querySelector("input, textarea, select")?.focus();
+			return () => {
+				leaving = true;
+				if (el.open) el.close();
+				el.removeEventListener("cancel", cancel);
+				el.removeEventListener("close", closed);
+				el.removeEventListener("keydown", tab);
+				el.removeEventListener("pointerdown", down);
+				el.removeEventListener("click", press);
+				const to = other?.() || from;
+				if (to && to.isConnected && to !== document.body) to.focus();
+			};
+		}, []);
+		return /* @__PURE__ */ jsx("dialog", {
+			ref,
+			"aria-label": label,
+			className,
+			children
+		});
+	}
+	// src/ui/dialog.tsx
+	function Dialog({ title, open, onClose, actions, side, over, children }) {
+		const look = cx("in-dialog", side && "is-side");
+		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			side && /* @__PURE__ */ jsxs("div", {
+				className: "in-dialog-out",
+				children: [
+					over && /* @__PURE__ */ jsx("span", {
+						className: "in-row-meta",
+						children: over
+					}),
+					/* @__PURE__ */ jsx("span", { className: "in-spacer" }),
+					/* @__PURE__ */ jsx(IconButton, {
+						icon: "x",
+						label: "Close",
+						onClick: () => onClose?.()
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx("h2", { children: title }),
+			/* @__PURE__ */ jsx("div", {
+				className: "in-dialog-body",
+				children
+			}),
+			actions && /* @__PURE__ */ jsx("div", {
+				className: "in-dialog-actions",
+				children: actions
+			})
+		] });
+		if (open === void 0) return /* @__PURE__ */ jsx("div", {
+			role: "dialog",
+			"aria-label": title,
+			className: look,
+			children: inside
+		});
+		return open ? /* @__PURE__ */ jsx(Modal, {
+			label: title,
+			onClose,
+			fields: side,
+			className: look,
+			children: inside
+		}) : null;
+	}
+	// src/ui/large-picture.tsx
+	/** One of the pictures of Pictures, large over the page.
+	When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt.
+	Leave it in place while it is closed: it keeps an Escape that is still held away from the page. */
+	function LargePicture({ items: given, at: want, onAt, label }) {
+		const items = given || [], n = items.length, many = n > 1, closed = want === void 0 || want === null;
+		const last = (0, react.useRef)(null), list = (0, react.useRef)(null), head = (0, react.useRef)(null), body = (0, react.useRef)(null);
+		const hear = (0, react.useRef)(() => {}), found = (0, react.useRef)(null), held = (0, react.useRef)(false), [known, know] = (0, react.useState)({});
+		const place = (id) => items.findIndex((i) => i.id === id);
+		let at = closed ? -1 : place(want);
+		const gone = !closed && at < 0 && found.current === want;
+		if (at >= 0) found.current = want;
+		else if (!closed && last.current) at = still(last.current);
+		function still(was) {
+			const now = place(was.id);
+			if (now >= 0) return now;
+			if (!was.ids.some((i) => place(i) >= 0)) return Math.min(was.at, n - 1);
+			for (let before = was.at - 1; before >= 0; before--) {
+				const i = place(was.ids[before]);
+				if (i >= 0) return Math.min(i + 1, n - 1);
+			}
+			return 0;
+		}
+		const x = items[at], open = !!x, id = x ? x.id : null;
+		if (x) {
+			if (!last.current) list.current = document.activeElement && document.activeElement.closest(".in-pictures");
+			last.current = {
+				id: x.id,
+				at,
+				ids: items.map((i) => i.id)
+			};
+		}
+		function go(step) {
+			if (many) onAt(items[(at + step + n) % n].id);
+		}
+		function close() {
+			onAt(null);
+		}
+		function back() {
+			const was = last.current, ids = was.ids.map(String);
+			let to, least = 1e400;
+			list.current?.querySelectorAll("[data-picture]").forEach((b) => {
+				const i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
+				if (i >= 0 && far <= least) {
+					least = far;
+					to = b;
+				}
+			});
+			return to;
+		}
+		hear.current = (e) => {
+			const k = e.key, el = body.current, page = el.clientHeight * .9, down = {
+				ArrowDown: 40,
+				ArrowUp: -40,
+				PageDown: page,
+				PageUp: -page,
+				Home: -el.scrollHeight,
+				End: el.scrollHeight
+			}[k];
+			if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest("dialog").contains(e.target)) return;
+			if (k === "Escape") {
+				held.current = true;
+				close();
+			} else if (k === "ArrowLeft") go(-1);
+			else if (k === "ArrowRight") go(1);
+			else if (down) el.scrollTop += down;
+			else return;
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		(0, react.useEffect)(() => {
+			function again(e) {
+				if (e.key !== "Escape" || !held.current) return;
+				if (e.repeat) {
+					e.preventDefault();
+					e.stopPropagation();
+				} else held.current = false;
+			}
+			function up(e) {
+				if (e.type === "blur" || e.key === "Escape") held.current = false;
+			}
+			window.addEventListener("keydown", again, true);
+			window.addEventListener("keyup", up, true);
+			window.addEventListener("blur", up);
+			return () => {
+				window.removeEventListener("keydown", again, true);
+				window.removeEventListener("keyup", up, true);
+				window.removeEventListener("blur", up);
+			};
+		}, []);
+		(0, react.useLayoutEffect)(() => {
+			if (!open) return;
+			const key = (e) => hear.current(e);
+			document.addEventListener("keydown", key, true);
+			head.current.querySelectorAll("button")[many ? 1 : 0].focus();
+			return () => document.removeEventListener("keydown", key, true);
+		}, [open]);
+		(0, react.useLayoutEffect)(() => {
+			if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector("button").focus();
+		}, [open, many]);
+		(0, react.useLayoutEffect)(() => {
+			if (open) body.current.scrollTop = 0;
+		}, [id]);
+		(0, react.useEffect)(() => {
+			if (!open) {
+				last.current = null;
+				found.current = null;
+				know((o) => o.failed ? {} : o);
+			}
+			if (gone) onAt(id);
+		}, [
+			closed,
+			open,
+			gone,
+			id,
+			want
+		]);
+		if (!x) return null;
+		const name = x.label || (many ? `Screenshot ${at + 1} of ${n}` : "Screenshot"), count = x.label && many && `${at + 1} of ${n}`, seen = known.src === x.src ? known : {};
+		const words = seen.failed ? "This screenshot could not be loaded." : !x.src && (x.busy ? "This screenshot is on its way." : "There is no picture to show here.");
+		return /* @__PURE__ */ jsxs(Modal, {
+			label: `${label ? `${label}: ` : ""}${name}${count ? `, ${count}` : ""}`,
+			onClose: close,
+			back,
+			loose: true,
+			className: "in-large",
+			children: [/* @__PURE__ */ jsxs("div", {
+				ref: head,
+				className: "in-large-head",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						role: "status",
+						className: "in-large-name",
+						children: [
+							/* @__PURE__ */ jsx("h2", { children: name }),
+							count && " ",
+							count && /* @__PURE__ */ jsx("span", {
+								className: "in-row-meta",
+								children: count
+							})
+						]
+					}),
+					many && /* @__PURE__ */ jsx(Button, {
+						variant: "outline",
+						size: "xs",
+						onClick: () => go(-1),
+						children: "Previous"
+					}),
+					many && /* @__PURE__ */ jsx(Button, {
+						variant: "outline",
+						size: "xs",
+						onClick: () => go(1),
+						children: "Next"
+					}),
+					/* @__PURE__ */ jsx(IconButton, {
+						icon: "x",
+						label: "Close",
+						onClick: close
+					})
+				]
+			}), /* @__PURE__ */ jsxs("div", {
+				ref: body,
+				className: "in-large-body",
+				children: [words ? /* @__PURE__ */ jsx("p", {
+					role: x.busy && !x.src ? "status" : "alert",
+					children: words
+				}, id) : /* @__PURE__ */ jsx("img", {
+					src: x.src,
+					alt: x.label || `Screenshot ${at + 1}`,
+					draggable: false,
+					className: seen.src ? void 0 : "is-coming",
+					style: known.wide ? {
+						"--wide": `${known.wide}px`,
+						"--tall": known.tall
+					} : void 0,
+					onLoad: (e) => {
+						const i = e.currentTarget, w = i.naturalWidth || 300;
+						know({
+							src: x.src,
+							wide: w,
+							tall: (i.naturalHeight || 150) / w
+						});
+					},
+					onError: () => know({
+						src: x.src,
+						failed: true
+					})
+				}), !words && !seen.src && /* @__PURE__ */ jsx("div", {
+					className: "in-large-wait",
+					children: /* @__PURE__ */ jsx(Loading, {})
+				}, `wait${id}`)]
+			})]
+		});
+	}
+	// src/lib/placed.ts
+	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
+	var TOP = { popover: "manual" };
+	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
+	function usePlaced(ref, { button, align, close }, begin) {
+		(0, react.useLayoutEffect)(() => {
+			const el = ref.current, gap = 4;
+			function place() {
+				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight;
+				const left = align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
+				el.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap))}px`;
+				el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
+			}
+			function outside(e) {
+				if (el.contains(e.target) || button.contains(e.target)) return;
+				close();
+				setTimeout(() => {
+					if (!document.activeElement || document.activeElement === document.body) button.focus();
+				}, 0);
+			}
+			if (el.showPopover && !el.matches(":popover-open")) el.showPopover();
+			place();
+			begin();
+			document.addEventListener("pointerdown", outside, true);
+			window.addEventListener("resize", place);
+			window.addEventListener("scroll", place, true);
+			return () => {
+				document.removeEventListener("pointerdown", outside, true);
+				window.removeEventListener("resize", place);
+				window.removeEventListener("scroll", place, true);
+			};
+		}, []);
+	}
+	// src/ui/popover.tsx
+	function PopoverBox({ id, label, children, ...placed }) {
+		const ref = (0, react.useRef)(null), { button, close } = placed;
+		usePlaced(ref, placed, () => {
+			const box = ref.current;
+			(box.querySelector("button, a[href], input, textarea, select") || box).focus();
+		});
+		function key(e) {
+			if (e.key === "Escape") {
+				e.preventDefault();
+				e.stopPropagation();
+				button.focus();
+				close();
+			}
+		}
+		function leave(e) {
+			if (e.relatedTarget && !ref.current.contains(e.relatedTarget) && e.relatedTarget !== button) close();
+		}
+		return /* @__PURE__ */ jsx("div", {
+			ref,
+			id,
+			role: "dialog",
+			"aria-label": label,
+			...TOP,
+			tabIndex: -1,
+			className: "in-menu in-popover",
+			onKeyDown: key,
+			onBlur: leave,
+			children
+		});
+	}
+	/** A few words and one thing to do, beside the button that opens it. */
+	function Popover({ label, trigger, align, children }) {
+		const [open, set] = (0, react.useState)(false), id = (0, react.useId)(), wrap = (0, react.useRef)(null);
+		if (!trigger) return /* @__PURE__ */ jsx("div", {
+			role: "group",
+			"aria-label": label,
+			className: "in-menu in-popover",
+			children
+		});
+		function press(e) {
+			trigger.props.onClick?.(e);
+			if (open) e.currentTarget.focus();
+			set(!open);
+		}
+		return /* @__PURE__ */ jsxs("span", {
+			ref: wrap,
+			className: "in-menu-anchor",
+			children: [(0, react.cloneElement)(trigger, {
+				"aria-haspopup": "dialog",
+				"aria-expanded": open,
+				"aria-controls": open ? id : void 0,
+				onClick: press
+			}), open && /* @__PURE__ */ jsx(PopoverBox, {
+				id,
+				label,
+				align,
+				button: wrap.current.querySelector("button, a"),
+				close: () => set(false),
+				children
+			})]
+		});
+	}
+	// src/ui/several.tsx
+	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
+	function Several({ label, options, value, onChange, all, many, action }) {
+		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
+		const says = !named.length ? all : named.length < 3 ? named.join(" and ") : `${named.length} ${many}`;
+		function key(e) {
+			const at = e.target;
+			if (e.key === "Enter" && at.type === "checkbox") {
+				e.preventDefault();
+				at.click();
+			}
+		}
+		return /* @__PURE__ */ jsxs(Popover, {
+			label,
+			trigger: /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				className: "in-several",
+				"aria-label": `${label}: ${says}`,
+				children: [/* @__PURE__ */ jsx("span", { children: says }), /* @__PURE__ */ jsx(Icon, { name: "chevron-down" })]
+			}),
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "in-several-list",
+				onKeyDown: key,
+				children: [/* @__PURE__ */ jsx(Switch, {
+					checked: !named.length,
+					disabled: !named.length,
+					onChange: () => onChange([]),
+					children: all
+				}), list.map((o) => /* @__PURE__ */ jsx(Switch, {
+					checked: value.includes(o.value),
+					onChange: (on) => onChange(on ? [...value, o.value] : value.filter((x) => x !== o.value)),
+					children: o.label
+				}, o.value))]
+			}), action]
+		});
+	}
+	// src/ui/menu.tsx
+	function grouped(items) {
+		const out = [];
+		let now = null;
+		items.forEach((it, key) => {
+			if (it === "-") {
+				now = null;
+				out.push({
+					key,
+					rule: true,
+					items: []
+				});
+			} else if ("heading" in it && it.heading) out.push(now = {
+				key,
+				heading: it.heading,
+				items: []
+			});
+			else {
+				if (!now) out.push(now = {
+					key,
+					items: []
+				});
+				now.items.push(it);
+			}
+		});
+		return out;
+	}
+	/** The list that a trigger opens. */
+	function MenuList({ id, label, from, children, ...placed }) {
+		const ref = (0, react.useRef)(null), typed = (0, react.useRef)({
+			text: "",
+			at: 0
+		}), { button, close } = placed;
+		const items = () => [...ref.current.querySelectorAll("[role^=\"menuitem\"]")];
+		function go(i) {
+			const all = items();
+			all[(i + all.length) % all.length]?.focus();
+		}
+		usePlaced(ref, placed, () => go(from));
+		function find(letter, at) {
+			const t = typed.current, now = Date.now(), all = items();
+			t.text = (now - t.at < 700 ? t.text : "") + letter.toLowerCase();
+			t.at = now;
+			const same = t.text.split("").every((c) => c === t.text[0]), want = same ? t.text.slice(0, 1) : t.text, start = same ? at + 1 : Math.max(at, 0);
+			const n = all.map((_, i) => (start + i) % all.length).find((i) => all[i].querySelector(".in-menu-name").textContent.toLowerCase().startsWith(want));
+			if (n !== void 0) go(n);
+		}
+		function key(e) {
+			const at = items().indexOf(document.activeElement), k = e.key;
+			if (k === "Tab") {
+				button.focus();
+				close();
+				return;
+			}
+			if (k === "ArrowDown") go(at + 1);
+			else if (k === "ArrowUp") go(at < 0 ? -1 : at - 1);
+			else if (k === "Home") go(0);
+			else if (k === "End") go(-1);
+			else if (k === "Escape") {
+				button.focus();
+				close();
+			} else if (k.length === 1 && k !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) find(k, at);
+			else return;
+			e.preventDefault();
+			e.stopPropagation();
+		}
+		return /* @__PURE__ */ jsx("div", {
+			ref,
+			id,
+			role: "menu",
+			"aria-label": label,
+			...TOP,
+			className: "in-menu",
+			onKeyDown: key,
+			children
+		});
+	}
+	function Menu({ label, items, onSelect, trigger, align }) {
+		const [open, set] = (0, react.useState)(null), id = (0, react.useId)(), wrap = (0, react.useRef)(null);
+		const button = () => wrap.current.querySelector("button, a"), close = () => set(null);
+		function choose(it, e) {
+			if (it.disabled) return e.preventDefault();
+			if (trigger) {
+				button().focus();
+				close();
+			}
+			it.onSelect?.(it);
+			onSelect?.(it);
+		}
+		const inside = grouped(items).map((g) => {
+			if (g.rule) return /* @__PURE__ */ jsx("div", {
+				role: "separator",
+				className: "in-menu-sep"
+			}, g.key);
+			const list = g.items.map((it, i) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				role: it.checked === void 0 ? "menuitem" : "menuitemradio",
+				"aria-checked": it.checked,
+				"aria-disabled": it.disabled || void 0,
+				tabIndex: trigger ? -1 : void 0,
+				onClick: (e) => choose(it, e),
+				className: cx("in-menu-item", it.danger && "is-danger"),
+				children: [
+					/* @__PURE__ */ jsx("span", {
+						className: "in-menu-mark",
+						children: it.checked ? /* @__PURE__ */ jsx(Icon, {
+							name: "check",
+							size: 14
+						}) : it.icon && /* @__PURE__ */ jsx(Icon, {
+							name: it.icon,
+							size: 14
+						})
+					}),
+					/* @__PURE__ */ jsx("span", {
+						className: "in-menu-name",
+						children: it.label
+					}),
+					it.hint && /* @__PURE__ */ jsx("kbd", { children: it.hint })
+				]
+			}, i));
+			return g.heading ? /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": g.heading,
+				children: [/* @__PURE__ */ jsx("div", {
+					"aria-hidden": true,
+					className: "in-menu-label",
+					children: g.heading
+				}), list]
+			}, g.key) : /* @__PURE__ */ jsx(react.Fragment, { children: list }, g.key);
+		});
+		if (!trigger) return /* @__PURE__ */ jsx("div", {
+			role: "menu",
+			"aria-label": label,
+			className: "in-menu",
+			children: inside
+		});
+		return /* @__PURE__ */ jsxs("span", {
+			ref: wrap,
+			className: "in-menu-anchor",
+			children: [(0, react.cloneElement)(trigger, {
+				"aria-haspopup": "menu",
+				"aria-expanded": open !== null,
+				"aria-controls": open !== null ? id : void 0,
+				onClick: (e) => {
+					trigger.props.onClick?.(e);
+					if (open !== null) e.currentTarget.focus();
+					set(open === null ? 0 : null);
+				},
+				onKeyDown: (e) => {
+					trigger.props.onKeyDown?.(e);
+					if (open === null && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+						e.preventDefault();
+						set(e.key === "ArrowDown" ? 0 : -1);
+					}
+				}
+			}), open !== null && /* @__PURE__ */ jsx(MenuList, {
+				id,
+				label,
+				align,
+				from: open,
+				button: button(),
+				close,
+				children: inside
+			})]
+		});
+	}
+	// src/ui/mark.tsx
+	var WORKS = "works";
+	var STEP = {
+		done: ["check", "Done"],
+		working: [WORKS, "An agent works on it"],
+		running: ["circle-half", "In progress"],
+		ready: ["circle", "Ready"],
+		proposed: ["circle", "Planned"],
+		blocked: ["ban", "Waits"],
+		you: ["circle-help", "Needs you"],
+		review: ["git-pull-request", "In review"],
+		confirm: ["git-pull-request", "Finished"],
+		dropped: ["x", "Dropped"]
+	};
+	function mark([icon, label], since) {
+		return /* @__PURE__ */ jsx("span", {
+			className: "in-path-mark",
+			children: icon === "works" ? /* @__PURE__ */ jsx(Working, {
+				label,
+				since
+			}) : /* @__PURE__ */ jsx(Icon, {
+				name: icon,
+				size: 14,
+				label
+			})
+		});
+	}
+	// src/ui/palette.tsx
+	function PaletteBox({ groups: given, label, placeholder, onSelect, onClose, onQuery, filter, busy, since, note }) {
+		const [words, setWords] = (0, react.useState)(""), [want, setOn] = (0, react.useState)(0), id = (0, react.useId)(), list = (0, react.useRef)(null), moved = (0, react.useRef)(false), q = words.trim().toLowerCase();
+		const timed = !!busy && momentOf(since) !== null, late = useLate(timed);
+		const groups = given.map((g) => ({
+			label: g.label,
+			items: filter === false ? g.items : g.items.filter((i) => i.label.toLowerCase().includes(q))
+		})).filter((g) => g.items.length);
+		const all = groups.flatMap((g) => g.items), on = Math.min(want, all.length - 1);
+		(0, react.useEffect)(() => {
+			const el = list.current.querySelector(".is-on");
+			if (el && moved.current) el.scrollIntoView({ block: "nearest" });
+			moved.current = true;
+		}, [on]);
+		function choose(it) {
+			if (!it) return;
+			onClose?.();
+			it.onSelect?.(it);
+			onSelect?.(it);
+			if (it.href) window.location.assign(it.href);
+		}
+		function key(e) {
+			if (e.nativeEvent.isComposing) return;
+			if (e.key === "ArrowDown" && all.length) setOn((on + 1) % all.length);
+			else if (e.key === "ArrowUp" && all.length) setOn((on - 1 + all.length) % all.length);
+			else if (e.key === "Enter") choose(all[on]);
+			else return;
+			e.preventDefault();
+		}
+		const none = note || (timed ? late ? "Searching" : "\xA0" : busy && /* @__PURE__ */ jsx(Loading, { children: "Searching" })) || `Nothing matches “${words}”.`;
+		let n = 0;
+		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "in-palette-search",
+				children: [late ? /* @__PURE__ */ jsx(Working, { since }) : /* @__PURE__ */ jsx(Icon, { name: "search" }), /* @__PURE__ */ jsx("input", {
+					role: "combobox",
+					"aria-label": label || "Search",
+					"aria-expanded": all.length > 0,
+					"aria-controls": id,
+					"aria-autocomplete": "list",
+					"aria-activedescendant": all.length ? id + on : void 0,
+					autoComplete: "off",
+					spellCheck: false,
+					placeholder,
+					value: words,
+					onChange: (e) => {
+						setWords(e.target.value);
+						setOn(0);
+						onQuery?.(e.target.value);
+					},
+					onKeyDown: key
+				})]
+			}),
+			/* @__PURE__ */ jsx("div", {
+				ref: list,
+				id,
+				role: "listbox",
+				"aria-label": "Results",
+				className: "in-palette-list",
+				children: groups.map((g) => /* @__PURE__ */ jsxs("div", {
+					role: g.label ? "group" : void 0,
+					"aria-label": g.label,
+					children: [g.label && /* @__PURE__ */ jsx("div", {
+						"aria-hidden": true,
+						className: "in-menu-label",
+						children: g.label
+					}), g.items.map((it) => {
+						const i = n++;
+						return /* @__PURE__ */ jsxs("button", {
+							id: id + i,
+							type: "button",
+							role: "option",
+							"aria-selected": i === on,
+							tabIndex: -1,
+							onMouseMove: () => {
+								if (i !== on) setOn(i);
+							},
+							onClick: () => choose(it),
+							className: cx("in-menu-item", i === on && "is-on"),
+							children: [
+								it.state ? mark(STEP[it.state] || STEP.ready) : /* @__PURE__ */ jsx("span", {
+									className: "in-menu-mark",
+									children: it.icon && /* @__PURE__ */ jsx(Icon, { name: it.icon })
+								}),
+								/* @__PURE__ */ jsxs("span", {
+									className: "in-palette-hit",
+									children: [
+										it.label,
+										it.meta && " ",
+										it.meta && /* @__PURE__ */ jsx("span", {
+											className: "in-row-meta",
+											children: it.meta
+										})
+									]
+								}),
+								it.hint && /* @__PURE__ */ jsx("kbd", { children: it.hint })
+							]
+						}, i);
+					})]
+				}, g.label || ""))
+			}),
+			!all.length && /* @__PURE__ */ jsx("p", {
+				"aria-hidden": true,
+				className: "in-palette-none",
+				children: none
+			}),
+			/* @__PURE__ */ jsx("span", {
+				role: "status",
+				className: "in-heard",
+				children: !all.length ? none : q ? `${all.length}${all.length === 1 ? " result" : " results"}` : ""
+			})
+		] });
+	}
+	function Palette({ open, onOpen, ...box }) {
+		const now = (0, react.useRef)({
+			open,
+			onOpen,
+			onClose: box.onClose
+		});
+		now.current = {
+			open,
+			onOpen,
+			onClose: box.onClose
+		};
+		(0, react.useEffect)(() => {
+			function key(e) {
+				const q = now.current;
+				if (!q.onOpen || e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+				e.preventDefault();
+				if (q.open) q.onClose?.();
+				else if (!document.querySelector("dialog[open]")) q.onOpen();
+			}
+			window.addEventListener("keydown", key);
+			return () => window.removeEventListener("keydown", key);
+		}, []);
+		if (open === void 0) return /* @__PURE__ */ jsx("div", {
+			className: "in-palette",
+			children: /* @__PURE__ */ jsx(PaletteBox, { ...box })
+		});
+		return open ? /* @__PURE__ */ jsx(Modal, {
+			label: box.label || "Search",
+			onClose: box.onClose,
+			loose: true,
+			className: "in-palette",
+			children: /* @__PURE__ */ jsx(PaletteBox, { ...box })
+		}) : null;
+	}
 	// src/rest.js
 	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 	function useKept(name, start) {
@@ -2325,712 +3099,6 @@
 		]);
 		useLayoutEffect(stick);
 	}
-	function Modal(p) {
-		var ref = useRef(null), close = useRef(null), from = useState(function() {
-			return document.activeElement;
-		})[0];
-		close.current = p.onClose;
-		useLayoutEffect(function() {
-			var el = ref.current, back = from, leaving = false, began = false;
-			function ask() {
-				close.current && close.current();
-			}
-			function cancel(e) {
-				if (e.target === el) {
-					e.preventDefault();
-					ask();
-				}
-			}
-			function closed(e) {
-				if (e.target === el && !leaving) ask();
-			}
-			function tab(e) {
-				if (e.key !== "Tab" || e.defaultPrevented) return;
-				var all = Array.prototype.filter.call(el.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]"), function(n) {
-					return !n.disabled && n.tabIndex >= 0 && n.getClientRects().length;
-				});
-				if (!all.length) return e.preventDefault();
-				var at = document.activeElement;
-				if (at === (e.shiftKey ? all[0] : all[all.length - 1]) || !el.contains(at) || at === el) {
-					e.preventDefault();
-					(e.shiftKey ? all[all.length - 1] : all[0]).focus();
-				}
-			}
-			function beside(e) {
-				var b = el.getBoundingClientRect();
-				return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom);
-			}
-			function down(e) {
-				began = beside(e);
-			}
-			function press(e) {
-				if (p.loose && began && beside(e)) ask();
-			}
-			el.addEventListener("cancel", cancel);
-			el.addEventListener("close", closed);
-			el.addEventListener("keydown", tab);
-			el.addEventListener("pointerdown", down);
-			el.addEventListener("click", press);
-			el.showModal();
-			var field = p.fields && el.querySelector("input, textarea, select");
-			if (field) field.focus();
-			return function() {
-				leaving = true;
-				if (el.open) el.close();
-				back = p.back && p.back() || back;
-				if (back && back.isConnected && back !== document.body) back.focus();
-			};
-		}, []);
-		return h("dialog", {
-			ref,
-			"aria-label": p.label,
-			className: p.className
-		}, p.children);
-	}
-	function dialogParts(p) {
-		return [
-			h("h2", { key: "h" }, p.title),
-			h("div", {
-				key: "b",
-				className: "in-dialog-body"
-			}, p.children),
-			p.actions && h("div", {
-				key: "a",
-				className: "in-dialog-actions"
-			}, p.actions)
-		];
-	}
-	function Dialog(p) {
-		var look = cx("in-dialog", p.side && "is-side"), parts = dialogParts(p);
-		if (p.side) parts.unshift(h("div", {
-			key: "x",
-			className: "in-dialog-out"
-		}, p.over && h("span", { className: "in-row-meta" }, p.over), h("span", { className: "in-spacer" }), h(IconButton, {
-			icon: "x",
-			label: "Close",
-			onClick: p.onClose
-		})));
-		if (p.open === void 0) return h("div", {
-			role: "dialog",
-			"aria-label": p.title,
-			className: look
-		}, parts);
-		return p.open ? h(Modal, {
-			label: p.title,
-			onClose: p.onClose,
-			fields: p.side,
-			className: look
-		}, parts) : null;
-	}
-	function LargePicture(p) {
-		var items = p.items || [], n = items.length, many = n > 1, last = useRef(null), list = useRef(null), head = useRef(null), body = useRef(null), hear = useRef(null), found = useRef(null), held = useRef(false), s = useState({});
-		var closed = p.at === void 0 || p.at === null, at = closed ? -1 : place(p.at);
-		function place(id) {
-			return items.findIndex(function(i) {
-				return i.id === id;
-			});
-		}
-		var gone = !closed && at < 0 && found.current === p.at;
-		if (at >= 0) found.current = p.at;
-		else if (!closed && last.current) at = still(last.current);
-		function still(was) {
-			var now = place(was.id), before = was.at;
-			if (now >= 0) return now;
-			if (!was.ids.some(function(i) {
-				return place(i) >= 0;
-			})) return Math.min(was.at, n - 1);
-			while (before-- > 0) if (place(was.ids[before]) >= 0) return Math.min(place(was.ids[before]) + 1, n - 1);
-			return 0;
-		}
-		var x = items[at], open = !!x, id = open ? x.id : null;
-		if (open) {
-			if (!last.current) list.current = document.activeElement && document.activeElement.closest(".in-pictures");
-			last.current = {
-				id,
-				at,
-				ids: items.map(function(i) {
-					return i.id;
-				})
-			};
-		}
-		function go(step) {
-			if (many) p.onAt(items[(at + step + n) % n].id);
-		}
-		function close() {
-			p.onAt(null);
-		}
-		function back() {
-			var was = last.current, ids = was.ids.map(String), to, least = 1e400;
-			if (list.current) list.current.querySelectorAll("[data-picture]").forEach(function(b) {
-				var i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
-				if (i >= 0 && far <= least) {
-					least = far;
-					to = b;
-				}
-			});
-			return to;
-		}
-		hear.current = function(e) {
-			var k = e.key, el = body.current, page = el.clientHeight * .9, down = {
-				ArrowDown: 40,
-				ArrowUp: -40,
-				PageDown: page,
-				PageUp: -page,
-				Home: -el.scrollHeight,
-				End: el.scrollHeight
-			}[k];
-			if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest("dialog").contains(e.target)) return;
-			if (k === "Escape") {
-				held.current = true;
-				close();
-			} else if (k === "ArrowLeft") go(-1);
-			else if (k === "ArrowRight") go(1);
-			else if (down) el.scrollTop += down;
-			else return;
-			e.preventDefault();
-			e.stopPropagation();
-		};
-		useEffect(function() {
-			function again(e) {
-				if (e.key !== "Escape" || !held.current) return;
-				if (e.repeat) {
-					e.preventDefault();
-					e.stopPropagation();
-				} else held.current = false;
-			}
-			function up(e) {
-				if (e.type === "blur" || e.key === "Escape") held.current = false;
-			}
-			window.addEventListener("keydown", again, true);
-			window.addEventListener("keyup", up, true);
-			window.addEventListener("blur", up);
-			return function() {
-				window.removeEventListener("keydown", again, true);
-				window.removeEventListener("keyup", up, true);
-				window.removeEventListener("blur", up);
-			};
-		}, []);
-		useLayoutEffect(function() {
-			if (!open) return;
-			function key(e) {
-				hear.current(e);
-			}
-			document.addEventListener("keydown", key, true);
-			head.current.querySelectorAll("button")[many ? 1 : 0].focus();
-			return function() {
-				document.removeEventListener("keydown", key, true);
-			};
-		}, [open]);
-		useLayoutEffect(function() {
-			if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector("button").focus();
-		}, [open, many]);
-		useLayoutEffect(function() {
-			if (open) body.current.scrollTop = 0;
-		}, [id]);
-		useEffect(function() {
-			if (!open) {
-				last.current = null;
-				found.current = null;
-				s[1](function(o) {
-					return o.failed ? {} : o;
-				});
-			}
-			if (gone) p.onAt(id);
-		}, [
-			closed,
-			open,
-			gone,
-			id,
-			p.at
-		]);
-		if (!open) return null;
-		var name = x.label || (many ? "Screenshot " + (at + 1) + " of " + n : "Screenshot"), count = x.label && many && at + 1 + " of " + n, seen = s[0].src === x.src ? s[0] : {};
-		var words = seen.failed ? "This screenshot could not be loaded." : !x.src && (x.busy ? "This screenshot is on its way." : "There is no picture to show here.");
-		return h(Modal, {
-			label: (p.label ? p.label + ": " : "") + name + (count ? ", " + count : ""),
-			onClose: close,
-			back,
-			loose: true,
-			className: "in-large"
-		}, h("div", {
-			ref: head,
-			className: "in-large-head"
-		}, h("div", {
-			role: "status",
-			className: "in-large-name"
-		}, h("h2", null, name), count && " ", count && h("span", { className: "in-row-meta" }, count)), many && h(Button, {
-			variant: "outline",
-			size: "xs",
-			onClick: function() {
-				go(-1);
-			}
-		}, "Previous"), many && h(Button, {
-			variant: "outline",
-			size: "xs",
-			onClick: function() {
-				go(1);
-			}
-		}, "Next"), h(IconButton, {
-			icon: "x",
-			label: "Close",
-			onClick: close
-		})), h("div", {
-			ref: body,
-			className: "in-large-body"
-		}, words ? h("p", {
-			key: id,
-			role: x.busy && !x.src ? "status" : "alert"
-		}, words) : h("img", {
-			src: x.src,
-			alt: x.label || "Screenshot " + (at + 1),
-			draggable: false,
-			className: seen.src ? void 0 : "is-coming",
-			style: s[0].wide && {
-				"--wide": s[0].wide + "px",
-				"--tall": s[0].tall
-			},
-			onLoad: function(e) {
-				var i = e.currentTarget, w = i.naturalWidth || 300;
-				s[1]({
-					src: x.src,
-					wide: w,
-					tall: (i.naturalHeight || 150) / w
-				});
-			},
-			onError: function() {
-				s[1]({
-					src: x.src,
-					failed: true
-				});
-			}
-		}), !words && !seen.src && h("div", {
-			key: "wait" + id,
-			className: "in-large-wait"
-		}, h(Loading))));
-	}
-	function menuGroups(items) {
-		var out = [], now = null;
-		items.forEach(function(it, i) {
-			if (it === "-") {
-				now = null;
-				out.push({
-					rule: true,
-					key: i
-				});
-			} else if (it.heading) {
-				now = {
-					heading: it.heading,
-					items: [],
-					key: i
-				};
-				out.push(now);
-			} else {
-				if (!now) {
-					now = {
-						items: [],
-						key: i
-					};
-					out.push(now);
-				}
-				now.items.push(it);
-			}
-		});
-		return out;
-	}
-	function menuBody(p, live, choose) {
-		return menuGroups(p.items).map(function(g) {
-			if (g.rule) return h("div", {
-				key: g.key,
-				role: "separator",
-				className: "in-menu-sep"
-			});
-			var list = g.items.map(function(it, i) {
-				return h("button", {
-					key: i,
-					type: "button",
-					role: it.checked === void 0 ? "menuitem" : "menuitemradio",
-					"aria-checked": it.checked,
-					"aria-disabled": it.disabled || void 0,
-					tabIndex: live ? -1 : void 0,
-					onClick: function(e) {
-						choose(it, e);
-					},
-					className: cx("in-menu-item", it.danger && "is-danger")
-				}, h("span", { className: "in-menu-mark" }, it.checked ? h(Icon, {
-					name: "check",
-					size: 14
-				}) : it.icon && h(Icon, {
-					name: it.icon,
-					size: 14
-				})), h("span", { className: "in-menu-name" }, it.label), it.hint && h("kbd", null, it.hint));
-			});
-			return g.heading ? h("div", {
-				key: g.key,
-				role: "group",
-				"aria-label": g.heading
-			}, h("div", {
-				"aria-hidden": true,
-				className: "in-menu-label"
-			}, g.heading), list) : h(R.Fragment, { key: g.key }, list);
-		});
-	}
-	function usePlaced(ref, p, begin) {
-		useLayoutEffect(function() {
-			var el = ref.current, button = p.button;
-			function place() {
-				var b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, gap = 4;
-				var left = p.align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-				el.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap)) + "px";
-				el.style.top = (under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))) + "px";
-			}
-			function outside(e) {
-				if (el.contains(e.target) || button.contains(e.target)) return;
-				p.close();
-				setTimeout(function() {
-					if (!document.activeElement || document.activeElement === document.body) button.focus();
-				}, 0);
-			}
-			if (el.showPopover) el.showPopover();
-			place();
-			begin();
-			document.addEventListener("pointerdown", outside, true);
-			window.addEventListener("resize", place);
-			window.addEventListener("scroll", place, true);
-			return function() {
-				document.removeEventListener("pointerdown", outside, true);
-				window.removeEventListener("resize", place);
-				window.removeEventListener("scroll", place, true);
-			};
-		}, []);
-	}
-	function PopoverBox(p) {
-		var ref = useRef(null);
-		usePlaced(ref, p, function() {
-			(ref.current.querySelector("button, a[href], input, textarea, select") || ref.current).focus();
-		});
-		function key(e) {
-			if (e.key === "Escape") {
-				e.preventDefault();
-				e.stopPropagation();
-				p.button.focus();
-				p.close();
-			}
-		}
-		function leave(e) {
-			if (e.relatedTarget && !ref.current.contains(e.relatedTarget) && e.relatedTarget !== p.button) p.close();
-		}
-		return h("div", {
-			ref,
-			id: p.id,
-			role: "dialog",
-			"aria-label": p.label,
-			popover: "manual",
-			tabIndex: -1,
-			className: "in-menu in-popover",
-			onKeyDown: key,
-			onBlur: leave
-		}, p.children);
-	}
-	function Popover(p) {
-		var s = useState(false), id = R.useId(), wrap = useRef(null), t = p.trigger;
-		if (!t) return h("div", {
-			role: "group",
-			"aria-label": p.label,
-			className: "in-menu in-popover"
-		}, p.children);
-		return h("span", {
-			ref: wrap,
-			className: "in-menu-anchor"
-		}, R.cloneElement(t, {
-			"aria-haspopup": "dialog",
-			"aria-expanded": s[0],
-			"aria-controls": s[0] ? id : void 0,
-			onClick: function(e) {
-				t.props.onClick && t.props.onClick(e);
-				if (s[0]) e.currentTarget.focus();
-				s[1](!s[0]);
-			}
-		}), s[0] && h(PopoverBox, {
-			id,
-			label: p.label,
-			align: p.align,
-			button: wrap.current.querySelector("button, a"),
-			close: function() {
-				s[1](false);
-			}
-		}, p.children));
-	}
-	function Several(p) {
-		var v = p.value, named = p.options.map(choice).filter(function(o) {
-			return v.indexOf(o.value) >= 0;
-		}).map(function(o) {
-			return o.label;
-		});
-		var says = !named.length ? p.all : named.length < 3 ? named.join(" and ") : named.length + " " + p.many;
-		function turn(o) {
-			return function(on) {
-				p.onChange(on ? v.concat(o.value) : v.filter(function(x) {
-					return x !== o.value;
-				}));
-			};
-		}
-		function key(e) {
-			if (e.key === "Enter" && e.target.type === "checkbox") {
-				e.preventDefault();
-				e.target.click();
-			}
-		}
-		return h(Popover, {
-			label: p.label,
-			trigger: h("button", {
-				type: "button",
-				className: "in-several",
-				"aria-label": p.label + ": " + says
-			}, h("span", null, says), h(Icon, { name: "chevron-down" }))
-		}, h("div", {
-			className: "in-several-list",
-			onKeyDown: key
-		}, h(Switch, {
-			checked: !named.length,
-			disabled: !named.length,
-			onChange: function() {
-				p.onChange([]);
-			}
-		}, p.all), p.options.map(function(o) {
-			o = choice(o);
-			return h(Switch, {
-				key: o.value,
-				checked: v.indexOf(o.value) >= 0,
-				onChange: turn(o)
-			}, o.label);
-		})), p.action);
-	}
-	function MenuList(p) {
-		var ref = useRef(null), typed = useRef({
-			text: "",
-			at: 0
-		});
-		function items() {
-			return Array.prototype.slice.call(ref.current.querySelectorAll("[role^=\"menuitem\"]"));
-		}
-		function go(i) {
-			var all = items();
-			if (all.length) all[(i + all.length) % all.length].focus();
-		}
-		usePlaced(ref, p, function() {
-			go(p.from);
-		});
-		function key(e) {
-			var all = items(), at = all.indexOf(document.activeElement), k = e.key;
-			if (k === "Tab") {
-				p.button.focus();
-				p.close();
-				return;
-			}
-			if (k === "ArrowDown") go(at + 1);
-			else if (k === "ArrowUp") go(at < 0 ? -1 : at - 1);
-			else if (k === "Home") go(0);
-			else if (k === "End") go(-1);
-			else if (k === "Escape") {
-				p.button.focus();
-				p.close();
-			} else if (k.length === 1 && k !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) {
-				var t = typed.current, now = Date.now();
-				t.text = (now - t.at < 700 ? t.text : "") + k.toLowerCase();
-				t.at = now;
-				var same = t.text.split("").every(function(c) {
-					return c === t.text[0];
-				}), want = same ? t.text[0] : t.text, from = same ? at + 1 : Math.max(at, 0);
-				for (var i = 0; i < all.length; i++) {
-					var n = (from + i) % all.length;
-					if (all[n].querySelector(".in-menu-name").textContent.toLowerCase().indexOf(want) === 0) {
-						go(n);
-						break;
-					}
-				}
-			} else return;
-			e.preventDefault();
-			e.stopPropagation();
-		}
-		return h("div", {
-			ref,
-			id: p.id,
-			role: "menu",
-			"aria-label": p.label,
-			popover: "manual",
-			className: "in-menu",
-			onKeyDown: key
-		}, p.children);
-	}
-	function Menu(p) {
-		var s = useState(null), id = R.useId(), wrap = useRef(null), live = !!p.trigger;
-		function close() {
-			s[1](null);
-		}
-		function button() {
-			return wrap.current.querySelector("button, a");
-		}
-		function choose(it, e) {
-			if (it.disabled) return e.preventDefault();
-			if (live) {
-				button().focus();
-				close();
-			}
-			it.onSelect && it.onSelect(it);
-			p.onSelect && p.onSelect(it);
-		}
-		if (!live) return h("div", {
-			role: "menu",
-			"aria-label": p.label,
-			className: "in-menu"
-		}, menuBody(p, false, choose));
-		var t = p.trigger;
-		return h("span", {
-			ref: wrap,
-			className: "in-menu-anchor"
-		}, R.cloneElement(t, {
-			"aria-haspopup": "menu",
-			"aria-expanded": !!s[0],
-			"aria-controls": s[0] ? id : void 0,
-			onClick: function(e) {
-				t.props.onClick && t.props.onClick(e);
-				if (s[0]) e.currentTarget.focus();
-				s[1](s[0] ? null : { from: 0 });
-			},
-			onKeyDown: function(e) {
-				t.props.onKeyDown && t.props.onKeyDown(e);
-				if (!s[0] && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-					e.preventDefault();
-					s[1]({ from: e.key === "ArrowDown" ? 0 : -1 });
-				}
-			}
-		}), s[0] && h(MenuList, {
-			id,
-			label: p.label,
-			align: p.align,
-			from: s[0].from,
-			button: button(),
-			close
-		}, menuBody(p, true, choose)));
-	}
-	function PaletteBox(p) {
-		var s = useState(""), a = useState(0), id = R.useId(), list = useRef(null), moved = useRef(false), q = s[0].trim().toLowerCase(), n = 0;
-		var timed = !!p.busy && momentOf(p.since) !== null, late = useLate(timed);
-		var groups = p.groups.map(function(g) {
-			return {
-				label: g.label,
-				items: p.filter === false ? g.items : g.items.filter(function(i) {
-					return i.label.toLowerCase().indexOf(q) >= 0;
-				})
-			};
-		}).filter(function(g) {
-			return g.items.length;
-		});
-		var all = groups.reduce(function(o, g) {
-			return o.concat(g.items);
-		}, []), on = Math.min(a[0], all.length - 1);
-		useEffect(function() {
-			var el = list.current.querySelector(".is-on");
-			if (el && moved.current) el.scrollIntoView({ block: "nearest" });
-			moved.current = true;
-		}, [on]);
-		function choose(it) {
-			if (!it) return;
-			p.onClose && p.onClose();
-			it.onSelect && it.onSelect(it);
-			p.onSelect && p.onSelect(it);
-			if (it.href) window.location.assign(it.href);
-		}
-		function key(e) {
-			if (e.nativeEvent.isComposing) return;
-			if (e.key === "ArrowDown" && all.length) a[1]((on + 1) % all.length);
-			else if (e.key === "ArrowUp" && all.length) a[1]((on - 1 + all.length) % all.length);
-			else if (e.key === "Enter") choose(all[on]);
-			else return;
-			e.preventDefault();
-		}
-		var none = p.note || (timed ? late ? "Searching" : "\xA0" : p.busy && h(Loading, null, "Searching")) || "Nothing matches “" + s[0] + "”.";
-		return h(R.Fragment, null, h("div", { className: "in-palette-search" }, late ? h(Working, { since: p.since }) : h(Icon, { name: "search" }), h("input", {
-			role: "combobox",
-			"aria-label": p.label || "Search",
-			"aria-expanded": all.length > 0,
-			"aria-controls": id,
-			"aria-autocomplete": "list",
-			"aria-activedescendant": all.length ? id + on : void 0,
-			autoComplete: "off",
-			spellCheck: false,
-			placeholder: p.placeholder,
-			value: s[0],
-			onChange: function(e) {
-				s[1](e.target.value);
-				a[1](0);
-				p.onQuery && p.onQuery(e.target.value);
-			},
-			onKeyDown: key
-		})), h("div", {
-			ref: list,
-			id,
-			role: "listbox",
-			"aria-label": "Results",
-			className: "in-palette-list"
-		}, groups.map(function(g) {
-			return h("div", {
-				key: g.label || "",
-				role: g.label ? "group" : void 0,
-				"aria-label": g.label
-			}, g.label && h("div", {
-				"aria-hidden": true,
-				className: "in-menu-label"
-			}, g.label), g.items.map(function(it) {
-				var i = n++;
-				return h("button", {
-					key: i,
-					id: id + i,
-					type: "button",
-					role: "option",
-					"aria-selected": i === on,
-					tabIndex: -1,
-					onMouseMove: function() {
-						if (i !== on) a[1](i);
-					},
-					onClick: function() {
-						choose(it);
-					},
-					className: cx("in-menu-item", i === on && "is-on")
-				}, it.state ? mark(STEP[it.state] || STEP.ready) : h("span", { className: "in-menu-mark" }, it.icon && h(Icon, { name: it.icon })), h("span", { className: "in-palette-hit" }, it.label, it.meta && " ", it.meta && h("span", { className: "in-row-meta" }, it.meta)), it.hint && h("kbd", null, it.hint));
-			}));
-		})), !all.length && h("p", {
-			"aria-hidden": true,
-			className: "in-palette-none"
-		}, none), h("span", {
-			role: "status",
-			className: "in-heard"
-		}, !all.length ? none : q ? all.length + (all.length === 1 ? " result" : " results") : ""));
-	}
-	function Palette(p) {
-		var now = useRef(p);
-		now.current = p;
-		useEffect(function() {
-			function key(e) {
-				var q = now.current;
-				if (!q.onOpen || e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
-				e.preventDefault();
-				if (q.open) q.onClose && q.onClose();
-				else if (!document.querySelector("dialog[open]")) q.onOpen();
-			}
-			window.addEventListener("keydown", key);
-			return function() {
-				window.removeEventListener("keydown", key);
-			};
-		}, []);
-		if (p.open === void 0) return h("div", { className: "in-palette" }, h(PaletteBox, p));
-		return p.open ? h(Modal, {
-			label: p.label || "Search",
-			onClose: p.onClose,
-			loose: true,
-			className: "in-palette"
-		}, h(PaletteBox, p)) : null;
-	}
 	var TAGS = {
 		H1: "h2",
 		H2: "h2",
@@ -3153,28 +3221,6 @@
 			}), h("span", { className: "in-log-text" }, e.text, e.code && h("code", null, e.code)), h("span", { className: "in-log-end" }, e.end));
 		}));
 	}
-	function mark(k, since) {
-		return h("span", { className: "in-path-mark" }, k[0] === WORKS ? h(Working, {
-			label: k[1],
-			since
-		}) : h(Icon, {
-			name: k[0],
-			size: 14,
-			label: k[1]
-		}));
-	}
-	var WORKS = "works", STEP = {
-		done: ["check", "Done"],
-		working: [WORKS, "An agent works on it"],
-		running: ["circle-half", "In progress"],
-		ready: ["circle", "Ready"],
-		proposed: ["circle", "Planned"],
-		blocked: ["ban", "Waits"],
-		you: ["circle-help", "Needs you"],
-		review: ["git-pull-request", "In review"],
-		confirm: ["git-pull-request", "Finished"],
-		dropped: ["x", "Dropped"]
-	};
 	function Path(p) {
 		return h("ol", {
 			className: "in-path",
