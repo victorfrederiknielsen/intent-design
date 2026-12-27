@@ -1,6 +1,6 @@
 /** `working` looks like `doing`: this only says how far it is. */
 export type BlockState = 'done' | 'open' | 'doing' | 'working' | 'todo';
-export type BlocksProps = { /** One for each pull request, in the order of the plan. */ items: { state: BlockState }[] };
+export type BlocksProps = { /** One for each pull request, in the order of the plan. */ items: readonly { state: BlockState }[] };
 
 const SAID = [['done', 'merged'], ['open', 'open'], ['doing', 'in progress'], ['todo', 'planned']] as const;
 
