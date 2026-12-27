@@ -4,11 +4,11 @@
   var RELATIONS = [
     ['band', 3, 'ink', 'ground', 'A band on the page: just off the ground.'],
     ['hover', 6, 'ink', 'ground', 'Under the pointer, and the ground of a quiet mark. Further off than a band.'],
-    ['fill', 11, 'ink', 'ground', 'Where you are now, and the empty part of a bar.'],
+    ['fill', 11, 'ink', 'ground', 'Where you are now, the empty part of a bar, and behind the word of a state at rest.'],
     ['lit', 14, 'ink', 'ground', 'What you press in a dark theme. It is nearer the light, so it is lighter than the page.'],
     ['lit-over', 20, 'ink', 'ground', 'The same, under the pointer. Also an icon button while you press it, in any theme.'],
     ['line', 13, 'ink', 'ground', 'Every rule between parts. Seen, not noticed.'],
-    ['edge', 60, 'ink', 'ground', 'The edge of a field, the focus ring and a resting dot. Clear on any ground.'],
+    ['edge', 60, 'ink', 'ground', 'The edge of a field, the focus ring and a step to come. Clear on any ground.'],
     ['ink-faint', 68, 'ink', 'ground', 'Times, ids and hints: the quietest text there is.'],
     ['ink-soft', 80, 'ink', 'ground', 'Second rank: between main text and hints.']
   ];
@@ -23,8 +23,12 @@
     ['asks-over', 20, 'asks', 'ground', 'The same under the pointer.'],
     ['asks-fill', 26, 'asks', 'ground', 'A row that waits for you, when it is the one you are on.'],
     ['asks-icon', 75, 'asks', 'ink', 'The icon of a row that waits for you.'],
+    ['done-ground', 14, 'done', 'ground', 'Behind the word of a state that is done.'],
+    ['failed-ground', 14, 'failed', 'ground', 'Behind the word of a state that went wrong.'],
     ['active-ground', 14, 'active', 'ground', 'Behind the time of what works.'],
     ['active-over', 36, 'active', 'ground', 'The light that passes there.']);
+  // The fill of a row takes most of a ground away in a dark theme, so there a state has as much of its colour as asks has where you are.
+  ['done', 'failed', 'active'].forEach(function (s) { RELATIONS.push([s + '-fill', 26, s, 'ground', 'Behind the word or the time of this state, in the row you are on.']); });
   // The buttons of a dark theme. The main one is no longer the ink itself, and on a coloured ground both take that colour.
   RELATIONS.push(['main', 34, 'ink', 'ground', 'The main button in a dark theme: the lightest thing you press, and not white.'],
     ['main-over', 36, 'ink', 'ground', 'The same under the pointer.']);
@@ -41,6 +45,10 @@
     ['ink-soft', 'active-wash', 4.5], ['done-ink', 'active-wash', 4.5], ['failed-ink', 'active-wash', 4.5], ['asks-ink', 'active-wash', 4.5], ['edge', 'active-wash', 3], ['active', 'active-wash', 3], ['active', 'ground', 3]];
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   ['asks-ground', 'asks-over', 'asks-fill'].forEach(function (g) { CHECKS.push(['ink', g, 7], ['asks-ink', g, 4.5], ['asks-icon', g, 3], ['ink-soft', g, 4.5]); });
+  // The word of a state on its own ground. At rest that is the fill, and the ground of the page in a row that has the fill itself.
+  CHECKS.push(['done-ink', 'done-ground', 4.5], ['failed-ink', 'failed-ground', 4.5], ['done-ink', 'done-fill', 4.5], ['failed-ink', 'failed-fill', 4.5], ['active-ink', 'active-fill', 4.5]);
+  // The mark of a state in the item where you are.
+  CHECKS.push(['done-ink', 'fill', 3], ['failed-ink', 'fill', 3]);
   // The pairs that only a dark theme draws.
   var DARK = [['turned', 'ground', 3]];
   // What else stands on a card or a step that waits: a state, pull requests, and the marks.

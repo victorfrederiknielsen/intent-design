@@ -38,8 +38,13 @@
   --asks-over: color-mix(in oklab, var(--asks) 20%, var(--ground));
   --asks-fill: color-mix(in oklab, var(--asks) 26%, var(--ground));
   --asks-icon: color-mix(in oklab, var(--asks) 75%, var(--ink));
+  --done-ground: color-mix(in oklab, var(--done) 14%, var(--ground));
+  --failed-ground: color-mix(in oklab, var(--failed) 14%, var(--ground));
   --active-ground: color-mix(in oklab, var(--active) 14%, var(--ground));
   --active-over: color-mix(in oklab, var(--active) 36%, var(--ground));
+  --done-fill: color-mix(in oklab, var(--done) 26%, var(--ground));
+  --failed-fill: color-mix(in oklab, var(--failed) 26%, var(--ground));
+  --active-fill: color-mix(in oklab, var(--active) 26%, var(--ground));
   --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
   --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
   --turned: color-mix(in oklab, var(--ink) 46%, var(--ground));

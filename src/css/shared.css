@@ -29,6 +29,7 @@
 /* What waits for you takes the colour itself: its ground and its icon, whatever the icon is. A word says for what.
    It is named twice to weigh more than the parts it colours, wherever their CSS comes. */
 .is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
+.is-asking { --resting: var(--ground); }
 .is-asking.is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current]):hover { background: var(--asks-over); }
 .is-asking.is-asking[aria-current] { background: var(--asks-fill); }
 .is-asking.is-asking:focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }

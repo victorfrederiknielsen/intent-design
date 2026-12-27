@@ -1,5 +1,5 @@
 .in-details > summary { cursor: pointer; list-style: none; transition: background-color var(--duration-fast); }
-.in-details > summary:hover { background: var(--hover); }
+.in-details > summary:hover { --resting: var(--ground); background: var(--hover); }
 .in-details > summary::-webkit-details-marker { display: none; }
 .in-details > summary:focus-visible { outline-offset: -2px; }
 .in-details[open] > summary .in-chevron { transform: rotate(90deg); }

@@ -1,10 +1,22 @@
 .in-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.6fr) calc(var(--unit) * 14); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); }
 .in-row { transition: background-color var(--duration-fast); }
 .in-row:hover { background: var(--hover); }
-.in-row[aria-current] { background: var(--fill); }
+.in-row:is([aria-current], .is-current) { background: var(--fill); }
+/* The word of a state stands on something here too: at rest on the ground of the page, and else on more of its colour, as the fill takes most of it away in a dark theme. */
+.in-row:is([aria-current], .is-current) { --done-ground: var(--done-fill); --failed-ground: var(--failed-fill); --asks-ground: var(--asks-fill); --active-ground: var(--active-fill); }
+.in-row:is(:hover, [aria-current], .is-current) { --resting: var(--ground); }
 .in-row:focus-visible { outline-offset: -2px; }
 .in-row-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-row-title { font-weight: 500; }
+/* With a source the title is the link, and its area is the whole row. The source lies above it. It stands beside the title, or under it when both do not fit, so it never cuts the title and the other columns stay where they are. */
+.in-row.has-source { position: relative; isolation: isolate; }
+.in-row-link::after { content: ''; position: absolute; inset: 0; }
+.in-row-link:focus-visible { outline: 0; } .in-row-link:focus-visible::after { outline: 2px solid var(--edge); outline-offset: -2px; }
+.has-source > .in-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); overflow: visible; }
+.in-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.has-source a:not(.in-row-link) { position: relative; z-index: 1; }
+/* Easier to hit, and no higher. */
+.has-source .in-source { max-width: 100%; margin: calc(var(--unit) * -.75) 0; padding: calc(var(--unit) * .75) 0; } .has-source .in-source span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The reason is what an agent asks or says: it wraps, it is never cut. */
 .in-row-reason { min-width: 0; overflow-wrap: anywhere; font-size: var(--small); color: var(--ink-soft); }
 .in-row-reason.is-fail { color: var(--failed-ink); }

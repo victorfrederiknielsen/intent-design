@@ -28,6 +28,7 @@ function harness() {
       h(I.Segmented, { label: 'Same', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: setPick }),
       h(I.Composer, { label: 'Note', onSend: t => t === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve() }),
       h(I.Row, { title: 'Invite links', href: '#/invite-links', onClick: () => say('row') }),
+      h(I.Row, { title: 'Search in docs', href: '#/search-in-docs', source: h(I.Source, { url: 'https://github.com/a/b/pull/2' }, 'b#2'), onClick: () => say('sourced') }),
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
       h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
@@ -158,6 +159,17 @@ const server = http.createServer((q, s) => {
     const note = p.getByLabel('Note'); await note.fill('bad'); await keys(p, 'Enter'); await p.waitForTimeout(30); is('a note that was not kept stays', await note.inputValue(), 'bad');
     await note.fill('good'); await p.click('[aria-label=Send]'); await p.waitForTimeout(30); is('a note that was kept is gone, the focus stays', [await note.inputValue(), await at(p)], ['', 'Note']);
     await p.focus('.in-row'); await keys(p, 'Enter'); is('a row is a link', [await said(p), await p.evaluate(() => location.hash)], [['row'], '#/invite-links']);
+    // A row with a source: two links, one after the other, each with its own ring.
+    await p.context().route('https://github.com/**', r => r.fulfill({ contentType: 'text/html', body: 'there' }));
+    const ring = () => p.evaluate(() => { const e = document.activeElement, own = getComputedStyle(e), over = getComputedStyle(e, '::after'), b = e.getBoundingClientRect(), r = e.closest('.in-row').getBoundingClientRect(); return [own.outlineStyle === 'solid' ? 'its own' : over.outlineStyle === 'solid' && parseFloat(over.width) === r.width ? 'the row' : 'none', b.left >= r.left && b.right <= r.right]; });
+    const opened = async act => { const [q] = await Promise.all([p.waitForEvent('popup'), act()]); const u = q.url(); await q.close(); return u; };
+    await keys(p, 'Tab'); is('Tab goes to the next row, with a ring round all of it', [await at(p), await ring()], ['Search in docs', ['the row', true]]);
+    await keys(p, 'Enter'); is('Enter opens the row', [await said(p), await p.evaluate(() => location.hash)], [['sourced'], '#/search-in-docs']);
+    await keys(p, 'Tab'); is('Tab goes to its source, with a ring of its own', [await at(p), await ring()], ['b#2', ['its own', true]]);
+    is('Enter opens the source, and not the row', [await opened(() => keys(p, 'Enter')), await said(p)], ['https://github.com/a/b/pull/2', []]);
+    is('so does a press', [await opened(() => p.click('.has-source .in-source')), await said(p)], ['https://github.com/a/b/pull/2', []]);
+    const box = await p.locator('.has-source').boundingBox(); await p.mouse.click(box.x + box.width - 4, box.y + box.height / 2); is('a press anywhere else opens the row', await said(p), ['sourced']);
+    await p.evaluate(() => { location.hash = '#/invite-links'; });
     await p.click('text=It is live'); is('a step can hold an action', [await said(p), await p.evaluate(() => location.hash)], [['live'], '#/invite-links']);
     await p.getByRole('link', { name: 'b#1 open on GitHub' }).focus(); await keys(p, 'Tab', 'Enter'); is('a process holds a pull request and an action, one after the other', await said(p), ['approved']);
     await p.click('text=Stop a link'); is('a step is a link', await p.evaluate(() => location.hash), '#/step');

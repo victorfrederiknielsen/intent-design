@@ -7,7 +7,7 @@
 .in-breakdown thead .in-breakdown-group { padding-bottom: 0; border-bottom: 0; text-align: center; } .in-breakdown-group span { display: block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--line); }
 .in-breakdown thead tr + tr th { padding-top: var(--space-1); }
 .in-breakdown tr > .is-first { position: sticky; z-index: 1; left: 0; width: 100%; padding-left: var(--side); text-align: left; white-space: normal; } .in-breakdown thead .is-first::before { width: calc(var(--first) - var(--side) - var(--space-4)); }
-.in-breakdown tbody .is-first { background: var(--ground); transition: background-color var(--duration-fast); } .in-breakdown tbody .is-opening:hover { background: var(--hover); }
+.in-breakdown tbody .is-first { background: var(--ground); transition: background-color var(--duration-fast); } .in-breakdown tbody .is-opening:hover { --resting: var(--ground); background: var(--hover); }
 .in-breakdown td.is-strong, .in-breakdown thead .is-strong::before, .in-breakdown .is-top .in-breakdown-title { font-weight: 600; }
 .in-breakdown-name { contain: inline-size; padding-left: calc(min(var(--level), 5) * var(--step) + var(--space-5)); overflow-wrap: anywhere; }
 .in-breakdown-title a { text-decoration: underline; text-underline-offset: 3px; } .in-breakdown-title a:hover { text-decoration-thickness: 2px; }

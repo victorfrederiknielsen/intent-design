@@ -19,7 +19,7 @@
 .in-board-time { position: relative; min-width: 5em; font-size: var(--small); } .in-board-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); max-width: 100%; }
 .in-board-empty { padding: var(--space-3) var(--space-4); font-size: var(--small); color: var(--ink-soft); }
 .in-board-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); font-size: var(--small); transition: background-color var(--duration-fast); }
-.in-board-card:has(.in-board-link):hover { background: var(--hover); }
+.in-board-card:has(.in-board-link):hover { --resting: var(--ground); background: var(--hover); }
 .in-board-link { font-size: var(--text); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .in-board-link::after { content: ''; position: absolute; inset: 0; }
 .in-board-link:focus-visible { outline: 0; } .in-board-link:focus-visible::after { outline: 2px solid var(--edge); outline-offset: -2px; }
