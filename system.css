@@ -355,6 +355,29 @@ dialog.in-dialog.is-side { height: 100%; max-height: none; margin: 0 0 0 auto; p
 dialog.in-dialog { max-width: calc(100% - 2 * var(--space-4)); max-height: calc(100% - 2 * var(--space-4)); color: var(--ink); overflow-y: auto; }
 .in-dialog::backdrop { background: var(--veil); }
 
+/* Words that you and others write. */
+.in-doc { flex: 1 0 auto; background: var(--ground); } .in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
+.in-doc-words { box-sizing: content-box; max-width: calc(42 * var(--strong)); margin: 0 auto; padding: var(--space-6) var(--space-6) calc(var(--space-6) * 3); }
+.in-doc-words { position: relative; } .in-doc-md.in-doc-md { max-width: none; outline: 0; }
+/* What a browser gives to words that you can write in. In an installed part it has to be said, as putting back the style of an element takes it away. */
+.in-doc-md[contenteditable="true"] { -webkit-user-modify: read-write; -webkit-line-break: after-white-space; }
+.in-doc.is-live { cursor: text; } .in-doc.is-live .in-doc-md a { cursor: text; }
+/* A line you can write on says so without taking room, so nothing moves when you begin. */
+.in-doc-md [data-hint]::before { content: attr(data-hint); float: left; height: 0; color: var(--ink-faint); pointer-events: none; }
+.in-doc-md pre { white-space: pre-wrap; } .in-doc-md > hr { position: relative; }
+.in-doc.is-picking .in-doc-md > * { cursor: pointer; } .in-doc.is-picking .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1\.5) var(--fill); background: var(--fill); }
+.in-doc-md > [data-on], .in-doc.is-picking .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1\.5); } .in-doc-md > [data-lifted] { opacity: .4; }
+::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
+.in-doc-grip { position: absolute; left: 0; width: var(--space-6); display: flex; align-items: center; justify-content: center; } .in-doc-grip .in-iconbtn { width: calc(var(--unit) * 5); height: calc(var(--unit) * 6); padding: 0; color: var(--ink-faint); cursor: grab; touch-action: none; } .in-doc-grip .in-iconbtn:hover { color: var(--ink); }
+.in-doc-drop { position: absolute; left: var(--space-6); right: var(--space-6); height: 3px; background: var(--active); pointer-events: none; }
+.in-doc-bar { position: fixed; z-index: 11; display: flex; align-items: center; gap: var(--space-0\.5); padding: var(--space-1); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-md); cursor: default; }
+.in-doc-bar { width: max-content; transform: translate(-50%, 0); } .in-doc-bar.is-over { transform: translate(-50%, -100%); }
+.in-doc-bar .in-iconbtn[aria-pressed="true"] { color: var(--active-ink); background: var(--fill); } .in-doc-bar form { display: flex; } .in-doc-bar input { width: calc(var(--unit) * 64); max-width: 60vw; padding: 0 var(--space-2); border: 0; background: transparent; } .in-doc-bar input:focus-visible { outline: 0; }
+.in-doc-slash { position: fixed; z-index: 11; width: calc(var(--unit) * 56); cursor: default; } .in-doc-slash .is-on { background: var(--hover); }
+/* What is said about words while you write them. It lies under them, so that they do not move. */
+.in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
+@media (max-width: 767px) { .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); } }
+
 .in-log code { font-family: var(--mono); font-size: .86em; padding: 1px calc(var(--unit) * 1.25); background: var(--hover); color: var(--ink); }
 .in-log { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: var(--small); }
 .in-log-row { display: grid; grid-template-columns: 3.75rem calc(var(--unit) * 3.5) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-6); color: var(--ink); }
@@ -840,32 +863,9 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 @media (max-width: 767px) { .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } }
 @media (max-width: 767px) { .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; } }
 
-
-
+/* Small helpers for the page of an app that takes system.css whole. No part writes them, so they are not in the registry. */
 .in-marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .in-mark-line { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--small); overflow-wrap: anywhere; } .in-mark-line > .in-icon { flex: none; align-self: center; } .in-mark-line .in-row-meta { min-width: 0; }
-
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); white-space: nowrap; }
 .in-trail { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; } .in-trail a { flex: none; font-weight: 400; color: var(--ink-soft); } .in-trail a:hover { text-decoration: underline; } .in-trail > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-onit { display: flex; flex: 1 0 100%; align-items: center; gap: var(--space-2); min-width: 0; color: var(--ink); } .in-onit:hover > span:not(.in-onit-does) { text-decoration: underline; } .in-plan-links .in-onit { text-decoration: none; } .in-onit > span:not(.in-onit-does) { flex: 0 1 auto; } .in-onit-does { flex: 1 1 0; color: var(--ink-soft); } .in-onit > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* words that you and others write */
-.in-doc { flex: 1 0 auto; background: var(--ground); } .in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
-.in-doc-words { box-sizing: content-box; max-width: calc(42 * var(--strong)); margin: 0 auto; padding: var(--space-6) var(--space-6) calc(var(--space-6) * 3); }
-.in-doc-words { position: relative; } .in-doc-md { max-width: none; outline: 0; }
-.in-doc.is-live { cursor: text; } .in-doc.is-live .in-doc-md a { cursor: text; }
-/* A line you can write on says so without taking room, so nothing moves when you begin. */
-.in-doc-md [data-hint]::before { content: attr(data-hint); float: left; height: 0; color: var(--ink-faint); pointer-events: none; }
-.in-doc-md pre { white-space: pre-wrap; } .in-doc-md > hr { position: relative; }
-.in-doc.is-picking .in-doc-md > * { cursor: pointer; } .in-doc.is-picking .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1\.5) var(--fill); background: var(--fill); }
-.in-doc-md > [data-on], .in-doc.is-picking .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1\.5); } .in-doc-md > [data-lifted] { opacity: .4; }
-::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
-.in-doc-grip { position: absolute; left: 0; width: var(--space-6); display: flex; align-items: center; justify-content: center; } .in-doc-grip .in-iconbtn { width: calc(var(--unit) * 5); height: calc(var(--unit) * 6); padding: 0; color: var(--ink-faint); cursor: grab; touch-action: none; } .in-doc-grip .in-iconbtn:hover { color: var(--ink); }
-.in-doc-drop { position: absolute; left: var(--space-6); right: var(--space-6); height: 3px; background: var(--active); pointer-events: none; }
-.in-doc-bar { position: fixed; z-index: 11; display: flex; align-items: center; gap: var(--space-0\.5); padding: var(--space-1); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-md); cursor: default; }
-.in-doc-bar { width: max-content; transform: translate(-50%, 0); } .in-doc-bar.is-over { transform: translate(-50%, -100%); }
-.in-doc-bar .in-iconbtn[aria-pressed="true"] { color: var(--active-ink); background: var(--fill); } .in-doc-bar form { display: flex; } .in-doc-bar input { width: calc(var(--unit) * 64); max-width: 60vw; padding: 0 var(--space-2); border: 0; background: transparent; } .in-doc-bar input:focus-visible { outline: 0; }
-.in-doc-slash { position: fixed; z-index: 11; width: calc(var(--unit) * 56); cursor: default; } .in-doc-slash .is-on { background: var(--hover); }
-/* What is said about words while you write them. It lies under them, so that they do not move. */
-.in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
-
-@media (max-width: 767px) { .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); } }

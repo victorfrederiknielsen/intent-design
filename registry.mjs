@@ -77,7 +77,7 @@ ${relations.slice(from)}
 ${read('css/alone.css')}
 ${reset([...shared].sort())}${read('css/shared.css')}`);
 
-const lib = { system: fs.readdirSync(new URL('src/lib', import.meta.url)).filter((f) => f !== 'icons.ts').sort(), icon: ['icons.ts'] };
+const lib = { system: fs.readdirSync(new URL('src/lib', import.meta.url)).filter((f) => !['icons.ts', 'editor.ts'].includes(f)).sort(), icon: ['icons.ts'], document: ['editor.ts'] };
 // The icons are Lucide's, and their license goes where they go.
 const license = fs.readFileSync(new URL('NOTICE', import.meta.url), 'utf8').split('\nThe marks of Linear')[0].trim();
 const helper = (f) => file(`lib/${f}`, f === 'icons.ts' ? `/*\n${license}\n*/\n${read(`lib/${f}`).replace('From Lucide, see NOTICE. ', '')}` : read(`lib/${f}`));

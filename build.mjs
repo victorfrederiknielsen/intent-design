@@ -6,8 +6,8 @@ const at = (f) => new URL(f, import.meta.url), read = (f) => fs.readFileSync(at(
 const parts = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).sort().map((f) => `src/ui/${f}`);
 const made = {
   'components.js': [await build({ logLevel: 'warn' })].flat()[0].output[0].code,
-  // What is in rest.css can say how a part looks in one place, so it comes last.
-  'system.css': '/* Built from src/ with `npm run build`. Do not change it here. */\n' + ['src/css/theme.css', 'src/css/base.css', 'src/css/shared.css', ...parts, 'src/css/rest.css'].map(read).join('\n'),
+  // The helpers for a page can change how a part stands in it, so they come last.
+  'system.css': '/* Built from src/ with `npm run build`. Do not change it here. */\n' + ['src/css/theme.css', 'src/css/base.css', 'src/css/shared.css', ...parts, 'src/css/page.css'].map(read).join('\n'),
 };
 for (const [file, text] of Object.entries(made)) {
   if (!process.argv.includes('--check')) fs.writeFileSync(at(file), text);

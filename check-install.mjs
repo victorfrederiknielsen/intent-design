@@ -22,10 +22,11 @@ const parts = JSON.parse(fs.readFileSync(path.join(tmp, 'r/registry.json'), 'utf
 const PAGE = fs.readFileSync(path.join(root, 'check-install.jsx'), 'utf8').trim();
 // What opens over the page, in a development build: there React does everything twice, which is where an effect goes wrong. An app is made that way while people work on it.
 const TRY = `function Try() {
-  const [open, set] = useState(''), [at, go] = useState<string | number | null>(null), out = () => set('');
+  const [open, set] = useState(''), [at, go] = useState<string | number | null>(null), out = () => set(''), [text, write] = useState('Words');
   return <><Button onClick={() => set('dialog')}>Dialog</Button><Button onClick={() => set('palette')}>Palette</Button><Button onClick={() => go(1)}>Picture</Button>
     <Menu label="Menu" trigger={<Button>Menu</Button>} items={[{ label: 'One' }, { label: 'Two' }]} /><Popover label="Popover" trigger={<Button>Popover</Button>}><Button>In it</Button></Popover>
-    <Dialog open={open === 'dialog'} onClose={out} title="Sure?">Words</Dialog><Palette open={open === 'palette'} onClose={out} groups={[]} /><LargePicture at={at} onAt={go} items={[{ id: 1 }]} /></>;
+    <Dialog open={open === 'dialog'} onClose={out} title="Sure?">Words</Dialog><Palette open={open === 'palette'} onClose={out} groups={[]} /><LargePicture at={at} onAt={go} items={[{ id: 1 }]} />
+    <Document label="Text" edits text={text} onChange={write} read={(t) => t.split('\\n').map((x, i) => ({ text: x, view: <p key={i}>{x}</p> }))} write={(e) => e.textContent || ''} join={(_, l) => l.map((x) => x.text).join('\\n')} /><output>{text}</output></>;
 }
 `;
 const tries = async (page) => {
@@ -36,6 +37,10 @@ const tries = async (page) => {
     await page.keyboard.press('Escape'); await page.waitForTimeout(50);
     if (await page.locator(box).count() || !(await button.evaluate((e) => e === document.activeElement))) bad.push(`strict mode, ${name}: Escape does not close it, or the focus is not back`);
   }
+  // Written in the page itself, and what is pasted is drawn by React on its own.
+  const doc = page.getByRole('textbox', { name: 'Text' }); await doc.click(); await page.keyboard.press('End'); await page.keyboard.type(' more');
+  await doc.evaluate((e) => { const d = new DataTransfer(); d.setData('text/plain', ' and\nnew'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await page.waitForTimeout(400);
+  const wrote = await page.locator('output').textContent(); if (wrote.replaceAll('\u200b', '') !== 'Words more\n and\nnew') bad.push(`strict mode, Document: it says ${JSON.stringify(wrote)}`);
 };
 const BODY = 'body { margin: 0; font: 400 14px/1.45 Arial, sans-serif; }';
 const RUDE = `${BODY} button { padding: .6em 1.2em; border: 3px solid red; border-radius: 20px; background: pink; color: red; font-size: 2em; } input, select, textarea { margin: 9px; font-size: 2em; color: red; } p { margin: 2em; color: red; } a { color: red; text-decoration: underline; } label { font-size: 2em; margin: 1em; } h1, h2, h3, h4 { margin: 1em; color: red; font: 700 3em serif; } ul, ol, dl { margin: 1em; padding: 2em; } li, dt, dd { margin: 5px; color: red; } table, td, th { border: 2px solid red; padding: 9px; } span, strong, em, code, kbd, pre, i { color: red; letter-spacing: 3px; } img { border: 5px solid red; }`;

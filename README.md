@@ -52,7 +52,7 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `theme.js` | The relations between colours, the pairs that must stay readable, and the themes |
 | `system.css` | The same relations as CSS, and the look of every part, built from `src/`. Do not change it by hand |
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
-| `src/` | The parts, in React. Those in `src/ui` are in TypeScript, one file each, with its CSS beside it. The others are still in `src/rest.js` and `src/css/rest.css` |
+| `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
 | `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
@@ -92,7 +92,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
-- A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes and its CSS beside it, and out of `src/rest.js` and `src/css/rest.css`.
+- A part is a file in `src/ui`, with types for what it takes and its CSS beside it. CSS that more than one part needs goes in `src/css/shared.css`.
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
 
