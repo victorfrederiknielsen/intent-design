@@ -1,0 +1,16 @@
+/* Pictures in a row. One that you only look at is square and flat; one that you can open is for your hand. */
+.in-pictures { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.in-picture { position: relative; width: calc(var(--unit) * 28); --high: calc(var(--unit) * 19); }
+.in-picture-face { display: block; position: relative; width: 100%; height: var(--high); border: 1px solid var(--line); background: var(--band); overflow: hidden; }
+.in-picture-face img { -webkit-user-drag: none; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; font-size: var(--tiny); }
+button.in-picture-face { border-color: var(--edge); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); transition: border-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { button.in-picture-face:hover { border-color: var(--ink); box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+button.in-picture-face:active { box-shadow: none; transform: translateY(var(--lift)); }
+.in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--space-1); background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); }
+.in-picture-name { display: block; margin-top: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
+/* Its ring keeps it apart from any picture. A finger can press a little beside it, as far as the gap goes: never over the picture or the words next to it. */
+.in-picture-out { position: absolute; top: calc(var(--unit) * -2); right: calc(var(--unit) * -2); display: grid; place-items: center; width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); border: 2px solid var(--ground); border-radius: var(--radius-full); background: var(--ink); color: var(--ground); transition: background-color var(--duration-fast); }
+.in-picture-out::before { content: ''; position: absolute; inset: calc(var(--unit) * -1 - 2px) calc(var(--unit) * -1 - 2px) calc(var(--unit) * -2) calc(var(--unit) * -2); }
+.in-picture-out:hover { background: var(--ink-soft); }
+@media (max-width: 767px) { .in-picture { width: calc(var(--unit) * 23); --high: calc(var(--unit) * 16); } }
+.is-large > .in-picture { width: calc(var(--unit) * 42); --high: calc(var(--unit) * 28); }
