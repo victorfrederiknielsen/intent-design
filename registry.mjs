@@ -29,12 +29,12 @@ ${relations.slice(from)}
 ${read('css/alone.css')}
 ${read('css/shared.css')}`);
 
-const lib = { system: ['cx.ts', 'choice.ts'], icon: ['icons.ts'] };
+const lib = { system: fs.readdirSync(new URL('src/lib', import.meta.url)).filter((f) => f !== 'icons.ts').sort(), icon: ['icons.ts'] };
 // The icons are Lucide's, and their license goes where they go.
 const license = fs.readFileSync(new URL('NOTICE', import.meta.url), 'utf8').split('\nThe marks of Linear')[0].trim();
 const helper = (f) => file(`lib/${f}`, f === 'icons.ts' ? `/*\n${license}\n*/\n${read(`lib/${f}`).replace('From Lucide, see NOTICE. ', '')}` : read(`lib/${f}`));
 const items = [{
-  name: 'system', type: 'registry:component', title: 'The theme', description: 'What every part needs: the theme, its relations, and two small helpers.',
+  name: 'system', type: 'registry:component', title: 'The theme', description: 'What every part needs: the theme, its relations, and a few small helpers.',
   files: [file('theme.css', theme), ...lib.system.map(helper)],
 }];
 for (const name of fs.readdirSync(new URL('src/ui', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => f.slice(0, -4)).sort()) {

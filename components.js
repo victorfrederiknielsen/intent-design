@@ -474,11 +474,11 @@
 		}, ...children);
 	}
 	// src/ui/icon.tsx
-	function Icon({ name, size = 16, label, className }) {
+	function Icon({ name, size, label, className }) {
 		return /* @__PURE__ */ jsx("svg", {
 			viewBox: "0 0 24 24",
-			width: size,
-			height: size,
+			width: size || 16,
+			height: size || 16,
 			fill: "none",
 			stroke: "currentColor",
 			strokeWidth: 2,
@@ -495,8 +495,8 @@
 		});
 	}
 	// src/ui/button.tsx
-	function Button({ variant = "default", size = "md", icon, className, children, ...rest }) {
-		const look = cx("in-btn", `in-btn-${variant}`, `in-btn-${size}`, className);
+	function Button({ variant, size, icon, className, children, ...rest }) {
+		const look = cx("in-btn", `in-btn-${variant || "default"}`, `in-btn-${size || "md"}`, className);
 		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [icon && /* @__PURE__ */ jsx(Icon, {
 			name: icon,
 			size: size === "xs" ? 14 : 16
@@ -566,7 +566,7 @@
 	}
 	// src/ui/form.tsx
 	/** Fields, then what can be done with them. The main action comes first and is what Enter does. */
-	function Form({ label, children, submit = "Save", cancel = "Cancel", error, busy, disabled, size = "sm", onSubmit, onCancel }) {
+	function Form({ label, children, submit, cancel, error, busy, disabled, size, onSubmit, onCancel }) {
 		function send(e) {
 			e.preventDefault();
 			if (!busy) onSubmit?.(e);
@@ -593,14 +593,14 @@
 					className: "in-form-actions",
 					children: [/* @__PURE__ */ jsx(Button, {
 						type: "submit",
-						size,
+						size: size || "sm",
 						disabled: disabled || busy,
-						children: submit
+						children: submit || "Save"
 					}), onCancel && /* @__PURE__ */ jsx(Button, {
 						variant: "ghost",
-						size,
+						size: size || "sm",
 						onClick: () => onCancel(),
-						children: cancel
+						children: cancel || "Cancel"
 					})]
 				})
 			]
@@ -762,17 +762,179 @@
 			}, o.value))
 		});
 	}
-	// src/rest.js
-	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-	function follow(p, call) {
-		return {
-			href: p.href || "#",
-			onClick: function(e) {
-				if (!p.href) e.preventDefault();
-				call && call(e);
+	// src/lib/time.ts
+	/** A moment in milliseconds, or null when it is not known. */
+	function momentOf(v) {
+		const t = typeof v === "string" ? /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?) ?(Z|[+-]\d\d:?\d\d)?$/i.exec(v) : null;
+		const ms = t ? Date.parse(`${t[1]}T${t[2]}${(t[3] || "Z").toUpperCase()}`) : typeof v === "number" || v instanceof Date ? +v : NaN;
+		return ms > 0 && isFinite(ms) ? ms : null;
+	}
+	/** Seconds in at most three characters: 42s, 11m, 2h, and days from 100 hours on. */
+	function brief(seconds) {
+		const s = Math.max(0, seconds);
+		return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 36e4 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
+	}
+	/** How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
+	function duration(ms) {
+		if (typeof ms !== "number" || !isFinite(ms)) return "";
+		const s = Math.max(0, Math.floor(ms / 1e3)), m = Math.floor(s / 60), hours = Math.floor(m / 60);
+		return m ? [hours && `${hours}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(" ") : `${s}s`;
+	}
+	var times = /* @__PURE__ */ new Set();
+	var beat;
+	function wait() {
+		clearTimeout(beat);
+		if (times.size && !document.hidden) beat = setTimeout(tick, 1e3 - Date.now() % 1e3);
+	}
+	function tick() {
+		times.forEach((draw) => draw());
+		wait();
+	}
+	/** Calls `draw` at each whole second, until you call what it gives back. */
+	function count(draw) {
+		times.add(draw);
+		if (times.size === 1) {
+			document.addEventListener("visibilitychange", tick);
+			wait();
+		}
+		return () => {
+			times.delete(draw);
+			if (!times.size) {
+				clearTimeout(beat);
+				document.removeEventListener("visibilitychange", tick);
 			}
 		};
 	}
+	/** True once `on` has lasted a second, so that what is quick never blinks. */
+	function useLate(on) {
+		const [late, set] = (0, react.useState)(false);
+		(0, react.useEffect)(() => {
+			if (!on) return;
+			const t = setTimeout(() => set(true), 1e3);
+			return () => {
+				clearTimeout(t);
+				set(false);
+			};
+		}, [on]);
+		return on && late;
+	}
+	// src/ui/working.tsx
+	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
+	function Working({ since, label }) {
+		const from = momentOf(since), known = from !== null, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
+		(0, react.useEffect)(() => {
+			if (known) return count(draw);
+		}, [known]);
+		const text = known ? brief(Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : "···";
+		return /* @__PURE__ */ jsx("span", {
+			className: "in-working",
+			role: label ? "img" : void 0,
+			"aria-label": label,
+			"aria-hidden": label ? void 0 : true,
+			children: /* @__PURE__ */ jsx("span", {
+				"aria-hidden": true,
+				children: text
+			})
+		});
+	}
+	// src/ui/loading.tsx
+	/** The page itself waits for something. It shows after a second, so what is quick never blinks. */
+	function Loading({ since, now, children }) {
+		return /* @__PURE__ */ jsx("div", {
+			role: "status",
+			className: "in-loading",
+			children: (useLate(true) || now) && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Working, { since }), children || "Loading"] })
+		});
+	}
+	// src/ui/badge.tsx
+	function Badge({ tone, works, since, className, children }) {
+		return /* @__PURE__ */ jsxs("span", {
+			className: cx("in-badge", `in-badge-${tone || "idle"}`, className),
+			children: [works && /* @__PURE__ */ jsx(Working, { since }), children]
+		});
+	}
+	// src/lib/follow.ts
+	/** What a link takes. Without an address it does nothing but call back. */
+	function follow(to, call) {
+		return {
+			href: to.href || "#",
+			onClick: (e) => {
+				if (!to.href) e.preventDefault();
+				call?.(e);
+			}
+		};
+	}
+	// src/ui/status.tsx
+	/** What waits for you has no dot: its word stands on the colour. */
+	function Status({ tone, since, href, onClick, label, card, children }) {
+		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [tone === "running" ? /* @__PURE__ */ jsx(Working, {
+			since,
+			label: children ? void 0 : "Works"
+		}) : tone !== "you" && /* @__PURE__ */ jsx("span", {
+			"aria-hidden": true,
+			className: "in-dot"
+		}), children && /* @__PURE__ */ jsx("span", {
+			className: "in-status-word",
+			children
+		})] });
+		const all = {
+			className: cx("in-status", `in-tone-${tone || "idle"}`),
+			"aria-label": label || void 0,
+			"data-card": card || void 0
+		};
+		return href || onClick ? /* @__PURE__ */ jsx("a", {
+			...all,
+			...follow({ href }, onClick),
+			children: inside
+		}) : /* @__PURE__ */ jsx("span", {
+			...all,
+			children: inside
+		});
+	}
+	// src/ui/progress.tsx
+	function Progress({ done, total, label }) {
+		const width = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
+		return /* @__PURE__ */ jsxs("span", {
+			className: "in-progress",
+			children: [/* @__PURE__ */ jsx("span", {
+				role: "progressbar",
+				"aria-label": label || "Progress",
+				"aria-valuemin": 0,
+				"aria-valuemax": total,
+				"aria-valuenow": done,
+				className: "in-progress-track",
+				children: /* @__PURE__ */ jsx("span", {
+					className: cx("in-progress-bar", done >= total && "is-done"),
+					style: { width: `${width}%` }
+				})
+			}), /* @__PURE__ */ jsx("span", {
+				className: "in-progress-text",
+				children: `${done} of ${total}`
+			})]
+		});
+	}
+	// src/ui/blocks.tsx
+	var SAID = [
+		["done", "merged"],
+		["open", "open"],
+		["doing", "in progress"],
+		["todo", "planned"]
+	];
+	function Blocks({ items }) {
+		if (!items.length) return null;
+		const states = items.map(({ state }) => state === "working" ? "doing" : state);
+		const said = SAID.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+		const name = `${items.length} ${items.length === 1 ? "PR" : "PRs"}: ${said.join(", ")}`;
+		return /* @__PURE__ */ jsx("span", {
+			role: "img",
+			"aria-label": name,
+			title: name,
+			className: "in-blocks",
+			children: states.map((state, n) => /* @__PURE__ */ jsx("i", { className: `is-${state}` }, n))
+		});
+	}
+	// src/rest.js
+	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 	function useKept(name, start) {
 		var key = name && "intent:" + name;
 		var s = useState(function() {
@@ -861,133 +1023,6 @@
 			target: "_blank",
 			rel: "noopener noreferrer"
 		}, placeMark(at, p.children ? 14 : 16), h("span", null, p.children || "Open in " + at.name));
-	}
-	function Working(p) {
-		var from = momentOf(p.since), known = from !== null, draw = R.useReducer(function(n) {
-			return n + 1;
-		}, 0)[1];
-		useEffect(function() {
-			if (known) return count(draw);
-		}, [known]);
-		return h("span", {
-			className: "in-working",
-			role: p.label ? "img" : void 0,
-			"aria-label": p.label,
-			"aria-hidden": p.label ? void 0 : true
-		}, h("span", { "aria-hidden": true }, known ? brief(Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : "···"));
-	}
-	function brief(s) {
-		s = Math.max(0, s);
-		return s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 36e4 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d";
-	}
-	function duration(ms) {
-		if (typeof ms !== "number" || !isFinite(ms)) return "";
-		var s = Math.max(0, Math.floor(ms / 1e3)), m = Math.floor(s / 60), hours = Math.floor(m / 60);
-		return m ? [hours && hours + "h", m % 60 && m % 60 + "m"].filter(Boolean).join(" ") : s + "s";
-	}
-	function momentOf(v) {
-		var t = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?) ?(Z|[+-]\d\d:?\d\d)?$/i.exec(v);
-		var ms = t ? Date.parse(t[1] + "T" + t[2] + (t[3] || "Z").toUpperCase()) : typeof v === "number" || v instanceof Date ? +v : NaN;
-		return ms > 0 && isFinite(ms) ? ms : null;
-	}
-	var times = /* @__PURE__ */ new Set(), beat = 0;
-	function wait() {
-		clearTimeout(beat);
-		if (times.size && !document.hidden) beat = setTimeout(tick, 1e3 - Date.now() % 1e3);
-	}
-	function tick() {
-		times.forEach(function(draw) {
-			draw();
-		});
-		wait();
-	}
-	function count(draw) {
-		times.add(draw);
-		if (times.size === 1) {
-			document.addEventListener("visibilitychange", tick);
-			wait();
-		}
-		return function() {
-			times.delete(draw);
-			if (!times.size) {
-				clearTimeout(beat);
-				document.removeEventListener("visibilitychange", tick);
-			}
-		};
-	}
-	function useLate(on) {
-		var s = useState(false);
-		useEffect(function() {
-			if (!on) return;
-			var t = setTimeout(function() {
-				s[1](true);
-			}, 1e3);
-			return function() {
-				clearTimeout(t);
-				s[1](false);
-			};
-		}, [on]);
-		return on && s[0];
-	}
-	function Loading(p) {
-		var late = useLate(true), word = p.children || "Loading";
-		return h("div", {
-			role: "status",
-			className: "in-loading"
-		}, (late || p.now) && h(R.Fragment, null, h(Working, { since: p.since }), word));
-	}
-	function Badge(p) {
-		return h("span", { className: cx("in-badge", "in-badge-" + (p.tone || "idle"), p.className) }, p.works && h(Working, { since: p.since }), p.children);
-	}
-	function Status(p) {
-		var go = p.href || p.onClick;
-		return h(go ? "a" : "span", Object.assign({ className: cx("in-status", "in-tone-" + (p.tone || "idle")) }, go && follow(p, p.onClick), p.label && { "aria-label": p.label }, p.card && { "data-card": p.card }), p.tone === "running" ? h(Working, {
-			since: p.since,
-			label: p.children ? void 0 : "Works"
-		}) : p.tone !== "you" && h("span", {
-			"aria-hidden": true,
-			className: "in-dot"
-		}), p.children && h("span", { className: "in-status-word" }, p.children));
-	}
-	function Progress(p) {
-		var pct = p.total > 0 ? Math.min(100, Math.round(p.done / p.total * 100)) : 0;
-		return h("span", { className: "in-progress" }, h("span", {
-			role: "progressbar",
-			"aria-label": p.label || "Progress",
-			"aria-valuemin": 0,
-			"aria-valuemax": p.total,
-			"aria-valuenow": p.done,
-			className: "in-progress-track"
-		}, h("span", {
-			className: cx("in-progress-bar", p.done >= p.total && "is-done"),
-			style: { width: pct + "%" }
-		})), h("span", { className: "in-progress-text" }, p.done + " of " + p.total));
-	}
-	var BLOCK = [
-		["done", "merged"],
-		["open", "open"],
-		["doing", "in progress"],
-		["todo", "planned"]
-	];
-	function Blocks(p) {
-		var said = BLOCK.map(function(b) {
-			var n = p.items.filter(function(i) {
-				return i.state === b[0] || b[0] === "doing" && i.state === "working";
-			}).length;
-			return n && n + " " + b[1];
-		}).filter(Boolean);
-		var name = p.items.length + (p.items.length === 1 ? " PR: " : " PRs: ") + said.join(", ");
-		return p.items.length ? h("span", {
-			role: "img",
-			"aria-label": name,
-			title: name,
-			className: "in-blocks"
-		}, p.items.map(function(i, n) {
-			return h("i", {
-				key: n,
-				className: "is-" + (i.state === "working" ? "doing" : i.state)
-			});
-		})) : null;
 	}
 	function fitting(choices, typed) {
 		var q = typed.slice(1).toLowerCase(), rank = function(c) {

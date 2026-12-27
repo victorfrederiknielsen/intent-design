@@ -1,0 +1,5 @@
+.in-progress { display: inline-flex; align-items: center; gap: var(--space-2); }
+.in-progress-track { width: calc(var(--unit) * 16); height: calc(var(--unit) * 1.5); background: var(--fill); overflow: hidden; }
+.in-progress-bar { display: block; height: 100%; background: var(--active); }
+.in-progress-bar.is-done { background: var(--ink-faint); }
+.in-progress-text { font-size: var(--small); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }

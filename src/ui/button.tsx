@@ -16,8 +16,8 @@ type AsLink = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
 /** With `href` it is a real link. */
 export type ButtonProps = Look & (AsButton | AsLink);
 
-export function Button({ variant = 'default', size = 'md', icon, className, children, ...rest }: ButtonProps) {
-  const look = cx('in-btn', `in-btn-${variant}`, `in-btn-${size}`, className);
+export function Button({ variant, size, icon, className, children, ...rest }: ButtonProps) {
+  const look = cx('in-btn', `in-btn-${variant || 'default'}`, `in-btn-${size || 'md'}`, className);
   const inside = <>{icon && <Icon name={icon} size={size === 'xs' ? 14 : 16} />}{children}</>;
   return rest.href ? <a {...(rest as AsLink)} className={look}>{inside}</a> : <button type="button" {...(rest as AsButton)} className={look}>{inside}</button>;
 }

@@ -17,7 +17,7 @@ export type FormProps = {
 };
 
 /** Fields, then what can be done with them. The main action comes first and is what Enter does. */
-export function Form({ label, children, submit = 'Save', cancel = 'Cancel', error, busy, disabled, size = 'sm', onSubmit, onCancel }: FormProps) {
+export function Form({ label, children, submit, cancel, error, busy, disabled, size, onSubmit, onCancel }: FormProps) {
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!busy) onSubmit?.(e);
@@ -33,8 +33,8 @@ export function Form({ label, children, submit = 'Save', cancel = 'Cancel', erro
       {children}
       {error && <p role="alert" className="in-hint is-error">{error}</p>}
       <div className="in-form-actions">
-        <Button type="submit" size={size} disabled={disabled || busy}>{submit}</Button>
-        {onCancel && <Button variant="ghost" size={size} onClick={() => onCancel()}>{cancel}</Button>}
+        <Button type="submit" size={size || 'sm'} disabled={disabled || busy}>{submit || 'Save'}</Button>
+        {onCancel && <Button variant="ghost" size={size || 'sm'} onClick={() => onCancel()}>{cancel || 'Cancel'}</Button>}
       </div>
     </form>
   );

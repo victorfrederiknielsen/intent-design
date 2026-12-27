@@ -113,6 +113,21 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 :is(.in-btn, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
 .in-btn:disabled, .in-select:has(:disabled) { box-shadow: none; }
 
+.in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
+.in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
+.in-badge-running { border-color: var(--active-line); background: var(--active-wash); color: var(--active-ink); }
+.in-badge-done { border-color: var(--done-line); background: var(--done-wash); color: var(--done-ink); }
+.in-badge-you { border-color: var(--asks-line); background: var(--asks-wash); color: var(--asks-ink); }
+.in-badge-fail { border-color: var(--failed-line); background: var(--failed-wash); color: var(--failed-ink); }
+.in-badge > .in-working { line-height: inherit; }
+
+/* One block for each pull request. Its fill says how far it is, and its name says it in words. */
+.in-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * .75); min-height: calc(var(--unit) * 4); }
+.in-blocks i { width: calc(var(--unit) * 4.5); height: calc(var(--unit) * 2); border: 1.5px solid var(--ink-soft); }
+.in-blocks .is-done { background: var(--ink-soft); }
+.in-blocks .is-doing { border-color: var(--active); background: linear-gradient(90deg, var(--active) 50%, transparent 50%); }
+.in-blocks .is-todo { border-color: transparent; background: var(--lit-over); } .is-asking .in-blocks .is-todo { background: color-mix(in oklab, var(--ink) 28%, var(--asks-ground)); }
+
 .in-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--text); font-weight: 500; }
 .in-btn:disabled { opacity: .5; cursor: default; }
 .in-btn-md { height: var(--control); padding: 0 calc(var(--unit) * 3.5); }
@@ -162,6 +177,14 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-form { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--measure); }
 .in-form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
+.in-loading { display: flex; align-items: center; gap: var(--space-2); font-size: var(--small); color: var(--ink-soft); }
+
+.in-progress { display: inline-flex; align-items: center; gap: var(--space-2); }
+.in-progress-track { width: calc(var(--unit) * 16); height: calc(var(--unit) * 1.5); background: var(--fill); overflow: hidden; }
+.in-progress-bar { display: block; height: 100%; background: var(--active); }
+.in-progress-bar.is-done { background: var(--ink-faint); }
+.in-progress-text { font-size: var(--small); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid light-dark(var(--line), transparent); border-radius: var(--radius-lg); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); }
 .in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
 .in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
@@ -181,27 +204,6 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-setting-words { flex: 0 1 calc(var(--unit) * 160); min-width: 0; } .in-setting-words strong { font-size: var(--strong); font-weight: 600; } .in-setting-words p { color: var(--ink-soft); } .in-setting-words .in-row-meta { margin: 0; font-size: var(--tiny); color: var(--ink-soft); }
 @media (max-width: 767px) { .in-setting { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
-.in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--sunk-edge); --slide: calc(var(--unit) * 4); }
-.in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
-.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: light-dark(var(--ground), var(--turned)); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
-.in-switch input:checked { --off: var(--sunk-edge-over); background: light-dark(var(--ink), var(--turned)); }
-.in-switch input:checked::before { background: light-dark(var(--ground), var(--ink-soft)); transform: translateX(var(--slide)); }
-.in-switch:hover input:not(:disabled) { --off: var(--sunk-edge-over); }
-.in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
-.in-switch:active input:not(:disabled)::before { box-shadow: none; }
-.in-switch input:disabled, .in-switch input:disabled::before { box-shadow: none; opacity: .5; }
-.in-switch.is-off { color: var(--ink-faint); cursor: default; }
-
-.in-send { transition: background-color var(--duration-fast); }
-
-.in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
-.in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
-.in-badge-running { border-color: var(--active-line); background: var(--active-wash); color: var(--active-ink); }
-.in-badge-done { border-color: var(--done-line); background: var(--done-wash); color: var(--done-ink); }
-.in-badge-you { border-color: var(--asks-line); background: var(--asks-wash); color: var(--asks-ink); }
-.in-badge-fail { border-color: var(--failed-line); background: var(--failed-wash); color: var(--failed-ink); }
-.in-spin { animation: in-spin 1s linear infinite; }
-@keyframes in-spin { to { transform: rotate(360deg); } }
 .in-status { display: inline-flex; align-items: center; gap: var(--space-1\.5); font-size: var(--small); white-space: nowrap; --dot: var(--edge); --word: var(--ink-soft); }
 .in-tone-idle { --dot: var(--edge); --word: var(--ink-soft); }
 .in-tone-running { --dot: var(--active); --word: var(--active-ink); }
@@ -217,25 +219,29 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 a.in-status { min-height: calc(var(--unit) * 6); align-self: flex-start; }
 a.in-status .in-status-word { text-decoration: underline; text-underline-offset: 3px; }
 a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
-/* One block for each pull request. Its fill says how far it is, and its name says it in words. */
+
+.in-switch { display: inline-flex; align-items: center; gap: calc(var(--unit) * 2.5); min-height: calc(var(--unit) * 9); font-size: var(--small); cursor: pointer; --off: var(--sunk-edge); --slide: calc(var(--unit) * 4); }
+.in-switch input { appearance: none; flex-shrink: 0; width: calc(var(--unit) * 10); height: calc(var(--unit) * 6); margin: 0; padding: calc(var(--unit) * .5); border: 1px solid var(--off); border-radius: var(--radius-md); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.in-switch input::before { content: ''; display: block; width: calc(var(--unit) * 4.5); height: 100%; border: 1px solid var(--off); border-radius: var(--radius-sm); background: light-dark(var(--ground), var(--turned)); box-shadow: var(--shadow-raised); transition: transform var(--duration-fast), box-shadow var(--duration-fast); }
+.in-switch input:checked { --off: var(--sunk-edge-over); background: light-dark(var(--ink), var(--turned)); }
+.in-switch input:checked::before { background: light-dark(var(--ground), var(--ink-soft)); transform: translateX(var(--slide)); }
+.in-switch:hover input:not(:disabled) { --off: var(--sunk-edge-over); }
+.in-switch:hover input:not(:disabled)::before { box-shadow: var(--shadow-lifted); }
+.in-switch:active input:not(:disabled)::before { box-shadow: none; }
+.in-switch input:disabled, .in-switch input:disabled::before { box-shadow: none; opacity: .5; }
+.in-switch.is-off { color: var(--ink-faint); cursor: default; }
+
 .in-working { display: inline-block; flex: none; width: var(--mark); font-size: var(--tiny); font-weight: 600; line-height: calc(var(--unit) * 5); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--active-ink);
   background: linear-gradient(100deg, var(--active-ground) 35%, var(--active-over) 50%, var(--active-ground) 65%) 100% 0 / 300% 100%; animation: in-working 2.4s linear infinite; }
-.in-badge > .in-working { line-height: inherit; }
 @keyframes in-working { to { background-position: 0 0; } }
+.in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .in-working { animation: none; } }
+
+.in-send { transition: background-color var(--duration-fast); }
+
 /* How long it works. Its digits have one width, and it grows into free space: nothing beside it moves. */
 .in-time { flex: none; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
-.in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
-.in-loading { display: flex; align-items: center; gap: var(--space-2); font-size: var(--small); color: var(--ink-soft); } .in-main > .in-loading { padding: var(--space-3) var(--space-6); }
-.in-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * .75); min-height: calc(var(--unit) * 4); }
-.in-blocks i { width: calc(var(--unit) * 4.5); height: calc(var(--unit) * 2); border: 1.5px solid var(--ink-soft); }
-.in-blocks .is-done { background: var(--ink-soft); }
-.in-blocks .is-doing { border-color: var(--active); background: linear-gradient(90deg, var(--active) 50%, transparent 50%); }
-.in-blocks .is-todo { border-color: transparent; background: var(--lit-over); } .is-asking .in-blocks .is-todo { background: color-mix(in oklab, var(--ink) 28%, var(--asks-ground)); }
-.in-progress { display: inline-flex; align-items: center; gap: var(--space-2); }
-.in-progress-track { width: calc(var(--unit) * 16); height: calc(var(--unit) * 1.5); background: var(--fill); overflow: hidden; }
-.in-progress-bar { display: block; height: 100%; background: var(--active); }
-.in-progress-bar.is-done { background: var(--ink-faint); }
-.in-progress-text { font-size: var(--small); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.in-main > .in-loading { padding: var(--space-3) var(--space-6); }
 
 .in-composer textarea::placeholder, .in-palette input::placeholder { color: var(--ink-faint); opacity: 1; }
 /* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */
@@ -786,4 +792,4 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
   .in-shell :is(.in-main, .in-work-main) > .in-aside-section { padding-left: var(--space-4); padding-right: var(--space-4); }
   .in-row { grid-template-columns: minmax(0, 1fr) auto; } .in-row-reason { grid-column: 1; } .in-row-age { grid-column: 2; }
 }
-@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } .in-spin, .in-working { animation: none; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } * { transition: none !important; } }
