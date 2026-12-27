@@ -1,4 +1,4 @@
-The icons in components.js are from Lucide (https://lucide.dev), under this license:
+The icons in components.js and src/lib/icons.ts are from Lucide (https://lucide.dev), under this license:
 
 ISC License
 
@@ -46,4 +46,4 @@ SOFTWARE.
 
 ---
 
-The marks of Linear and GitHub in components.js are from Simple Icons (https://simpleicons.org), given to the public domain under CC0 1.0. The marks themselves belong to their owners and only say where a text is kept.
+The marks of Linear and GitHub in components.js and src/rest.js are from Simple Icons (https://simpleicons.org), given to the public domain under CC0 1.0. The marks themselves belong to their owners and only say where a text is kept.
