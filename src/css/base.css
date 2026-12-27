@@ -1,0 +1,11 @@
+:root, [data-scope] { background: var(--ground); color: var(--ink); }
+body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
+
+*, *::before, *::after { box-sizing: border-box; }
+:where(h1, h2, h3, p, ol, ul) { margin: 0; }
+:where(ol, ul) { padding: 0; list-style: none; }
+:where(a) { color: inherit; text-decoration: none; }
+:where(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(button) { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
+.in-spacer { flex: 1; }

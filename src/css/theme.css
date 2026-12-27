@@ -1,0 +1,91 @@
+/* The Intent system. Nothing here is a fixed colour or size: a theme gives a few values, the rest is a relation.
+   The relations are written in theme.js; check.mjs tests that this block matches it, and that every theme can be read. */
+@import url('fonts/fonts.css');
+
+/* The default theme. Any element with data-scope can carry another one. */
+:root {
+  color-scheme: light;
+  --ground: #ffffff; --ink: #09090b;
+  --active: #155dfc; --asks: #d97706; --done: #16a34a; --failed: #dc2626;
+  --face: 'IBM Plex Sans', system-ui, sans-serif; --face-read: 'IBM Plex Serif', Georgia, serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text: 14px; --ratio: 1.25; --unit: 4px; --corner: 8px;
+}
+
+:root, [data-scope] {
+  /* colour: every one is a share of two others */
+  --band: color-mix(in oklab, var(--ink) 3%, var(--ground));
+  --hover: color-mix(in oklab, var(--ink) 6%, var(--ground));
+  --fill: color-mix(in oklab, var(--ink) 11%, var(--ground));
+  --lit: color-mix(in oklab, var(--ink) 14%, var(--ground));
+  --lit-over: color-mix(in oklab, var(--ink) 20%, var(--ground));
+  --line: color-mix(in oklab, var(--ink) 13%, var(--ground));
+  --edge: color-mix(in oklab, var(--ink) 60%, var(--ground));
+  --ink-faint: color-mix(in oklab, var(--ink) 68%, var(--ground));
+  --ink-soft: color-mix(in oklab, var(--ink) 80%, var(--ground));
+  --active-ink: color-mix(in oklab, var(--active) 52%, var(--ink));
+  --active-line: color-mix(in oklab, var(--active) 32%, var(--ground));
+  --active-wash: color-mix(in oklab, var(--active) 9%, var(--ground));
+  --asks-ink: color-mix(in oklab, var(--asks) 52%, var(--ink));
+  --asks-line: color-mix(in oklab, var(--asks) 32%, var(--ground));
+  --asks-wash: color-mix(in oklab, var(--asks) 9%, var(--ground));
+  --done-ink: color-mix(in oklab, var(--done) 52%, var(--ink));
+  --done-line: color-mix(in oklab, var(--done) 32%, var(--ground));
+  --done-wash: color-mix(in oklab, var(--done) 9%, var(--ground));
+  --failed-ink: color-mix(in oklab, var(--failed) 52%, var(--ink));
+  --failed-line: color-mix(in oklab, var(--failed) 32%, var(--ground));
+  --failed-wash: color-mix(in oklab, var(--failed) 9%, var(--ground));
+  --asks-ground: color-mix(in oklab, var(--asks) 14%, var(--ground));
+  --asks-over: color-mix(in oklab, var(--asks) 20%, var(--ground));
+  --asks-fill: color-mix(in oklab, var(--asks) 26%, var(--ground));
+  --asks-icon: color-mix(in oklab, var(--asks) 75%, var(--ink));
+  --active-ground: color-mix(in oklab, var(--active) 14%, var(--ground));
+  --active-over: color-mix(in oklab, var(--active) 36%, var(--ground));
+  --main: color-mix(in oklab, var(--ink) 34%, var(--ground));
+  --main-over: color-mix(in oklab, var(--ink) 36%, var(--ground));
+  --turned: color-mix(in oklab, var(--ink) 46%, var(--ground));
+  --asks-main: color-mix(in oklab, var(--asks) 42%, var(--ground));
+  --asks-main-over: color-mix(in oklab, var(--asks) 44%, var(--ground));
+  --asks-lit: color-mix(in oklab, var(--asks) 22%, var(--ground));
+  --asks-lit-over: color-mix(in oklab, var(--asks) 27%, var(--ground));
+  --failed-main: color-mix(in oklab, var(--failed) 42%, var(--ground));
+  --failed-main-over: color-mix(in oklab, var(--failed) 44%, var(--ground));
+  --failed-lit: color-mix(in oklab, var(--failed) 22%, var(--ground));
+  --failed-lit-over: color-mix(in oklab, var(--failed) 27%, var(--ground));
+  /* type: from the text size and one ratio */
+  --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93); --strong: calc(var(--text) * 1.07);
+  --prose-in: calc(var(--text) * 1.22); --prose: calc(var(--text) * 1.29);
+  --prose-2: calc(var(--prose) * var(--ratio)); --prose-1: calc(var(--prose-2) * var(--ratio));
+  /* space and measures: from the unit */
+  --space-0\.5: calc(var(--unit) * 0.5); --space-1: calc(var(--unit) * 1); --space-1\.5: calc(var(--unit) * 1.5); --space-2: calc(var(--unit) * 2); --space-3: calc(var(--unit) * 3); --space-4: calc(var(--unit) * 4); --space-5: calc(var(--unit) * 5); --space-6: calc(var(--unit) * 6); --space-8: calc(var(--unit) * 8); --space-12: calc(var(--unit) * 12); --space-16: calc(var(--unit) * 16);
+  --control: calc(var(--unit) * 9); --control-sm: calc(var(--unit) * 8); --control-xs: calc(var(--unit) * 7);
+  --header-height: calc(var(--unit) * 12); --bar-height: calc(var(--unit) * 10);
+  --sidebar: calc(var(--unit) * 64); --rail: calc(var(--unit) * 14); --aside: calc(var(--unit) * 95);
+  --measure: 42em;
+  /* what stands in front of a name: an icon, or the time of what works, which is three characters and the room beside them */
+  --mark: calc(var(--tiny) * 2.2 + var(--unit) * 2);
+  /* shape: from the corner */
+  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-2xl: calc(var(--corner) * 2); --radius-full: 999px;
+  /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
+     What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
+  /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */
+  --raised-edge: light-dark(var(--edge), transparent);
+  --press-ink: light-dark(var(--ground), var(--ink));
+  /* On a dark ground a shadow hardly shows. There a raised thing is lighter instead, and its top edge catches the light. */
+  --shadow-glint: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / .14));
+  /* What is sunk has an edge in a light theme. In a dark one it is a well: darker than the page, in shadow at the top, and its lower rim catches the light. */
+  --sunk: light-dark(var(--ground), color-mix(in oklab, var(--ground) 74%, black)); --sunk-edge: light-dark(var(--edge), transparent); --sunk-edge-over: light-dark(var(--ink), transparent);
+  --shadow-well: inset 0 2px 5px light-dark(transparent, rgb(0 0 0 / .9)), inset 0 1px 1px light-dark(transparent, rgb(0 0 0 / .7)), 0 1px 0 light-dark(transparent, rgb(255 255 255 / .17)), 0 0 0 1px light-dark(transparent, rgb(255 255 255 / .055));
+  --shadow-well-over: 0 1px 0 light-dark(transparent, rgb(255 255 255 / .32)), var(--shadow-well);
+  --shadow-sunk: inset 0 1px 3px light-dark(rgb(0 0 0 / .14), transparent), var(--shadow-well);
+  --shadow-raised: var(--shadow-glint), 0 1px 1px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4)), 0 2px 5px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .45));
+  --shadow-lifted: var(--shadow-glint), 0 2px 2px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .4)), 0 6px 14px -2px light-dark(rgb(0 0 0 / .28), rgb(0 0 0 / .7));
+  --shadow-md: 0 4px 10px -2px light-dark(rgb(0 0 0 / .16), rgb(0 0 0 / .6)); --shadow-lg: 0 12px 28px -6px light-dark(rgb(0 0 0 / .24), rgb(0 0 0 / .75));
+  --lift: calc(var(--unit) * .25);
+  /* what lies over the page while a dialog is open */
+  --veil: rgb(0 0 0 / .4);
+  --duration-fast: 150ms; --duration-slide: 180ms; --ease-slide: cubic-bezier(.2, 0, 0, 1);
+}
+/* What you press in a dark theme takes the colour of what it stands on. What opens over the page has a plain ground again. */
+:root, [data-scope], dialog, [popover], .in-menu { --press: light-dark(var(--ink), var(--main)); --press-over: light-dark(var(--ink-soft), var(--main-over)); --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over)); }
+:is(.in-ask, .is-asking, .in-linenote-you) { --press: light-dark(var(--ink), var(--asks-main)); --press-over: light-dark(var(--ink-soft), var(--asks-main-over)); --raised: light-dark(var(--ground), var(--asks-lit)); --raised-over: light-dark(var(--hover), var(--asks-lit-over)); }
+.in-linenote-fail { --press: light-dark(var(--ink), var(--failed-main)); --press-over: light-dark(var(--ink-soft), var(--failed-main-over)); --raised: light-dark(var(--ground), var(--failed-lit)); --raised-over: light-dark(var(--hover), var(--failed-lit-over)); }

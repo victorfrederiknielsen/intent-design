@@ -17,12 +17,12 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | File | What it holds |
 | --- | --- |
 | `theme.js` | The relations between colours, the pairs that must stay readable, and the themes |
-| `system.css` | The same relations as CSS, and the look of every part |
+| `system.css` | The same relations as CSS, and the look of every part, built from `src/`. Do not change it by hand |
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
-| `src/` | The parts, in React. Those in `src/ui` are in TypeScript, one file each. The others are still in `src/rest.js` |
+| `src/` | The parts, in React. Those in `src/ui` are in TypeScript, one file each, with its CSS beside it. The others are still in `src/rest.js` and `src/css/rest.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
-| `build.mjs`, `vite.config.mts` | How `components.js` is built |
+| `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
 | `check.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
@@ -56,9 +56,9 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
-- Change a part in `src/`, then run `npm run build` and commit `components.js` with it. The check fails when they differ.
-- A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes, and out of `src/rest.js`.
-- If you change a relation in `theme.js`, change the same line in `system.css`. The check fails when they differ.
+- Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
+- A part that you change much moves to TypeScript first: a file in `src/ui` with types for what it takes and its CSS beside it, and out of `src/rest.js` and `src/css/rest.css`.
+- If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
 
 ```sh
 npm install && npx playwright install chromium

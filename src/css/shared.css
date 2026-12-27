@@ -1,0 +1,9 @@
+.in-icon { flex-shrink: 0; display: block; }
+/* Heard by a screen reader, not drawn. */
+.in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. */
+.in-btn, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { :is(.in-btn, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+:is(.in-btn, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
+.in-btn:disabled, .in-select:has(:disabled) { box-shadow: none; }

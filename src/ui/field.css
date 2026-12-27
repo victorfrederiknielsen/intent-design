@@ -1,0 +1,10 @@
+.in-field { display: flex; flex-direction: column; gap: var(--space-1\.5); }
+.in-field label { font-size: var(--small); font-weight: 500; }
+.in-input { width: 100%; height: var(--control); padding: 0 var(--space-3); border: 1px solid var(--sunk-edge); border-radius: var(--radius-md); background: var(--sunk); box-shadow: var(--shadow-sunk); font-size: var(--text); }
+.in-input:hover:not(:disabled) { border-color: var(--sunk-edge-over); box-shadow: var(--shadow-well-over), var(--shadow-sunk); }
+.in-input:disabled { opacity: .5; }
+.in-textarea { height: auto; padding: var(--space-2) var(--space-3); resize: vertical; }
+.in-input::placeholder { color: var(--ink-faint); opacity: 1; }
+.in-input[aria-invalid], .in-input[aria-invalid]:hover:not(:disabled) { border-color: light-dark(var(--failed), transparent); background: light-dark(var(--ground), color-mix(in oklab, var(--failed) 15%, var(--sunk))); box-shadow: 0 1px 0 light-dark(transparent, var(--failed)), var(--shadow-sunk); }
+.in-hint { font-size: var(--small); color: var(--ink-soft); }
+.in-hint.is-error { color: var(--failed-ink); }

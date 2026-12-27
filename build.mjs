@@ -1,8 +1,16 @@
-// Writes components.js from src/. With --check it only says whether the file is what src/ gives now, so a change in src/ cannot be forgotten in it.
+// Writes components.js and system.css from src/. With --check it only says whether they are what src/ gives now, so a change in src/ cannot be forgotten in them.
 import fs from 'node:fs';
 import { build } from 'vite';
 
-const file = new URL('components.js', import.meta.url), made = [await build({ logLevel: 'warn' })].flat()[0].output[0].code;
-if (!process.argv.includes('--check')) fs.writeFileSync(file, made);
-else if (made === fs.readFileSync(file, 'utf8')) console.log('components.js is what src/ gives');
-else { console.log('components.js differs from src/: run `npm run build`, and commit it'); process.exit(1); }
+const at = (f) => new URL(f, import.meta.url), read = (f) => fs.readFileSync(at(f), 'utf8');
+const parts = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).sort().map((f) => `src/ui/${f}`);
+const made = {
+  'components.js': [await build({ logLevel: 'warn' })].flat()[0].output[0].code,
+  // What is in rest.css can say how a part looks in one place, so it comes last.
+  'system.css': '/* Built from src/ with `npm run build`. Do not change it here. */\n' + ['src/css/theme.css', 'src/css/base.css', 'src/css/shared.css', ...parts, 'src/css/rest.css'].map(read).join('\n'),
+};
+for (const [file, text] of Object.entries(made)) {
+  if (!process.argv.includes('--check')) fs.writeFileSync(at(file), text);
+  else if (text === read(file)) console.log(`${file} is what src/ gives`);
+  else { console.log(`${file} differs from src/: run \`npm run build\`, and commit it`); process.exitCode = 1; }
+}
