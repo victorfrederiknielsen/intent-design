@@ -3675,439 +3675,482 @@
 			}, i))
 		});
 	}
-	// src/rest.js
-	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-	function fitting(choices, typed) {
-		var q = typed.slice(1).toLowerCase(), rank = function(c) {
-			var n = c.name.slice(1).toLowerCase(), at = n.indexOf(q);
-			return at < 0 ? 3 : at === 0 ? 0 : n[at - 1] === ":" ? 1 : 2;
-		};
-		return choices.map(function(c, i) {
-			return [
-				rank(c),
-				i,
-				c
-			];
-		}).filter(function(x) {
-			return x[0] < 3;
-		}).sort(function(a, b) {
-			return a[0] - b[0] || a[1] - b[1];
-		}).map(function(x) {
-			return x[2];
+	// src/ui/pictures.tsx
+	/** Small pictures in a row, such as screenshots. */
+	function Pictures({ items, label, onOpen, onDrop, large }) {
+		if (!items || !items.length) return null;
+		return /* @__PURE__ */ jsx("ul", {
+			className: cx("in-pictures", large && "is-large"),
+			"aria-label": label || "Screenshots",
+			children: items.map((x, i) => {
+				const nth = `creenshot ${i + 1}`, name = x.label || `S${nth}`, said = x.label ? `: ${x.label}` : "";
+				const face = /* @__PURE__ */ jsxs(react.Fragment, { children: [x.src && /* @__PURE__ */ jsx("img", {
+					src: x.src,
+					alt: x.busy ? "" : name,
+					draggable: false
+				}), x.busy && /* @__PURE__ */ jsx("span", {
+					className: "in-picture-wait",
+					children: /* @__PURE__ */ jsx(Working, {
+						label: `${name} is on its way`,
+						since: x.since
+					})
+				})] });
+				return /* @__PURE__ */ jsxs("li", {
+					className: "in-picture",
+					children: [
+						onOpen && x.src && !x.busy ? /* @__PURE__ */ jsx("button", {
+							className: "in-picture-face",
+							type: "button",
+							"data-picture": x.id,
+							"aria-label": `Open s${nth} of ${items.length}${said}`,
+							onClick: (e) => {
+								e.currentTarget.focus();
+								onOpen(x.id);
+							},
+							children: face
+						}) : /* @__PURE__ */ jsx("span", {
+							className: "in-picture-face",
+							children: face
+						}),
+						large && /* @__PURE__ */ jsx("span", {
+							className: "in-picture-name",
+							"aria-hidden": true,
+							children: name
+						}),
+						onDrop && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							"aria-label": `Take out s${nth}${said}`,
+							title: "Take out",
+							onClick: () => onDrop(x.id),
+							className: "in-picture-out",
+							children: /* @__PURE__ */ jsx(Icon, {
+								name: "x",
+								size: 12
+							})
+						})
+					]
+				}, x.id);
+			})
 		});
 	}
-	function Pictures(p) {
-		var items = p.items || [];
-		return items.length > 0 && h("ul", {
-			className: cx("in-pictures", p.large && "is-large"),
-			"aria-label": p.label || "Screenshots"
-		}, items.map(function(x, i) {
-			var nth = "creenshot " + (i + 1), name = x.label || "S" + nth, press = p.onOpen && x.src && !x.busy;
-			return h("li", {
-				key: x.id,
-				className: "in-picture"
-			}, h(press ? "button" : "span", Object.assign({ className: "in-picture-face" }, press && {
-				type: "button",
-				"data-picture": x.id,
-				"aria-label": "Open s" + nth + " of " + items.length + (x.label ? ": " + x.label : ""),
-				onClick: function(e) {
-					e.currentTarget.focus();
-					p.onOpen(x.id);
-				}
-			}), x.src && h("img", {
-				src: x.src,
-				alt: x.busy ? "" : name,
-				draggable: false
-			}), x.busy && h("span", { className: "in-picture-wait" }, h(Working, {
-				label: name + " is on its way",
-				since: x.since
-			}))), p.large && h("span", {
-				className: "in-picture-name",
-				"aria-hidden": true
-			}, name), p.onDrop && h("button", {
-				type: "button",
-				"aria-label": "Take out s" + nth + (x.label ? ": " + x.label : ""),
-				title: "Take out",
-				onClick: function() {
-					p.onDrop(x.id);
-				},
-				className: "in-picture-out"
-			}, h(Icon, {
-				name: "x",
-				size: 12
-			})));
-		}));
-	}
+	// src/lib/pasted.ts
 	function isPicture(f) {
 		return /^image\//.test(f.type);
 	}
+	/** The words that came with copied files say nothing more: they are only the names of the files, or the address of a copied picture. */
 	function onlyNames(files, text, html) {
-		var lines = text.split(/[\r\n]+/).map(function(l) {
-			return l.trim();
-		}).filter(Boolean), names = [], body;
+		const lines = text.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean), names = [];
+		let body;
 		if (!lines.length) return true;
 		if (html) {
 			body = new DOMParser().parseFromString(html, "text/html").body;
-			body.querySelectorAll("style, script, noscript").forEach(function(e) {
-				e.remove();
-			});
+			body.querySelectorAll("style, script, noscript").forEach((e) => e.remove());
 			if (body.textContent.trim()) return false;
 		}
 		if (lines.length > files.length) return false;
-		files.forEach(function(f) {
-			var n = f.name.normalize();
+		files.forEach((f) => {
+			const n = f.name.normalize();
 			names.push(n, n.replace(/(.)\.[^.]+$/, "$1"));
 		});
-		if (lines.every(function(l) {
+		if (lines.every((l) => {
 			if (/^file:\/\//i.test(l)) try {
 				l = decodeURIComponent(l);
-			} catch (e) {}
+			} catch {}
 			if (/^(file:\/\/|[~.]*[\\/]|[a-z]:[\\/])/i.test(l)) l = l.replace(/[\\/]+$/, "").split(/[\\/]/).pop();
-			return names.indexOf(l.normalize()) >= 0;
+			return names.includes(l.normalize());
 		})) return true;
-		return lines.length === 1 && /^https?:\/\/\S+$/i.test(lines[0]) && !!body && !!body.querySelector("img");
+		return lines.length === 1 && /^https?:\/\/\S+$/i.test(lines[0]) && !!body?.querySelector("img");
+	}
+	// src/ui/composer.tsx
+	/** What fits what you typed: first what begins with it, then what has it somewhere. */
+	function fitting(choices, typed) {
+		const q = typed.slice(1).toLowerCase();
+		function rank(c) {
+			const n = c.name.slice(1).toLowerCase(), at = n.indexOf(q);
+			return at < 0 ? 3 : at === 0 ? 0 : n[at - 1] === ":" ? 1 : 2;
+		}
+		return choices.map((c) => ({
+			rank: rank(c),
+			c
+		})).filter((x) => x.rank < 3).sort((a, b) => a.rank - b.rank).map((x) => x.c);
 	}
 	function Composer(p) {
-		var s = useState(p.defaultValue || ""), b = useState(false), box = useRef(null), at = useState(0), shut = useState(null), id = R.useId(), list = useRef(null);
-		var text = p.value === void 0 ? s[0] : p.value, pics = p.onAddPictures && p.pictures || [], coming = pics.filter(function(x) {
-			return x.busy;
-		}).length, ready = (!!text.trim() || !!p.picturesAlone && pics.length > 0) && !b[0] && !coming;
-		var fits = p.choices && /^\/\S*$/.test(text) && shut[0] !== text ? fitting(p.choices, text) : [], on = Math.min(at[0], fits.length - 1);
-		useEffect(function() {
-			var el = list.current && list.current.querySelector(".is-on");
-			if (el) el.scrollIntoView({ block: "nearest" });
+		const [own, setOwn] = (0, react.useState)(p.defaultValue || ""), [busy, setBusy] = (0, react.useState)(false), [at, setAt] = (0, react.useState)(0), [shut, setShut] = (0, react.useState)(null);
+		const box = (0, react.useRef)(null), list = (0, react.useRef)(null), id = (0, react.useId)();
+		const text = p.value === void 0 ? own : p.value, pictures = p.onAddPictures && p.pictures || [], coming = pictures.filter((x) => x.busy).length;
+		const ready = (!!text.trim() || !!p.picturesAlone && pictures.length > 0) && !busy && !coming;
+		const fits = p.choices && /^\/\S*$/.test(text) && shut !== text ? fitting(p.choices, text) : [], on = Math.min(at, fits.length - 1);
+		(0, react.useEffect)(() => {
+			list.current?.querySelector(".is-on")?.scrollIntoView({ block: "nearest" });
 		}, [on, text]);
-		function pick(c) {
-			set(c.name + " ");
-			box.current && box.current.focus();
-		}
+		const focus = () => box.current?.focus();
 		function set(t) {
-			at[1](0);
-			shut[1](null);
-			s[1](t);
-			p.onChange && p.onChange(t);
+			setAt(0);
+			setShut(null);
+			setOwn(t);
+			p.onChange?.(t);
+		}
+		function pick(c) {
+			set(`${c.name} `);
+			focus();
 		}
 		function send(e) {
 			e.preventDefault();
 			if (!ready) return;
-			box.current && box.current.focus();
-			var kept = p.onSend && p.onSend(text.trim());
+			focus();
+			const kept = p.onSend?.(text.trim());
 			if (!kept || !kept.then) return set("");
-			b[1](true);
-			kept.then(function() {
+			setBusy(true);
+			kept.then(() => {
 				set("");
-				b[1](false);
-			}, function() {
-				b[1](false);
-			});
+				setBusy(false);
+			}, () => setBusy(false));
 		}
 		function hear(e) {
 			if (fits.length && !e.nativeEvent.isComposing) {
-				var k = e.key, step = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
+				const k = e.key, step = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0, now = fits[on];
 				if (step) {
 					e.preventDefault();
-					at[1]((on + step + fits.length) % fits.length);
+					setAt((on + step + fits.length) % fits.length);
 					return;
 				}
-				if (k === "Tab" && !e.shiftKey || k === "Enter" && !e.shiftKey && fits[on].name !== text) {
+				if (k === "Tab" && !e.shiftKey || k === "Enter" && !e.shiftKey && now.name !== text) {
 					e.preventDefault();
-					pick(fits[on]);
+					pick(now);
 					return;
 				}
 				if (k === "Escape") {
 					e.preventDefault();
 					e.stopPropagation();
-					shut[1](text);
+					setShut(text);
 					return;
 				}
 			}
 			if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
 		}
 		function paste(e) {
-			var c = e.clipboardData, found = Array.from(c.files);
+			const c = e.clipboardData, found = [...c.files];
 			if (!found.length || !onlyNames(found, c.getData("text/plain"), c.getData("text/html"))) return;
 			e.preventDefault();
-			if (!b[0]) p.onAddPictures(found);
+			if (!busy) p.onAddPictures(found);
 		}
 		function over(e) {
-			var t = e.dataTransfer;
-			if (Array.from(t.types).indexOf("Files") < 0 || Array.from(t.items).some(function(x) {
-				return x.kind === "file" && x.type && !isPicture(x);
-			})) return;
+			const t = e.dataTransfer;
+			if (![...t.types].includes("Files") || [...t.items].some((x) => x.kind === "file" && x.type && !isPicture(x))) return;
 			e.preventDefault();
-			t.dropEffect = b[0] ? "none" : "copy";
+			t.dropEffect = busy ? "none" : "copy";
 		}
 		function drop(e) {
-			var files = Array.from(e.dataTransfer.files);
+			const files = [...e.dataTransfer.files];
 			if (!files.length || !files.every(isPicture)) return;
 			e.preventDefault();
 			e.stopPropagation();
-			if (!b[0]) p.onAddPictures(files);
+			if (!busy) p.onAddPictures(files);
 		}
-		var note = (p.about || p.note) && h("div", { className: "in-composer-about" }, h("span", { className: "in-composer-note" }, p.about || p.note), p.about && p.onDropAbout && h(IconButton, {
-			icon: "x",
-			label: "Leave out: " + p.about,
-			onClick: function() {
-				p.onDropAbout();
-				box.current && box.current.focus();
-			}
-		}));
-		return h("form", Object.assign({
+		const stop = p.stop || "Stop", go = p.go || "Go on";
+		return /* @__PURE__ */ jsxs("form", {
 			className: "in-composer",
 			onSubmit: send,
-			onClick: function(e) {
-				if (e.target === e.currentTarget || e.target.matches(".in-composer-foot, .in-pictures")) box.current && box.current.focus();
-			}
-		}, p.onAddPictures && {
-			onPaste: paste,
-			onDragOver: over,
-			onDrop: drop
-		}), fits.length > 0 && h("div", {
-			ref: list,
-			id,
-			role: "listbox",
-			"aria-label": "What you can run",
-			className: "in-menu in-composer-choices"
-		}, fits.map(function(c, i) {
-			return h("button", {
-				key: c.name + i,
-				id: id + i,
-				type: "button",
-				role: "option",
-				"aria-selected": i === on,
-				tabIndex: -1,
-				onMouseMove: function() {
-					if (i !== on) at[1](i);
-				},
-				onClick: function() {
-					pick(c);
-				},
-				className: cx("in-menu-item", i === on && "is-on")
-			}, h("code", null, c.name), h("span", { title: c.says }, c.says));
-		})), h("textarea", {
-			ref: box,
-			"aria-autocomplete": p.choices ? "list" : void 0,
-			"aria-controls": fits.length ? id : void 0,
-			"aria-activedescendant": fits.length ? id + on : void 0,
-			"aria-label": p.label || "Message",
-			rows: p.rows || 1,
-			placeholder: p.placeholder,
-			value: text,
-			readOnly: b[0],
-			onChange: function(e) {
-				set(e.target.value);
+			onClick: (e) => {
+				if (e.target === e.currentTarget || e.target.matches(".in-composer-foot, .in-pictures")) focus();
 			},
-			onKeyDown: hear
-		}), p.onAddPictures && h("span", {
-			role: "status",
-			className: "in-heard"
-		}, pics.length > 0 && pics.length + (pics.length === 1 ? " screenshot" : " screenshots") + (coming ? ", " + coming + " on the way" : "")), h(Pictures, {
-			items: pics,
-			onOpen: p.onOpenPicture,
-			onDrop: p.onDropPicture && !b[0] && function(x) {
-				p.onDropPicture(x);
-				box.current && box.current.focus();
-			}
-		}), h("div", { className: "in-composer-foot" }, p.tools, note, h("span", { className: "in-spacer" }), p.onStop && h("button", {
-			type: "button",
-			"aria-label": p.stop || "Stop",
-			title: p.stop || "Stop",
-			onClick: p.onStop,
-			className: "in-send is-quiet"
-		}, h(Icon, {
-			name: "square",
-			size: 14,
-			className: "is-full"
-		})), p.onGo && h("button", {
-			type: "button",
-			"aria-label": p.go || "Go on",
-			title: p.go || "Go on",
-			onClick: p.onGo,
-			className: "in-send is-quiet"
-		}, h(Icon, {
-			name: "play",
-			size: 14,
-			className: "is-full"
-		})), h("button", {
-			type: "submit",
-			"aria-label": "Send",
-			title: "Send (Enter)",
-			disabled: !ready,
-			className: "in-send"
-		}, h(Icon, { name: "arrow-up" }))));
+			...p.onAddPictures && {
+				onPaste: paste,
+				onDragOver: over,
+				onDrop: drop
+			},
+			children: [
+				fits.length > 0 && /* @__PURE__ */ jsx("div", {
+					ref: list,
+					id,
+					role: "listbox",
+					"aria-label": "What you can run",
+					className: "in-menu in-composer-choices",
+					children: fits.map((c, i) => /* @__PURE__ */ jsxs("button", {
+						id: id + i,
+						type: "button",
+						role: "option",
+						"aria-selected": i === on,
+						tabIndex: -1,
+						onMouseMove: () => {
+							if (i !== on) setAt(i);
+						},
+						onClick: () => pick(c),
+						className: cx("in-menu-item", i === on && "is-on"),
+						children: [/* @__PURE__ */ jsx("code", { children: c.name }), /* @__PURE__ */ jsx("span", {
+							title: c.says,
+							children: c.says
+						})]
+					}, c.name + i))
+				}),
+				/* @__PURE__ */ jsx("textarea", {
+					ref: box,
+					"aria-autocomplete": p.choices ? "list" : void 0,
+					"aria-controls": fits.length ? id : void 0,
+					"aria-activedescendant": fits.length ? id + on : void 0,
+					"aria-label": p.label || "Message",
+					rows: p.rows || 1,
+					placeholder: p.placeholder,
+					value: text,
+					readOnly: busy,
+					onChange: (e) => set(e.target.value),
+					onKeyDown: hear
+				}),
+				p.onAddPictures && /* @__PURE__ */ jsx("span", {
+					role: "status",
+					className: "in-heard",
+					children: pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? " screenshot" : " screenshots"}${coming ? `, ${coming} on the way` : ""}`
+				}),
+				/* @__PURE__ */ jsx(Pictures, {
+					items: pictures,
+					onOpen: p.onOpenPicture,
+					onDrop: p.onDropPicture && !busy ? (x) => {
+						p.onDropPicture(x);
+						focus();
+					} : void 0
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-composer-foot",
+					children: [
+						p.tools,
+						(p.about || p.note) && /* @__PURE__ */ jsxs("div", {
+							className: "in-composer-about",
+							children: [/* @__PURE__ */ jsx("span", {
+								className: "in-composer-note",
+								children: p.about || p.note
+							}), p.about && p.onDropAbout && /* @__PURE__ */ jsx(IconButton, {
+								icon: "x",
+								label: `Leave out: ${p.about}`,
+								onClick: () => {
+									p.onDropAbout();
+									focus();
+								}
+							})]
+						}),
+						/* @__PURE__ */ jsx("span", { className: "in-spacer" }),
+						p.onStop && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							"aria-label": stop,
+							title: stop,
+							onClick: p.onStop,
+							className: "in-send is-quiet",
+							children: /* @__PURE__ */ jsx(Icon, {
+								name: "square",
+								size: 14,
+								className: "is-full"
+							})
+						}),
+						p.onGo && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							"aria-label": go,
+							title: go,
+							onClick: p.onGo,
+							className: "in-send is-quiet",
+							children: /* @__PURE__ */ jsx(Icon, {
+								name: "play",
+								size: 14,
+								className: "is-full"
+							})
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "submit",
+							"aria-label": "Send",
+							title: "Send (Enter)",
+							disabled: !ready,
+							className: "in-send",
+							children: /* @__PURE__ */ jsx(Icon, { name: "arrow-up" })
+						})
+					]
+				})
+			]
+		});
 	}
-	function Start(p) {
-		return h("div", { className: "in-start" }, h("h2", null, p.title), p.children, p.text && h("p", { className: "in-start-text" }, p.text), (p.groups || []).filter(function(g) {
-			return g && g.items.length;
-		}).map(function(g) {
-			return h("section", {
-				key: g.title,
-				className: "in-start-group"
-			}, h("h3", null, g.title), h("ul", null, g.items.map(function(x, i) {
-				return h("li", { key: x.id || i }, h("span", null, x.text), x.action);
-			})));
-		}));
+	// src/ui/start.tsx
+	/** Where something begins with your own words. */
+	function Start({ title, children, text, groups }) {
+		return /* @__PURE__ */ jsxs("div", {
+			className: "in-start",
+			children: [
+				/* @__PURE__ */ jsx("h2", { children: title }),
+				children,
+				text && /* @__PURE__ */ jsx("p", {
+					className: "in-start-text",
+					children: text
+				}),
+				(groups || []).map((g) => g && g.items.length > 0 && /* @__PURE__ */ jsxs("section", {
+					className: "in-start-group",
+					children: [/* @__PURE__ */ jsx("h3", { children: g.title }), /* @__PURE__ */ jsx("ul", { children: g.items.map((x, i) => /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsx("span", { children: x.text }), x.action] }, x.id || i)) })]
+				}, g.title))
+			]
+		});
 	}
-	function Unread(p) {
-		return h("section", {
+	/** A page that cannot be read from here. Its words can still come along. */
+	function Unread({ url, title, text, action, children }) {
+		return /* @__PURE__ */ jsxs("section", {
 			className: "in-unread",
-			"aria-label": p.title
-		}, h("div", { className: "in-unread-head" }, h(Place, { url: p.url }), h("strong", null, p.title), h("span", { className: "in-spacer" }), p.action), p.text && h("p", null, p.text), p.children);
+			"aria-label": title,
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "in-unread-head",
+					children: [
+						/* @__PURE__ */ jsx(Place, { url }),
+						/* @__PURE__ */ jsx("strong", { children: title }),
+						/* @__PURE__ */ jsx("span", { className: "in-spacer" }),
+						action
+					]
+				}),
+				text && /* @__PURE__ */ jsx("p", { children: text }),
+				children
+			]
+		});
 	}
-	var TONE_WORD = {
+	// src/ui/shell.tsx
+	var WORD = {
 		running: "works",
 		you: "needs you",
 		done: "done",
 		fail: "failed"
 	};
-	function Shell(p) {
-		var phone = usePhone(), kept = useKept(p.remember, !!p.folded), open = useState(false), folded = phone ? !open[0] : kept[0];
+	/** The menu of an app beside its page. */
+	function Shell({ brand, groups, children, folded: start, onFold, remember, onNavigate }) {
+		const phone = usePhone(), [kept, keep] = useKept(remember, !!start), [open, setOpen] = (0, react.useState)(false), folded = phone ? !open : kept;
 		function fold(v) {
-			if (phone) open[1](!v);
-			else kept[1](v);
-			p.onFold && p.onFold(v);
+			if (phone) setOpen(!v);
+			else keep(v);
+			onFold?.(v);
 		}
 		function item(it) {
-			var name = [
+			const name = [
 				it.label,
-				TONE_WORD[it.tone],
+				it.tone && WORD[it.tone],
 				it.count
-			].filter(Boolean).join(", "), asks = it.tone === "you";
-			return h(it.onSelect ? "button" : "a", {
-				key: it.href || it.label,
-				type: it.onSelect ? "button" : void 0,
-				href: it.onSelect ? void 0 : it.href || "#",
-				onClick: function(e) {
+			].filter(Boolean).join(", "), asks = it.tone === "you", key = it.href || it.label;
+			const all = {
+				onClick: (e) => {
 					if (!it.href) e.preventDefault();
-					open[1](false);
-					it.onSelect ? it.onSelect(it) : p.onNavigate && p.onNavigate(it.label, it, e);
+					setOpen(false);
+					if (it.onSelect) it.onSelect(it);
+					else onNavigate?.(it.label, it, e);
 				},
 				"aria-current": it.current ? "page" : void 0,
 				"aria-label": name,
 				title: folded ? name : void 0,
 				className: cx("in-nav-item", asks && "is-asking")
-			}, it.icon ? h(Icon, { name: it.icon }) : it.tone ? h("span", { className: cx("in-nav-dot", "in-tone-" + it.tone) }, it.tone === "running" ? h(Working, { since: it.since }) : asks ? h(Icon, {
-				name: "circle",
-				size: 14
-			}) : h("span", { className: "in-dot" })) : null, folded ? !it.icon && h("span", { "aria-hidden": true }, it.label[0]) : h("span", { className: "in-nav-label" }, it.label), !folded && asks && h("span", { className: "in-nav-asks" }, "Needs you"), !folded && it.count ? h("span", { className: "in-nav-count" }, it.count) : null);
-		}
-		return h("div", { className: cx("in-shell", folded && "is-folded") }, h("aside", {
-			"aria-label": "Sidebar",
-			className: "in-sidebar"
-		}, h("div", { className: "in-brand" }, !folded && h("span", { className: "in-brand-name" }, p.brand), h(IconButton, {
-			icon: folded ? "panel-left-open" : "panel-left-close",
-			label: folded ? "Show the sidebar" : "Hide the sidebar",
-			"aria-expanded": !folded,
-			onClick: function() {
-				fold(!folded);
-			}
-		})), h("nav", {
-			"aria-label": "Main",
-			className: "in-nav"
-		}, p.groups.map(function(g, i) {
-			return h("div", {
-				key: i,
-				role: "group",
-				"aria-label": g.label,
-				className: "in-nav-group"
-			}, g.label && !folded && h("span", {
-				"aria-hidden": true,
-				className: "in-nav-title"
-			}, g.label), g.items.map(item));
-		}))), h("main", {
-			className: "in-main",
-			tabIndex: -1
-		}, p.children));
-	}
-	function Workspace(p) {
-		var mid = useRef(null), side = useRef(null), all = useRef(null), phone = usePhone(), g = p.panel, leave = useRef(null);
-		leave.current = p.onLeave;
-		useEffect(function() {
-			if (!p.whole || !all.current) return;
-			var under = [];
-			for (var el = all.current; el && el !== document.body; el = el.parentElement) Array.prototype.forEach.call(el.parentElement.children, function(x) {
-				if (x !== el && !x.inert && !/^(SCRIPT|STYLE|DIALOG)$/.test(x.tagName) && !x.hasAttribute("popover")) {
-					x.inert = true;
-					under.push(x);
-				}
-			});
-			function key(e) {
-				if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open], :popover-open") || e.target.closest && e.target.closest(".in-work-aside, input, textarea")) return;
-				e.preventDefault();
-				leave.current && leave.current();
-			}
-			document.addEventListener("keydown", key);
-			return function() {
-				document.removeEventListener("keydown", key);
-				under.forEach(function(x) {
-					x.inert = false;
-				});
 			};
-		}, [p.whole]);
-		useEnd(mid, p.at, !!p.foot, phone);
-		useEnd(side, g && g.at, !!g && !g.still, false);
-		function parts(x) {
-			return h(R.Fragment, null, x.head && h("div", { className: "in-work-head" }, x.head), h("div", { className: "in-work-flow" }, x.body), x.foot && h("div", { className: "in-work-foot" }, x.foot));
+			const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+				it.icon ? /* @__PURE__ */ jsx(Icon, { name: it.icon }) : it.tone ? /* @__PURE__ */ jsx("span", {
+					className: cx("in-nav-dot", `in-tone-${it.tone}`),
+					children: it.tone === "running" ? /* @__PURE__ */ jsx(Working, { since: it.since }) : asks ? /* @__PURE__ */ jsx(Icon, {
+						name: "circle",
+						size: 14
+					}) : /* @__PURE__ */ jsx("span", { className: "in-dot" })
+				}) : null,
+				folded ? !it.icon && /* @__PURE__ */ jsx("span", {
+					"aria-hidden": true,
+					children: it.label[0]
+				}) : /* @__PURE__ */ jsx("span", {
+					className: "in-nav-label",
+					children: it.label
+				}),
+				!folded && asks && /* @__PURE__ */ jsx("span", {
+					className: "in-nav-asks",
+					children: "Needs you"
+				}),
+				!folded && it.count ? /* @__PURE__ */ jsx("span", {
+					className: "in-nav-count",
+					children: it.count
+				}) : null
+			] });
+			return it.onSelect ? /* @__PURE__ */ jsx("button", {
+				type: "button",
+				...all,
+				children: inside
+			}, key) : /* @__PURE__ */ jsx("a", {
+				href: it.href || "#",
+				...all,
+				children: inside
+			}, key);
 		}
-		return h("div", {
-			ref: all,
-			className: cx("in-work", p.whole && "is-whole")
-		}, p.menu && !p.whole && h("div", { className: "in-work-menu" }, p.menu), h("div", {
-			ref: mid,
-			tabIndex: -1,
-			className: cx("in-work-main", p.foot && "has-foot")
-		}, p.foot ? parts({
-			head: p.head,
-			body: p.children,
-			foot: p.foot
-		}) : p.children), g && h("aside", {
-			ref: side,
-			"aria-label": p.label || "Agents",
-			className: cx("in-work-aside has-foot", g.still && "is-still")
-		}, parts(g)));
+		return /* @__PURE__ */ jsxs("div", {
+			className: cx("in-shell", folded && "is-folded"),
+			children: [/* @__PURE__ */ jsxs("aside", {
+				"aria-label": "Sidebar",
+				className: "in-sidebar",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "in-brand",
+					children: [!folded && /* @__PURE__ */ jsx("span", {
+						className: "in-brand-name",
+						children: brand
+					}), /* @__PURE__ */ jsx(IconButton, {
+						icon: folded ? "panel-left-open" : "panel-left-close",
+						label: folded ? "Show the sidebar" : "Hide the sidebar",
+						"aria-expanded": !folded,
+						onClick: () => fold(!folded)
+					})]
+				}), /* @__PURE__ */ jsx("nav", {
+					"aria-label": "Main",
+					className: "in-nav",
+					children: groups.map((g, i) => /* @__PURE__ */ jsxs("div", {
+						role: "group",
+						"aria-label": g.label,
+						className: "in-nav-group",
+						children: [g.label && !folded && /* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							className: "in-nav-title",
+							children: g.label
+						}), g.items.map(item)]
+					}, i))
+				})]
+			}), /* @__PURE__ */ jsx("main", {
+				className: "in-main",
+				tabIndex: -1,
+				children
+			})]
+		});
 	}
+	// src/lib/end.ts
+	/** Keeps a column at its end while more comes. at: a new one starts it again. whole: it is the page that scrolls. */
 	function useEnd(box, at, on, whole) {
-		var end = useRef(true), was = useRef(0), scroller = function() {
-			return whole ? document.documentElement : box.current;
-		};
-		useLayoutEffect(function() {
+		const end = (0, react.useRef)(true), was = (0, react.useRef)(0), scroller = () => whole ? document.documentElement : box.current;
+		(0, react.useLayoutEffect)(() => {
 			if (box.current) {
 				if (!whole) box.current.scrollTop = 0;
 				end.current = true;
 			}
 		}, [at]);
 		function near() {
-			var s = scroller();
+			const s = scroller();
 			return !!s && s.scrollHeight - s.scrollTop - s.clientHeight < 40;
 		}
 		function stick() {
-			var s = on && end.current && scroller();
+			const s = on && end.current && scroller();
 			if (s) {
 				s.scrollTop = s.scrollHeight;
 				was.current = s.scrollTop;
 			}
 		}
-		useEffect(function() {
+		(0, react.useEffect)(() => {
 			if (!on || !box.current) return;
-			var el = whole ? window : box.current, foot = box.current.querySelector(":scope > .in-work-foot"), tall = foot && foot.offsetHeight;
+			const el = whole ? window : box.current, foot = box.current.querySelector(":scope > .in-work-foot");
+			let tall = foot?.offsetHeight;
 			was.current = 0;
-			function f() {
-				var s = scroller();
+			function scrolled() {
+				const s = scroller();
 				if (!s) return;
 				if (near()) end.current = true;
 				else if (s.scrollTop < was.current && (!foot || foot.offsetHeight === tall)) end.current = false;
 				was.current = s.scrollTop;
 			}
-			var sizes = new ResizeObserver(function() {
-				tall = foot && foot.offsetHeight;
+			const sizes = new ResizeObserver(() => {
+				tall = foot?.offsetHeight;
 				if (near()) end.current = true;
 				stick();
 			});
 			sizes.observe(box.current);
 			if (foot) sizes.observe(foot);
-			el.addEventListener("scroll", f, { passive: true });
-			return function() {
-				el.removeEventListener("scroll", f);
+			el.addEventListener("scroll", scrolled, { passive: true });
+			return () => {
+				el.removeEventListener("scroll", scrolled);
 				sizes.disconnect();
 			};
 		}, [
@@ -4115,8 +4158,80 @@
 			whole,
 			at
 		]);
-		useLayoutEffect(stick);
+		(0, react.useLayoutEffect)(stick);
 	}
+	// src/ui/workspace.tsx
+	function parts({ head, body, foot }) {
+		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			head && /* @__PURE__ */ jsx("div", {
+				className: "in-work-head",
+				children: head
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "in-work-flow",
+				children: body
+			}),
+			foot && /* @__PURE__ */ jsx("div", {
+				className: "in-work-foot",
+				children: foot
+			})
+		] });
+	}
+	/** Three columns that scroll by themselves. On a phone they stand one under the other. */
+	function Workspace({ menu, children, at, head, foot, panel, label, whole, onLeave }) {
+		const mid = (0, react.useRef)(null), side = (0, react.useRef)(null), all = (0, react.useRef)(null), phone = usePhone(), leave = (0, react.useRef)(onLeave);
+		leave.current = onLeave;
+		(0, react.useEffect)(() => {
+			if (!whole || !all.current) return;
+			const under = [];
+			for (let el = all.current; el && el !== document.body; el = el.parentElement) for (const x of el.parentElement?.children || []) if (x !== el && !x.inert && !/^(SCRIPT|STYLE|DIALOG)$/.test(x.tagName) && !x.hasAttribute("popover")) {
+				x.inert = true;
+				under.push(x);
+			}
+			function key(e) {
+				if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open], :popover-open") || e.target.closest?.(".in-work-aside, input, textarea")) return;
+				e.preventDefault();
+				leave.current?.();
+			}
+			document.addEventListener("keydown", key);
+			return () => {
+				document.removeEventListener("keydown", key);
+				under.forEach((x) => {
+					x.inert = false;
+				});
+			};
+		}, [whole]);
+		useEnd(mid, at, !!foot, phone);
+		useEnd(side, panel ? panel.at : panel, !!panel && !panel.still, false);
+		return /* @__PURE__ */ jsxs("div", {
+			ref: all,
+			className: cx("in-work", whole && "is-whole"),
+			children: [
+				menu && !whole && /* @__PURE__ */ jsx("div", {
+					className: "in-work-menu",
+					children: menu
+				}),
+				/* @__PURE__ */ jsx("div", {
+					ref: mid,
+					tabIndex: -1,
+					className: cx("in-work-main", !!foot && "has-foot"),
+					children: foot ? parts({
+						head,
+						body: children,
+						foot
+					}) : children
+				}),
+				panel && /* @__PURE__ */ jsx("aside", {
+					ref: side,
+					"aria-label": label || "Agents",
+					className: cx("in-work-aside has-foot", panel.still && "is-still"),
+					children: parts(panel)
+				})
+			]
+		});
+	}
+	// src/rest.js
+	var R = react, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
 	function Frame(p) {
 		var ref = useRef(null);
 		usePieces(ref, p);

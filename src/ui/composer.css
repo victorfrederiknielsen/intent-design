@@ -1,0 +1,25 @@
+.in-send { transition: background-color var(--duration-fast); }
+.in-composer textarea::placeholder { color: var(--ink-faint); opacity: 1; }
+/* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */
+.in-composer { position: relative; display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+.in-composer:active:not(:focus-within) { box-shadow: none; transform: translateY(var(--lift)); }
+.in-composer:focus-within { cursor: text; }
+.in-composer textarea::placeholder { color: var(--ink-soft); }
+.in-composer textarea { display: block; width: 100%; min-height: calc(var(--unit) * 8); max-height: calc(var(--unit) * 48); padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); cursor: inherit; field-sizing: content; }
+.in-composer:not(:focus-within) textarea::placeholder { color: var(--ink); font-weight: 500; }
+.in-composer-choices { position: absolute; z-index: 3; left: -1px; right: -1px; bottom: calc(100% + var(--space-2)); max-height: min(calc(var(--unit) * 72), 50vh); overflow-y: auto; cursor: default; }
+.in-composer-choices .in-menu-item { flex-wrap: wrap; gap: 0 var(--space-3); } .in-composer-choices code { flex: 0 0 auto; min-width: calc(var(--unit) * 40); font: 500 var(--small)/1.5 var(--mono); }
+.in-composer-choices .in-menu-item > span { flex: 1 1 calc(var(--unit) * 40); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--small); color: var(--ink-soft); }
+.in-composer-foot { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--unit) * 8); margin-top: var(--space-2); }
+.in-composer-note { min-width: 0; padding-left: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
+.in-composer-foot > .in-select { flex: none; }
+.in-composer-about { display: flex; align-items: center; gap: var(--space-0\.5); min-width: 0; }
+.in-composer-about .in-iconbtn { width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); color: var(--ink-soft); }
+.in-composer > .in-pictures { margin: var(--space-3) var(--space-1) var(--space-1); }
+.in-composer button.in-picture-face { box-shadow: none; transform: none; }
+.in-send { display: grid; flex-shrink: 0; place-items: center; width: calc(var(--unit) * 8); height: calc(var(--unit) * 8); border-radius: var(--radius-md); background: var(--press); color: var(--press-ink); cursor: pointer; }
+.in-send:hover { background: var(--press-over); }
+.in-send:active { background: var(--press); }
+.in-send.is-quiet { background: var(--hover); color: var(--ink); } .in-send.is-quiet:hover { background: var(--fill); } .in-icon.is-full { fill: currentColor; }
+.in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
