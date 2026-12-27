@@ -10,9 +10,9 @@ export type IconProps = {
   className?: string;
 };
 
-export function Icon({ name, size = 16, label, className }: IconProps) {
+export function Icon({ name, size, label, className }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+    <svg viewBox="0 0 24 24" width={size || 16} height={size || 16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
       className={cx('in-icon', className)} aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>
       {(ICONS[name] || []).map(([tag, attributes], i) => createElement(tag, { key: i, ...attributes }))}
     </svg>

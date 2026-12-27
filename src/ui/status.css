@@ -1,0 +1,15 @@
+.in-status { display: inline-flex; align-items: center; gap: var(--space-1\.5); font-size: var(--small); white-space: nowrap; --dot: var(--edge); --word: var(--ink-soft); }
+.in-tone-idle { --dot: var(--edge); --word: var(--ink-soft); }
+.in-tone-running { --dot: var(--active); --word: var(--active-ink); }
+.in-tone-done { --dot: var(--done); --word: var(--done-ink); }
+.in-tone-you { --dot: var(--asks); --word: var(--asks-ink); }
+.in-tone-fail { --dot: var(--failed); --word: var(--failed-ink); }
+.in-dot { display: block; flex-shrink: 0; width: calc(var(--unit) * 1.75); height: calc(var(--unit) * 1.75); border-radius: var(--radius-full); background: var(--dot); }
+.in-status-word { color: var(--word); font-weight: 500; }
+/* What waits for you has no dot. Its word stands on the colour, unless what it is in has the colour already. */
+.in-tone-you > .in-status-word { padding: 0 var(--space-1\.5); background: var(--asks-ground); } a.in-tone-you:hover > .in-status-word { background: var(--asks-over); }
+.is-asking .in-tone-you > .in-status-word, .is-asking a.in-tone-you:hover > .in-status-word { padding: 0; background: none; }
+/* A state you can go to: its word is underlined like any link in a sentence. */
+a.in-status { min-height: calc(var(--unit) * 6); align-self: flex-start; }
+a.in-status .in-status-word { text-decoration: underline; text-underline-offset: 3px; }
+a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }

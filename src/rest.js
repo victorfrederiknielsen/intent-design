@@ -2,15 +2,18 @@
 import * as React from 'react';
 import { cx } from './lib/cx';
 import { choice } from './lib/choice';
+import { follow } from './lib/follow';
+import { duration, momentOf, useLate } from './lib/time';
 import { Icon } from './ui/icon';
 import { Button, TextButton, IconButton } from './ui/button';
 import { Select } from './ui/select';
 import { Switch } from './ui/switch';
+import { Blocks } from './ui/blocks';
+import { Loading } from './ui/loading';
+import { Status } from './ui/status';
+import { Working } from './ui/working';
 
 var R = React, h = R.createElement, useState = R.useState, useRef = R.useRef, useEffect = R.useEffect, useLayoutEffect = R.useLayoutEffect;
-// A link without an address does nothing but call back.
-function follow(p, call) { return { href: p.href || '#', onClick: function (e) { if (!p.href) e.preventDefault(); call && call(e); } }; }
-
 // What a person chose, kept for the next time. Without a name nothing is kept. Storage may be off; then it starts as given.
 function useKept(name, start) {
   var key = name && 'intent:' + name;
@@ -44,69 +47,6 @@ function Place(p) { var at = placeOf(p.url); return at && placeMark(at, p.size, 
 /* The way to a text that is kept elsewhere. */
 /* The way to where something is kept. With words inside, such as web#412, it is small enough for the end of a line. */
 function Source(p) { var at = placeOf(p.url); return at && h('a', { className: cx('in-source', p.children && 'is-small'), href: p.url, title: p.title, target: '_blank', rel: 'noopener noreferrer' }, placeMark(at, p.children ? 14 : 16), h('span', null, p.children || 'Open in ' + at.name)); }
-
-// Status
-/* Something works at this moment: the time it has been at it, on a blue ground, with a light that passes behind it. It moves only as long as that is true. `label` is read out; leave it out when a word beside it says the same.
-   since: when it began, in milliseconds or as text in UTC. When that is not known there are three dots. It is never wider than three characters, so it stands where an icon would. The time itself is not read out. */
-function Working(p) {
-  var from = momentOf(p.since), known = from !== null, draw = R.useReducer(function (n) { return n + 1; }, 0)[1];
-  useEffect(function () { if (known) return count(draw); }, [known]);
-  // Both are cut to whole seconds, so that each beat is one more and none is left out.
-  return h('span', { className: 'in-working', role: p.label ? 'img' : undefined, 'aria-label': p.label, 'aria-hidden': p.label ? undefined : true }, h('span', { 'aria-hidden': true }, known ? brief(Math.floor(Date.now() / 1000) - Math.floor(from / 1000)) : '···'));
-}
-/* Seconds in at most three characters: 42s, 11m, 2h, and days from 100 hours on. */
-function brief(s) {
-  s = Math.max(0, s);
-  return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 360000 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd';
-}
-/* How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
-function duration(ms) {
-  if (typeof ms !== 'number' || !isFinite(ms)) return '';
-  var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), hours = Math.floor(m / 60);
-  return m ? [hours && hours + 'h', m % 60 && m % 60 + 'm'].filter(Boolean).join(' ') : s + 's';
-}
-/* A moment in milliseconds, or null when it is not known. Text without a zone, such as 2026-12-23 18:49:36, is UTC. */
-function momentOf(v) {
-  var t = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?) ?(Z|[+-]\d\d:?\d\d)?$/i.exec(v);
-  var ms = t ? Date.parse(t[1] + 'T' + t[2] + (t[3] || 'Z').toUpperCase()) : typeof v === 'number' || v instanceof Date ? +v : NaN;
-  return ms > 0 && isFinite(ms) ? ms : null;
-}
-// One timer for every time on the page, at each whole second. It stops when none is shown, and is right at once when you come back to the page.
-var times = new Set(), beat = 0;
-function wait() { clearTimeout(beat); if (times.size && !document.hidden) beat = setTimeout(tick, 1000 - Date.now() % 1000); }
-function tick() { times.forEach(function (draw) { draw(); }); wait(); }
-function count(draw) {
-  times.add(draw); if (times.size === 1) { document.addEventListener('visibilitychange', tick); wait(); }
-  return function () { times.delete(draw); if (!times.size) { clearTimeout(beat); document.removeEventListener('visibilitychange', tick); } };
-}
-/* True once `on` has lasted a second, so that what is quick never blinks. */
-function useLate(on) {
-  var s = useState(false);
-  useEffect(function () { if (!on) return; var t = setTimeout(function () { s[1](true); }, 1000); return function () { clearTimeout(t); s[1](false); }; }, [on]);
-  return on && s[0];
-}
-/* The page itself waits for something. It shows after a second, so what is quick never blinks. `since` counts how long. */
-function Loading(p) {
-  var late = useLate(true), word = p.children || 'Loading';
-  return h('div', { role: 'status', className: 'in-loading' }, (late || p.now) && h(R.Fragment, null, h(Working, { since: p.since }), word));
-}
-function Badge(p) { return h('span', { className: cx('in-badge', 'in-badge-' + (p.tone || 'idle'), p.className) }, p.works && h(Working, { since: p.since }), p.children); }
-/* With an `href` or `onClick` it is a link to what it says. What waits for you has no dot: its word stands on the colour. `running` with `since` needs no word: the time says it. */
-function Status(p) { var go = p.href || p.onClick; return h(go ? 'a' : 'span', Object.assign({ className: cx('in-status', 'in-tone-' + (p.tone || 'idle')) }, go && follow(p, p.onClick), p.label && { 'aria-label': p.label }, p.card && { 'data-card': p.card }), p.tone === 'running' ? h(Working, { since: p.since, label: p.children ? undefined : 'Works' }) : p.tone !== 'you' && h('span', { 'aria-hidden': true, className: 'in-dot' }), p.children && h('span', { className: 'in-status-word' }, p.children)); }
-function Progress(p) {
-  var pct = p.total > 0 ? Math.min(100, Math.round(p.done / p.total * 100)) : 0;
-  return h('span', { className: 'in-progress' },
-    h('span', { role: 'progressbar', 'aria-label': p.label || 'Progress', 'aria-valuemin': 0, 'aria-valuemax': p.total, 'aria-valuenow': p.done, className: 'in-progress-track' }, h('span', { className: cx('in-progress-bar', p.done >= p.total && 'is-done'), style: { width: pct + '%' } })),
-    h('span', { className: 'in-progress-text' }, p.done + ' of ' + p.total));
-}
-
-var BLOCK = [['done', 'merged'], ['open', 'open'], ['doing', 'in progress'], ['todo', 'planned']];
-/* items: [{ state }], one for each pull request, in the order of the plan. */
-function Blocks(p) {
-  var said = BLOCK.map(function (b) { var n = p.items.filter(function (i) { return i.state === b[0] || b[0] === 'doing' && i.state === 'working'; }).length; return n && n + ' ' + b[1]; }).filter(Boolean);
-  var name = p.items.length + (p.items.length === 1 ? ' PR: ' : ' PRs: ') + said.join(', ');
-  return p.items.length ? h('span', { role: 'img', 'aria-label': name, title: name, className: 'in-blocks' }, p.items.map(function (i, n) { return h('i', { key: n, className: 'is-' + (i.state === 'working' ? 'doing' : i.state) }); })) : null;
-}
 
 /* What fits what you typed: first what begins with it, then what has it somewhere. */
 function fitting(choices, typed) {
@@ -1558,4 +1498,4 @@ function Canvas(p) {
     h('div', { className: 'in-canvas-tools' }, h(IconButton, { icon: 'minus', label: 'Smaller', onClick: function () { zoom(1 / 1.25); } }), h('span', { className: 'in-canvas-size' }, Math.round(view.z * 100) + '%'), h(IconButton, { icon: 'plus', label: 'Larger', onClick: function () { zoom(1.25); } }), h(IconButton, { icon: 'rotate-ccw', label: 'Reset the view', onClick: fit }), !still && h(IconButton, { icon: 'sticky-note', label: 'Add a note', onClick: add }), p.tools));
 }
 
-export { Frame, Document, Canvas, placeOf, Place, Source, Blocks, Contents, Workspace, Popover, Several, Ask, Badge, Working, duration, Loading, Status, Progress, Facts, Composer, Pictures, LargePicture, Start, Unread, Shell, PageHeader, SectionBar, BarDetails, Inset, LineNote, WithAside, AsideSection, Table, Breakdown, Timeline, Row, Board, Dialog, Menu, Palette, Markdown, Command, EventLog, Path, Stages, Process, PullRequest, Setup, Plan, Talk, Team, Flow, Output, Diff, Decision };
+export { Frame, Document, Canvas, placeOf, Place, Source, Contents, Workspace, Popover, Several, Ask, Facts, Composer, Pictures, LargePicture, Start, Unread, Shell, PageHeader, SectionBar, BarDetails, Inset, LineNote, WithAside, AsideSection, Table, Breakdown, Timeline, Row, Board, Dialog, Menu, Palette, Markdown, Command, EventLog, Path, Stages, Process, PullRequest, Setup, Plan, Talk, Team, Flow, Output, Diff, Decision };

@@ -16,7 +16,7 @@ npx shadcn@latest add https://victorfrederiknielsen.github.io/intent-design/r/bu
 import { Button } from '@/components/intent/button'
 ```
 
-Button, TextButton, IconButton, Field, Form, Select, Switch, Setting, Segmented, Choices and Icon can be installed now. The page of each in the guide has its command. The others follow.
+Button, TextButton, IconButton, Field, Form, Select, Switch, Setting, Segmented, Choices, Icon, Status, Working, Loading, Badge, Progress and Blocks can be installed now. The page of each in the guide has its command. The others follow.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
 - **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.
