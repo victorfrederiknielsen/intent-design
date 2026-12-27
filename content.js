@@ -17,10 +17,10 @@ function pr(state, n, more) { return h.apply(null, [I.PullRequest, Object.assign
 /* The steps of three things that differ, in one part. */
 var FIXING = [{ state: 'done', name: 'Build', by: 'Subagent', end: '13:02', came: 'Endpoint and tests, committed' }, { state: 'done', name: 'Review', by: 'Another subagent', end: '2 times', came: 'Found something: an old link still works' }, { state: 'now', name: 'Fix', round: '2 of 3', by: 'Subagent', since: ago(370), back: 'Then back to Review' }, { state: 'next', name: 'Open', by: 'Orchestrator' }];
 var LOOP = [{ state: 'done', name: 'Hear the news', by: 'From Intent', end: '14:19', came: 'The check “mail” of web#431 failed' }, { state: 'done', name: 'Pick what is next', end: '14:20', came: 'web#431, stage Fix' }, { state: 'done', name: 'Hand it out', end: '14:20', came: 'To a subagent' }, { state: 'now', name: 'Look at what comes back', by: 'Subagent works', since: ago(370), came: 'Mend the check “mail”' }, { state: 'next', name: 'Say what came of it', came: 'Intent then says where the pull request goes' }];
-function merging(state, word) { return E('Process', { line: true, label: 'Where the merge is', steps: [{ state: 'done', name: 'Bring main in' }, { state: state, name: word, since: ago(185) }, { name: 'Merge' }, { name: 'Compare main' }] }); }
+function merging(state, word, within) { return E('Process', { line: true, within: within, label: 'Where the merge is', steps: [{ state: 'done', name: 'Bring main in' }, { state: state, name: word, since: ago(185) }, { name: 'Merge' }, { name: 'Compare main' }] }); }
 function merges() { return E('Process', { label: 'Pull requests that are merged', steps: [
   { state: 'done', name: 'Create a link from a lab', by: 'Intent', end: '14:03', came: pr('merged', 412, { says: 'Merged 14:03' }, 'main is what was checked') },
-  { state: 'now', name: 'Show an error at once', by: 'Intent', since: ago(230), came: h(F, null, pr('open', 415, { says: 'Being checked' }, '3 of 5 checks passed, 2 still run'), merging('now', 'Wait for checks')) },
+  { state: 'now', name: 'Show an error at once', by: 'Intent', since: ago(230), came: h(F, null, pr('open', 415, { says: 'Being checked' }, '3 of 5 checks passed, 2 still run'), merging('now', 'Wait for checks', true)) },
   { state: 'next', name: 'Tell who made the link', came: pr('open', 431, null, 'Gets main once web#415 is merged') }] }); }
 function state(s) { return function () { return E('Process', { label: 'One step', steps: [s] }); }; }
 function online(label, steps, timed) { return pad(E('Process', { line: true, timed: timed, label: label, steps: steps })); }
@@ -420,7 +420,7 @@ var PARTS = [
     ['How long each step took', 'The time stands after the name, and the name stays with it in a narrow place. A step that ran more than once shows one time, for all its rounds. The step that runs now has it in its mark.', function () { return online('Where the pull request is, and how long each stage took', TOOK); }],
     ['Times that come later', 'Every step keeps room for its time from the start, so nothing moves when one comes or grows.', function () { return h('div', null, online('Before the times are there', untimed(TOOK), true), online('With the times', TOOK, true)); }],
     ['It goes round', 'The last line says in words where it goes from there.', function () { return E('Process', { label: 'What the orchestrator does', steps: LOOP, again: 'Then it picks the next one. With nothing left it rests, until news wakes it.' }); }],
-    ['With parts inside', 'What came of a step can be any part, also a process on one line.', merges],
+    ['With parts inside', 'What came of a step can be any part, also a process on one line. With `within` that one has a half circle, as the sign of work stands above it already.', merges],
     ['Done', 'A check. The name steps back, and what came of it stays.', state({ state: 'done', name: 'Build', by: 'Subagent', end: '13:02', came: 'Endpoint and tests, committed' })],
     ['Now', 'The sign of work, with the time since this step began, on a light ground. It says who is on it.', state({ state: 'now', name: 'Build', by: 'Subagent', since: ago(370) })],
     ['To come', 'An open circle.', state({ state: 'next', name: 'Open', by: 'Orchestrator' })],

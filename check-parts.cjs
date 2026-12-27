@@ -546,6 +546,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       const p = await open(`h('div', null, [false, true].map((line) => h(Intent.Process, { key: line, line, steps: [{ state: 'done', name: 'Build', end: '4m' }, { state: 'now', name: 'Check', since: Date.now() - 700000 }, { name: 'Merge' }] })))`);
       is('The step that goes on now has the sign of work, with its time', await p.$$eval('.in-process-mark .in-working', (l) => l.map((e) => [e.textContent, e.closest('li').getAttribute('aria-current')])), [['11m', 'step'], ['11m', 'step']]);
+      const inner = await open(`h(Intent.Process, { line: true, within: true, steps: [{ state: 'now', name: 'Check', since: 1 }] })`); is('Under a sign of work it stands still, and still says that it is now', [await inner.locator('.in-working').count(), await inner.locator('.in-process-mark svg').count(), await inner.locator('[aria-current=step]').textContent()], [0, 1, 'Now: Check']);
     },
     // A table whose rows open. The closed rows hold the widest numbers and the longest words, so a width that follows only what is shown would jump.
     ...[1200, 390].map((width) => async () => {

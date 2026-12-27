@@ -1015,13 +1015,14 @@
         s.times > 1 && h('span', { className: 'in-stage-times' }, h('span', { 'aria-hidden': true }, s.times + '\u00D7'), h('span', { className: 'in-heard' }, s.times + ' times')));
     }));
   }
-  /* Something that goes through steps, whatever it is. steps: [{ id, name, state, round, by, end, came, back }].
+  /* Something that goes through steps, whatever it is. steps: [{ id, name, state, round, by, end, came, back, since }].
      state: `done`, `now`, `stopped`, `you` when it waits for you, or `next`, which is also what it is without one. Any other word gets a mark of its own and is read out as it is. round: such as 2 of 3, when it went back.
      by: who does it. end: a time or a count. came: what came of it, words or a part. back: where it goes back to from here, in words.
-     `line` puts it on one line, with only the names, the rounds and `end`, such as 35m. There `end` is how long a step took, all its rounds in one sum. The step that is now gets none, as its time is not known yet.
+     `line` puts it on one line, with only the names, the rounds and `end`, such as 35m. There `end` is how long a step took, all its rounds in one sum. The step that is now gets none: with `since`, when it began, its sign of work counts.
      A time has room for a longer one, so nothing moves when it grows. When times can come after the first draw, give `timed` with `line`: then every step has that room from the start, and keeps its name where it is narrow.
      `again` says in words where it goes after the last step. */
   var MOMENT = { done: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
+  /* within: it stands under something that has the sign of work already. The step that is now then has a half circle, so nothing is said twice. */
   function Process(p) {
     // A state that is not known never passes for one that is still to come: it could be one that went wrong.
     var given = p.steps || [], all = given.map(function (s) { return !s.state ? 'next' : MOMENT.hasOwnProperty(s.state) ? s.state : 'other'; }), here = all.indexOf('now');
@@ -1030,7 +1031,7 @@
     var steps = given.map(function (s, i) {
       var k = all[i], timed = p.line && (p.timed || s.end), m = MOMENT[k] || ['idle', 'minus', String(s.state)], name = h('span', { className: 'in-process-name' }, s.name, s.round && ', round ' + s.round, !p.line && s.by && h('span', { className: 'in-process-by' }, ' ', s.by));
       return h('li', { key: s.id || i, 'aria-current': i === here ? 'step' : undefined, className: cx('is-' + k, 'in-tone-' + m[0], k !== 'done' && k !== 'next' && k !== 'other' && 'is-at', timed && 'has-time') },
-        h('span', { className: 'in-process-mark' }, k === 'now' ? h(Working, { since: s.since }) : m[1] && h(Icon, { name: m[1], size: 14 }), h('span', { className: 'in-heard' }, m[2] + ': ')), name,
+        h('span', { className: 'in-process-mark' }, k === 'now' ? p.within ? h(Icon, { name: 'circle-half', size: 14 }) : h(Working, { since: s.since }) : m[1] && h(Icon, { name: m[1], size: 14 }), h('span', { className: 'in-heard' }, m[2] + ': ')), name,
         timed && h('span', { className: 'in-process-end' }, s.end && h('span', { className: 'in-heard' }, ', '), s.end && h('span', null, s.end)),
         !p.line && s.end && h('span', { className: 'in-process-end' }, s.end), !p.line && s.came && h('div', { className: 'in-process-came' }, s.came),
         !p.line && s.back && h('div', { className: 'in-process-came in-process-back' }, h(Icon, { name: 'undo-2', size: 14 }), h('span', null, s.back)));
