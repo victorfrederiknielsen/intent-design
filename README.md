@@ -2,7 +2,7 @@
 
 The design system of Intent, an app that keeps what you want, how it works and what is next. It is made of goals, relations and parts. It has no fixed colours: a theme gives a few values and everything else follows from them.
 
-Open `index.html` in a browser to read the guide. To compare typefaces, add `?try` to the address: every page then wears another set.
+Read the guide at <https://victorfrederiknielsen.github.io/intent-design/>, or open `index.html` in a browser. Each change on `main` goes to that page by itself. To compare typefaces, add `?try` to the address: every page then wears another set.
 
 ## Use it in an app
 
