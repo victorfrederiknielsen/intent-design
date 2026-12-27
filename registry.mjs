@@ -2,6 +2,7 @@
 // Everything comes from src/. What a part needs is read from its imports, so nothing here can fall behind it.
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseSync } from 'vite';
 
 const [folder = 'r', home = 'https://victorfrederiknielsen.github.io/intent-design/r'] = process.argv.slice(2);
 const read = (f) => fs.readFileSync(new URL(`src/${f}`, import.meta.url), 'utf8');
@@ -10,11 +11,49 @@ const own = (text) => text.replace(/--(?=[a-z])/g, '--in-');
 // In an app all of it is in one folder, so it is never in the way of a button that is there already.
 const file = (name, content) => ({ path: `intent/${name}`, type: 'registry:component', target: `@components/intent/${name}`, content });
 
+// The page of an app may style every button or heading itself, and it has no base.css. So each part first goes back to what the browser gives,
+// for the elements that are its own: those with a class that its code writes, and those without one, as `.in-dialog > h2`, where the code says what they stand in.
+// All of it weighs one class, so it wins from a page and loses from the CSS of the part.
+const bare = (text) => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+const written = (code) => new Set(bare(code).match(/(?<![\w-])in-[a-z][\w-]*(?<!-)(?![\w-])/g));
+const styled = (css) => new Set([...bare(css).matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
+function nameless(source, own) {
+  const { program, errors } = parseSync('part.tsx', source), out = new Set();
+  if (errors.length) throw new Error(errors[0].message);
+  // over: how to reach what this stands in, or nothing when the code does not say.
+  (function walk(node, over) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, over));
+    let here = over;
+    if (node.type === 'JSXElement') {
+      const { name, attributes } = node.openingElement, look = attributes.find((x) => x.name?.name === 'className'), names = look ? [...written(source.slice(look.start, look.end))] : [], mine = names.find((c) => own.has(c));
+      const plain = /^[a-z]/.test(name.name || '') && !names.length;
+      here = mine ? `.${mine}` : plain && over ? `${over} > :where(${name.name})` : undefined;
+      if (plain && here) out.add(here);
+    } else if (/Function/.test(node.type) && !over) here = undefined;
+    for (const k in node) if (k !== 'parent') walk(node[k], here);
+  })(program);
+  return [...out].filter((x) => !/:where\((svg|path|br)\)$/.test(x));
+}
+const reset = (names, more = []) => names.length + more.length ? `:is(${[...names.map((n) => `.${n}`), ...more].join(', ')}):where(:not(svg)) {
+  all: revert; box-sizing: border-box;
+  &::before, &::after { box-sizing: border-box; }
+  &:where(h1, h2, h3, h4, p, ol, ul) { margin: 0; }
+  &:where(ol, ul) { padding: 0; list-style: none; }
+  &:where(a) { color: inherit; text-decoration: none; }
+  &:where(button, input, select, textarea) { font: inherit; color: inherit; }
+  &:where(button) { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  &:where(:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible) { outline: 2px solid var(--edge); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { &, &::before, &::after { transition: none !important; } }
+}
+` : '';
+
 globalThis.window = undefined;
 (0, eval)(fs.readFileSync(new URL('theme.js', import.meta.url), 'utf8'));
 const [light, dark] = ['zinc', 'zinc-dark'].map((id) => globalThis.Theme.THEMES.find((t) => t.id === id).values);
 const relations = read('css/theme.css'), from = relations.indexOf(':root, [data-scope] {');
 const terms = fs.readFileSync(new URL('LICENSE', import.meta.url), 'utf8').trim();
+const shared = styled(read('css/shared.css'));
 const theme = `/*
 ${terms}
 */
@@ -27,7 +66,7 @@ ${Object.keys(light).map((k) => `  --${k}: light-dark(${light[k]}, ${dark[k]});`
 
 ${relations.slice(from)}
 ${read('css/alone.css')}
-${read('css/shared.css')}`);
+${reset([...shared].sort())}${read('css/shared.css')}`);
 
 const lib = { system: fs.readdirSync(new URL('src/lib', import.meta.url)).filter((f) => f !== 'icons.ts').sort(), icon: ['icons.ts'] };
 // The icons are Lucide's, and their license goes where they go.
@@ -37,14 +76,28 @@ const items = [{
   name: 'system', type: 'registry:component', title: 'The theme', description: 'What every part needs: the theme, its relations, and a few small helpers.',
   files: [file('theme.css', theme), ...lib.system.map(helper)],
 }];
-for (const name of fs.readdirSync(new URL('src/ui', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => f.slice(0, -4)).sort()) {
-  const source = read(`ui/${name}.tsx`), look = fs.existsSync(new URL(`src/ui/${name}.css`, import.meta.url));
-  const needs = [...source.matchAll(/from '\.\/([\w-]+)'/g)].map((m) => m[1]);
-  const code = `'use client';\n\nimport './theme.css';\n${look ? `import './${name}.css';\n` : ''}${own(source).replaceAll("'../lib/", "'./lib/")}`;
+const parts = new Map(fs.readdirSync(new URL('src/ui', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => f.slice(0, -4)).sort().map((name) => {
+  const source = read(`ui/${name}.tsx`), css = fs.existsSync(new URL(`src/ui/${name}.css`, import.meta.url)) ? read(`ui/${name}.css`) : '';
+  return [name, { source, css, classes: [...written(source)].filter((c) => !shared.has(c)), styles: styled(css), imports: [...source.matchAll(/from '\.\/([\w-]+)'/g)].map((m) => m[1]) }];
+}));
+// A class that a part writes and another one styles: that other one has to come along.
+for (const [name, part] of parts) {
+  part.looks = new Set();
+  for (const c of part.classes) if (!part.styles.has(c)) for (const [other, o] of parts) if (o.classes.includes(c) && o.styles.has(c)) part.looks.add(other);
+  part.needs = [...new Set([...part.imports, ...part.looks])].filter((n) => n !== name);
+}
+const under = (name, seen = new Set()) => { for (const n of parts.get(name).needs) if (!seen.has(n)) { seen.add(n); under(n, seen); } return seen; };
+for (const [name, { source, css, classes, looks, needs }] of parts) {
+  const below = [...under(name)].filter((n) => n !== name), theirs = new Set(below.flatMap((n) => parts.get(n).classes.filter((c) => parts.get(n).styles.has(c))));
+  const mine = classes.filter((c) => !theirs.has(c)).sort();
+  // Two parts that put back the same class, and do not know of each other, would undo each other's CSS.
+  for (const [other, o] of parts) if (other !== name && !below.includes(other) && !under(other).has(name)) for (const c of mine) if (o.classes.includes(c) && o.styles.has(c)) throw new Error(`${name} and ${other} both write .${c}: put its CSS in shared.css, or let one use the other`);
+  const look = css || mine.length ? own(reset(mine, nameless(source, new Set([...mine, ...written(source)].filter((c) => shared.has(c) || !theirs.has(c)))).sort()) + css) : '';
+  const code = `'use client';\n\n${['theme', ...looks, ...(look ? [name] : [])].map((f) => `import './${f}.css';\n`).join('')}${own(source).replaceAll("'../lib/", "'./lib/")}`;
   items.push({
     name, type: 'registry:component', title: name[0].toUpperCase() + name.slice(1), description: `${name[0].toUpperCase() + name.slice(1)} of the Intent design system.`,
-    registryDependencies: ['system', ...new Set(needs)].map((n) => `${home}/${n}.json`),
-    files: [file(`${name}.tsx`, code), ...(look ? [file(`${name}.css`, own(read(`ui/${name}.css`)))] : []), ...(lib[name] || []).map(helper)],
+    registryDependencies: ['system', ...needs].map((n) => `${home}/${n}.json`),
+    files: [file(`${name}.tsx`, code), ...(look ? [file(`${name}.css`, look)] : []), ...(lib[name] || []).map(helper)],
   });
 }
 fs.mkdirSync(folder, { recursive: true });

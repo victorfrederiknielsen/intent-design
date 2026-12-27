@@ -170,7 +170,6 @@ button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } 
 .in-row:focus-visible { outline-offset: -2px; }
 .in-row-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-row-title { font-weight: 500; }
-.in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
 .in-decision-head .in-row-meta { margin-left: 0; }
 /* The reason is what an agent asks or says: it wraps, it is never cut. */
 .in-row-reason { min-width: 0; overflow-wrap: anywhere; font-size: var(--small); color: var(--ink-soft); }

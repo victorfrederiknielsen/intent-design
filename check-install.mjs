@@ -18,16 +18,10 @@ const site = await serve(tmp), browser = await chromium.launch();
 await run(`node registry.mjs ${path.join(tmp, 'r')} ${site.url}/r`, root);
 const parts = JSON.parse(fs.readFileSync(path.join(tmp, 'r/registry.json'), 'utf8')).items.map((i) => i.name).filter((n) => n !== 'system');
 
-// The same parts in both: here as an app writes them, there with window.Intent.
-const PAGE = `<div id="t" style={{ width: 600 }}>
-  <Button icon="plus">a</Button><Button variant="outline" size="sm">b</Button><Button variant="ghost" size="xs" disabled>c</Button><Button href="#x">d</Button><TextButton>e</TextButton><IconButton icon="copy" label="f" />
-  <Form label="g" onCancel={() => {}} error="h"><Field label="i" hint="j" defaultValue="k" /><Field label="l" error="m" multiline /><Field label="n" disabled /></Form>
-  <Select label="o" options={['p', { value: 'q', label: 'Q' }]} /><Select label="r" quiet options={['s']} /><Switch defaultChecked>t</Switch><Switch disabled>u</Switch>
-  <Setting title="v" text="w" meta="x" /><Segmented label="y" options={['one', 'two']} /><Choices label="z" options={[{ value: 'me', label: 'I', text: 'do' }, 'you']} />
-  <Status>1</Status><Status tone="running" since={Date.now() - 400000} /><Status tone="done">2</Status><Status tone="fail">3</Status><Status tone="you" href="#y">4</Status><Working label="5" /><Loading now>6</Loading>
-  <Badge>7</Badge><Badge tone="running" works>8</Badge><Badge tone="you">9</Badge><Progress done={3} total={8} /><Progress done={8} total={8} /><Blocks items={[{ state: 'done' }, { state: 'open' }, { state: 'working' }, { state: 'todo' }]} /></div>`;
+// check-install.jsx has every part once. The same parts in both: here as an app writes them, there with window.Intent.
+const PAGE = fs.readFileSync(path.join(root, 'check-install.jsx'), 'utf8').trim();
 const BODY = 'body { margin: 0; font: 400 14px/1.45 Arial, sans-serif; }';
-const RUDE = `${BODY} button { padding: .6em 1.2em; border: 3px solid red; border-radius: 20px; background: pink; color: red; font-size: 2em; } input, select, textarea { margin: 9px; font-size: 2em; color: red; } p { margin: 2em; color: red; } a { color: red; text-decoration: underline; } label { font-size: 2em; margin: 1em; }`;
+const RUDE = `${BODY} button { padding: .6em 1.2em; border: 3px solid red; border-radius: 20px; background: pink; color: red; font-size: 2em; } input, select, textarea { margin: 9px; font-size: 2em; color: red; } p { margin: 2em; color: red; } a { color: red; text-decoration: underline; } label { font-size: 2em; margin: 1em; } h1, h2, h3, h4 { margin: 1em; color: red; font: 700 3em serif; } ul, ol, dl { margin: 1em; padding: 2em; } li, dt, dd { margin: 5px; color: red; } table, td, th { border: 2px solid red; padding: 9px; } span, strong, em, code, kbd, pre, i { color: red; letter-spacing: 3px; } img { border: 5px solid red; }`;
 
 // Left out: what Tailwind sets on a whole page and nobody sees here, such as the style of a border that has no width.
 const looks = () => [...document.querySelectorAll('#t *:not(svg *, option)')].flatMap((e) => [null, '::before'].filter((s) => !s || getComputedStyle(e, s).content !== 'none').map((s) => { const c = getComputedStyle(e, s); return [`${e.tagName}.${e.getAttribute('class') || ''}${s || ''}`, Object.fromEntries([...c].filter((k) => !k.startsWith('--') && !/^(animation|transition|color-scheme$|background-position|appearance$|tab-size$|text-size-adjust$|-webkit-tap|vertical-align$)/.test(k) && !(/^border-.*-style$/.test(k) && c.getPropertyValue(k.replace('style', 'width')) === '0px') && !(k === 'box-sizing' && e.tagName === 'svg')).map((k) => [k, c.getPropertyValue(k)]))]; }));
@@ -52,8 +46,8 @@ await Promise.all([['tailwind', BODY], ['rude', RUDE]].map(async ([name, css]) =
   const before = fs.readFileSync(path.join(app, 'src/index.css'), 'utf8');
   await run(`npx -y shadcn@latest add ${parts.map((p) => `@intent/${p}`).join(' ')} --yes`, app);
   if (fs.readFileSync(path.join(app, 'src/index.css'), 'utf8') !== before) bad.push(`${name}: the page styles of the app were changed`);
-  const from = { TextButton: 'button', IconButton: 'button' }, used = [...new Set([...PAGE.matchAll(/<([A-Z]\w+)/g)].map((m) => m[1]))];
-  put('src/App.tsx', `${used.map((n) => `import { ${n} } from '@/components/intent/${from[n] || n.toLowerCase()}';`).join('\n')}\nexport default function App() { return (${PAGE}); }\n`);
+  const from = Object.fromEntries(parts.flatMap((n) => [...fs.readFileSync(path.join(root, 'src/ui', `${n}.tsx`), 'utf8').matchAll(/export function ([A-Z]\w*)/g)].map((m) => [m[1], n]))), used = [...new Set([...PAGE.matchAll(/<([A-Z]\w+)/g)].map((m) => m[1]))];
+  put('src/App.tsx', `${used.map((n) => `import { ${n} } from '@/components/intent/${from[n]}';`).join('\n')}\nexport default function App() { return (${PAGE}); }\n`);
   await run('npm run build', app);
   const live = await serve(path.join(app, 'dist'));
   for (const mode of ['light', 'dark']) {
