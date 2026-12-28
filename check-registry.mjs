@@ -9,7 +9,7 @@ const root = import.meta.dirname, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'i
 execFileSync('node', ['registry.mjs', tmp], { cwd: root });
 const items = fs.readdirSync(tmp).filter((f) => f !== 'registry.json').map((f) => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'))), files = new Map(items.flatMap((i) => i.files.map((f) => [f.path.replace('intent/', ''), f.content])));
 fs.rmSync(tmp, { recursive: true });
-const bare = (t) => t.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|:has\((?:[^()]|\([^()]*\))*\)/gm, ''), names = (t) => bare(t).match(/(?<![\w-])in-[a-z][\w-]*(?<!-)(?![\w-])/g) || [], styled = (t) => new Set([...bare(t).matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
+const bare = (t) => t.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|:has\((?:[^()]|\([^()]*\))*\)/gm, ''), names = (t) => bare(t).match(/(?<![\w@-])in-[a-z][\w-]*(?<!-)(?![\w-])/g) || [], styled = (t) => new Set([...bare(t).matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
 // A part with Tailwind classes has them in its code, and what other CSS says of it is only for where it stands. check-classes.mjs looks at the classes.
 const slots = new Set([...files.values()].flatMap((t) => [...t.matchAll(/\sdata-slot="(in-[\w-]+)"/g)].map((m) => m[1])));
 const all = new Set([...files].filter(([f]) => f.endsWith('.css')).flatMap(([, t]) => [...styled(t)]));
@@ -36,6 +36,10 @@ const states = files.get('names.css').match(/^@custom-variant [^;]+(?=;)/gm) || 
 if (!states.length || JSON.stringify(Object.keys(system.css || {})) !== JSON.stringify(states)) bad.push('the states of a part, such as part-hover, do not come along, or not in their order');
 for (const d of ['clsx', 'tailwind-merge']) if (!system.dependencies?.some((x) => x.startsWith(`${d}@`))) bad.push(`${d} does not come along`);
 if (!/^\/\*[\s\S]*?\*\/\s*@layer properties, theme, base, components, utilities;/.test(theme)) bad.push('theme.css does not say the order of the layers first');
+// A file that does nothing, and a name that is put back and is no class: such a name has no CSS anywhere else.
+for (const [f, t] of files) if (f.endsWith('.css') && !/[^{};]\{/.test(bare(t))) bad.push(`${f} does nothing`);
+const BACK = /([^{}]+)\{\s*all: revert;/g, looks = new Set([...files].filter(([f]) => f.endsWith('.css')).flatMap(([, t]) => [...styled(t.replace(BACK, '{'))]));
+for (const [f, t] of files) if (f.endsWith('.css')) for (const [, which] of bare(t).matchAll(BACK)) for (const c of styled(which)) if (!looks.has(c)) bad.push(`${f} puts back .${c}, and that is no class`);
 let parts = 0;
 for (const name of files.keys()) if (/^[\w-]+\.tsx$/.test(name)) {
   parts++;

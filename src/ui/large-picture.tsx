@@ -98,7 +98,7 @@ export function LargePicture({ items: given, at: want, onAt, label, className }:
   const words = seen.failed ? 'This screenshot could not be loaded.' : !x.src && (x.busy ? 'This screenshot is on its way.' : 'There is no picture to show here.');
   return <Modal label={`${label ? `${label}: ` : ''}${name}${count ? `, ${count}` : ''}`} onClose={close} back={back} loose data-slot="in-large" className={cx(FLOATS, BOX, className)}>
     <div ref={head} data-slot="in-large-head" className={HEAD}>
-      <div role="status" data-slot="in-large-name" className="min-w-0 flex-1 wrap-anywhere"><h2 data-slot="in-large-title" className="inline text-in-text font-semibold">{name}</h2>{count && ' '}{count && <span data-slot="in-row-meta" className="in-row-meta whitespace-nowrap">{count}</span>}</div>
+      <div role="status" data-slot="in-large-name" className="min-w-0 flex-1 wrap-anywhere"><h2 data-slot="in-large-title" className="inline text-in-text font-semibold">{name}</h2>{count && ' '}{count && <span data-slot="in-row-meta" className="in-row-meta ml-in-2 whitespace-nowrap">{count}</span>}</div>
       {many && <Button variant="outline" size="xs" onClick={() => go(-1)}>Previous</Button>}{many && <Button variant="outline" size="xs" onClick={() => go(1)}>Next</Button>}<IconButton icon="x" label="Close" onClick={close} />
     </div>
     <div ref={body} data-slot="in-large-body" className={BODY}>

@@ -14,7 +14,7 @@ type ManyLines = TextareaHTMLAttributes<HTMLTextAreaElement> & { multiline: true
 export type InputProps = OneLine | ManyLines;
 /** What more you give, also the `className`, goes to the input. */
 export type FieldProps = Words & InputProps;
-export type HintProps = HTMLAttributes<HTMLParagraphElement> & { /** It says what is wrong. */ error?: boolean };
+export type HintProps = HTMLAttributes<HTMLElement> & { /** It says what is wrong. */ error?: boolean; /** It stands within a line, beside other words, and not as a paragraph. */ inline?: boolean };
 
 const INPUT = 'in-input w-full rounded-in-md border px-in-3 text-in-text placeholder:text-in-ink-faint placeholder:opacity-100 part-disabled:opacity-50';
 const RIGHT = 'border-in-sunk-edge bg-in-sunk shadow-in-sink part-not-disabled:part-hover:border-in-sunk-edge-over part-not-disabled:part-hover:shadow-[shadow:var(--shadow-well-over),var(--shadow-sunk)]';
@@ -30,8 +30,9 @@ export function Input({ multiline, className, ...rest }: InputProps) {
 }
 
 /** Quiet words under a field or a button, or what went wrong there. */
-export function Hint({ error, className, ...rest }: HintProps) {
-  return <p {...rest} data-slot="in-hint" className={cx('in-hint text-in-small', error ? 'text-in-failed-ink' : 'text-in-ink-soft', className)} />;
+export function Hint({ error, inline, className, ...rest }: HintProps) {
+  const look = cx('in-hint text-in-small', error ? 'text-in-failed-ink' : 'text-in-ink-soft', className);
+  return inline ? <span {...rest} data-slot="in-hint" className={look} /> : <p {...rest} data-slot="in-hint" className={look} />;
 }
 
 export function Field({ label, hint, error, ...rest }: FieldProps) {

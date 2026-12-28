@@ -25,7 +25,9 @@ function measure() {
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const ground = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3]) layers.push(c); if (c[3] === 1) break; } return layers.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]); };
   const skip = (el) => el.closest('[inert],[aria-hidden="true"],.s-pair > div:nth-child(2) .s-pair-show') || !el.checkVisibility({ checkVisibilityCSS: true });
-  const where = (el) => { const c = el.closest('[class*="in-"]') ?? el; return `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${c !== el && c.className.baseVal === undefined ? ` in .${String(c.className).trim().split(/\s+/)[0]}` : ''} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40)}"`; };
+  // The name of a part is its data-slot, or a class that begins with in-. A class such as text-in-small only says how something looks.
+  const part = (el) => el.getAttribute('data-slot')?.match(/^in-.+/)?.[0] ?? (el.getAttribute('class') ?? '').split(/\s+/).find((c) => /^in-/.test(c));
+  const where = (el) => { let c = el; while (c && !part(c)) c = c.parentElement; return `${el.tagName.toLowerCase()}${c === el ? `.${part(el)}` : el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${c && c !== el ? ` in .${part(c)}` : ''} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40)}"`; };
   const add = (kind, el, what) => out.push(`${kind}: ${what} - ${el ? where(el) : ''}`);
 
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), seen = new Set(), lines = [];

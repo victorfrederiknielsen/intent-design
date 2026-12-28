@@ -11,10 +11,11 @@ export const NAV = {
   /** What it needs from you, in a word or two. */
   asks: 'in-nav-asks max-w-1/2 shrink-0 text-right font-medium wrap-anywhere text-in-asks-ink',
 };
-const ITEM = 'in-nav-item flex w-full text-in-small transition-[background-color] duration-in-fast ease-[ease]';
+// The focus ring is drawn inside it, as a row goes from side to side and the menu would cut it off.
+const ITEM = 'in-nav-item flex w-full text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2';
 
 // One line, or as many as the name needs. Then the icon stays at the first.
-const LINE = 'h-in-control-sm items-center', WRAPS = 'min-h-in-control-sm items-start py-in-2 part-focus-visible:-outline-offset-2';
+const LINE = 'h-in-control-sm items-center', WRAPS = 'min-h-in-control-sm items-start py-in-2';
 
 /** The row itself. With `wraps` its name goes on in the next line. Where you are keeps its ground under the pointer. What waits for you takes the colour itself: its ground, its icon and its ring. */
 export function navLook({ current, asks, folded, wraps }: { current?: boolean; asks?: boolean; folded?: boolean; wraps?: boolean }): string {
