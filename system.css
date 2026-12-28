@@ -860,6 +860,9 @@
   .scroll-pl-\[min\(calc\(var\(--unit\)\*64\)\,50\%\)\] {
     scroll-padding-left: min(calc(var(--unit) * 64), 50%);
   }
+  .\[scrollbar-width\:none\] {
+    scrollbar-width: none;
+  }
   .\[scrollbar-width\:thin\] {
     scrollbar-width: thin;
   }
@@ -1059,6 +1062,9 @@
   }
   .overscroll-contain {
     overscroll-behavior: contain;
+  }
+  .overscroll-x-contain {
+    overscroll-behavior-x: contain;
   }
   .rounded {
     border-radius: 0.25rem;
@@ -2136,6 +2142,10 @@
     content: var(--tw-content);
     grid-area: 1/1;
   }
+  .after\:invisible::after {
+    content: var(--tw-content);
+    visibility: hidden;
+  }
   .after\:absolute::after {
     content: var(--tw-content);
     position: absolute;
@@ -2164,6 +2174,10 @@
     content: var(--tw-content);
     left: calc(var(--space-6) + var(--mark) / 2 - 1px);
   }
+  .after\:h-0::after {
+    content: var(--tw-content);
+    height: 0px;
+  }
   .after\:h-px::after {
     content: var(--tw-content);
     height: 1px;
@@ -2188,6 +2202,10 @@
     content: var(--tw-content);
     flex-shrink: 0;
   }
+  .after\:overflow-hidden::after {
+    content: var(--tw-content);
+    overflow: hidden;
+  }
   .after\:bg-in-edge::after {
     content: var(--tw-content);
     background-color: var(--edge);
@@ -2196,12 +2214,21 @@
     content: var(--tw-content);
     background-color: var(--line);
   }
+  .after\:font-semibold::after {
+    content: var(--tw-content);
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
   .after\:content-\[\"\"\]::after {
     --tw-content: "";
     content: var(--tw-content);
   }
   .after\:content-\[\'\\00a0\'\]::after {
     --tw-content: '\00a0';
+    content: var(--tw-content);
+  }
+  .after\:content-\[attr\(data-label\)\]::after {
+    --tw-content: attr(data-label);
     content: var(--tw-content);
   }
   .has-part-disabled\:opacity-50:has(:not(part):where(:disabled)) {
@@ -2578,6 +2605,15 @@
     .forced-colors\:bg-\[Canvas\] {
       background-color: Canvas;
     }
+    .forced-colors\:underline {
+      text-decoration-line: underline;
+    }
+    .forced-colors\:decoration-2 {
+      text-decoration-thickness: 2px;
+    }
+    .forced-colors\:underline-offset-4 {
+      text-underline-offset: 4px;
+    }
     .forced-colors\:outline-1 {
       outline-style: var(--tw-outline-style);
       outline-width: 1px;
@@ -2621,6 +2657,9 @@
   :is(:where(.group\/switch):not(part):where(:active) .part-not-disabled\:group-part-active\/switch\:before\:\[box-shadow\:none\]:where(:not(:disabled)))::before {
     content: var(--tw-content);
     box-shadow: none;
+  }
+  .part-first\:pl-\[var\(--gutter\,var\(--space-6\)\)\]:not(part):where(:first-child) {
+    padding-left: var(--gutter,var(--space-6));
   }
   .part-first\:pl-in-6:not(part):where(:first-child) {
     padding-left: var(--space-6);

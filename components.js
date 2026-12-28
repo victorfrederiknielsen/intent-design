@@ -4490,87 +4490,6 @@
 			})
 		});
 	}
-	// src/ui/choices.tsx
-	var ROW$4 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
-	var MARK$2 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
-	var WORDS$7 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
-	var STEP$2 = {
-		ArrowUp: -1,
-		ArrowLeft: -1,
-		ArrowDown: 1,
-		ArrowRight: 1
-	};
-	/**
-	* A few answers, each with what it means. Exactly one is chosen.
-	* A choice can have consequences, so the arrow keys only look: they move the focus and stop at the ends. Space, Enter or a press chooses.
-	* Tab stops at the chosen one, and leaves from wherever the focus is. The inputs share no `name`, as a browser then has its own idea of where Tab stops; so they say their place themselves.
-	*/
-	function Choices({ label, options, value, defaultValue, disabled, onChange, className }) {
-		const all = options.map((option) => choice(option));
-		const [own, setOwn] = (0, react.useState)(defaultValue === void 0 ? all[0]?.value : defaultValue);
-		const [focus, setFocus] = (0, react.useState)(null);
-		const id = (0, react.useId)();
-		const now = value === void 0 ? own : value;
-		const at = (v) => all.findIndex((o) => o.value === v);
-		const stop = focus !== null && at(focus) >= 0 ? at(focus) : Math.max(0, at(now));
-		function choose(to) {
-			setOwn(to);
-			onChange?.(to);
-		}
-		function key(e, i, mine) {
-			if (e.key === "Enter") {
-				e.preventDefault();
-				if (!e.repeat && mine !== now) choose(mine);
-				return;
-			}
-			const by = STEP$2[e.key];
-			if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
-			e.preventDefault();
-			e.currentTarget.closest("[role=radiogroup]")?.querySelectorAll("input")[i + by]?.focus();
-		}
-		return /* @__PURE__ */ jsx("div", {
-			role: "radiogroup",
-			"aria-label": label,
-			"aria-disabled": disabled || void 0,
-			"data-slot": "in-choices",
-			className: cx("in-choices", className),
-			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
-				"data-slot": "in-choice",
-				className: cx(ROW$4, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
-				children: [/* @__PURE__ */ jsx("input", {
-					type: "radio",
-					"data-slot": "in-choice-mark",
-					className: MARK$2,
-					"aria-posinset": i + 1,
-					"aria-setsize": all.length,
-					value: o.value,
-					checked: now === o.value,
-					disabled,
-					"aria-labelledby": `${id}${i}n`,
-					"aria-describedby": o.text ? `${id}${i}t` : void 0,
-					tabIndex: i === stop ? 0 : -1,
-					onFocus: () => setFocus(o.value),
-					onBlur: () => setFocus(null),
-					onKeyDown: (e) => key(e, i, o.value),
-					onChange: () => choose(o.value)
-				}), /* @__PURE__ */ jsxs("span", {
-					"data-slot": "in-choice-words",
-					className: WORDS$7,
-					children: [/* @__PURE__ */ jsx("strong", {
-						"data-slot": "in-choice-name",
-						className: cx("block font-medium", disabled ? "text-in-ink-faint" : "text-in-ink"),
-						id: `${id}${i}n`,
-						children: o.label
-					}), o.text && /* @__PURE__ */ jsx("span", {
-						"data-slot": "in-choice-text",
-						className: cx("block", disabled ? "text-in-ink-faint" : "text-in-ink-soft"),
-						id: `${id}${i}t`,
-						children: o.text
-					})]
-				})]
-			}, o.value))
-		});
-	}
 	// src/lib/time.ts
 	/** A moment in milliseconds, or null when it is not known. */
 	function momentOf(v) {
@@ -4666,6 +4585,205 @@
 				"data-slot": "in-working-time",
 				children: text
 			})
+		});
+	}
+	// src/ui/badge.tsx
+	var TONES$2 = {
+		idle: "border-in-fill bg-in-hover text-in-ink-soft",
+		running: "border-in-active-line bg-in-active-wash text-in-active-ink",
+		done: "border-in-done-line bg-in-done-wash text-in-done-ink",
+		you: "border-in-asks-line bg-in-asks-wash text-in-asks-ink",
+		fail: "border-in-failed-line bg-in-failed-wash text-in-failed-ink"
+	};
+	function Badge({ tone, works, since, className, children }) {
+		return /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-badge",
+			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium", TONES$2[tone || "idle"], className),
+			children: [works && /* @__PURE__ */ jsx(Working, {
+				since,
+				className: "leading-[inherit]"
+			}), children]
+		});
+	}
+	// src/ui/tabs.tsx
+	/** The classes of the row of Tabs, for elements that cannot be one, such as links to the pages of one thing. Each needs its own data-slot too: in-tabs-row for the row, and in-tab for one in it. */
+	var TABS = {
+		/** It scrolls sideways when there is no room, without a bar, as that would lie over the words. */
+		box: "relative flex min-h-[var(--bar-height)] overflow-x-auto overscroll-x-contain border-b border-in-line [scrollbar-width:none]",
+		/** One of them, with `on` or `off` beside it. Its focus ring is drawn inside it, as the row scrolls and would cut it off. */
+		item: "relative flex shrink-0 items-center gap-in-2 whitespace-nowrap border-r border-in-line px-in-4 py-in-2 text-in-small part-first:pl-[var(--gutter,var(--space-6))] max-md:part-first:pl-in-4 part-focus-visible:-outline-offset-2",
+		/** The one that is chosen. Forced colours take its ground away, so it has a line there. */
+		on: "bg-in-fill font-semibold text-in-ink forced-colors:underline forced-colors:decoration-2 forced-colors:underline-offset-4",
+		/** One that you can press. */
+		off: "text-in-ink-soft part-hover:bg-in-hover"
+	};
+	var LABEL = "grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]";
+	/** One group at a time, with its name and those of the others in a row above it. */
+	function Tabs({ label, tabs, value, defaultValue, onChange, className }) {
+		const id = (0, react.useId)(), row = (0, react.useRef)(null), [own, setOwn] = (0, react.useState)(defaultValue), wanted = value === void 0 ? own : value;
+		const at = Math.max(0, tabs.findIndex((t) => t.value === wanted)), now = tabs[at]?.value, all = JSON.stringify(tabs.map((t) => t.value));
+		(0, react.useLayoutEffect)(() => {
+			const box = row.current, tab = box?.querySelector("[aria-selected=true]");
+			if (!box || !tab) return;
+			if (box.contains(document.activeElement)) tab.focus({ preventScroll: true });
+			const show = () => {
+				box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2;
+			};
+			show();
+			const sizes = new ResizeObserver(show);
+			for (const e of [box, ...box.children]) sizes.observe(e, { box: "border-box" });
+			return () => sizes.disconnect();
+		}, [
+			now,
+			at,
+			all
+		]);
+		function choose(v) {
+			if (v !== now) {
+				setOwn(v);
+				onChange?.(v);
+			}
+		}
+		function press(e) {
+			if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			const n = tabs.length, to = {
+				ArrowRight: (at + 1) % n,
+				ArrowLeft: (at + n - 1) % n,
+				Home: 0,
+				End: n - 1
+			}[e.key];
+			if (to === void 0) return;
+			e.preventDefault();
+			choose(tabs[to].value);
+		}
+		return /* @__PURE__ */ jsxs("div", {
+			"data-slot": "in-tabs",
+			className,
+			children: [/* @__PURE__ */ jsx("div", {
+				ref: row,
+				role: "tablist",
+				"aria-label": label,
+				"data-slot": "in-tabs-row",
+				className: TABS.box,
+				onKeyDown: press,
+				children: tabs.map((t, i) => /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					role: "tab",
+					id: `${id}tab${i}`,
+					"aria-controls": `${id}panel${i}`,
+					"aria-selected": i === at,
+					tabIndex: i === at ? 0 : -1,
+					"data-slot": "in-tab",
+					className: cx(TABS.item, i === at ? TABS.on : TABS.off),
+					onClick: () => choose(t.value),
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-tab-label",
+						"data-label": t.label,
+						className: LABEL,
+						children: t.label
+					}), t.count?.value ? /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsxs(Badge, {
+						className: cx("tabular-nums", i === at && "border-in-line bg-in-ground"),
+						children: [/* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							"data-slot": "in-tab-count",
+							children: t.count.value
+						}), /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-heard",
+							className: "in-heard sr-only",
+							children: t.count.label
+						})]
+					})] }) : null]
+				}, t.value))
+			}), tabs.map((t, i) => /* @__PURE__ */ jsx("div", {
+				role: "tabpanel",
+				id: `${id}panel${i}`,
+				"aria-labelledby": `${id}tab${i}`,
+				hidden: i !== at,
+				"data-slot": "in-tab-panel",
+				className: i === at ? void 0 : "hidden",
+				children: t.panel
+			}, t.value))]
+		});
+	}
+	// src/ui/choices.tsx
+	var ROW$4 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
+	var MARK$2 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
+	var WORDS$7 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
+	var STEP$2 = {
+		ArrowUp: -1,
+		ArrowLeft: -1,
+		ArrowDown: 1,
+		ArrowRight: 1
+	};
+	/**
+	* A few answers, each with what it means. Exactly one is chosen.
+	* A choice can have consequences, so the arrow keys only look: they move the focus and stop at the ends. Space, Enter or a press chooses.
+	* Tab stops at the chosen one, and leaves from wherever the focus is. The inputs share no `name`, as a browser then has its own idea of where Tab stops; so they say their place themselves.
+	*/
+	function Choices({ label, options, value, defaultValue, disabled, onChange, className }) {
+		const all = options.map((option) => choice(option));
+		const [own, setOwn] = (0, react.useState)(defaultValue === void 0 ? all[0]?.value : defaultValue);
+		const [focus, setFocus] = (0, react.useState)(null);
+		const id = (0, react.useId)();
+		const now = value === void 0 ? own : value;
+		const at = (v) => all.findIndex((o) => o.value === v);
+		const stop = focus !== null && at(focus) >= 0 ? at(focus) : Math.max(0, at(now));
+		function choose(to) {
+			setOwn(to);
+			onChange?.(to);
+		}
+		function key(e, i, mine) {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				if (!e.repeat && mine !== now) choose(mine);
+				return;
+			}
+			const by = STEP$2[e.key];
+			if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+			e.preventDefault();
+			e.currentTarget.closest("[role=radiogroup]")?.querySelectorAll("input")[i + by]?.focus();
+		}
+		return /* @__PURE__ */ jsx("div", {
+			role: "radiogroup",
+			"aria-label": label,
+			"aria-disabled": disabled || void 0,
+			"data-slot": "in-choices",
+			className: cx("in-choices", className),
+			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
+				"data-slot": "in-choice",
+				className: cx(ROW$4, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
+				children: [/* @__PURE__ */ jsx("input", {
+					type: "radio",
+					"data-slot": "in-choice-mark",
+					className: MARK$2,
+					"aria-posinset": i + 1,
+					"aria-setsize": all.length,
+					value: o.value,
+					checked: now === o.value,
+					disabled,
+					"aria-labelledby": `${id}${i}n`,
+					"aria-describedby": o.text ? `${id}${i}t` : void 0,
+					tabIndex: i === stop ? 0 : -1,
+					onFocus: () => setFocus(o.value),
+					onBlur: () => setFocus(null),
+					onKeyDown: (e) => key(e, i, o.value),
+					onChange: () => choose(o.value)
+				}), /* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-choice-words",
+					className: WORDS$7,
+					children: [/* @__PURE__ */ jsx("strong", {
+						"data-slot": "in-choice-name",
+						className: cx("block font-medium", disabled ? "text-in-ink-faint" : "text-in-ink"),
+						id: `${id}${i}n`,
+						children: o.label
+					}), o.text && /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-choice-text",
+						className: cx("block", disabled ? "text-in-ink-faint" : "text-in-ink-soft"),
+						id: `${id}${i}t`,
+						children: o.text
+					})]
+				})]
+			}, o.value))
 		});
 	}
 	// src/lib/placed.ts
@@ -5173,24 +5291,6 @@
 			"data-slot": "in-loading",
 			className: "in-loading flex items-center gap-in-2 text-in-small text-in-ink-soft",
 			children: (useLate(true) || now) && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Working, { since }), children || "Loading"] })
-		});
-	}
-	// src/ui/badge.tsx
-	var TONES$2 = {
-		idle: "border-in-fill bg-in-hover text-in-ink-soft",
-		running: "border-in-active-line bg-in-active-wash text-in-active-ink",
-		done: "border-in-done-line bg-in-done-wash text-in-done-ink",
-		you: "border-in-asks-line bg-in-asks-wash text-in-asks-ink",
-		fail: "border-in-failed-line bg-in-failed-wash text-in-failed-ink"
-	};
-	function Badge({ tone, works, since, className, children }) {
-		return /* @__PURE__ */ jsxs("span", {
-			"data-slot": "in-badge",
-			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium", TONES$2[tone || "idle"], className),
-			children: [works && /* @__PURE__ */ jsx(Working, {
-				since,
-				className: "leading-[inherit]"
-			}), children]
 		});
 	}
 	// src/lib/follow.ts
@@ -12365,9 +12465,11 @@
 		Start: () => Start,
 		Status: () => Status,
 		Switch: () => Switch,
+		TABS: () => TABS,
 		TALK: () => TALK,
 		TEXT_BUTTON: () => TEXT_BUTTON,
 		Table: () => Table,
+		Tabs: () => Tabs,
 		Talk: () => Talk,
 		Tally: () => Tally,
 		Team: () => Team,

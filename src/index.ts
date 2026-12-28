@@ -12,6 +12,7 @@ export * from './ui/select';
 export * from './ui/switch';
 export * from './ui/setting';
 export * from './ui/segmented';
+export * from './ui/tabs';
 export * from './ui/choices';
 export { duration } from './lib/time';
 export type { Moment } from './lib/time';
