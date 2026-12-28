@@ -36,7 +36,8 @@ const PICTURED = ['rest', 'hover', 'opened'];
 const LOOKS = [
   { theme: 'light', width: 1440, states: ALL, set: WIDE },
   { theme: 'dark', width: 1440, states: ALL, set: { ...WIDE, colorScheme: 'dark' } },
-  { theme: 'light', width: 390, states: ['rest', 'pressed', 'opened'], set: PHONE },
+  // After a tap a phone keeps the hover, without the press: only the styles of it, as a picture shows no more.
+  { theme: 'light', width: 390, states: ['rest', 'hover', 'pressed', 'opened'], plain: ['hover'], set: PHONE },
   { theme: 'dark', width: 390, states: ['rest', 'opened'], set: { ...PHONE, colorScheme: 'dark' } },
   { theme: 'own theme', width: 1440, states: ['rest', 'hover', 'opened'], set: WIDE, own: true },
   { theme: 'light, less motion', width: 1440, states: ['rest', 'hover'], set: { ...WIDE, reducedMotion: 'reduce' } },
@@ -69,7 +70,7 @@ function inPage() {
   // A change under the pointer is there at once: halfway, a menu would open in another place each time. Only while the styles are read it is as the guide has it.
   const quick = new CSSStyleSheet(); quick.replaceSync('*, ::before, ::after, ::backdrop { transition: none !important; }'); document.adoptedStyleSheets = [quick];
   const asIs = (f) => { quick.disabled = true; try { return f(); } finally { quick.disabled = false; } };
-  const pressed = new WeakSet(); let names, seen = [], ink;
+  const pressed = new WeakSet(), first = new WeakMap(); let names, seen = [], ink;
   // The same colour can be written in more than one way.
   const known = new Map(), colour = (c) => {
     if (!known.has(c)) { ink ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }); ink.clearRect(0, 0, 1, 1); ink.fillStyle = c; ink.fillRect(0, 0, 1, 1); const [r, g, b, a] = ink.getImageData(0, 0, 1, 1).data; known.set(c, a === 255 ? `rgb(${r}, ${g}, ${b})` : a ? `rgb(${r}, ${g}, ${b}, ${(a / 255).toFixed(2)})` : 'transparent'); }
@@ -89,8 +90,18 @@ function inPage() {
   function moves(v, kind, parts) {
     const names = listed(v(`${kind}-${kind === 'transition' ? 'property' : 'name'}`)), of = parts.map((p) => upTo(v(`${kind}-${p}`), names.length)), last = new Map();
     names.forEach((n, i) => last.set(n, of.map((l) => l[i]).join(' ')));
+    // What moves is said apart, whichever property does it.
+    if (kind === 'transition') MOVERS.forEach((n) => last.delete(n));
     return [...last].filter(([n, x]) => n !== 'none' && (kind === 'animation' || !/^0s 0s /.test(x))).map(([n, x]) => kind === 'animation' ? x : `${n} ${x}`).sort().join(', ') || 'none';
   }
+  const MOVERS = ['translate', 'rotate', 'scale', 'transform'], timing = (c) => [c.transitionProperty, c.transitionDuration, c.transitionDelay, c.transitionTimingFunction];
+  /** How each of these properties goes to its new value, by a transition: its time and easing, or at once. */
+  function pace([names, ...parts], of) {
+    const l = listed(names), all = of.map((n) => { const i = l.findLastIndex((x) => x === n || x === 'all'), t = parts.map((p) => i < 0 ? '0s' : upTo(p, l.length)[i]); return parseFloat(t[0]) + parseFloat(t[1]) > 0 ? t.join(' ') : 'at once'; });
+    return [...new Set(all)].sort();
+  }
+  /** The timing that this had when it was first seen: going back, that is the one that counts. */
+  function start(e, k, c) { if (!first.has(e)) first.set(e, {}); return first.get(e)[k] ||= timing(c); }
   /** Where things stand in a row or a grid, by what it does: `auto` asks the one around it, and `normal` is another word. A browser can write flex-start as flow-start. */
   function stands(n, s, box, e) {
     const turned = /reverse/.test(box.flexDirection + box.flexWrap), grid = /grid/.test(box.display);
@@ -126,23 +137,26 @@ function inPage() {
     }
     o.transition = moves(v, 'transition', ['duration', 'delay', 'timing-function', 'behavior']); o.animation = moves(v, 'animation', ['duration', 'delay', 'timing-function', 'iteration-count', 'direction', 'fill-mode', 'play-state', 'composition']);
     if (k) Object.assign(o, { width: c.width, height: c.height, 'box-sizing': c.boxSizing });
-    // Moved in one property or in four, it is the same.
-    const m = new DOMMatrix(), w = e.offsetWidth || 0, t = e.offsetHeight || 0, long = (x, of) => !x ? 0 : x.endsWith('%') ? parseFloat(x) / 100 * of : parseFloat(x);
-    if (!none('translate')) { const [x, y, z] = c.translate.split(' '); m.translateSelf(long(x, w), long(y, t), long(z, 0)); }
-    if (!none('rotate')) m.rotateSelf(parseFloat(c.rotate)); if (!none('scale')) { const [x, y = x] = c.scale.split(' '); m.scaleSelf(+x, +y); }
-    if (!none('transform')) m.multiplySelf(new DOMMatrix(c.transform));
+    // Moved in one property or in four, it is the same, as long as the transition has the one that moves. What stands still says only what it would move with.
+    const m = new DOMMatrix(), w = e.offsetWidth || 0, t = e.offsetHeight || 0, long = (x, of) => !x ? 0 : x.endsWith('%') ? parseFloat(x) / 100 * of : parseFloat(x), used = [];
+    const step = (n, make) => { if (none(n)) return; const x = make(new DOMMatrix()); if (!x.isIdentity) used.push(n); m.multiplySelf(x); };
+    step('translate', (x) => { const [l, d, z] = c.translate.split(' '); return x.translateSelf(long(l, w), long(d, t), long(z, 0)); });
+    step('rotate', (x) => x.rotateSelf(parseFloat(c.rotate))); step('scale', (x) => { const [l, d = l] = c.scale.split(' '); return x.scaleSelf(+l, +d); });
+    step('transform', () => new DOMMatrix(c.transform));
     o.moved = m.isIdentity ? 'none' : m.toString(); if (m.isIdentity) delete o['transform-origin'];
+    const there = pace(timing(c), used.length ? used : MOVERS).filter((x) => used.length || x !== 'at once').join(', ') || 'none', back = used.length ? pace(start(e, k, c), used).join(', ') : there;
+    o['moves in'] = there === back ? there : `${there}, and back ${back}`;
     return o;
   }
   /** Every element that shows, in order: its name, the one around it, and a short sum of all its styles. */
   function read() {
     names ||= [...getComputedStyle(document.body)].filter((n) => !n.startsWith('--')); seen = []; const list = [];
-    const sum = (c) => { let s = ''; for (const n of names) s += c.getPropertyValue(n) + ';'; return s; };
+    const sum = (c, e, k) => { let s = ''; for (const n of names) s += c.getPropertyValue(n) + ';'; const t = start(e, k, c); return MOVERS.some((n) => c[n] !== 'none') ? s + t : s; };
     (function walk(e, up) {
       if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName)) return;
       const c = getComputedStyle(e), at = seen.length; if (c.display === 'none') return;
       seen.push(e); if (c.display !== 'contents' && !e.checkVisibility()) { list.push([e.tagName, up, 'closed']); return; }
-      list.push([e.tagName, up, hash(sum(c) + JSON.stringify(box(e)) + words(e) + kin(e, c).map((k) => k + sum(getComputedStyle(e, k))).join())]);
+      list.push([e.tagName, up, hash(sum(c, e, '') + JSON.stringify(box(e)) + words(e) + kin(e, c).map((k) => k + sum(getComputedStyle(e, k), e, k)).join())]);
       for (const x of e.children) walk(x, at);
     })(document.body, -1);
     return list;
@@ -280,7 +294,7 @@ try {
       try {
         two.push(...await Promise.all(dirs.map((d) => open(browser, d, on, page))));
         for (const state of on.states) {
-          const all = async () => { await Promise.all(two.map((v) => v.put(state))); await styles(...two, { ...at, state }); if (!on.blind && PICTURED.includes(state)) await pictures(tool, ...two, { ...at, state }); };
+          const all = async () => { await Promise.all(two.map((v) => v.put(state))); await styles(...two, { ...at, state }); if (!on.blind && !on.plain?.includes(state) && PICTURED.includes(state)) await pictures(tool, ...two, { ...at, state }); };
           let late; await Promise.race([all(), new Promise((_, no) => { late = setTimeout(() => no(new Error(`${state} takes more than two minutes`)), 120000); })]).finally(() => clearTimeout(late)); looked++;
         }
       } catch (e) { bad.push(`${page}, ${on.theme}, ${on.width}: ${e.message.split('\n')[0]}`); }
