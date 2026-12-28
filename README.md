@@ -53,6 +53,39 @@ git submodule add https://github.com/victorfrederiknielsen/intent-design.git des
 
 Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
 
+### Build it from the source
+
+An app with a build of its own can import the parts from `design/src/index.ts`. The submodule has no `node_modules`, so the app brings what the parts import: React, `clsx` and `tailwind-merge`. Say so in three places, or the build and the types do not find them.
+
+```sh
+npm install clsx@^2.1.1 tailwind-merge@^3.7.0
+```
+
+```ts
+// vite.config.ts
+resolve: {
+  alias: { '@design': fileURLToPath(new URL('./design/src/index.ts', import.meta.url)) },
+  dedupe: ['react', 'react-dom', 'clsx', 'tailwind-merge'],
+}
+```
+
+```json
+// tsconfig.json, in compilerOptions
+"paths": {
+  "@design": ["./design/src/index.ts"],
+  "react": ["./node_modules/@types/react"],
+  "react/*": ["./node_modules/@types/react/*"],
+  "react-dom": ["./node_modules/@types/react-dom"],
+  "react-dom/*": ["./node_modules/@types/react-dom/*"],
+  "clsx": ["./node_modules/clsx"],
+  "tailwind-merge": ["./node_modules/tailwind-merge"]
+}
+```
+
+Load `design/system.css` with it, which has the classes of the parts.
+
+### What is in it
+
 | File | What it holds |
 | --- | --- |
 | `theme.js` | The relations between colours, the pairs that must stay readable, and the themes |
