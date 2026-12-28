@@ -33,7 +33,7 @@ const NAME = 'in-pr-link group/pr relative inline-flex min-w-0 items-baseline ga
 /** A pull request in one line. */
 export function PullRequest({ name, url, state, says, failed, children, className }: PullRequestProps) {
   const at = placeOf(url), [tone, icon, word] = (state && STANDS[state]) || ['idle', 'git-pull-request', undefined] as const, how = word && word + (at ? ` on ${at.name}` : '');
-  const inside = <><Icon name={icon} size={14} className={cx('self-center', INK[tone])} /><span data-slot="in-pr-name" className={cx('in-pr-name min-w-0', at && 'underline underline-offset-3 group-part-hover/pr:decoration-2')}>{name}</span>{how && <span data-slot="in-heard" className="in-heard">{` ${how}`}</span>}</>, title = how && `It is ${how}`;
+  const inside = <><Icon name={icon} size={14} className={cx('self-center', INK[tone])} /><span data-slot="in-pr-name" className={cx('in-pr-name min-w-0', at && 'underline underline-offset-3 group-part-hover/pr:decoration-2')}>{name}</span>{how && <span data-slot="in-heard" className="in-heard sr-only">{` ${how}`}</span>}</>, title = how && `It is ${how}`;
   return <div data-slot="in-pr" className={cx(LOOK, className)}>
     {at ? <a data-slot="in-pr-link" className={NAME} href={url!} title={title} target="_blank" rel="noopener noreferrer">{inside}</a> : <span data-slot="in-pr-link" className={NAME} title={title}>{inside}</span>}
     {says && <strong data-slot="in-pr-says" className="min-w-0 font-medium text-in-ink">{says}</strong>}{failed && <span data-slot="in-pr-failed" className="in-pr-failed min-w-0 text-in-failed-ink">{failed}</span>}{Children.toArray(children).map((x, i) => <span key={i} data-slot="in-pr-more" className="min-w-0">{x}</span>)}

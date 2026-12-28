@@ -18,7 +18,7 @@ export function Setting({ title, text, meta, className, ...rest }: SettingProps)
   return (
     <div data-slot="in-setting" className={cx('in-setting flex items-start gap-in-6 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4', className)}>
       <div data-slot="in-setting-words" className={WORDS}><strong data-slot="in-setting-title" className="text-in-text font-semibold">{title}</strong>{text && <p data-slot="in-setting-text" className="text-in-ink-soft">{text}</p>}{meta && <span data-slot="in-setting-meta" className="text-in-tiny font-normal text-in-ink-soft">{meta}</span>}</div>
-      <Switch {...rest}><span data-slot="in-heard" className="in-heard">{title}</span></Switch>
+      <Switch {...rest}><span data-slot="in-heard" className="in-heard sr-only">{title}</span></Switch>
     </div>
   );
 }

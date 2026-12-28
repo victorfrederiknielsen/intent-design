@@ -41,7 +41,40 @@ export type TimelineProps = {
   unknown?: string | null;
   /** What else to know, a sentence each. */
   notes?: readonly ReactNode[] | null;
+  className?: string;
 };
+
+// The lines are for reading, so they are square and flat.
+const LOOK = 'in-timeline text-in-small text-in-ink-soft wrap-anywhere';
+const STRONG = 'font-semibold tabular-nums text-in-ink';
+// own measure max-w-[calc(var(--unit)*200)]: longer than a line in a text, as it is one sentence and not many, and never as wide as a page.
+const WORDS = 'max-w-[calc(var(--unit)*200)]';
+const FIRST = cx(WORDS, 'text-in-text text-in-ink'), NEXT = cx(WORDS, 'mt-in-2');
+// Every kind has a pattern of its own, so its colour is never the only sign.
+const KIND: Record<string, string> = {
+  plan: 'bg-[linear-gradient(to_top,var(--edge)_50%,var(--fill)_50%)]',
+  work: 'bg-in-active',
+  test: 'bg-[radial-gradient(circle,var(--active)_1.5px,var(--active-line)_2px)] bg-size-[5px_5px]',
+  check: 'bg-[repeating-linear-gradient(90deg,var(--active)_0_2px,var(--active-line)_2px_5px)]',
+  machine: 'bg-[repeating-linear-gradient(0deg,var(--edge)_0_1px,var(--ground)_1px_4px)]',
+  wait: 'bg-in-fill shadow-[inset_0_0_0_1px_var(--edge)]',
+  you: 'border-y-2 border-in-asks-ink bg-in-asks',
+  nothing: 'bg-[repeating-linear-gradient(135deg,var(--edge)_0_1px,var(--ground)_1px_5px)] shadow-[inset_0_0_0_1px_var(--edge)]',
+  unknown: 'border border-dashed border-in-edge bg-in-ground',
+};
+// own measure grid-cols-[fit-content(calc(var(--unit)*24))_minmax(0,1fr)]: a name of two words fits, and the line has the rest.
+const NAMED = 'grid-cols-[fit-content(calc(var(--unit)*24))_minmax(0,1fr)] gap-x-in-3 max-md:grid-cols-[minmax(0,1fr)]';
+// own measure h-[calc(var(--unit)*5)]: high enough to press, and a pattern of 5 pixels fits in it a whole number of times.
+// own measure h-[calc(var(--unit)*2.5)]: half of that, as what waited is said beside the line itself.
+const HIGH = 'h-[calc(var(--unit)*5)]', THIN = 'h-[calc(var(--unit)*2.5)]';
+// A moment stands under a small line of its own. The first and the last one stay inside the chart.
+const MOMENT = 'absolute top-in-1 before:absolute before:bottom-full before:h-in-1 before:border-l before:border-in-edge before:content-[""]';
+const MOMENTS = { first: 'before:left-0', last: 'transform-[translateX(-100%)] before:right-0', other: 'transform-[translateX(-50%)] before:left-1/2' };
+// The longest text holds the room, so nothing below moves when another stretch is chosen.
+const SAID = 'in-timeline-said grid before:invisible before:content-[attr(data-longest)_/_""] before:[grid-area:1/1]';
+const LIST = 'text-in-small tabular-nums wrap-break-word [&_table]:text-in-small [&_tr>*]:px-in-3 [&_tr>*]:py-in-1 max-md:[&_tr>*]:px-in-2';
+
+const strong = (text: ReactNode) => <b data-slot="in-timeline-strong" className={STRONG}>{text}</b>;
 
 type Kind = { words: string; look?: string; shown?: Shown | null };
 type Stretch = { from: number; to: number; kind: Kind; why?: string | null; shown?: string | null };
@@ -64,7 +97,7 @@ export function Timeline(p: TimelineProps) {
     return () => sizes.disconnect();
   }, [known]);
   const why = p.unknown ? sentence(p.unknown) : null;
-  if (from === null) return <div className="in-timeline" role="group" aria-label={p.label}><p><b>Not known when it began.</b>{why && ` ${why}`}</p></div>;
+  if (from === null) return <div data-slot="in-timeline" className={cx(LOOK, p.className)} role="group" aria-label={p.label}><p data-slot="in-timeline-words" className={FIRST}>{strong('Not known when it began.')}{why && ` ${why}`}</p></div>;
   const start = from;
   let last = open ? momentOf(p.now) : given;
   // An end that cannot be read is not known. The line then goes as far as the data does.
@@ -86,6 +119,7 @@ export function Timeline(p: TimelineProps) {
   }
   const main = cut(p.pieces, (x) => kinds.find((k) => k.key === x.kind) || NOT_KNOWN), lanes: Lane[] = [{ name: p.name, list: main }];
   if (also && (also.pieces || []).length) { const list = cut(also.pieces, null); if (list.length) lanes.push({ name: also.name, thin: true, list }); }
+  const named = lanes.some((l) => l.name);
   // The only stretch of a kind says what its sum says: two roundings of one length would differ.
   const long = (x: Stretch, list: readonly Stretch[]): string => x.shown || typeof x.kind.shown === 'string' && x.kind.shown && list.filter((y) => y.kind === x.kind).length === 1 && x.kind.shown || lengthOf(x.to - x.from);
   function when(a: number, b: number) {
@@ -110,13 +144,13 @@ export function Timeline(p: TimelineProps) {
     const whys = [...still.of.reduce((m, x) => { const t = x.why || 'Not known why'; return m.set(t, (m.get(t) || 0) + x.to - x.from); }, new Map<string, number>())].sort((a, b) => b[1] - a[1]);
     const reasons = whys.map(([t, ms]) => whys.length === 1 ? sentence(t) : `${t.replace(/\.$/, '')} (${lengthOf(ms)}).`).join(' ');
     const length = still.of.length === 1 ? long(still.of[0]!, main) : main.filter((x) => x.kind === kind).length === still.of.length && typeof kind.shown === 'string' && kind.shown || lengthOf(still.to - still.from);
-    return <p>{'The longest time that nothing happened: '}<b>{length}</b>{`, ${when(still.from, still.to)}. ${reasons}`}</p>;
+    return <p data-slot="in-timeline-words" className={NEXT}>{'The longest time that nothing happened: '}{strong(length)}{`, ${when(still.from, still.to)}. ${reasons}`}</p>;
   }
   function lead() {
-    const took = <b>{p.took || lengthOf(ends - start)}</b>, today = sameDay(start, Date.now()), full = (ms: number) => `${dayOf(ms)}, ${clockOf(ms)}`;
-    if (open) return <p>{'Running for '}{took}{`, since ${today ? `${clockOf(start)} today` : full(start)}.`}</p>;
-    if (given === null) return <p>{`It began ${full(start)}. `}<b>Not known when it ended.</b>{p.took && ` It took ${p.took}.`}</p>;
-    return <p>{'It took '}{took}{one ? `, from ${clockOf(start)} to ${clockOf(ends)}${today ? ' today' : ` on ${dayOf(start)}`}` : `, from ${full(start)} to ${full(ends)}`}.</p>;
+    const took = strong(p.took || lengthOf(ends - start)), today = sameDay(start, Date.now()), full = (ms: number) => `${dayOf(ms)}, ${clockOf(ms)}`;
+    if (open) return <p data-slot="in-timeline-words" className={FIRST}>{'Running for '}{took}{`, since ${today ? `${clockOf(start)} today` : full(start)}.`}</p>;
+    if (given === null) return <p data-slot="in-timeline-words" className={FIRST}>{`It began ${full(start)}. `}{strong('Not known when it ended.')}{p.took && ` It took ${p.took}.`}</p>;
+    return <p data-slot="in-timeline-words" className={FIRST}>{'It took '}{took}{one ? `, from ${clockOf(start)} to ${clockOf(ends)}${today ? ' today' : ` on ${dayOf(start)}`}` : `, from ${full(start)} to ${full(ends)}`}.</p>;
   }
   function lane(l: Lane, n: number) {
     const list = l.list, at = is && pick!.lane === n ? chosen : -1, marks = marksOf(list, start, span, room.width);
@@ -136,31 +170,29 @@ export function Timeline(p: TimelineProps) {
     }
     function style(a: number, b: number, thin?: boolean): CSSProperties { const x = (a - start) / span * 100, w = (b - a) / span * 100; return thin ? { left: `min(${x}%, 100% - 2px)`, width: 2 } : { left: `${x}%`, width: `calc(${w}% - 1px)` }; }
     const slider = list.length ? { role: 'slider', tabIndex: 0, 'aria-label': [p.label, l.name].filter(Boolean).join(', ') || 'Time', 'aria-valuemin': 0, 'aria-valuemax': list.length, 'aria-valuenow': at + 1, 'aria-valuetext': at < 0 ? `None chosen of ${list.length}` : told(list[at]!, list), onKeyDown: key, onClick: press } : {};
-    return <Fragment key={n}><span className="in-timeline-name" aria-hidden>{l.name}</span>
-      <div className={cx('in-timeline-line', l.thin && 'is-thin')} {...slider}><span className="in-timeline-marks">
-        {marks.map((m, i) => { const x = list[m.at]!; return <i key={i} className={cx(`is-${x.kind.look || 'work'}`, m.thin && 'is-short')} title={m.many > 1 ? `${m.many} short stretches, mostly ${x.kind.words}` : told(x, list)} style={style(m.from, m.to, m.thin)} />; })}
-        {is && at >= 0 && <span className="in-timeline-chosen" style={{ left: `clamp(0px, ${(is.from - start) / span * 100}%, 100% - 2px)`, width: `max(2px, ${(is.to - is.from) / span * 100}%)` }} />}
+    return <Fragment key={n}><span data-slot="in-timeline-name" className={cx('in-timeline-name', named ? 'max-md:mt-in-1' : 'hidden')} aria-hidden>{l.name}</span>
+      <div data-slot="in-timeline-line" className={cx('in-timeline-line outline-offset-0', l.thin ? 'py-in-2' : 'py-in-1', list.length && 'cursor-pointer')} {...slider}><span data-slot="in-timeline-marks" className={cx('in-timeline-marks relative block bg-in-hover', l.thin ? THIN : HIGH)}>
+        {marks.map((m, i) => { const x = list[m.at]!; return <i key={i} data-slot="in-timeline-mark" data-look={x.kind.look || 'work'} data-short={m.thin || undefined} className={cx('absolute inset-y-0', KIND[x.kind.look || 'work'], m.thin && 'z-1')} title={m.many > 1 ? `${m.many} short stretches, mostly ${x.kind.words}` : told(x, list)} style={style(m.from, m.to, m.thin)} />; })}
+        {is && at >= 0 && <span data-slot="in-timeline-chosen" className="in-timeline-chosen pointer-events-none absolute inset-y-0 z-2 -my-in-1 outline-2 outline-in-ink" style={{ left: `clamp(0px, ${(is.from - start) / span * 100}%, 100% - 2px)`, width: `max(2px, ${(is.to - is.from) / span * 100}%)` }} />}
       </span></div></Fragment>;
   }
   const texts = lanes.flatMap((x) => x.list.map((y) => told(y, x.list))), hint = 'Press the line to read about a stretch, or use the arrow keys.';
   const many = texts.length, longest = texts.reduce((a, b) => b.length > a.length ? b : a, hint);
   function table(l: Lane, n: number) {
     const whys = l.list.some((x) => x.why);
-    return <div key={n} role="group" aria-label={l.name}>{lanes.length > 1 && <p aria-hidden>{l.name}</p>}<Table columns={['When', 'What', 'How long', ...(whys ? ['Why'] : [])]} rows={l.list.map((x) => [when(x.from, x.to), x.kind.words, long(x, l.list), ...(whys ? [x.why || ''] : [])])} /></div>;
+    return <div key={n} role="group" aria-label={l.name} data-slot="in-timeline-list" className="mt-in-3">{lanes.length > 1 && <p aria-hidden data-slot="in-timeline-words">{l.name}</p>}<Table className={LIST} columns={['When', 'What', 'How long', ...(whys ? ['Why'] : [])]} rows={l.list.map((x) => [when(x.from, x.to), x.kind.words, long(x, l.list), ...(whys ? [x.why || ''] : [])])} /></div>;
   }
-  // registry: .in-timeline > :where(p), .in-timeline > :where(p) > :where(b)
-  return <div className="in-timeline" role="group" aria-label={p.label}>
-    {lead()}{why && <p>{why}</p>}
-    <div className={cx('in-timeline-lanes', lanes.some((l) => l.name) && 'has-names')}>{lanes.map(lane)}
-      <div ref={line} className="in-timeline-axis" aria-hidden>{ticksOf(start, ends, open, room.letters).map((t, i) => <span key={i} className={t.at === 0 ? 'is-first' : t.at === 1 ? 'is-last' : undefined} style={{ left: `${t.at * 100}%` }}>{t.text}</span>)}</div>
+  return <div data-slot="in-timeline" className={cx(LOOK, p.className)} role="group" aria-label={p.label}>
+    {lead()}{why && <p data-slot="in-timeline-words" className={NEXT}>{why}</p>}
+    <div data-slot="in-timeline-lanes" className={cx('in-timeline-lanes mt-in-4 grid items-center text-in-tiny', named ? NAMED : 'grid-cols-[minmax(0,1fr)]')}>{lanes.map(lane)}
+      <div ref={line} data-slot="in-timeline-axis" className="in-timeline-axis relative -col-start-2 h-in-6 whitespace-nowrap tabular-nums text-in-ink-faint" aria-hidden>{ticksOf(start, ends, open, room.letters).map((t, i) => <span key={i} data-slot="in-timeline-moment" className={cx(MOMENT, MOMENTS[t.at === 0 ? 'first' : t.at === 1 ? 'last' : 'other'])} style={{ left: `${t.at * 100}%` }}>{t.text}</span>)}</div>
     </div>
-    {/* The longest text holds the room, so nothing below moves when another stretch is chosen. */}
-    {many > 0 && <p className="in-timeline-said" data-longest={`${longest} mmmm`}><span>{is ? <><b>{is.kind.words}</b>{told(is, on!).slice(is.kind.words.length)}</> : hint}</span></p>}
-    {sums.length > 0 && <ul className="in-timeline-sums" aria-label="Each kind of time">{sums.map(([k, text], i) => <li key={i}><i aria-hidden className={`is-${k.look || 'work'}`} />{`${k.words} `}<b>{text}</b></li>)}</ul>}
-    {kinds.map((k, i) => k.shown && typeof k.shown === 'object' && <p key={`u${i}`}>{`${k.words} is not known. ${unknown(k.shown)}`}</p>)}
-    {also && (also.shown || lanes[1]) && <p>{also.shown && typeof also.shown === 'object' ? `${also.words} is not known. ${unknown(also.shown)}` : <><span className="in-timeline-you">{`${also.words} ${also.shown || lengthOf(total(lanes[1]!.list))}`}</span>{also.text && <> {also.text}</>}</>}</p>}
+    {many > 0 && <p data-slot="in-timeline-said" className={cx(NEXT, SAID)} data-longest={`${longest} mmmm`}><span data-slot="in-timeline-now" className="[grid-area:1/1]">{is ? <>{strong(is.kind.words)}{told(is, on!).slice(is.kind.words.length)}</> : hint}</span></p>}
+    {sums.length > 0 && <ul data-slot="in-timeline-sums" className="in-timeline-sums my-in-3 flex flex-wrap gap-x-in-6 gap-y-in-1" aria-label="Each kind of time">{sums.map(([k, text], i) => <li key={i} data-slot="in-timeline-sum" className="whitespace-nowrap"><i aria-hidden data-slot="in-timeline-mark" data-look={k.look || 'work'} className={cx('mr-in-2 inline-block h-in-3 w-in-4 align-[-1px]', KIND[k.look || 'work'])} />{`${k.words} `}{strong(text)}</li>)}</ul>}
+    {kinds.map((k, i) => k.shown && typeof k.shown === 'object' && <p key={`u${i}`} data-slot="in-timeline-words" className={NEXT}>{`${k.words} is not known. ${unknown(k.shown)}`}</p>)}
+    {also && (also.shown || lanes[1]) && <p data-slot="in-timeline-words" className={NEXT}>{also.shown && typeof also.shown === 'object' ? `${also.words} is not known. ${unknown(also.shown)}` : <><span data-slot="in-timeline-you" className="in-timeline-you bg-in-asks-ground px-in-1 py-in-0.5 font-medium text-in-asks-ink">{`${also.words} ${also.shown || lengthOf(total(lanes[1]!.list))}`}</span>{also.text && <> {also.text}</>}</>}</p>}
     {longestStill()}
-    {(p.notes || []).map((t, i) => <p key={`n${i}`}>{t}</p>)}
-    {many > 1 && <div className="in-timeline-all"><TextButton aria-expanded={all} aria-controls={all ? id : undefined} onClick={() => setAll(!all)}>{all ? 'Hide the list' : `Show all ${many} stretches as a list`}</TextButton>{all && <div id={id}>{lanes.map(table)}</div>}</div>}
+    {(p.notes || []).map((t, i) => <p key={`n${i}`} data-slot="in-timeline-words" className={NEXT}>{t}</p>)}
+    {many > 1 && <div data-slot="in-timeline-all" className="in-timeline-all mt-in-2"><TextButton className="min-h-in-6" aria-expanded={all} aria-controls={all ? id : undefined} onClick={() => setAll(!all)}>{all ? 'Hide the list' : `Show all ${many} stretches as a list`}</TextButton>{all && <div id={id} data-slot="in-timeline-lists">{lanes.map(table)}</div>}</div>}
   </div>;
 }

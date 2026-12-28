@@ -1,20 +1,4 @@
-.in-plan > li { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); padding: calc(var(--unit) * 2.5) 0; border-top: 1px solid var(--line); font-size: var(--text); }
-.in-plan > li.is-done .in-path-mark { color: var(--done-ink); } .in-plan > li.is-open .in-path-mark { color: var(--asks-ink); }
-.in-plan > li > .in-row-meta { margin-left: 0; }
-/* From side to side, one band for each pull request. Those that build on each other share a band, and a line runs from one to the next. */
-.in-plan.is-wide { --side: var(--space-6); border-bottom: 1px solid var(--line); }
-.in-plan.is-wide > li { position: relative; padding-left: var(--side); padding-right: var(--side); }
-.in-plan.is-wide > li:first-child { border-top: 0; }
-.in-plan.is-wide > .is-on { border-top-color: transparent; }
-.in-plan.is-wide > .is-under::after { content: ''; position: absolute; left: calc(var(--side) + var(--mark) / 2 - 1px); top: calc(var(--unit) * 8); bottom: calc(var(--unit) * -1.5); width: 2px; background: var(--edge); }
-.in-plan-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
-.in-plan-title { font-weight: 500; }
-.in-plan > li:is(.is-done, .is-dropped) .in-plan-title { font-weight: 400; color: var(--ink-soft); } .in-plan > li.is-dropped .in-plan-title { text-decoration: line-through; }
-.in-plan-stands { max-width: var(--measure); color: var(--ink-soft); }
-.in-plan.is-wide .in-plan-action:has(> .in-actions) { grid-column: 2; }
-.in-plan-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: var(--small); color: var(--ink-soft); }
-.in-plan-why { padding: var(--space-2) 0 var(--space-1); max-width: var(--measure); font-weight: 500; }
-.in-plan-links code { font: 400 var(--tiny) var(--mono); }
-.in-plan.is-small > li { gap: var(--space-0\.5) var(--space-2); padding: var(--space-1) 0; border: 0; font-size: var(--small); } .in-plan.is-small .in-plan-title { font-weight: 400; } .in-plan.is-small .in-path-mark { margin-top: 1px; }
-@media (max-width: 767px) { .in-plan-action { grid-column: 2; } }
-@media (max-width: 767px) { .in-plan.is-wide { --side: var(--space-4); } }
+/* Code beside the links of a pull request. The app writes it, so it has no classes. */
+@layer components {
+  .in-plan-links code { font: 400 var(--tiny) var(--mono); }
+}

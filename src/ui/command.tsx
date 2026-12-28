@@ -19,6 +19,6 @@ export function Command({ children, size, className }: CommandProps) {
   }
   return <>
     <button type="button" data-slot="in-command" data-size={small ? 'xs' : undefined} className={cx(LOOK, small ? 'min-h-in-control-xs' : 'min-h-in-control', className)} aria-label={`Copy ${children}`} title={said === 'Not copied' ? 'It is selected: copy it with your keyboard' : said || 'Copy'} onClick={copy}><code ref={code} data-slot="in-command-code" className={cx(small ? 'px-in-2 py-in-0.5 text-in-tiny' : 'px-in-3 py-in-1 text-in-text', CODE)}>{children}</code><span data-slot="in-command-do" className={cx(DO, small ? 'gap-in-1 pr-in-2 text-in-tiny' : 'gap-in-2 pr-in-3 text-in-small')}><Icon name={said === 'Copied' ? 'check' : said ? 'x' : 'copy'} size={small ? 14 : 16} />{said === 'Not copied' && said}</span></button>
-    <span role="status" data-slot="in-heard" className="in-heard">{said === 'Not copied' ? 'Not copied. It is selected: copy it with your keyboard.' : said}</span>
+    <span role="status" data-slot="in-heard" className="in-heard sr-only">{said === 'Not copied' ? 'Not copied. It is selected: copy it with your keyboard.' : said}</span>
   </>;
 }

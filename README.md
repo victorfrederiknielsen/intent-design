@@ -19,8 +19,8 @@ import { Button } from '@/components/intent/button'
 The page of each part in the guide has its command. Output, Diff and Icon have no page: they are `output` and `icon`.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
-- **Tailwind** is needed: the parts get their look from its classes, one part after the other. The command writes the names for our values in your page styles, in `@theme inline`, and the states of our parts, as `@custom-variant`. Each name has `in-` in front, such as `bg-in-fill` or `p-in-2`, and each state `part-`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind, without `layer(...)`, as Tailwind allows no `@custom-variant` in a layer.
-- **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names, and all of `NAMES`: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. A part that still has a `.css` with rules in no layer is not there yet: change the CSS of your copy instead.
+- **Tailwind** is needed: the parts get their look from its classes. The command writes the names for our values in your page styles, in `@theme inline`, and the states of our parts, as `@custom-variant`. Each name has `in-` in front, such as `bg-in-fill` or `p-in-2`, and each state `part-`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind, without `layer(...)`, as Tailwind allows no `@custom-variant` in a layer.
+- **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names, and all of `NAMES`: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. What a part still says in a `.css` stands in a layer, so your class wins from that too.
 - **Your own state wins too:** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-pressed:` win from everything that the part says of the same property in any state. So `hover:bg-red-600` also holds while it is pressed, until you give `active:` too, and on a disabled button, unless you write `enabled:hover:`.
 - **A class without a state is for rest.** With only `bg-red-500` the part's own hover still comes under the pointer. Give both: `bg-red-500 hover:bg-red-600`. On a touch screen `hover:` does nothing, so after a tap it stays `bg-red-500`. A `dark:` that goes by a class, as shadcn writes it, weighs as much as a state and does hold under the pointer, so there give `dark:hover:` too.
 - **Page styles:** put what you say of every `button` or `a` in `@layer base`, as Tailwind does. CSS in no layer wins from every class. Preflight may be on or off.
@@ -175,7 +175,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js`, `system.css` and `src/css/app.css` with it. The check fails when they differ.
-- A part is a file in `src/ui`, with types for what it takes. Its look is in Tailwind classes. Only what a class cannot do is in a CSS file beside it. The parts that are not converted yet have all of it there. CSS that more than one part needs goes in `src/css/shared.css`.
+- A part is a file in `src/ui`, with types for what it takes. Its look is in Tailwind classes. Only what a class cannot do is in a CSS file beside it, in `@layer components`. CSS that more than one part needs goes in `src/css/shared.css`.
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps, with and without preflight, and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network. With `-- --copy` it needs only npm, and copies the files without the shadcn command.
 - After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
@@ -210,25 +210,25 @@ The check fails on every other size, such as `p-3`, `text-sm` or `p-[7px]`, and 
 
 The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css`, `app.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
 
-Within one layer, of two classes that weigh the same, the later one wins. One Tailwind puts all its classes in order, so an app has one file with classes: `system.css`, or what its own Tailwind makes of the parts and the app together. A part that still has plain CSS can depend on the order of the files in an installed copy, as that CSS stands in no layer.
+Within one layer, of two classes that weigh the same, the later one wins. One Tailwind puts all its classes in order, so an app has one file with classes: `system.css`, or what its own Tailwind makes of the parts and the app together.
 
 | Where | What |
 | --- | --- |
-| no layer | The values of the theme, and the CSS of parts that are not converted yet |
+| no layer | The values of the theme, also those that name a part, such as what a button in an `Ask` takes its colour from |
 | `utilities` | The classes in the parts |
 | `components` | What a class cannot do. In an installed copy also what puts an element back, before its classes |
 | `base` | `base.css`: what an element is before a part styles it |
 
-CSS in no layer wins from every class. While old CSS is there, that is what we want: `.in-composer-about .in-iconbtn` still makes the button there smaller. It is safe because `base.css` is in a layer, and every other rule in no layer names a part. The check fails on one that does not.
+CSS in no layer wins from every class, also from those of an app. So no rule of a part stands there, and the check fails on one that does.
 
-### Convert a part to classes
+### Write a part in classes
 
-1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A size without a name goes to the nearest of [the few](#the-few-sizes), and a small shift is fine. Never a fixed colour.
+1. Use our names: `gap-in-2`, not `gap-2`. A size without a name goes to the nearest of [the few](#the-few-sizes). Never a fixed colour.
 2. Write each class whole. Tailwind reads the source as text, so it does not find `bg-in-${tone}`. Use an object with a string for each tone, as `badge.tsx` does.
 3. Join with `cx`, and put `className` last. `cx` keeps the last of two classes that say the same, so the check fails when a part writes both itself. Choose one in the code: `on ? 'p-in-2' : 'p-in-3'`.
-4. Give each element that the part draws a `data-slot` with its old class name: `data-slot="in-badge"`. It stays the same, as apps select it, and an installed copy needs it to put the element back first.
-5. Keep the old class name too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
-6. Look for CSS of other parts that names yours. In no layer it now also wins where it lost before, such as from a `:hover`. A rule in your CSS for a part that is not converted has to go to the CSS of that part, as `.in-badge > .in-working` did.
+4. Give every element that the part draws a `data-slot`, also one without a class: `data-slot="in-badge"`. It stays the same, as apps select it, and an installed copy needs it to put the element back first. The check fails without it.
+5. Keep a class such as `in-badge` too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
+6. What has the sides of a page, such as a bar, takes them from what it is in: `px-[var(--gutter,var(--space-6))]`. A part that has other sides sets `--gutter`, as `Workspace` and `Board` do.
 7. Keep each state exactly:
    - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-disabled:`, `part-open:`, `part-aria-expanded:`. Then the `hover:` of an app wins from it. The check fails on a bare one in a part: `hover:`, `aria-pressed:`, `data-on:`, `has-checked:`, `first:`, `[&:hover]:`.
    - `part-aria-current:` is every kind of current item: a page, a step or true. An app that wants to change it writes `aria-[current]:`, as the `aria-current:` of Tailwind is only `true`.
@@ -249,7 +249,7 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
    ```
 
 8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
-   There it loses from the classes of a part inside yours: `.in-composer-about .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
+   There it loses from the classes of a part inside yours, so `.in-composer-about .in-iconbtn` would do nothing. Give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
    What depends on where a part stands or on what is in it, such as the padding of a bar with a small button, goes there too. As a class with a condition it would win from the `py-6` of an app, and `cx` does not see that they say the same.
    An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. A name that is no `data-slot` is put back in no layer in an installed copy, and that wins from the classes. Only when all CSS of the part is in a layer, as that of `Markdown`, it is put back in that layer.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.

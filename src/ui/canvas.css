@@ -1,22 +1,10 @@
-.in-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--fill); cursor: grab; touch-action: none; user-select: none; }
-.in-canvas:active { cursor: grabbing; }
-.in-canvas-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-.in-canvas-plane > svg { position: absolute; overflow: visible; fill: none; stroke: var(--edge); stroke-width: calc(2px / var(--z)); pointer-events: none; }
-.in-canvas-thing { position: absolute; }
-/* A mark and a title keep their size, however far away you are. */
-.in-canvas-thing.is-on { outline: calc(3px / var(--z)) solid var(--active); outline-offset: calc(1px / var(--z)); }
-.in-canvas-screen { background: var(--ground); box-shadow: 0 0 0 calc(1px / var(--z)) var(--line); }
-.in-canvas-screen iframe { border: 0; background: Canvas; color-scheme: light; }
-.in-canvas-screen iframe { display: block; width: 100%; height: 100%; pointer-events: none; }
-.in-canvas.is-picking .in-canvas-screen iframe { pointer-events: auto; }
-.in-canvas-title { position: absolute; left: 0; bottom: calc(100% + var(--space-1) / var(--z)); max-width: 100%; min-height: calc(var(--unit) * 6 / var(--z)); overflow: hidden; font-size: calc(var(--small) / var(--z)); font-weight: 500; line-height: calc(var(--unit) * 6 / var(--z)); text-overflow: ellipsis; white-space: nowrap; cursor: inherit; }
-.in-canvas-note { display: flex; flex-direction: column; background: color-mix(in oklab, var(--asks) 32%, var(--ground)); box-shadow: var(--shadow-md); }
-/* From far away a note is too small to read, so the one you chose or write on is as large as text. */
-.in-canvas-note.is-on, .in-canvas-note:focus-within { z-index: 1; transform: scale(max(1, 1 / var(--z))); transform-origin: 0 0; outline-width: calc(3px / max(1, var(--z))) !important; }
-.in-canvas-note-top { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--unit) * 8); padding: 0 var(--space-1) 0 var(--space-3); font-size: var(--tiny); font-weight: 600; }
-.in-canvas-note-top > button { cursor: inherit; } .in-canvas-note-top > button:first-child { flex: 1; }
-.in-canvas-note-top > .in-canvas-drop { display: grid; place-items: center; width: calc(var(--unit) * 7); height: calc(var(--unit) * 7); border-radius: var(--radius-sm); cursor: pointer; } .in-canvas-drop:hover { background: color-mix(in oklab, var(--ink) 14%, transparent); }
-.in-canvas-note textarea { flex: 1; width: 100%; min-height: 0; padding: 0 var(--space-3) var(--space-3); border: 0; background: transparent; line-height: 20px; resize: none; } .in-canvas-note textarea:focus-visible { outline: 0; } .in-canvas-note:has(textarea:focus-visible) { outline: calc(3px / var(--z)) solid var(--active); }
-.in-canvas-tools { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: fit-content; padding: var(--space-1\.5) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-md); cursor: default; }
-.in-canvas-size { min-width: 4ch; text-align: center; font-size: var(--small); font-variant-numeric: tabular-nums; }
-@media (max-width: 767px) { .in-canvas { flex: none; height: 75vh; } }
+/* What keeps its size however far away you are. Here and not in classes, as each is reckoned from how near you are, --z. */
+@layer components {
+  .in-canvas-arrows { stroke-width: calc(2px / var(--z)); }
+  .in-canvas-screen { box-shadow: 0 0 0 calc(1px / var(--z)) var(--line); }
+  .in-canvas-title { bottom: calc(100% + var(--space-1) / var(--z)); min-height: calc(var(--space-6) / var(--z)); font-size: calc(var(--small) / var(--z)); line-height: calc(var(--space-6) / var(--z)); }
+  .in-canvas-screen[data-on] { outline: calc(3px / var(--z)) solid var(--active); outline-offset: calc(1px / var(--z)); }
+  /* From far away a note is too small to read, so the one you chose or write on is as large as text. */
+  .in-canvas-note:is([data-on], :focus-within) { z-index: 1; transform: scale(max(1, 1 / var(--z))); transform-origin: 0 0; }
+  .in-canvas-note:is([data-on], :has(textarea:focus-visible)) { outline: calc(3px / max(1, var(--z))) solid var(--active); outline-offset: calc(1px / max(1, var(--z))); }
+}

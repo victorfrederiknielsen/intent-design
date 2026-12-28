@@ -57,21 +57,21 @@
   --failed-lit: color-mix(in oklab, var(--failed) 22%, var(--ground));
   --failed-lit-over: color-mix(in oklab, var(--failed) 27%, var(--ground));
   /* type: from the text size and one ratio */
-  --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93); --strong: calc(var(--text) * 1.07);
+  --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93);
   --prose: calc(var(--text) * 1.29);
   --prose-2: calc(var(--prose) * var(--ratio)); --prose-1: calc(var(--prose-2) * var(--ratio));
   /* the height of a line: a label or a title, the app, and what you read */
   --line-height-tight: 1.3; --line-height-normal: 1.45; --line-height-wide: 1.65;
   /* space and measures: from the unit */
-  --space-0\.5: calc(var(--unit) * 0.5); --space-1: calc(var(--unit) * 1); --space-1\.5: calc(var(--unit) * 1.5); --space-2: calc(var(--unit) * 2); --space-3: calc(var(--unit) * 3); --space-4: calc(var(--unit) * 4); --space-5: calc(var(--unit) * 5); --space-6: calc(var(--unit) * 6); --space-8: calc(var(--unit) * 8); --space-12: calc(var(--unit) * 12); --space-16: calc(var(--unit) * 16);
+  --space-0\.5: calc(var(--unit) * 0.5); --space-1: calc(var(--unit) * 1); --space-2: calc(var(--unit) * 2); --space-3: calc(var(--unit) * 3); --space-4: calc(var(--unit) * 4); --space-6: calc(var(--unit) * 6); --space-8: calc(var(--unit) * 8); --space-12: calc(var(--unit) * 12);
   --control: calc(var(--unit) * 9); --control-sm: calc(var(--unit) * 8); --control-xs: calc(var(--unit) * 7);
   --header-height: calc(var(--unit) * 12); --bar-height: calc(var(--unit) * 10);
-  --sidebar: calc(var(--unit) * 64); --rail: calc(var(--unit) * 14); --aside: calc(var(--unit) * 95);
+  --sidebar: calc(var(--unit) * 64); --rail: calc(var(--unit) * 14);
   --measure: 42em;
   /* what stands in front of a name: an icon, or the time of what works, which is three characters and the room beside them */
   --mark: calc(var(--tiny) * 2.2 + var(--unit) * 2);
   /* shape: from the corner */
-  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-full: 999px;
+  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-full: 999px;
   /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
   /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */
@@ -92,7 +92,8 @@
   --veil: rgb(0 0 0 / .4);
   --duration-fast: 150ms; --duration-slide: 180ms; --ease-slide: cubic-bezier(.2, 0, 0, 1);
 }
-/* What you press in a dark theme takes the colour of what it stands on. What opens over the page has a plain ground again. */
+/* What you press in a dark theme takes the colour of what it stands on. What opens over the page has a plain ground again.
+   These name parts and stand in no layer, as they are values of the theme like the ones above. No class sets them. */
 :root, [data-scope], dialog, [popover], .in-menu { --press: light-dark(var(--ink), var(--main)); --press-over: light-dark(var(--ink-soft), var(--main-over)); --raised: light-dark(var(--ground), var(--lit)); --raised-over: light-dark(var(--hover), var(--lit-over)); }
 :is(.in-ask, .is-asking, .in-linenote-you) { --press: light-dark(var(--ink), var(--asks-main)); --press-over: light-dark(var(--ink-soft), var(--asks-main-over)); --raised: light-dark(var(--ground), var(--asks-lit)); --raised-over: light-dark(var(--hover), var(--asks-lit-over)); }
 .in-linenote-fail { --press: light-dark(var(--ink), var(--failed-main)); --press-over: light-dark(var(--ink-soft), var(--failed-main-over)); --raised: light-dark(var(--ground), var(--failed-lit)); --raised-over: light-dark(var(--hover), var(--failed-lit-over)); }

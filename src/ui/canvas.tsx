@@ -29,7 +29,20 @@ export type CanvasProps = {
   wider?: number;
   /** More for the bar at the bottom. */
   tools?: ReactNode;
+  className?: string;
 };
+
+// What keeps its size however far away you are, a mark, a title and a note, stands in canvas.css.
+// own measure max-md:h-[75vh]: on a phone the page around it scrolls, so it has no height to fill, and some of that page stays in sight.
+const LOOK = 'in-canvas relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-in-fill select-none part-active:cursor-grabbing max-md:h-[75vh] max-md:flex-none';
+const TITLE = 'in-canvas-title absolute left-0 max-w-full cursor-[inherit] truncate font-medium';
+const NOTE_LOOK = 'in-canvas-note absolute flex flex-col bg-[color-mix(in_oklab,var(--asks)_32%,var(--ground))] shadow-in-md';
+const DROP = 'in-canvas-drop grid size-in-control-xs place-items-center rounded-in-sm part-hover:bg-[color-mix(in_oklab,var(--ink)_14%,transparent)]';
+// own measure leading-[20px]: as high as LINE, by which a note knows how high it is.
+const WORDS = 'min-h-0 w-full flex-1 resize-none border-0 bg-transparent px-in-3 pt-0 pb-in-3 leading-[20px] outline-none';
+const TOOLS = 'in-canvas-tools absolute inset-x-in-4 bottom-in-4 flex w-fit cursor-default flex-wrap items-center gap-in-2 rounded-in-md border border-in-line bg-in-ground px-in-2 py-in-1 shadow-in-md';
+// own measure min-w-[4ch]: 100% fits in it, so the buttons beside it stay where they are.
+const SIZE = 'in-canvas-size min-w-[4ch] text-center text-in-small tabular-nums';
 
 type View = { x: number; y: number; z: number };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -45,7 +58,7 @@ function tell(give: unknown, back?: () => void) { if (waits(give)) give.then(nul
 function Screen(p: Picking & { title: string; src: string; z: number; onWheel: (wheel: Wheel) => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   usePieces(ref, p);
-  return <iframe ref={ref} title={p.title} src={p.src} sandbox="allow-scripts" tabIndex={p.picking ? 0 : -1} loading="lazy" />;
+  return <iframe ref={ref} data-slot="in-canvas-page" className={cx('block size-full border-0 bg-[Canvas] scheme-light', p.picking ? 'pointer-events-auto' : 'pointer-events-none')} title={p.title} src={p.src} sandbox="allow-scripts" tabIndex={p.picking ? 0 : -1} loading="lazy" />;
 }
 
 function arrow(f: Rect | undefined, t: Rect | undefined, key: number) {
@@ -169,24 +182,24 @@ export function Canvas(p: CanvasProps) {
   function named(id: string) { const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id); return s ? s.title : n ? `the note “${n.text}”` : id; }
   function spot(id: string): CSSProperties { const r = rects[id]!; return { left: r.x, top: r.y, width: r.w, height: r.h }; }
   const arrows = p.arrows || [];
-  return <section ref={box} className={cx('in-canvas', p.picking && 'is-picking')} aria-label={p.label || 'Board'} onPointerDown={(e) => { if ((e.target as Element).closest('.in-canvas-tools, .in-canvas-thing')) return; p.onPick?.(null); const v = view; drag(e, (dx, dy) => setEye({ z: v.z, x: v.x + dx, y: v.y + dy })); }}>
-    <div className="in-canvas-plane" style={{ '--z': view.z, transform: `translate(${view.x}px,${view.y}px) scale(${view.z})`, visibility: eye ? undefined : 'hidden' } as CSSProperties}>
-      <svg aria-hidden width={1} height={1}>{arrows.map((a, i) => arrow(rects[a[0]], rects[a[1]], i))}</svg>
-      {screens.map((s) => <div key={s.id} className={cx('in-canvas-thing in-canvas-screen', p.picked === s.id && 'is-on')} style={spot(s.id)} onPointerDown={hold(s.id)}>
-        <button type="button" className="in-canvas-title" aria-pressed={p.picked === s.id} onKeyDown={keys(s.id)} onClick={() => p.onPick?.(s.id)}>{s.title}</button>
+  return <section ref={box} data-slot="in-canvas" data-picking={p.picking || undefined} className={cx(LOOK, p.className)} aria-label={p.label || 'Board'} onPointerDown={(e) => { if ((e.target as Element).closest('[data-slot=in-canvas-tools], [data-slot=in-canvas-screen], [data-slot=in-canvas-note]')) return; p.onPick?.(null); const v = view; drag(e, (dx, dy) => setEye({ z: v.z, x: v.x + dx, y: v.y + dy })); }}>
+    <div data-slot="in-canvas-plane" className="in-canvas-plane absolute top-0 left-0 size-0 origin-top-left" style={{ '--z': view.z, transform: `translate(${view.x}px,${view.y}px) scale(${view.z})`, visibility: eye ? undefined : 'hidden' } as CSSProperties}>
+      <svg aria-hidden width={1} height={1} data-slot="in-canvas-arrows" className="in-canvas-arrows pointer-events-none absolute overflow-visible fill-none stroke-in-edge">{arrows.map((a, i) => arrow(rects[a[0]], rects[a[1]], i))}</svg>
+      {screens.map((s) => <div key={s.id} data-slot="in-canvas-screen" data-on={p.picked === s.id || undefined} className="in-canvas-screen absolute bg-in-ground" style={spot(s.id)} onPointerDown={hold(s.id)}>
+        <button type="button" data-slot="in-canvas-title" className={TITLE} aria-pressed={p.picked === s.id} onKeyDown={keys(s.id)} onClick={() => p.onPick?.(s.id)}>{s.title}</button>
         <Screen title={s.title} src={s.src} picking={p.picking} keep={p.keep === s.id} wider={p.wider} z={view.z} onWheel={rolled(s.id)} onPiece={(x) => p.onPiece?.(s.id, x)} />
       </div>)}
-      {notes.map((n) => <div key={n.id} data-note={n.id} className={cx('in-canvas-thing in-canvas-note', p.picked === n.id && 'is-on')} style={spot(n.id)}>
-        <div className="in-canvas-note-top" onPointerDown={hold(n.id)}>
-          <button type="button" aria-label={`Note by ${n.who}`} aria-pressed={p.picked === n.id} onKeyDown={keys(n.id)} onClick={() => p.onPick?.(n.id)}>{n.who}</button>
-          {!still && n.id !== 'new' && <button type="button" className="in-canvas-drop" aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => tell(p.onDrop?.(n.id))}><Icon name="x" size={14} /></button>}
+      {notes.map((n) => <div key={n.id} data-note={n.id} data-slot="in-canvas-note" data-on={p.picked === n.id || undefined} className={NOTE_LOOK} style={spot(n.id)}>
+        <div data-slot="in-canvas-note-top" className="in-canvas-note-top flex min-h-in-8 items-center justify-between pr-in-1 pl-in-3 text-in-tiny font-semibold" onPointerDown={hold(n.id)}>
+          <button type="button" data-slot="in-canvas-who" className="flex-1 cursor-[inherit]" aria-label={`Note by ${n.who}`} aria-pressed={p.picked === n.id} onKeyDown={keys(n.id)} onClick={() => p.onPick?.(n.id)}>{n.who}</button>
+          {!still && n.id !== 'new' && <button type="button" data-slot="in-canvas-drop" className={DROP} aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => tell(p.onDrop?.(n.id))}><Icon name="x" size={14} /></button>}
         </div>
-        <textarea aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
+        <textarea data-slot="in-canvas-words" className={WORDS} aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
       </div>)}
     </div>
-    {arrows.length > 0 && <ul data-slot="in-heard" className="in-heard" aria-label="Arrows">{arrows.map((a, i) => <li key={i}>{`From ${named(a[0])} to ${named(a[1])}`}</li>)}</ul>}
-    <div className="in-canvas-tools">
-      <IconButton icon="minus" label="Smaller" onClick={() => zoom(1 / 1.25)} /><span className="in-canvas-size">{`${Math.round(view.z * 100)}%`}</span><IconButton icon="plus" label="Larger" onClick={() => zoom(1.25)} />
+    {arrows.length > 0 && <ul data-slot="in-heard" className="in-heard sr-only" aria-label="Arrows">{arrows.map((a, i) => <li key={i} data-slot="in-canvas-way">{`From ${named(a[0])} to ${named(a[1])}`}</li>)}</ul>}
+    <div data-slot="in-canvas-tools" className={TOOLS}>
+      <IconButton icon="minus" label="Smaller" onClick={() => zoom(1 / 1.25)} /><span data-slot="in-canvas-size" className={SIZE}>{`${Math.round(view.z * 100)}%`}</span><IconButton icon="plus" label="Larger" onClick={() => zoom(1.25)} />
       <IconButton icon="rotate-ccw" label="Reset the view" onClick={fit} />{!still && <IconButton icon="sticky-note" label="Add a note" onClick={add} />}{p.tools}
     </div>
   </section>;
