@@ -51,15 +51,47 @@ Add this repository as a submodule, so the app stays on a version until you move
 git submodule add https://github.com/victorfrederiknielsen/intent-design.git design
 ```
 
-Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
-
-Load `system.css` before the CSS of your app:
+Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it to after our CSS. Keep its `color-scheme` line: raised parts use it to know a dark theme.
 
 ```html
 <link rel="stylesheet" href="design/system.css"><link rel="stylesheet" href="app.css">
 ```
 
-If your app has Tailwind, its classes and those of the parts are in the same layer, and there the later file wins. With `system.css` last, a class such as `max-sm:bg-red-500`, `dark:bg-red-500` or `border-t-4` does nothing on a `Button`.
+If your app has a layer of its own that must lose, such as a reset, write the whole order before our CSS, with your layer first. A layer that is named later wins from all of these.
+
+```css
+@layer reset, properties, theme, base, components, utilities;
+```
+
+### If your app has Tailwind
+
+Do not load `system.css`. Import `app.css` in the CSS file where you import Tailwind, 4.3 or newer and without a prefix, whether you load `components.js` or build the parts from the source:
+
+```css
+@import "tailwindcss";
+@import "../design/src/css/app.css";
+```
+
+It is the same CSS without the ready-made classes. Your Tailwind makes those too, and puts them in order with yours. Two files with classes have no such order: a `flex` of yours would undo the `max-md:hidden` of a part.
+
+With the command line tool, `npx @tailwindcss/cli`, also load the fonts in the HTML, after the file that it writes:
+
+```html
+<link rel="stylesheet" href="out.css"><link rel="stylesheet" href="design/fonts/fonts.css">
+```
+
+Vite and the PostCSS plugin correct the addresses of the fonts, but this tool copies them as they are. The browser then looks for the fonts beside `out.css`, finds none, and shows a font of the system. Of two faces that are the same the later one wins, so after `out.css` the right addresses are used, and the wrong ones are never asked for.
+
+Without preflight, start with the order of the layers, or our `base` wins from every class:
+
+```css
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../design/src/css/app.css";
+```
+
+A state in the class that you give wins from the one of the part. So `hover:bg-red-600` changes the ground of a `Button` under the pointer, and `hover:transform-none` keeps it from rising.
 
 ### Build it from the source
 
@@ -90,7 +122,7 @@ resolve: {
 }
 ```
 
-Load `design/system.css` with it, which has the classes of the parts. Here too it comes before the CSS of your app: import it first.
+For the CSS, import `design/src/css/app.css` [in your Tailwind](#if-your-app-has-tailwind), or `design/system.css` if your app has none.
 
 ### What is in it
 
@@ -101,12 +133,13 @@ Load `design/system.css` with it, which has the classes of the parts. Here too i
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
 | `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
 | `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme and the states of a part, and the same for `tailwind-merge` |
+| `src/css/app.css` | The same as `system.css` for an app with Tailwind, without the classes. Built too, so do not change it by hand |
 | `src/css/tailwind.css` | What Tailwind reads to make the classes in `system.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
 | `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
 | `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
-| `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
+| `build.mjs`, `vite.config.mts` | How `components.js`, `system.css` and `src/css/app.css` are built |
 | `check.mjs`, `check-registry.mjs`, `check-classes.mjs`, `check-parts.cjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `check-pictures.mjs` | Compares two versions of the guide, by picture and by computed style. Not a part of `npm run check` |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
@@ -141,18 +174,43 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
-- Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
+- Change a part in `src/`, then run `npm run build` and commit `components.js`, `system.css` and `src/css/app.css` with it. The check fails when they differ.
 - A part is a file in `src/ui`, with types for what it takes. Its look is in Tailwind classes. Only what a class cannot do is in a CSS file beside it. The parts that are not converted yet have all of it there. CSS that more than one part needs goes in `src/css/shared.css`.
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps, with and without preflight, and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network. With `-- --copy` it needs only npm, and copies the files without the shadcn command.
 - After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
-- A new value in `theme.css` gets a name in `names.css`, and in `names.ts` if it is not a colour. The check fails when one is missing.
+- A new value in `theme.css` gets a name in `names.css`, and in `names.ts` if it is not a colour. A size does not: there are only [a few](#the-few-sizes). What is the measure of one thing goes in the list `OWN` of `check-classes.mjs`. The check fails when one is missing.
+
+### The few sizes
+
+Tailwind has names for these and no others, so the parts look alike. The pixels are those of the standard theme. A theme with another text, unit or corner changes them all.
+
+| What | Names | Pixels |
+| --- | --- | --- |
+| Text | `text-in-tiny`, `-small`, `-text`, `-prose`, `-prose-2`, `-prose-1` | 12, 13, 14, 18, 22.6, 28.2 |
+| Line height | `leading-in-tight` for a label or a title, `-normal` for the app, `-wide` for reading | 1.3, 1.45, 1.65 times the text |
+| Space | `p-in-0.5`, `-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`, also with `gap-`, `m-`, `w-` and so on | 2, 4, 8, 12, 16, 24, 32, 48 |
+| Corner | `rounded-in-sm`, `-md`, `-full` | 6, 8, round |
+| What you press | `h-in-control-xs`, `-sm`, `h-in-control` | 28, 32, 36 |
+| Width of the container | `@max-in-narrow:`, `-middle`, `-wide` below it, `@in-narrow:` and so on from it | 476, 700, 854 for text of 14 |
+| Width of the screen | `max-md:` for a phone, `md:` for the rest | 768 |
+
+A size in between goes to the nearest one that fits. What has no scale stays as Tailwind says it: `p-0`, `w-full`, `w-1/2`, `m-auto`, `p-px`, `border-2`.
+
+What is really a measure of its own, such as the width of a menu, stands between brackets, with the reason in a comment on the same line or right above it: `own measure`, the class, a colon, and why.
+
+```tsx
+// own measure w-[var(--sidebar)]: the menu of the app is as wide on every page, whatever is in it.
+return <nav data-slot="in-side" className="w-[var(--sidebar)] p-in-2">
+```
+
+The check fails on every other size, such as `p-3`, `text-sm` or `p-[7px]`, and on a reason without its class.
 
 ### Which CSS wins
 
-The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
+The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css`, `app.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
 
-Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep: there the Tailwind of the app makes all the classes, and puts them in order itself.
+Within one layer, of two classes that weigh the same, the later one wins. One Tailwind puts all its classes in order, so an app has one file with classes: `system.css`, or what its own Tailwind makes of the parts and the app together. A part that still has plain CSS can depend on the order of the files in an installed copy, as that CSS stands in no layer.
 
 | Where | What |
 | --- | --- |
@@ -165,21 +223,32 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
 
 ### Convert a part to classes
 
-1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A relation without a name goes between brackets: `h-[calc(var(--unit)*5)]`. Never a fixed colour.
+1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A size without a name goes to the nearest of [the few](#the-few-sizes), and a small shift is fine. Never a fixed colour.
 2. Write each class whole. Tailwind reads the source as text, so it does not find `bg-in-${tone}`. Use an object with a string for each tone, as `badge.tsx` does.
-3. Join with `cx`, and put `className` last.
+3. Join with `cx`, and put `className` last. `cx` keeps the last of two classes that say the same, so the check fails when a part writes both itself. Choose one in the code: `on ? 'p-in-2' : 'p-in-3'`.
 4. Give each element that the part draws a `data-slot` with its old class name: `data-slot="in-badge"`. It stays the same, as apps select it, and an installed copy needs it to put the element back first.
 5. Keep the old class name too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
 6. Look for CSS of other parts that names yours. In no layer it now also wins where it lost before, such as from a `:hover`. A rule in your CSS for a part that is not converted has to go to the CSS of that part, as `.in-badge > .in-working` did.
 7. Keep each state exactly:
-   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-active:`, `part-focus-visible:`, `part-disabled:`, `part-aria-pressed:`. Then the `hover:` of an app wins from it. The check fails on a bare `hover:` and on `[&:hover]:` in a part.
+   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-disabled:`, `part-open:`, `part-aria-expanded:`. Then the `hover:` of an app wins from it. The check fails on a bare one in a part: `hover:`, `aria-pressed:`, `data-on:`, `has-checked:`, `first:`, `[&:hover]:`.
+   - `part-aria-current:` is every kind of current item: a page, a step or true. An app that wants to change it writes `aria-[current]:`, as the `aria-current:` of Tailwind is only `true`.
    - `part-hover:` is a plain `:hover`, also after a tap. What moves asks for a pointer: `part-can-hover:part-hover:`. What a disabled one does not do: `part-not-disabled:part-hover:`. These two only narrow a state, and `cx` does not see them, so give a property one class for each state.
-   - `group-hover:` and `peer-hover:` ask for a pointer too. The plain ones are `group-part-hover:` and `peer-part-hover:`, also with a name: `group-part-hover/row:`.
-   - Another state is one more line in `names.css`, `part-` and the word of Tailwind for it.
-   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: `disabled`, `aria-pressed`, `hover`, `focus-visible`, `active`. So the hover wins from what is on. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
+   - Give a `group` or a `peer` a name, or the `group` of an app reaches into the part: `group/row` on the parent, `group-part-hover/row:` on what is in it. `group-hover/row:` would ask for a pointer, and win from the app.
+   - What is inside: `has-part-checked:`. What no state says weighs nothing: `[&:where(:has([data-slot=in-seg]))]:` or `[&:where([data-lifted])]:`. So every state wins from it.
+   - A state that more than one part needs is a line in `names.css`, `part-` and the word of Tailwind for it. In an app that installed before it comes last, so it wins there from the hover.
+   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: where it stands, what it is, and then what your hand does. So the hover wins from what is on or current. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
    - A transition needs `ease-[ease]`, as Tailwind has another curve. To move, use `transform-[...]`: `translate-y-*` is another property, and the transition has to name it.
    - To end without a shadow, write `[box-shadow:none]`. `shadow-none` is a shadow that cannot be seen, and it jumps halfway through the transition. Between two shadows it is the other way round: both have to be a `shadow-...`, as Tailwind puts four empty ones in front.
-8. What a class cannot do, such as `@keyframes`, a container query or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
+   A row with a current item, a data attribute and a group:
+
+   ```tsx
+   <a data-slot="in-item" data-on={picked || undefined} aria-current={here ? 'page' : undefined}
+     className="group/item flex gap-in-2 p-in-2 part-data-on:bg-in-hover part-aria-current:bg-in-fill part-aria-current:font-medium">
+     <Icon name="target" className="text-in-ink-faint group-part-hover/item:text-in-ink group-part-aria-current/item:text-in-ink" />{title}
+   </a>
+   ```
+
+8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
    There it loses from the classes of a part inside yours: `.in-bar .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 

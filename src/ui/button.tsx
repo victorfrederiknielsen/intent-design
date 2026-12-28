@@ -25,9 +25,9 @@ const VARIANTS = {
   ghost: 'in-btn-ghost border-[color:light-dark(var(--line),transparent)] bg-in-hover part-not-disabled:part-hover:bg-in-fill',
 };
 const SIZES = {
-  md: 'h-in-control gap-in-2 px-[calc(var(--unit)*3.5)] text-in-text',
+  md: 'h-in-control gap-in-2 px-in-4 text-in-text',
   sm: 'in-btn-sm h-in-control-sm gap-in-2 px-in-3 text-in-small',
-  xs: 'in-btn-xs h-in-control-xs gap-in-1.5 px-[calc(var(--unit)*2.5)] text-in-tiny',
+  xs: 'in-btn-xs h-in-control-xs gap-in-1 px-in-2 text-in-tiny',
 };
 
 /** The classes of a Button, for an element that cannot be one, such as the link of a router. Give that element data-slot="in-btn" too. */
