@@ -61,7 +61,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('Work in progress comes first', await p.$$eval('[data-card]', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.textContent)), ['A', 'B', 'C']);
       await p.focus('[data-card]'); is('Arrows go through a lane, past an empty one, and stop at the ends', [await after('ArrowUp'), await after('ArrowDown'), await after('ArrowDown'), await after('ArrowRight'), await after('ArrowRight'), await after('ArrowLeft')], ['a', 'b', 'b', 'c', 'c', 'a']);
       is('Blocks say their states in words', await p.getAttribute('.in-blocks', 'aria-label'), '4 PRs: 1 merged, 1 open, 1 in progress, 1 planned');
-      is('Blocks differ in shape', await p.$$eval('.in-blocks i', (l) => new Set(l.map((e) => { const s = getComputedStyle(e); return s.backgroundColor + s.backgroundImage + s.borderColor; })).size), 4);
+      is('Blocks differ in fill and edge', await p.$$eval('.in-blocks i', (l) => new Set(l.map((e) => { const s = getComputedStyle(e); return s.backgroundColor + s.backgroundImage + s.borderColor; })).size), 4);
       is('The titles of pull requests are closed at first', await p.$$eval('.in-plan', (l) => l.length), 0);
       await p.click('text=Decide'); is('What a card asks opens the answer, not the card', await opened(), 'ask');
       const box = await p.locator('.in-board-card').first().boundingBox(); await p.mouse.click(box.x + box.width - 5, box.y + box.height - 5); is('The whole card opens it', await opened(), 'a');
@@ -941,6 +941,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const p = await open(`h('div', null, [false, true].map((line) => h(Intent.Process, { key: line, line, steps: [{ state: 'done', name: 'Build', end: '4m' }, { state: 'now', name: 'Check', since: Date.now() - 700000 }, { name: 'Merge' }] })))`);
       is('The step that goes on now has the sign of work, with its time', await p.$$eval('.in-process-mark .in-working', (l) => l.map((e) => [e.textContent, e.closest('li').getAttribute('aria-current')])), [['11m', 'step'], ['11m', 'step']]);
       const inner = await open(`h(Intent.Process, { line: true, within: true, steps: [{ state: 'now', name: 'Check', since: 1 }] })`); is('Under a sign of work it stands still, and still says that it is now', [await inner.locator('.in-working').count(), await inner.locator('.in-process-mark svg').count(), await inner.locator('[aria-current=step]').textContent()], [0, 1, 'Now: Check']);
+      // Without a timer there is one still sign for what is in progress. It has the colour of the text, and its shape tells it from what is done and what is to come.
+      const DOT = 2, still = await open(`h('div', null, ...[true, false].map((line) => h(Intent.Process, { key: line, line, within: true, steps: [{ state: 'done', name: 'A' }, { state: 'now', name: 'B' }, { name: 'C' }] })), h(Intent.Plan, { tickets: [{ id: 1, title: 'A', state: 'doing' }] }), h(Intent.Path, { steps: [{ id: 1, title: 'A', state: 'running' }] }), h(Intent.Stages, { stages: [{ name: 'A', state: 'now' }] }))`), ink = await still.token('ink');
+      is('Every still sign is a dot in a ring in the colour of the text', await still.$$eval('.in-process-line [data-state=now] svg, .in-process [data-state=now] svg, .in-plan svg, .in-path svg, .in-stages svg', (l) => l.map((e) => [e.querySelectorAll('circle').length, getComputedStyle(e).color])), Array(5).fill([DOT, ink]));
+      is('A step that stands still has a bold name in the colour of the text, and no ground', await still.$$eval('[data-slot=in-process-step][data-state=now]', (l) => l.map((e) => { const n = getComputedStyle(e.querySelector('.in-process-name')); return [n.color, n.fontWeight, getComputedStyle(e).backgroundColor]; })), Array(2).fill([ink, '500', 'rgba(0, 0, 0, 0)']));
     },
     // The timer takes the place of the mark of a step, a pull request and a stage. What it says is not said again, and what it cannot say stays.
     async () => {
@@ -951,7 +955,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const four = [['done', 'done'], ['working', 'works'], ['doing', 'rests'], ['doing', 'waits']];
       const plan = await open(`(() => { ${T} return h(Intent.Plan, { wide: true, tickets: [...${JSON.stringify(four)}.map(([state, k], id) => ({ id: id + 1, state, title: 'A', timer: T(k) })), { id: 5, state: 'dropped', title: 'A', timer: T('rests') }, { id: 6, state: 'open', title: 'A', timer: T('waits') }, { id: 7, state: 'open', title: 'A', timer: T('waits'), links: 'web#1' }, { id: 8, state: 'todo', title: 'A' }] }); })()`), item = '.in-plan > li';
       is('Plan: a timer in the place of the mark, and none before it begins', await marks(plan, item), ['done', 'works', 'rests', 'waits', 'rests', 'waits', 'waits', null]);
-      is('Plan: no check mark and no half circle, and the icon of an open one only without links', await icons(plan, item), [0, 0, 0, 0, 0, 1, 0, 1]);
+      is('Plan: no check mark and no dot in a ring, and the icon of an open one only without links', await icons(plan, item), [0, 0, 0, 0, 0, 1, 0, 1]);
       is('Plan: the state is read once', await read(plan, item), [said.done + ' A', said.works + ' A', said.rests + ' A', said.waits + ' A', said.rests + ', Left out: A', said.waits + ' APR open', said.waits + ', PR open: Aweb#1', 'To do A']);
       is('Plan: what is dropped is struck through', await plan.$$eval('.in-plan-title, .in-timer', (l) => l.filter((e) => getComputedStyle(e).textDecorationLine === 'line-through').length), 2);
       is('Plan: the titles stand in one line', await plan.$$eval('.in-plan-title', (l) => new Set(l.map((e) => e.getBoundingClientRect().left)).size), 1);

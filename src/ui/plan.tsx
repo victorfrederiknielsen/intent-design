@@ -46,7 +46,7 @@ export type PlanProps = {
   className?: string;
 };
 
-const TICKET: Record<TicketState, Sign> = { todo: ['circle', 'To do'], working: [WORKS, 'An agent works on it'], doing: ['circle-half', 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
+const TICKET: Record<TicketState, Sign> = { todo: ['circle', 'To do'], working: [WORKS, 'An agent works on it'], doing: ['circle-dot', 'In progress'], open: ['git-pull-request', 'PR open'], done: ['check', 'Done'], dropped: ['x', 'Left out'] };
 
 // own measure grid-cols-[var(--mark)_minmax(0,1fr)_auto]: an icon and the time of what works take the same room, so the names behind them stand in one line.
 const ITEM = 'grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] gap-x-in-2';

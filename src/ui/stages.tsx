@@ -7,7 +7,7 @@ import { Timer, type TimerProps } from './timer';
 export type Stage = { name: string; /** Nothing means later. When none has a state it is only the way, without marks. */ state?: 'now' | 'past' | null; /** How often it was there. */ times?: number; /** It is beside the way, and stands after the stage that sends work there. */ aside?: boolean; /** How long agents worked in it, all its rounds in one sum, in the place of its mark. Leave it out for a stage that has not begun. */ timer?: TimerProps | null };
 export type StagesProps = { stages: readonly Stage[]; label?: string; className?: string };
 
-const STAGE: Record<string, readonly [IconName, string]> = { now: ['circle-half', 'Now'], past: ['check', 'Been'] };
+const STAGE: Record<string, readonly [IconName, string]> = { now: ['circle-dot', 'Now'], past: ['check', 'Been'] };
 
 /** The stages that a piece of work goes through, on one line. */
 export function Stages({ stages, label, className }: StagesProps) {

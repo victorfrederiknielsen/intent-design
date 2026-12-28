@@ -1211,6 +1211,9 @@
   .bg-in-active {
     background-color: var(--active);
   }
+  .bg-in-active-fill {
+    background-color: var(--active-fill);
+  }
   .bg-in-active-wash {
     background-color: var(--active-wash);
   }
@@ -1294,9 +1297,6 @@
   }
   .bg-transparent {
     background-color: transparent;
-  }
-  .bg-\[linear-gradient\(90deg\,var\(--active\)_50\%\,transparent_50\%\)\] {
-    background-image: linear-gradient(90deg,var(--active) 50%,transparent 50%);
   }
   .bg-\[linear-gradient\(100deg\,var\(--active-ground\)_35\%\,var\(--active-over\)_50\%\,var\(--active-ground\)_65\%\)\] {
     background-image: linear-gradient(100deg,var(--active-ground) 35%,var(--active-over) 50%,var(--active-ground) 65%);
