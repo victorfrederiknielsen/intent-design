@@ -592,9 +592,9 @@
 		};
 	}
 	// src/ui/select.tsx
-	function Select({ options, label, quiet, ...rest }) {
+	function Select({ options, label, size, quiet, ...rest }) {
 		return /* @__PURE__ */ jsxs("span", {
-			className: cx("in-select", quiet && "is-quiet"),
+			className: cx("in-select", size === "sm" && "is-sm", quiet && "is-quiet"),
 			children: [/* @__PURE__ */ jsx("select", {
 				...rest,
 				"aria-label": label,
@@ -2015,7 +2015,7 @@
 	}
 	// src/ui/command.tsx
 	/** A command is there to be copied, so the whole of it is one button. */
-	function Command({ children }) {
+	function Command({ children, size }) {
 		const [said, set] = (0, react.useState)(""), code = (0, react.useRef)(null), timer = (0, react.useRef)(void 0);
 		(0, react.useEffect)(() => () => clearTimeout(timer.current), []);
 		function say(v) {
@@ -2031,7 +2031,7 @@
 		}
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsxs("button", {
 			type: "button",
-			className: "in-command",
+			className: cx("in-command", size === "xs" && "is-xs"),
 			"aria-label": `Copy ${children}`,
 			title: said === "Not copied" ? "It is selected: copy it with your keyboard" : said || "Copy",
 			onClick: copy,
@@ -2042,7 +2042,7 @@
 				className: "in-command-do",
 				children: [/* @__PURE__ */ jsx(Icon, {
 					name: said === "Copied" ? "check" : said ? "x" : "copy",
-					size: 16
+					size: size === "xs" ? 14 : 16
 				}), said === "Not copied" && said]
 			})]
 		}), /* @__PURE__ */ jsx("span", {

@@ -296,6 +296,7 @@ button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } 
 .in-command:hover { background: var(--raised-over); }
 .in-command code { align-self: center; min-width: 0; padding: var(--space-1) var(--space-3); font: 400 var(--text)/1.5 var(--mono); overflow-wrap: anywhere; user-select: text; }
 .in-command-do { display: flex; flex-shrink: 0; align-items: center; gap: calc(var(--unit) * 1.5); padding-right: var(--space-3); font-size: var(--small); font-weight: 500; white-space: nowrap; color: var(--ink-soft); }
+.in-command.is-xs { min-height: var(--control-xs); } .in-command.is-xs code { padding: var(--space-0\.5) var(--space-2); font-size: var(--tiny); } .in-command.is-xs .in-command-do { padding-right: var(--space-2); font-size: var(--tiny); }
 .in-command:hover .in-command-do { color: var(--ink); }
 
 .in-send { transition: background-color var(--duration-fast); }
@@ -652,6 +653,8 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 @media (max-width: 767px) { .in-row-age { grid-column: 2; } }
 
 .in-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1\.5) var(--space-2); min-height: var(--bar-height); padding: var(--space-1\.5) var(--space-6); border-bottom: 1px solid var(--line); background: var(--band); font-size: var(--small); }
+/* A small control fits in the height of the bar: above and below it is only the room that is left. */
+.in-bar:has(:where(.in-btn-sm, .in-btn-xs, .in-select.is-sm, .in-command.is-xs)) { padding-top: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); padding-bottom: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); }
 .in-bar .in-seg { padding: 2px; } .in-bar .in-seg button { padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); }
 .in-bar-title { font-size: var(--small); font-weight: 600; color: var(--ink); }
 .in-bar-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -673,6 +676,9 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 .in-select select { appearance: none; width: 100%; height: var(--control); padding: 0 calc(var(--unit) * 8.5) 0 var(--space-3); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-glint); font-size: var(--text); }
 .in-select:hover select:where(:not(:disabled)) { background: light-dark(var(--raised), var(--raised-over)); }
 .in-select .in-icon { position: absolute; right: calc(var(--unit) * 2.5); color: var(--ink-soft); pointer-events: none; }
+/* No wider than its longest choice, and it stays that wide beside a long title. */
+.in-select.is-sm { flex-shrink: 0; height: var(--control-sm); min-width: 0; max-width: 100%; }
+.in-select.is-sm select { height: var(--control-sm); padding: 0 calc(var(--unit) * 7.5) 0 var(--space-3); font-size: var(--small); } .in-select.is-sm .in-icon { right: var(--space-2); }
 .in-select.is-quiet, .in-select.is-quiet:is(:hover, :active) { min-width: 0; box-shadow: none; transform: none; }
 .in-select.is-quiet select { height: var(--control-sm); padding: 0 var(--space-6) 0 var(--space-2); border-color: transparent; background: transparent; box-shadow: none; font-size: var(--small); field-sizing: content; }
 .in-select.is-quiet .in-icon { right: var(--space-2); }
@@ -818,14 +824,17 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 
 .in-withaside { display: flex; flex-wrap: wrap; flex: 1; align-content: stretch; }
 .in-withaside-main { display: flex; flex-direction: column; flex: 999 1 calc(var(--unit) * 130); min-width: 0; }
-.in-aside { flex: 1 1 calc(var(--unit) * 75); min-width: 0; max-width: var(--aside); border-left: 1px solid var(--line); font-size: var(--small); }
+/* It goes below when the 130 and 75 units do not fit beside each other, however wide the window is. Not with a container: that takes the width of the content away from a parent that sizes itself to it.
+   A percentage in a padding is a share of the room for both. So 1px of padding is at the left when they fit and on top when they do not, and the line shows only there. A parent that asks for the width of the content gets 100% as nothing: that counts as beside. */
+.in-aside { flex: 1 1 calc(var(--unit) * 75); min-width: 0; padding: clamp(0px, min(var(--unit) * 205 - 100%, 100%) * 99, 1px) 0 0 clamp(0px, 1px - min(var(--unit) * 205 - 100%, 100%) * 99, 1px); background: linear-gradient(var(--line), var(--line)) 0 -1px / 100% 1px, linear-gradient(var(--line), var(--line)) -1px 0 / 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-clip: padding-box; font-size: var(--small); }
 .in-aside-section { display: flex; flex-direction: column; gap: var(--space-2); padding: calc(var(--unit) * 3.5) var(--space-5); border-bottom: 1px solid var(--line); }
 .in-aside-section .in-row-meta { margin-left: 0; }
 .in-aside-section p { font-size: var(--small); color: var(--ink-soft); }
 .in-aside-section h3 { font-size: var(--small); font-weight: 600; }
-.in-aside .in-bar, .in-aside .in-decision, .in-aside .in-linenote, .in-aside .in-inset { padding-left: var(--space-5); padding-right: var(--space-5); }
-.in-aside .in-talk > li { padding-left: var(--space-5); padding-right: var(--space-5); }
-@media (max-width: 767px) { .in-aside { max-width: none; border-left: 0; border-top: 1px solid var(--line); } }
+/* Here 100% is the width of the aside. Beside the text that is 75 units and a thousandth of what is left. More is below, with the sides of the page, and so is less, for what is as wide as the aside. */
+.in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li { padding-left: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); }
+.in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); }
+@media (max-width: 767px) { .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li, .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
 .in-working { display: inline-block; flex: none; width: var(--mark); font-size: var(--tiny); font-weight: 600; line-height: calc(var(--unit) * 5); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--active-ink);
   background: linear-gradient(100deg, var(--active-ground) 35%, var(--active-over) 50%, var(--active-ground) 65%) 100% 0 / 300% 100%; animation: in-working 2.4s linear infinite; }

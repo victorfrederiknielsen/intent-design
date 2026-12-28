@@ -1,10 +1,13 @@
 .in-withaside { display: flex; flex-wrap: wrap; flex: 1; align-content: stretch; }
 .in-withaside-main { display: flex; flex-direction: column; flex: 999 1 calc(var(--unit) * 130); min-width: 0; }
-.in-aside { flex: 1 1 calc(var(--unit) * 75); min-width: 0; max-width: var(--aside); border-left: 1px solid var(--line); font-size: var(--small); }
+/* It goes below when the 130 and 75 units do not fit beside each other, however wide the window is. Not with a container: that takes the width of the content away from a parent that sizes itself to it.
+   A percentage in a padding is a share of the room for both. So 1px of padding is at the left when they fit and on top when they do not, and the line shows only there. A parent that asks for the width of the content gets 100% as nothing: that counts as beside. */
+.in-aside { flex: 1 1 calc(var(--unit) * 75); min-width: 0; padding: clamp(0px, min(var(--unit) * 205 - 100%, 100%) * 99, 1px) 0 0 clamp(0px, 1px - min(var(--unit) * 205 - 100%, 100%) * 99, 1px); background: linear-gradient(var(--line), var(--line)) 0 -1px / 100% 1px, linear-gradient(var(--line), var(--line)) -1px 0 / 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-clip: padding-box; font-size: var(--small); }
 .in-aside-section { display: flex; flex-direction: column; gap: var(--space-2); padding: calc(var(--unit) * 3.5) var(--space-5); border-bottom: 1px solid var(--line); }
 .in-aside-section .in-row-meta { margin-left: 0; }
 .in-aside-section p { font-size: var(--small); color: var(--ink-soft); }
 .in-aside-section h3 { font-size: var(--small); font-weight: 600; }
-.in-aside .in-bar, .in-aside .in-decision, .in-aside .in-linenote, .in-aside .in-inset { padding-left: var(--space-5); padding-right: var(--space-5); }
-.in-aside .in-talk > li { padding-left: var(--space-5); padding-right: var(--space-5); }
-@media (max-width: 767px) { .in-aside { max-width: none; border-left: 0; border-top: 1px solid var(--line); } }
+/* Here 100% is the width of the aside. Beside the text that is 75 units and a thousandth of what is left. More is below, with the sides of the page, and so is less, for what is as wide as the aside. */
+.in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li { padding-left: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + (100% - var(--unit) * 76) * 99, var(--space-6)); }
+.in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); padding-right: clamp(var(--space-5), var(--space-5) + min(max(100% - var(--unit) * 76, var(--unit) * 75 - 2px - 100%), 100%) * 99, var(--space-6)); }
+@media (max-width: 767px) { .in-aside :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside .in-talk > li, .in-aside > :is(.in-aside-section, .in-bar, .in-decision, .in-linenote, .in-inset), .in-aside > .in-talk > li, .in-aside > .in-details > .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
