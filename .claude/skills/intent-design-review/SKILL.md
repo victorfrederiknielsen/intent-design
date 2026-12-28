@@ -61,7 +61,7 @@ Number findings through all three groups. Leave out empty groups. One cause in m
 | "This padding looks a bit tight" | That is taste. Name the relation it departs from, or drop it. |
 | "No part fits, so a custom one is fine" | Then the system has a gap. Report it as Open, so the part is made once. |
 | "The guide does it this way, so it is right" | The guide can break its own rules. Judge it by the goal's sentence too. |
-| "The state is coloured, so it is clear" | Colour never speaks alone, and the word must say something the dot did not. |
+| "The state is coloured, so it is clear" | Colour never speaks alone, and the word must say something the colour did not. |
 
 ## Red flags
 

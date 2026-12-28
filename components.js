@@ -752,6 +752,12 @@
 		const s = Math.max(0, seconds);
 		return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 36e4 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
 	}
+	/** The same in words, to be read out. It changes once a minute at most, so that nothing is said again and again. */
+	function spoken(seconds) {
+		if (seconds < 60) return "less than a minute";
+		const [n, word] = seconds < 3600 ? [seconds / 60, "minute"] : seconds < 36e4 ? [seconds / 3600, "hour"] : [seconds / 86400, "day"], whole = Math.floor(n);
+		return `${whole} ${word}${whole === 1 ? "" : "s"}`;
+	}
 	/** How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
 	function duration(ms) {
 		if (typeof ms !== "number" || !isFinite(ms)) return "";
@@ -798,16 +804,16 @@
 	}
 	// src/ui/working.tsx
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
-	function Working({ since, label }) {
+	function Working({ since, label, spoken: spoken$1 }) {
 		const from = momentOf(since), known = from !== null, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
 		(0, react.useEffect)(() => {
 			if (known) return count(draw);
 		}, [known]);
-		const text = known ? brief(Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : "···";
+		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
 			className: "in-working",
 			role: label ? "img" : void 0,
-			"aria-label": label,
+			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
 			children: /* @__PURE__ */ jsx("span", {
 				"aria-hidden": true,
@@ -843,14 +849,12 @@
 		};
 	}
 	// src/ui/status.tsx
-	/** What waits for you has no dot: its word stands on the colour. */
+	/** Every state is a word on a ground of its own colour. What works has its time there, and a word beside it if it needs one. */
 	function Status({ tone, since, href, onClick, label, card, children }) {
-		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [tone === "running" ? /* @__PURE__ */ jsx(Working, {
+		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [tone === "running" && /* @__PURE__ */ jsx(Working, {
 			since,
-			label: children ? void 0 : "Works"
-		}) : tone !== "you" && /* @__PURE__ */ jsx("span", {
-			"aria-hidden": true,
-			className: "in-dot"
+			label: children && momentOf(since) === null ? void 0 : "Works",
+			spoken: true
 		}), children && /* @__PURE__ */ jsx("span", {
 			className: "in-status-word",
 			children
@@ -1901,35 +1905,66 @@
 		});
 	}
 	// src/ui/row.tsx
-	function Row({ title, meta, status, reason, failed, age, current, href, onClick }) {
-		return /* @__PURE__ */ jsxs("a", {
+	function Row({ title, meta, source, status, reason, failed, age, current, href, onClick }) {
+		const way = {
 			...follow({ href }, onClick),
-			"aria-current": current ? "true" : void 0,
-			className: "in-row",
-			children: [
-				/* @__PURE__ */ jsxs("span", {
-					className: "in-row-main",
-					children: [/* @__PURE__ */ jsx("span", {
-						className: "in-row-title",
+			"aria-current": current ? "true" : void 0
+		}, beside = meta && /* @__PURE__ */ jsx("span", {
+			className: "in-row-meta",
+			children: meta
+		});
+		const rest = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			status && /* @__PURE__ */ jsx("span", {
+				className: "in-row-status",
+				children: status
+			}),
+			reason && /* @__PURE__ */ jsx("span", {
+				className: cx("in-row-reason", failed && "is-fail"),
+				children: reason
+			}),
+			age && /* @__PURE__ */ jsx("span", {
+				className: "in-row-age",
+				children: age
+			})
+		] });
+		if (source) return /* @__PURE__ */ jsxs("div", {
+			className: cx("in-row has-source", current && "is-current"),
+			children: [/* @__PURE__ */ jsxs("span", {
+				className: "in-row-main",
+				children: [/* @__PURE__ */ jsxs("span", {
+					className: "in-row-name",
+					children: [/* @__PURE__ */ jsx("a", {
+						...way,
+						className: "in-row-title in-row-link",
 						children: title
-					}), meta && /* @__PURE__ */ jsx("span", {
-						className: "in-row-meta",
-						children: meta
-					})]
-				}),
-				status && /* @__PURE__ */ jsx("span", {
-					className: "in-row-status",
-					children: status
-				}),
-				reason && /* @__PURE__ */ jsx("span", {
-					className: cx("in-row-reason", failed && "is-fail"),
-					children: reason
-				}),
-				age && /* @__PURE__ */ jsx("span", {
-					className: "in-row-age",
-					children: age
+					}), beside]
+				}), source]
+			}), rest]
+		});
+		return /* @__PURE__ */ jsxs("a", {
+			...way,
+			className: "in-row",
+			children: [/* @__PURE__ */ jsxs("span", {
+				className: "in-row-main",
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "in-row-title",
+					children: title
+				}), beside]
+			}), rest]
+		});
+	}
+	/** A list of rows that share their columns. How it is laid out follows from its own width. */
+	function Rows({ label, children }) {
+		return /* @__PURE__ */ jsx("div", {
+			className: "in-rows",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "in-rows-in",
+				children: /* @__PURE__ */ jsx("ul", {
+					"aria-label": label,
+					className: "in-rows-list",
+					children: react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", { children: row }, (0, react.isValidElement)(row) ? row.key : i))
 				})
-			]
+			})
 		});
 	}
 	// src/ui/facts.tsx
@@ -3990,6 +4025,10 @@
 		done: "done",
 		fail: "failed"
 	};
+	var SIGN = {
+		done: "check",
+		fail: "circle-alert"
+	};
 	/** The menu of an app beside its page. */
 	function Shell({ brand, groups, children, folded: start, onFold, remember, onNavigate }) {
 		const phone = usePhone(), [kept, keep] = useKept(remember, !!start), [open, setOpen] = (0, react.useState)(false), folded = phone ? !open : kept;
@@ -4019,10 +4058,10 @@
 			const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 				it.icon ? /* @__PURE__ */ jsx(Icon, { name: it.icon }) : it.tone ? /* @__PURE__ */ jsx("span", {
 					className: cx("in-nav-dot", `in-tone-${it.tone}`),
-					children: it.tone === "running" ? /* @__PURE__ */ jsx(Working, { since: it.since }) : asks ? /* @__PURE__ */ jsx(Icon, {
-						name: "circle",
+					children: it.tone === "running" ? /* @__PURE__ */ jsx(Working, { since: it.since }) : /* @__PURE__ */ jsx(Icon, {
+						name: SIGN[it.tone] || "circle",
 						size: 14
-					}) : /* @__PURE__ */ jsx("span", { className: "in-dot" })
+					})
 				}) : null,
 				folded ? !it.icon && /* @__PURE__ */ jsx("span", {
 					"aria-hidden": true,
@@ -6193,6 +6232,7 @@
 		Progress: () => Progress,
 		PullRequest: () => PullRequest,
 		Row: () => Row,
+		Rows: () => Rows,
 		SectionBar: () => SectionBar,
 		Segmented: () => Segmented,
 		Select: () => Select,

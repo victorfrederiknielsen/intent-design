@@ -2,7 +2,7 @@
 .in-process, .in-process-line > ol { margin: 0; padding: 0; list-style: none; font-size: var(--small); }
 .in-process-mark { position: relative; display: grid; place-items: center; flex: none; width: calc(var(--unit) * 4); height: calc(var(--unit) * 4); color: var(--word); }
 .in-process > li > .in-process-mark, .is-now > .in-process-mark { width: var(--mark); }
-.is-next > .in-process-mark::before { content: ''; box-sizing: border-box; width: calc(var(--unit) * 2.5); height: calc(var(--unit) * 2.5); border: 1.5px solid var(--dot); border-radius: var(--radius-full); }
+.is-next > .in-process-mark::before { content: ''; box-sizing: border-box; width: calc(var(--unit) * 2.5); height: calc(var(--unit) * 2.5); border: 1.5px solid var(--edge); border-radius: var(--radius-full); }
 /* The line down the side holds the steps together, so nothing is drawn between them. One rule closes the list. */
 .in-process { border-bottom: 1px solid var(--line); }
 .in-process > li { --side: var(--space-6); position: relative; display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) fit-content(40%); gap: var(--space-0\.5) var(--space-2); padding: var(--space-3) var(--side); }

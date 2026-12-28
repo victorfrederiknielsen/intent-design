@@ -15,7 +15,7 @@ export type ShellItem = {
   /** It opens something here, and is a button. The rest are places. */
   onSelect?: (item: ShellItem) => void;
   icon?: IconName;
-  /** How it stands, instead of an icon. One that is `you` takes the colour of asks. */
+  /** How it stands, instead of an icon: a mark with a shape of its own. One that is `you` takes the colour of asks. */
   tone?: Tone;
   /** When the work on it began, for the tone `running`. */
   since?: Moment | null;
@@ -35,6 +35,7 @@ export type ShellProps = {
 };
 
 const WORD: Partial<Record<Tone, string>> = { running: 'works', you: 'needs you', done: 'done', fail: 'failed' };
+const SIGN: Partial<Record<Tone, IconName>> = { done: 'check', fail: 'circle-alert' };
 
 // registry: .in-sidebar :where(.in-nav-item > span:not([class]))
 /** The menu of an app beside its page. */
@@ -49,7 +50,7 @@ export function Shell({ brand, groups, children, folded: start, onFold, remember
       'aria-current': it.current ? 'page' as const : undefined, 'aria-label': name, title: folded ? name : undefined, className: cx('in-nav-item', asks && 'is-asking'),
     };
     const inside = <>
-      {it.icon ? <Icon name={it.icon} /> : it.tone ? <span className={cx('in-nav-dot', `in-tone-${it.tone}`)}>{it.tone === 'running' ? <Working since={it.since} /> : asks ? <Icon name="circle" size={14} /> : <span className="in-dot" />}</span> : null}
+      {it.icon ? <Icon name={it.icon} /> : it.tone ? <span className={cx('in-nav-dot', `in-tone-${it.tone}`)}>{it.tone === 'running' ? <Working since={it.since} /> : <Icon name={SIGN[it.tone] || 'circle'} size={14} />}</span> : null}
       {folded ? !it.icon && <span aria-hidden>{it.label[0]}</span> : <span className="in-nav-label">{it.label}</span>}
       {!folded && asks && <span className="in-nav-asks">Needs you</span>}{!folded && it.count ? <span className="in-nav-count">{it.count}</span> : null}
     </>;

@@ -7,7 +7,7 @@
 .in-brand-name { font-size: var(--strong); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 .in-nav { display: flex; flex-direction: column; gap: var(--space-3); padding: calc(var(--unit) * 2.5) 0; }
 .in-nav-group { display: flex; flex-direction: column; gap: var(--space-0\.5); }
-.in-nav-dot { display: grid; place-items: center; width: var(--mark); height: calc(var(--unit) * 4); flex-shrink: 0; }
+.in-nav-dot { display: grid; place-items: center; width: var(--mark); height: calc(var(--unit) * 4); flex-shrink: 0; color: var(--word); }
 .is-folded > .in-sidebar .in-nav-item { gap: 0; justify-content: center; padding: 0; }
 .in-nav-count { font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .in-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }

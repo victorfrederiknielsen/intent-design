@@ -28,6 +28,7 @@ function harness() {
       h(I.Segmented, { label: 'Same', options: [{ value: 'now', label: 'Now' }, { value: 'next', label: 'Next' }], value: pick, onChange: setPick }),
       h(I.Composer, { label: 'Note', onSend: t => t === 'bad' ? Promise.reject(new Error('no')) : Promise.resolve() }),
       h(I.Row, { title: 'Invite links', href: '#/invite-links', onClick: () => say('row') }),
+      h(I.Row, { title: 'Search in docs', href: '#/search-in-docs', source: h(I.Source, { url: 'https://github.com/a/b/pull/2' }, 'b#2'), onClick: () => say('sourced') }),
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
       h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
@@ -158,9 +159,40 @@ const server = http.createServer((q, s) => {
     const note = p.getByLabel('Note'); await note.fill('bad'); await keys(p, 'Enter'); await p.waitForTimeout(30); is('a note that was not kept stays', await note.inputValue(), 'bad');
     await note.fill('good'); await p.click('[aria-label=Send]'); await p.waitForTimeout(30); is('a note that was kept is gone, the focus stays', [await note.inputValue(), await at(p)], ['', 'Note']);
     await p.focus('.in-row'); await keys(p, 'Enter'); is('a row is a link', [await said(p), await p.evaluate(() => location.hash)], [['row'], '#/invite-links']);
+    // A row with a source: two links, one after the other, each with its own ring.
+    await p.context().route('https://github.com/**', r => r.fulfill({ contentType: 'text/html', body: 'there' }));
+    const ring = () => p.evaluate(() => { const e = document.activeElement, own = getComputedStyle(e), over = getComputedStyle(e, '::after'), b = e.getBoundingClientRect(), r = e.closest('.in-row').getBoundingClientRect(); return [own.outlineStyle === 'solid' ? 'its own' : over.outlineStyle === 'solid' && parseFloat(over.width) === r.width ? 'the row' : 'none', b.left >= r.left && b.right <= r.right]; });
+    const opened = async act => { const [q] = await Promise.all([p.waitForEvent('popup'), act()]); const u = q.url(); await q.close(); return u; };
+    await keys(p, 'Tab'); is('Tab goes to the next row, with a ring round all of it', [await at(p), await ring()], ['Search in docs', ['the row', true]]);
+    await keys(p, 'Enter'); is('Enter opens the row', [await said(p), await p.evaluate(() => location.hash)], [['sourced'], '#/search-in-docs']);
+    await keys(p, 'Tab'); is('Tab goes to its source, with a ring of its own', [await at(p), await ring()], ['b#2', ['its own', true]]);
+    is('Enter opens the source, and not the row', [await opened(() => keys(p, 'Enter')), await said(p)], ['https://github.com/a/b/pull/2', []]);
+    is('so does a press', [await opened(() => p.click('.has-source .in-source')), await said(p)], ['https://github.com/a/b/pull/2', []]);
+    const box = await p.locator('.has-source').boundingBox(); await p.mouse.click(box.x + box.width - 4, box.y + box.height / 2); is('a press anywhere else opens the row', await said(p), ['sourced']);
+    await p.evaluate(() => { location.hash = '#/invite-links'; });
     await p.click('text=It is live'); is('a step can hold an action', [await said(p), await p.evaluate(() => location.hash)], [['live'], '#/invite-links']);
     await p.getByRole('link', { name: 'b#1 open on GitHub' }).focus(); await keys(p, 'Tab', 'Enter'); is('a process holds a pull request and an action, one after the other', await said(p), ['approved']);
     await p.click('text=Stop a link'); is('a step is a link', await p.evaluate(() => location.hash), '#/step');
+    await p.close();
+  }
+  // A list that changes while a row in it, or its source, has the focus.
+  async function rows() {
+    const p = await open(url + 'keys.html');
+    await p.evaluate(() => {
+      const h = React.createElement, I = window.Intent, root = ReactDOM.createRoot(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'list' })));
+      const row = (t, key) => h(I.Row, { key, title: t, href: '#/' + t, source: h(I.Source, { url: 'https://github.com/a/b/pull/1' }, 'b#' + t), onClick: () => window.said.push(t) });
+      // The rows by their key, in a fragment, or without a key after one that is not always there.
+      const ways = { keyed: l => [l.map(t => row(t, t))], fragment: l => [h(React.Fragment, null, l.map(t => row(t, t)))], 'no key': l => [l.includes('new') && row('new'), row('one'), row('two')] };
+      window.list = (way, l) => ReactDOM.flushSync(() => root.render(h(I.Rows, { key: way }, ...ways[way](l))));
+      window.hold = q => { window.held = document.querySelectorAll('#list .in-row')[1].querySelector(q); window.held.focus(); };
+    });
+    const list = (way, ...l) => p.evaluate(([way, l]) => window.list(way, l), [way, l]), same = () => p.evaluate(() => document.activeElement === window.held), names = () => p.$$eval('#list .in-row-title', n => n.map(e => e.textContent));
+    for (const way of ['keyed', 'fragment', 'no key']) for (const [what, q, words] of [['row', '.in-row-title', 'two'], ['source', '.in-source', 'b#two']]) {
+      await list(way, 'one', 'two'); await p.evaluate(q => window.hold(q), q); await list(way, 'new', 'one', 'two');
+      is(`${way}: a new row on top leaves the focus on the same ${what}`, [await same(), await at(p), await names()], [true, words, ['new', 'one', 'two']]);
+      if (what === 'row') { await keys(p, 'Enter'); is(`${way}: Enter opens that row`, [await said(p), await p.evaluate(() => location.hash)], [['two'], '#/two']); }
+      if (way !== 'no key') for (const l of [['two', 'new', 'one'], ['one', 'new', 'two'], ['two', 'one'], ['two']]) { await list(way, ...l); is(`${way}: so does the order ${l.join(', ')}, on the ${what}`, [await same(), await names()], [true, l]); }
+    }
     await p.close();
   }
   async function guide() {
@@ -171,7 +203,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, large, rest, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, rows, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });

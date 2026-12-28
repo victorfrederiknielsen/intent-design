@@ -16,6 +16,13 @@ export function brief(seconds: number): string {
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 360000 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
 }
 
+/** The same in words, to be read out. It changes once a minute at most, so that nothing is said again and again. */
+export function spoken(seconds: number): string {
+  if (seconds < 60) return 'less than a minute';
+  const [n, word] = seconds < 3600 ? [seconds / 60, 'minute'] : seconds < 360000 ? [seconds / 3600, 'hour'] : [seconds / 86400, 'day'] as const, whole = Math.floor(n as number);
+  return `${whole} ${word}${whole === 1 ? '' : 's'}`;
+}
+
 /** How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
 export function duration(ms: number | null | undefined): string {
   if (typeof ms !== 'number' || !isFinite(ms)) return '';
