@@ -26,18 +26,19 @@ export type TimerProps = {
   whole?: boolean;
   /** What it is the time of, read out first. */
   label?: string;
-  /** What a press does instead of opening the card, such as opening the line of time. */
+  /** What a press does instead of opening the card, such as opening the line of time. In a list to choose from, as Palette, a press chooses the row instead. */
   onPress?: () => void;
   className?: string;
 };
 
+// A row can have a ground that is near the one of a timer. It then says which the timer takes instead: --timer-works, --timer-waits, --timer-done, and --resting, which a Status reads too. See NEAR in mark.tsx.
 const STATE: Record<TimerState, { look: string; words: string }> = {
-  works: { look: WORKING.moves, words: 'works now' },
+  works: { look: cx('bg-[linear-gradient(100deg,var(--timer-works,var(--active-ground))_35%,var(--active-over)_50%,var(--timer-works,var(--active-ground))_65%)]', WORKING.moves), words: 'works now' },
   // At rest it has the ground of where you are, as a Status has. What takes that ground itself sets --resting.
   rests: { look: 'bg-[var(--resting,var(--fill))] text-in-ink-soft', words: 'nobody works on it now' },
   // More colour than a row that waits has, so it can be seen on one.
-  waits: { look: 'bg-in-asks-fill text-in-asks-ink', words: 'waits for you' },
-  done: { look: 'bg-in-done-ground text-in-done-ink', words: 'done' },
+  waits: { look: 'bg-[var(--timer-waits,var(--asks-fill))] text-in-asks-ink', words: 'waits for you' },
+  done: { look: 'bg-[var(--timer-done,var(--done-ground))] text-in-done-ink', words: 'done' },
 };
 // Easier to hit than it looks: the room around it counts too.
 const HIT = 'relative before:absolute before:-inset-in-1 before:content-[""]';
@@ -58,7 +59,7 @@ let shut: (() => void) | null = null;
 
 function Card({ id, button, close, sums }: { id: string; button: RefObject<HTMLElement | null>; close: () => void; sums: Sums }) {
   const ref = useRef<HTMLSpanElement>(null);
-  usePlaced(ref, { button: button.current!, close, still: true }, () => {});
+  usePlaced(ref, { button: button.current!, close, still: true, grows: true }, () => {});
   useEffect(() => {
     // The focus can be anywhere while the pointer opened it. Only the card closes, and not the dialog around it.
     function key(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
@@ -101,6 +102,8 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
     return () => host.removeAttribute('aria-describedby');
   }, [open, host]);
 
+  // In a list to choose from, the whole row is one choice, also on its timer.
+  const chooses = !!host?.matches('[role=option]');
   // Both are cut to whole seconds, so that each beat is one more and none is left out.
   const more = runs ? Math.max(0, Math.floor(Date.now() / 1000) - Math.floor(from / 1000)) : 0;
   const took = worked === null ? null : Math.max(0, Math.floor(worked)) + more, full = took === null ? '?' : duration(took * 1000), text = took === null ? '?' : whole ? full : brief(took);
@@ -109,11 +112,14 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
   const { look, words } = STATE[state], time = took === null ? 'time not known' : `${partly ? 'at least ' : ''}${inFull(took)} worked`;
 
   function press(e: MouseEvent | KeyboardEvent) {
-    // A press on the timer is not one on the link or the row around it.
+    const card = (e.target as Element).closest('[data-slot=in-timer-card]');
+    if (!card && chooses) { close(); return; }
+    // Elsewhere a press on the timer is not one on the link or the row around it.
     e.preventDefault(); e.stopPropagation();
-    if ((e.target as Element).closest('[data-slot=in-timer-card]')) return;
+    if (card) return;
     if (onPress) { close(); onPress(); }
-    else if (open && pressed.current) close();
+    // The pointer opens the card before its first press, which then keeps it open. The focus opens it too, but a key, or a press that a screen reader sends, has to do something at once. Those have no detail.
+    else if (open && (pressed.current || !e.detail)) close();
     else { show(); pressed.current = true; }
   }
   function key(e: KeyboardEvent) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }
@@ -123,7 +129,7 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
 
   return <span ref={me} data-slot="in-timer" data-state={state} role={stop ? 'button' : 'img'} tabIndex={stop ? 0 : undefined} aria-label={[label, time, words].filter(Boolean).join(', ')} aria-expanded={stop && !onPress ? open : undefined} aria-describedby={open && stop ? id : undefined}
     onClick={press} onKeyDown={key} onPointerEnter={enter} onPointerLeave={leave} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(); }} onBlur={close}
-    className={cx('in-timer', WORKING.box, HIT, whole ? WHOLE : BRIEF, onPress ? 'cursor-pointer' : 'cursor-default', look, className)}>
+    className={cx('in-timer', WORKING.box, HIT, whole ? WHOLE : BRIEF, onPress || chooses ? 'cursor-pointer' : 'cursor-default', look, className)}>
     <span aria-hidden data-slot="in-timer-time">{text}</span>
     {open && <Card id={id} button={me} close={close} sums={sumsOf({ worked, partly, parts, together }, more)} />}
   </span>;

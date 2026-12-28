@@ -17,8 +17,8 @@ const ALONE = 'px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_m
 // own measure px-[var(--side)]: the sides of the bands around it, which are others in an aside.
 const IN_LIST = 'col-span-full grid-cols-subgrid px-[var(--side)]';
 // The word of a state stands on something here too: at rest on the ground of the page, and else on more of its colour, as the fill takes most of it away in a dark theme.
-const CURRENT = 'bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)]';
-const OTHER = 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)]';
+const CURRENT = 'bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)] [--timer-waits:var(--ground)]';
+const OTHER = 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]';
 
 /** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
 export function rowLook({ current }: { current?: boolean } = {}): string {

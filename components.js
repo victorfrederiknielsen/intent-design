@@ -4632,8 +4632,10 @@
 	/** The classes of a time in the width of a mark, which Timer has too. */
 	var WORKING = {
 		box: "inline-block shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap tabular-nums",
-		/** A lighter band goes over its ground. */
-		moves: "text-in-active-ink bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none"
+		/** Its ground, with a lighter band in it. */
+		ground: "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)]",
+		/** That band goes over it. */
+		moves: "text-in-active-ink bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none"
 	};
 	var LOOK$16 = "in-working w-[var(--mark)]";
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
@@ -4645,7 +4647,7 @@
 		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-working",
-			className: cx(LOOK$16, WORKING.box, WORKING.moves, className),
+			className: cx(LOOK$16, WORKING.box, WORKING.ground, WORKING.moves, className),
 			role: label ? "img" : void 0,
 			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
@@ -4660,7 +4662,7 @@
 	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
 	var TOP = { popover: "manual" };
 	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-	function usePlaced(ref, { button, align, close, still }, begin) {
+	function usePlaced(ref, { button, align, close, still, grows }, begin) {
 		(0, react.useLayoutEffect)(() => {
 			const el = ref.current, gap = 4;
 			function place() {
@@ -4690,10 +4692,13 @@
 			if (el.showPopover && !el.matches(":popover-open")) el.showPopover();
 			place();
 			begin();
+			const sizes = grows ? new ResizeObserver(place) : null;
+			sizes?.observe(el);
 			document.addEventListener("pointerdown", outside, true);
 			window.addEventListener("resize", place);
 			window.addEventListener("scroll", place, true);
 			return () => {
+				sizes?.disconnect();
 				document.removeEventListener("pointerdown", outside, true);
 				window.removeEventListener("resize", place);
 				window.removeEventListener("scroll", place, true);
@@ -4943,7 +4948,7 @@
 	// src/ui/timer.tsx
 	var STATE = {
 		works: {
-			look: WORKING.moves,
+			look: cx("bg-[linear-gradient(100deg,var(--timer-works,var(--active-ground))_35%,var(--active-over)_50%,var(--timer-works,var(--active-ground))_65%)]", WORKING.moves),
 			words: "works now"
 		},
 		rests: {
@@ -4951,11 +4956,11 @@
 			words: "nobody works on it now"
 		},
 		waits: {
-			look: "bg-in-asks-fill text-in-asks-ink",
+			look: "bg-[var(--timer-waits,var(--asks-fill))] text-in-asks-ink",
 			words: "waits for you"
 		},
 		done: {
-			look: "bg-in-done-ground text-in-done-ink",
+			look: "bg-[var(--timer-done,var(--done-ground))] text-in-done-ink",
 			words: "done"
 		}
 	};
@@ -4972,7 +4977,8 @@
 		usePlaced(ref, {
 			button: button.current,
 			close,
-			still: true
+			still: true,
+			grows: true
 		}, () => {});
 		(0, react.useEffect)(() => {
 			function key(e) {
@@ -5074,18 +5080,24 @@
 			host.setAttribute("aria-describedby", id);
 			return () => host.removeAttribute("aria-describedby");
 		}, [open, host]);
+		const chooses = !!host?.matches("[role=option]");
 		const more = runs ? Math.max(0, Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : 0;
 		const took = worked === null ? null : Math.max(0, Math.floor(worked)) + more, full = took === null ? "?" : duration(took * 1e3), text = took === null ? "?" : whole ? full : brief(took);
 		const stop = host === null && !!(onPress || parts?.length || partly || text !== full);
 		const { look, words } = STATE[state], time = took === null ? "time not known" : `${partly ? "at least " : ""}${inFull(took)} worked`;
 		function press(e) {
+			const card = e.target.closest("[data-slot=in-timer-card]");
+			if (!card && chooses) {
+				close();
+				return;
+			}
 			e.preventDefault();
 			e.stopPropagation();
-			if (e.target.closest("[data-slot=in-timer-card]")) return;
+			if (card) return;
 			if (onPress) {
 				close();
 				onPress();
-			} else if (open && pressed.current) close();
+			} else if (open && (pressed.current || !e.detail)) close();
 			else {
 				show();
 				pressed.current = true;
@@ -5125,7 +5137,7 @@
 				if (e.currentTarget.matches(":focus-visible")) show();
 			},
 			onBlur: close,
-			className: cx("in-timer", WORKING.box, HIT, whole ? WHOLE$1 : BRIEF, onPress ? "cursor-pointer" : "cursor-default", look, className),
+			className: cx("in-timer", WORKING.box, HIT, whole ? WHOLE$1 : BRIEF, onPress || chooses ? "cursor-pointer" : "cursor-default", look, className),
 			children: [/* @__PURE__ */ jsx("span", {
 				"aria-hidden": true,
 				"data-slot": "in-timer-time",
@@ -5609,7 +5621,7 @@
 		});
 	}
 	// src/ui/blocks.tsx
-	var SAID$1 = [
+	var SAID$2 = [
 		["done", "merged"],
 		["open", "open"],
 		["doing", "in progress"],
@@ -5625,7 +5637,7 @@
 	function Blocks({ items, className }) {
 		if (!items.length) return null;
 		const states = items.map(({ state }) => state === "working" ? "doing" : state);
-		const said = SAID$1.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+		const said = SAID$2.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
 		const name = `${items.length} ${items.length === 1 ? "PR" : "PRs"}: ${said.join(", ")}`;
 		return /* @__PURE__ */ jsx("span", {
 			role: "img",
@@ -6060,6 +6072,19 @@
 	var says = (icon, timer) => !!SAYS$2[icon]?.includes(timer.state);
 	/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
 	var FIRST_LINE = "relative h-[1lh] grid-rows-[1lh]";
+	/** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
+	var NEAR = {
+		/** Where you are, also on what waits for you. */
+		on: "[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-waits:var(--ground)]",
+		/** Under the pointer. */
+		over: "part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]",
+		/** Under the pointer, on what waits for you. */
+		asksOver: "part-hover:[--timer-waits:var(--ground)]",
+		/** Where an agent works. */
+		wash: "[--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)]",
+		/** On a band. */
+		band: "[--timer-done:var(--done-fill)]"
+	};
 	/** With a timer, that one knows whether an agent is on it now. */
 	var stateWith = (state, timer) => timer && (state === "working" || state === "running") ? timer.state === "works" ? "working" : "running" : state;
 	/** What stands in front of a step or a pull request. A timer takes the place of the sign, and the word of the sign is still read out when the timer does not say it. quiet: the word stands elsewhere. */
@@ -6171,12 +6196,13 @@
 							role: "option",
 							"aria-selected": i === on,
 							tabIndex: -1,
+							onMouseDown: it.timer ? (e) => e.preventDefault() : void 0,
 							onMouseMove: () => {
 								if (i !== on) setOn(i);
 							},
 							onClick: () => choose(it),
 							"data-slot": "in-menu-item",
-							className: cx(MENU$1.item, i === on && MENU$1.on),
+							className: cx(MENU$1.item, i === on && [MENU$1.on, it.timer && NEAR.on]),
 							children: [
 								it.state || it.timer ? mark(it.state && STEP$1[it.state] || STEP$1.ready, void 0, it.timer ? "self-center" : void 0, it.timer) : /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-menu-mark",
@@ -6366,7 +6392,7 @@
 	}
 	// src/ui/section-bar.tsx
 	/** The classes of a bar, also for one that opens what is under it. */
-	var BAR$3 = "in-bar flex min-h-[var(--bar-height)] flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4 [&:where(.is-one)]:flex-nowrap";
+	var BAR$3 = "in-bar flex min-h-[var(--bar-height)] flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band [--timer-done:var(--done-fill)] px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4 [&:where(.is-one)]:flex-nowrap";
 	var BAR_TITLE = "in-bar-title text-in-small font-semibold text-in-ink [&:where(.is-one>*)]:min-w-0 [&:where(.is-one>*)]:flex-1 [&:where(.is-one>*)]:truncate";
 	var BAR_COUNT = "ml-in-2 font-normal text-in-ink-soft tabular-nums";
 	function SectionBar({ title, count, right, className, children }) {
@@ -6416,7 +6442,7 @@
 	}
 	// src/ui/bar-details.tsx
 	var TURNS$3 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
-	var SUMMARY = "cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
+	var SUMMARY = "cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
 	/** A bar that opens what is under it. */
 	function BarDetails({ title, count, note, open: given, defaultOpen, remember, onToggle, className, children }) {
 		const [kept, keep] = useKept(remember, !!defaultOpen);
@@ -6571,8 +6597,8 @@
 	var ROW$3 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
-	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)]";
-	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]";
+	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)] [--timer-waits:var(--ground)]";
+	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]";
 	/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
 	function rowLook({ current } = {}) {
 		return cx(ROW$3, current ? CURRENT : OTHER$1);
@@ -7427,7 +7453,7 @@
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$1, timed ? "items-baseline" : "items-center", works && "bg-in-active-wash"),
+			className: cx(ROW$1, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR.wash]),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
@@ -7647,7 +7673,7 @@
 	var STEP_LOOK = "in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2 gap-y-in-3 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4";
 	/** The step itself. What waits for you takes the colour itself, and where you are more of it. */
 	function stepLook({ state, current, asks }) {
-		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground"] : current ? "bg-in-band" : state === "working" && "bg-in-active-wash");
+		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? ["bg-in-asks-fill", NEAR.on] : "bg-in-asks-ground"] : current ? ["bg-in-band", NEAR.band] : state === "working" && ["bg-in-active-wash", NEAR.wash]);
 	}
 	var MILESTONE = "in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4";
 	var QUESTION = "in-path-question text-in-small text-in-asks-ink";
@@ -7876,7 +7902,7 @@
 			] : MOMENT$1[k];
 			const at = now || k === "stopped" || k === "you", on = here >= 0, wash = now && (!timer || timer.state === "works");
 			const said = !!timer && (now || k === "next" || !!icon && says(icon, timer)), beside = timer && !said && k !== "done" && icon;
-			const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && "bg-in-active-wash");
+			const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR.wash]);
 			return /* @__PURE__ */ jsxs("li", {
 				"aria-current": i === here ? "step" : void 0,
 				"data-slot": "in-process-step",
@@ -7885,7 +7911,7 @@
 				children: [
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-mark",
-						className: cx(MARK$1, WORD$2[tone], !flat || now || timer ? WIDE$1 : "w-in-4", flat ? "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
+						className: cx(MARK$1, WORD$2[tone], !flat || now || timer ? WIDE$1 : "w-in-4", flat ? timer ? FIRST_LINE : "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
 						children: [timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : now ? within ? /* @__PURE__ */ jsx(Icon, {
 							name: "circle-half",
 							size: 14
@@ -7900,7 +7926,7 @@
 					}),
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-name",
-						className: cx(NAME$2, !flat && (k === "done" ? "font-normal text-in-ink-soft" : "font-medium"), flat && on && !at && !timed && !timer && "@max-in-narrow:sr-only"),
+						className: cx(NAME$2, !flat && (k === "done" ? "font-normal text-in-ink-soft" : "font-medium"), flat && on && !at && !timed && !timers && "@max-in-narrow:sr-only"),
 						children: [
 							beside && /* @__PURE__ */ jsx(Icon, {
 								name: beside,
@@ -8340,6 +8366,12 @@
 		stopped: "square",
 		failed: "circle-alert"
 	};
+	/** What a timer does not say by itself, read out behind it. */
+	var SAID$1 = {
+		done: "Finished",
+		stopped: "Stopped",
+		failed: "Failed"
+	};
 	var LINE$2 = "in-team-line flex min-h-in-control-sm cursor-pointer list-none items-center gap-in-2 py-in-1 text-in-small part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
 	var OTHER = "text-in-ink-soft part-hover:bg-in-hover";
 	var SIDES = "px-[var(--gutter,var(--space-4))]";
@@ -8347,11 +8379,17 @@
 	var UNDER$1 = "in-team-under ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)] border-l border-in-line";
 	var TURNS$2 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
 	function look(x) {
-		if (x.asks) return ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", x.current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"];
-		return x.current ? "bg-in-fill text-in-ink" : OTHER;
+		const near = x.timer && (x.current ? NEAR.on : x.asks ? NEAR.asksOver : NEAR.over);
+		if (x.asks) return [
+			"is-asking text-in-ink part-focus-visible:outline-in-asks-ink",
+			x.current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over",
+			near
+		];
+		return [x.current ? "bg-in-fill text-in-ink" : OTHER, near];
 	}
 	function one(x, within) {
-		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES;
+		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || "idle", icon = TEAM[state] || "circle";
+		const works = x.timer ? x.timer.state === "works" : x.works, held = !!x.timer && !works && (state === "stopped" || state === "failed");
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-team-item",
 			children: [/* @__PURE__ */ jsxs("a", {
@@ -8360,25 +8398,29 @@
 				"data-slot": "in-team-line",
 				className: cx(LINE$2, sides, look(x)),
 				children: [
-					x.works ? /* @__PURE__ */ jsx(Working, {
+					x.timer ? mark([icon, SAID$1[state] || ""], null, "self-center", x.timer, works || !SAID$1[state]) : works ? /* @__PURE__ */ jsx(Working, {
 						label: "Works",
 						since: x.since
 					}) : /* @__PURE__ */ jsx(Icon, {
-						name: TEAM[x.state || "idle"] || "circle",
+						name: icon,
 						size: 14,
 						className: cx(NAV.icon, x.asks && "text-in-asks-icon")
 					}),
-					/* @__PURE__ */ jsx("span", {
+					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-team-title",
 						className: cx("in-team-title min-w-0 flex-1 truncate", x.lead && "font-semibold text-in-ink"),
 						title: typeof x.title === "string" ? x.title : void 0,
-						children: x.title
+						children: [held && /* @__PURE__ */ jsx(Icon, {
+							name: icon,
+							size: 14,
+							className: cx("mr-in-1 inline align-middle", state === "failed" ? "text-in-failed-ink" : "text-in-ink-soft")
+						}), x.title]
 					}),
 					x.asks ? /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-nav-asks",
 						className: NAV.asks,
 						children: x.asks
-					}) : !(x.works && momentOf(x.since) !== null) && x.end && /* @__PURE__ */ jsx("span", {
+					}) : !(works && (x.timer || momentOf(x.since) !== null)) && x.end && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
 						className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "shrink-0"),
 						children: x.end
@@ -8443,6 +8485,11 @@
 	var TEXT$1 = "max-w-[var(--measure)] whitespace-pre-wrap wrap-anywhere";
 	var LINE$1 = "in-flow-line flex min-h-in-control-sm list-none items-center gap-in-2 py-in-1 [&::-webkit-details-marker]:hidden";
 	var OPENS$1 = "cursor-pointer part-hover:bg-in-hover part-hover:text-in-ink part-focus-visible:-outline-offset-2";
+	/** The sign of a helper that did not finish, when it has none of its own, and the word for it. */
+	var HELD = {
+		fail: ["circle-alert", "Failed"],
+		stopped: ["square", "Stopped"]
+	};
 	var TURNS$1 = "[&:where([open])>summary>:last-child]:transform-[rotate(90deg)]";
 	var ICON$1 = "w-[var(--mark)]";
 	/** Everything that happens while an agent works, in one flow, oldest first. */
@@ -8505,18 +8552,23 @@
 		const a = x, inner = a.items && a.items.length ? /* @__PURE__ */ jsx(Flow, {
 			label: a.label || "What the helper does",
 			items: a.items
-		}) : a.body, fail = a.tone === "fail";
-		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : a.now ? "text-in-ink" : "text-in-ink-soft", a.now && "font-medium", inner && OPENS$1);
+		}) : a.body, fail = a.tone === "fail", { timer } = a;
+		const now = timer ? timer.state === "works" : a.now, held = timer && !now && a.tone ? HELD[a.tone] : void 0;
+		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : now ? "text-in-ink" : "text-in-ink-soft", now && "font-medium", inner && [OPENS$1, timer && NEAR.over]);
 		const line = /* @__PURE__ */ jsxs(react.Fragment, { children: [
-			a.now ? mark([WORKS, "Now"], a.since, "mt-0 self-center") : /* @__PURE__ */ jsx(Icon, {
+			timer ? mark(held || ["works", "Now"], null, "self-center", timer) : now ? mark([WORKS, "Now"], a.since, "mt-0 self-center") : /* @__PURE__ */ jsx(Icon, {
 				name: a.icon,
 				size: 14,
 				className: ICON$1
 			}),
-			/* @__PURE__ */ jsx("span", {
+			/* @__PURE__ */ jsxs("span", {
 				"data-slot": "in-flow-title",
 				className: "in-flow-title min-w-0 flex-1 truncate",
-				children: a.title
+				children: [held && /* @__PURE__ */ jsx(Icon, {
+					name: a.icon || held[0],
+					size: 14,
+					className: "mr-in-1 inline align-middle"
+				}), a.title]
 			}),
 			a.meta && /* @__PURE__ */ jsx("span", {
 				"data-slot": "in-row-meta",
@@ -8656,7 +8708,7 @@
 				children: [/* @__PURE__ */ jsx("th", {
 					scope: "row",
 					"data-slot": "in-breakdown-first",
-					className: cx(look(0), "pt-in-2 align-top font-normal", BODY_FIRST, opens && !goes && "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]"),
+					className: cx(look(0), "pt-in-2 align-top font-normal", BODY_FIRST, opens && !goes && "part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]"),
 					style: { "--level": level },
 					children: /* @__PURE__ */ jsxs("div", {
 						"data-slot": "in-breakdown-name",
@@ -9201,7 +9253,7 @@
 		const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
 		if (c.card) return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-board-card",
-			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && "part-hover:bg-in-asks-over"] : c.title && "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]", tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
+			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && ["part-hover:bg-in-asks-over", NEAR.asksOver]] : c.title && ["part-hover:bg-in-hover", NEAR.over], tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
 			children: [
 				(c.over || c.mark) && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-over",
@@ -9307,11 +9359,14 @@
 			id: "tiles",
 			...tiles
 		}] : [], ...lanes], want = chosen === void 0 ? own : chosen;
-		const one = phone ? all.find((l) => l.id === want) || all[0] : void 0, shown = one ? [one] : lanes, timed = all.some((l) => l.took);
-		const under = (l, look) => timed && (l.right || l.took) && /* @__PURE__ */ jsxs("div", {
+		const one = phone ? all.find((l) => l.id === want) || all[0] : void 0, shown = one ? [one] : lanes, timed = all.some((l) => l.took || l.timer);
+		const under = (l, look) => timed && (l.right || l.took || l.timer) && /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-board-under",
 			className: cx(UNDER, look),
-			children: [l.right, boardTime("ran for", l.took, true)]
+			children: [l.right, l.timer ? /* @__PURE__ */ jsx(Timer, {
+				...l.timer,
+				className: cx("ml-auto", l.timer.className)
+			}) : boardTime("ran for", l.took, true)]
 		});
 		function name(l) {
 			const goes = l.href || l.onClick, all = {
@@ -9376,7 +9431,7 @@
 			children: [
 				one && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-pick",
-					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", timed && "flex-wrap"),
+					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", NEAR.band, timed && "flex-wrap"),
 					children: [
 						/* @__PURE__ */ jsx(Select, {
 							className: "min-w-0 flex-1",
@@ -9419,7 +9474,7 @@
 					className: "in-board-wide flex min-w-min flex-[1_0_auto] flex-col",
 					children: [!phone && /* @__PURE__ */ jsx("div", {
 						"data-slot": "in-board-heads",
-						className: "in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band",
+						className: cx("in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band", NEAR.band),
 						style: grid,
 						children: shown.map((l) => /* @__PURE__ */ jsxs("div", {
 							"data-slot": "in-board-head",
@@ -9455,10 +9510,6 @@
 	}
 	// src/ui/contents.tsx
 	var HEAD$1 = "in-contents-head flex items-center justify-between pr-in-2 [&_:where([data-slot=in-iconbtn])]:size-in-6 [&_:where([data-slot=in-iconbtn])]:text-in-ink-soft";
-	var RESTS = {
-		on: "[--resting:var(--ground)]",
-		off: "part-hover:[--resting:var(--ground)]"
-	};
 	var ICONS = "[&>:where(svg)]:mt-in-0.5";
 	/** What a project has, and where each part stands. */
 	function Contents({ groups, label, className }) {
@@ -9489,7 +9540,7 @@
 						current: it.current,
 						asks: !!it.asks,
 						wraps: true
-					}), ICONS, it.timer && !it.asks && RESTS[it.current ? "on" : "off"], it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
+					}), ICONS, (it.timer || it.asks) && (it.current ? NEAR.on : it.asks ? NEAR.asksOver : NEAR.over), it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,

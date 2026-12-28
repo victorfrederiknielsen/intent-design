@@ -21,7 +21,7 @@ export type BarDetailsProps = {
 
 // The sign turns only for its own bar, and not for one inside it that is closed.
 const TURNS = '[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]';
-const SUMMARY = 'cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden';
+const SUMMARY = 'cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden';
 
 /** A bar that opens what is under it. */
 export function BarDetails({ title, count, note, open: given, defaultOpen, remember, onToggle, className, children }: BarDetailsProps) {

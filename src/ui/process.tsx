@@ -4,7 +4,7 @@ import type { IconName } from '../lib/icons';
 import type { Moment } from '../lib/time';
 import type { Tone } from '../lib/tone';
 import { Icon } from './icon';
-import { FIRST_LINE, says } from './mark';
+import { FIRST_LINE, NEAR, says } from './mark';
 import { Timer, type TimerProps, type TimerState } from './timer';
 import { Working } from './working';
 
@@ -34,7 +34,7 @@ export type ProcessStep = {
 export type ProcessProps = {
   steps: readonly ProcessStep[];
   label?: string;
-  /** On one line, with only the names, the rounds and `end`. */
+  /** On one line, with only the names, the rounds and `end`. Where it is narrow, a step that it is not at shows only its mark, except when one of them has a `timer`: then every step keeps its name, and they wrap. */
   line?: boolean;
   /** With `line`, when times can come after the first draw: then every step has room for one from the start, and keeps its name where it is narrow. Of no use once a step has a `timer`. */
   timed?: boolean;
@@ -67,7 +67,7 @@ const STEP = 'relative grid grid-cols-[var(--mark)_minmax(0,1fr)_fit-content(40%
 const line = (first: boolean, last: boolean) => first && last ? 'before:hidden' : cx(first ? 'before:top-in-4' : 'before:top-0', last ? 'before:h-in-4' : 'before:bottom-0');
 const CAME = 'in-process-came col-[2/-1] min-w-0 wrap-anywhere';
 
-// On one line. Where it is narrow, every mark stays and only the step it is at keeps its word, and one with a time or a timer, which says nothing without it.
+// On one line. Where it is narrow, every mark stays and only the step it is at keeps its word, and one with a time, which says nothing without it. With timers every step does, and they go on in a next line.
 const ON_LINE = 'relative flex min-w-0 items-center gap-in-1';
 // own measure @max-[18em]:after:hidden: narrower than this the marks go on in a second row, and a line would lead to nothing.
 const WAY = 'after:h-px after:w-in-3 after:shrink-0 after:bg-in-edge after:content-[""]', SHORT_WAY = '@max-in-narrow:after:w-in-2 @max-[18em]:after:hidden';
@@ -94,10 +94,10 @@ export function Process({ steps, label, line: flat, timed: room, within, again, 
     const at = now || k === 'stopped' || k === 'you', on = here >= 0, wash = now && (!timer || timer.state === 'works');
     // What the timer does not say keeps its word, and what holds the step up its icon too, beside the timer.
     const said = !!timer && (now || k === 'next' || !!icon && says(icon, timer)), beside = timer && !said && k !== 'done' && icon;
-    const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD[tone], 'font-medium'] : 'text-in-ink-soft', i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && 'bg-in-active-wash');
+    const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD[tone], 'font-medium'] : 'text-in-ink-soft', i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ['bg-in-active-wash', NEAR.wash]);
     return <li key={s.id || i} aria-current={i === here ? 'step' : undefined} data-slot="in-process-step" data-state={k} className={look}>
-      <span data-slot="in-process-mark" className={cx(MARK, WORD[tone], !flat || now || timer ? WIDE : 'w-in-4', flat ? 'h-in-4' : [timer ? FIRST_LINE : 'mt-in-0.5 h-in-4', wash ? 'bg-in-active-wash' : 'bg-in-ground'], k === 'next' && !timer && TO_COME)}>{timer ? <Timer {...timer} /> : now ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}{!said && <span data-slot="in-heard" className="in-heard sr-only">{`${timer ? ', ' : ''}${word}: `}</span>}</span>
-      <span data-slot="in-process-name" className={cx(NAME, !flat && (k === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium'), flat && on && !at && !timed && !timer && '@max-in-narrow:sr-only')}>{beside && <Icon name={beside} size={14} className={cx('mr-in-1 inline align-middle', WORD[tone])} />}{s.name}{s.round && <>, round {s.round}</>}{!flat && s.by && <span data-slot="in-process-by" className="in-process-by ml-in-1 text-in-tiny font-normal text-in-ink-soft"> {s.by}</span>}</span>
+      <span data-slot="in-process-mark" className={cx(MARK, WORD[tone], !flat || now || timer ? WIDE : 'w-in-4', flat ? timer ? FIRST_LINE : 'h-in-4' : [timer ? FIRST_LINE : 'mt-in-0.5 h-in-4', wash ? 'bg-in-active-wash' : 'bg-in-ground'], k === 'next' && !timer && TO_COME)}>{timer ? <Timer {...timer} /> : now ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}{!said && <span data-slot="in-heard" className="in-heard sr-only">{`${timer ? ', ' : ''}${word}: `}</span>}</span>
+      <span data-slot="in-process-name" className={cx(NAME, !flat && (k === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium'), flat && on && !at && !timed && !timers && '@max-in-narrow:sr-only')}>{beside && <Icon name={beside} size={14} className={cx('mr-in-1 inline align-middle', WORD[tone])} />}{s.name}{s.round && <>, round {s.round}</>}{!flat && s.by && <span data-slot="in-process-by" className="in-process-by ml-in-1 text-in-tiny font-normal text-in-ink-soft"> {s.by}</span>}</span>
       {timed && <span data-slot="in-process-end" className={cx(END, TIME, i < end ? [TIME_WAY, on && SHORT_TIME_WAY] : LAST_TIME)}>{s.end && <span data-slot="in-heard" className="in-heard sr-only">, </span>}{s.end && <span data-slot="in-process-took" className="in-process-took">{s.end}</span>}</span>}
       {!flat && s.end && <span data-slot="in-process-end" className={cx(END, 'text-right')}>{s.end}</span>}{!flat && s.came && <div data-slot="in-process-came" className={CAME}>{s.came}</div>}
       {!flat && s.back && <div data-slot="in-process-back" className={cx(CAME, 'in-process-back flex gap-in-2 text-in-ink-soft')}><Icon name="undo-2" size={14} className="mt-in-0.5" /><span data-slot="in-process-words">{s.back}</span></div>}

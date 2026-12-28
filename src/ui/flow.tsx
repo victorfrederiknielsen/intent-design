@@ -4,8 +4,9 @@ import type { IconName } from '../lib/icons';
 import type { Moment } from '../lib/time';
 import { Icon } from './icon';
 import { LineNote, type LineNoteProps } from './line-note';
-import { mark, WORKS } from './mark';
+import { mark, NEAR, WORKS, type Sign } from './mark';
 import { TALK } from './talk';
+import type { TimerProps } from './timer';
 
 type Id = { id?: string | number };
 /** What you said. */
@@ -18,11 +19,15 @@ export type FlowNote = Id & { note: ReactNode; tone?: LineNoteProps['tone']; act
 export type FlowAct = Id & {
   icon?: IconName;
   title?: ReactNode;
+  /** Stands at the end. With `timer` it is something else than how long it worked, such as when it was finished. */
   meta?: ReactNode;
-  tone?: 'fail' | null;
-  /** It does this now. */
+  /** `stopped` is for a helper that has a `timer`. */
+  tone?: 'fail' | 'stopped' | null;
+  /** How long a helper worked, in the place of the icon, or the agent itself in the last line. The icon of what stopped or failed then stands before the title. */
+  timer?: TimerProps | null;
+  /** It does this now. Of no use with `timer`. */
   now?: boolean;
-  /** When that began. */
+  /** When that began. Of no use with `timer`. */
   since?: Moment | null;
   open?: boolean;
   /** Opens under it. */
@@ -61,6 +66,8 @@ const TEXT = 'max-w-[var(--measure)] whitespace-pre-wrap wrap-anywhere';
 // What it does is one line, open when you want to see it.
 const LINE = 'in-flow-line flex min-h-in-control-sm list-none items-center gap-in-2 py-in-1 [&::-webkit-details-marker]:hidden';
 const OPENS = 'cursor-pointer part-hover:bg-in-hover part-hover:text-in-ink part-focus-visible:-outline-offset-2';
+/** The sign of a helper that did not finish, when it has none of its own, and the word for it. */
+const HELD: Record<string, Sign> = { fail: ['circle-alert', 'Failed'], stopped: ['square', 'Stopped'] };
 // The sign turns only for its own line, and not for one inside it that is closed.
 const TURNS = '[&:where([open])>summary>:last-child]:transform-[rotate(90deg)]';
 // own measure w-[var(--mark)]: an icon and the time of what works take the same room, so the words behind them stand in one line.
@@ -76,8 +83,10 @@ function item(x: FlowItem, within: boolean, first: boolean) {
   if ('mine' in x && x.mine) return <div data-slot="in-flow-mine" className={cx(MINE, LEFT, RIGHT, !first && 'mt-in-2 border-t')}><div data-slot="in-talk-head" className={TALK.head}><strong data-slot="in-talk-who" className={TALK.who}>You</strong><span data-slot="in-row-meta" className={TALK.when}>{x.when}</span></div>{x.about && <div data-slot="in-talk-about" className={TALK.about}>{x.about}</div>}<p data-slot="in-flow-text" className={TEXT}>{x.text}</p></div>;
   if ('says' in x && x.says) return <div data-slot="in-flow-says" className={cx(SAYS, LEFT, within ? SAYS_SMALL : [SAYS_TEXT, RIGHT])}>{x.says}</div>;
   if ('note' in x && x.note) return <LineNote tone={x.tone || 'info'} action={x.action}>{x.note}</LineNote>;
-  const a = x as FlowAct, inner = a.items && a.items.length ? <Flow label={a.label || 'What the helper does'} items={a.items} /> : a.body, fail = a.tone === 'fail';
-  const look = cx(LINE, LEFT, !within && RIGHT, fail ? 'text-in-failed-ink' : a.now ? 'text-in-ink' : 'text-in-ink-soft', a.now && 'font-medium', inner && OPENS);
-  const line = <>{a.now ? mark([WORKS, 'Now'], a.since, 'mt-0 self-center') : <Icon name={a.icon!} size={14} className={ICON} />}<span data-slot="in-flow-title" className="in-flow-title min-w-0 flex-1 truncate">{a.title}</span>{a.meta && <span data-slot="in-row-meta" className={cx('in-row-meta shrink-0', fail && 'text-in-failed-ink')}>{a.meta}</span>}</>;
+  const a = x as FlowAct, inner = a.items && a.items.length ? <Flow label={a.label || 'What the helper does'} items={a.items} /> : a.body, fail = a.tone === 'fail', { timer } = a;
+  // The timer knows whether it works now. What it cannot say keeps its sign.
+  const now = timer ? timer.state === 'works' : a.now, held = timer && !now && a.tone ? HELD[a.tone] : undefined;
+  const look = cx(LINE, LEFT, !within && RIGHT, fail ? 'text-in-failed-ink' : now ? 'text-in-ink' : 'text-in-ink-soft', now && 'font-medium', inner && [OPENS, timer && NEAR.over]);
+  const line = <>{timer ? mark(held || [WORKS, 'Now'], null, 'self-center', timer) : now ? mark([WORKS, 'Now'], a.since, 'mt-0 self-center') : <Icon name={a.icon!} size={14} className={ICON} />}<span data-slot="in-flow-title" className="in-flow-title min-w-0 flex-1 truncate">{held && <Icon name={a.icon || held[0] as IconName} size={14} className="mr-in-1 inline align-middle" />}{a.title}</span>{a.meta && <span data-slot="in-row-meta" className={cx('in-row-meta shrink-0', fail && 'text-in-failed-ink')}>{a.meta}</span>}</>;
   return inner ? <details open={a.open || undefined} data-slot="in-flow-act" className={cx('in-flow-act text-in-small', TURNS)}><summary data-slot="in-flow-line" className={look}>{line}<Icon name="chevron-right" size={12} className="-ml-in-1 text-in-ink-soft transition-[transform] duration-in-fast ease-[ease]" /></summary>{inner}</details> : <div data-slot="in-flow-act" className="in-flow-act text-in-small"><div data-slot="in-flow-line" className={look}>{line}</div></div>;
 }
