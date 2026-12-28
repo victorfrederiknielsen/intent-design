@@ -53,6 +53,14 @@ git submodule add https://github.com/victorfrederiknielsen/intent-design.git des
 
 Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
 
+Load `system.css` before the CSS of your app:
+
+```html
+<link rel="stylesheet" href="design/system.css"><link rel="stylesheet" href="app.css">
+```
+
+If your app has Tailwind, its classes and those of the parts are in the same layer, and there the later file wins. With `system.css` last, a class such as `max-sm:bg-red-500`, `dark:bg-red-500` or `border-t-4` does nothing on a `Button`.
+
 ### Build it from the source
 
 An app with a build of its own can import the parts from `design/src/index.ts`. The submodule has no `node_modules`, so the app brings what the parts import: React, `clsx` and `tailwind-merge`. Say so in three places, or the build and the types do not find them.
@@ -82,7 +90,7 @@ resolve: {
 }
 ```
 
-Load `design/system.css` with it, which has the classes of the parts.
+Load `design/system.css` with it, which has the classes of the parts. Here too it comes before the CSS of your app: import it first.
 
 ### What is in it
 
@@ -142,7 +150,9 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 
 ### Which CSS wins
 
-The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so it does not matter which file comes first.
+The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
+
+Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep: there the Tailwind of the app makes all the classes, and puts them in order itself.
 
 | Where | What |
 | --- | --- |

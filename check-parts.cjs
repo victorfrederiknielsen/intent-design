@@ -343,14 +343,16 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
         [B + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'], [B + OFF, 'disabled:cursor-wait', 'hover', 'cursor', 'wait'], [B + OFF, 'disabled:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [T + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'],
         [B + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED], [B + ON, 'aria-pressed:border-[#f00]', 'rest', 'borderTopColor', RED], [B + ON, 'aria-pressed:text-[#f00]', 'rest', 'color', RED], [B + ON, 'aria-pressed:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [I + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED],
       ];
+      const others = [['max-sm:bg-[#f00]', 'backgroundColor', RED], ['dark:bg-[#f00]', 'backgroundColor', RED], ['border-t-[7px]', 'borderTopWidth', '7px']];
       const plain = 'bg-[#00f]', [postcss, tailwind] = (await Promise.all([import('postcss'), import('@tailwindcss/postcss')])).map((m) => m.default), src = path.join(__dirname, 'src');
-      const make = async (more) => (await postcss([tailwind({ base: src, optimize: false })]).process(`@layer properties, theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities) source(none);\n${more}\n@source inline("${[...new Set([plain, ...cases.flatMap((c) => c[1].split(' '))])].join(' ')}");`, { from: path.join(src, 'css/app.css') })).css;
+      const make = async (more) => (await postcss([tailwind({ base: src, optimize: false })]).process(`@layer properties, theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities) source(none);\n${more}\n@source inline("${[...new Set([plain, ...others.map((c) => c[0]), ...cases.flatMap((c) => c[1].split(' '))])].join(' ')}");`, { from: path.join(src, 'css/app.css') })).css;
       const system = fs.readFileSync(path.join(__dirname, 'system.css'), 'utf8'), own = await make(''), whole = await make(`@import './names.css';\n@source '../ui/*.tsx';`), rest = postcss.parse(system); rest.nodes = rest.nodes.filter((r) => !(r.nodes && r.name === 'layer' && r.params === 'utilities'));
       const draw = `h('div', { style: { padding: 40, display: 'grid', gap: 20, justifyItems: 'start' } }, ${[...cases, [B, plain]].map(([x, c]) => `h(${x} className: '${c}' }, 'word')`).join()}, ${cases.map(([x, c]) => `h(${x} 'data-more': '${c}' }, 'word')`).join()})`;
+      const load = (p, css) => p.evaluate((l) => { for (const e of document.querySelectorAll('link[rel=stylesheet][href*="system.css"]')) e.disabled = true; for (const c of [...l, '* { transition: none !important; }']) document.head.appendChild(document.createElement('style')).textContent = c }, css);
       for (const [way, css] of [['system.css, then the app', [system, own]], ['the app, then system.css', [own, system]], ['built from the source with the app', [rest.toString(), whole]]]) {
         const p = await open(draw, 1200, null, { viewport: { width: 1200, height: 3600 } });
         // The classes in data-more get there without cx, so only their weight and order count.
-        await p.evaluate((l) => { for (const e of document.querySelectorAll('link[rel=stylesheet][href*="system.css"]')) e.disabled = true; for (const c of [...l, '* { transition: none !important; }']) document.head.appendChild(document.createElement('style')).textContent = c; for (const e of document.querySelectorAll('[data-more]')) e.className += ' ' + e.dataset.more; }, css);
+        await load(p, css); await p.evaluate(() => { for (const e of document.querySelectorAll('[data-more]')) e.className += ' ' + e.dataset.more; });
         const all = await p.$$('#t > div > *'); is(`${way}: every one is drawn`, all.length, 2 * cases.length + 1);
         for (const [i, e] of all.entries()) {
           if (i === cases.length) { const before = await p.look(e); await e.hover(); is(`${way}: a class without a state is for rest, and the hover of the part comes over it`, [before, await p.look(e)], [BLUE, await p.token('press-over')]); continue; }
@@ -360,6 +362,12 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
           const got = await p.look(e, css); is(`${way}${i > cases.length ? ', not merged' : ''}: ${x.replace('{', '')} ${c}, ${state}`, want === '9px' ? got.includes(want) && got.includes(RED) : got, want === '9px' ? true : want);
           if (state === 'press') await p.mouse.up(); await p.mouse.move(0, 0);
         }
+        await p.context().close();
+      }
+      // A class with a condition, or for one side, weighs as much as the one of the part, so the later one wins. That is why system.css loads before the CSS of an app. One Tailwind for all, as in an installed copy, puts them in order itself.
+      for (const [way, css] of [['system.css, then the app', [system, own]], ['one Tailwind for all', [rest.toString(), whole]]]) {
+        const p = await open(`h('div', null, ${others.map(([c]) => `h(${B} className: '${c}' }, 'word')`).join()})`, 390, null, { colorScheme: 'dark' }); await load(p, css);
+        for (const [i, e] of (await p.$$('#t button')).entries()) is(`${way}: ${others[i][0]} on a narrow, dark screen`, await p.look(e, others[i][1]), others[i][2]);
         await p.context().close();
       }
       // A tap leaves the hover on a phone. The part shows it. The hover: of an app does not, so there its class for rest stays.

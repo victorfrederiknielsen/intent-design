@@ -11,7 +11,7 @@ const parts = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).sor
 const from = fileURLToPath(at('src/css/tailwind.css')), classes = (await postcss([tailwind({ base: fileURLToPath(at('src')), optimize: false })]).process(read('src/css/tailwind.css'), { from })).css;
 const made = {
   'components.js': [await build({ logLevel: 'warn' })].flat()[0].output[0].code,
-  // The order of the layers comes first, so it does not matter where in this file, or in which file of an app, a layer is filled. What stands in no layer wins from all of them:
+  // The order of the layers comes first, so a layer keeps its place wherever it is filled. Within a layer the later file wins, so an app loads this one before its own CSS. What stands in no layer wins from all of them:
   // the values of the theme, and the CSS of the parts that have no classes yet. That CSS won from what a page says of every element before, and it still does.
   // The helpers for a page can change how a part stands in it, so they come last.
   'system.css': `/* Built from src/ with \`npm run build\`. Do not change it here. */\n@layer properties, theme, base, components, utilities;\n${[...['src/css/theme.css', 'src/css/base.css'].map(read), classes, ...['src/css/shared.css', ...parts, 'src/css/page.css'].map(read)].join('\n')}`,
