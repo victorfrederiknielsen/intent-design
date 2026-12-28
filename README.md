@@ -60,6 +60,7 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
 | `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
 | `check.mjs`, `check-registry.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
+| `check-pictures.mjs` | Compares two versions of the guide, by picture and by computed style. Not a part of `npm run check` |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
 `Dialog`, `Menu`, `Popover` and `Palette` are drawn in place when you give them only their content, as the guide does. They become real when an app controls them:
@@ -95,6 +96,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
 - A part is a file in `src/ui`, with types for what it takes and its CSS beside it. CSS that more than one part needs goes in `src/css/shared.css`.
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network.
+- After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
 
 ```sh

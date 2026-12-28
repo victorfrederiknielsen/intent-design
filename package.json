@@ -8,6 +8,7 @@
     "build": "node build.mjs",
     "types": "tsc",
     "check:install": "node check-install.mjs",
+    "check:pictures": "node check-pictures.mjs",
     "check": "tsc && node build.mjs --check && node check.mjs && node check-registry.mjs && node check-parts.cjs && node check-pages.cjs && node check-keys.cjs"
   },
   "devDependencies": {
