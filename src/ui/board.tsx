@@ -5,7 +5,7 @@ import { usePhone } from '../lib/phone';
 import type { Moment } from '../lib/time';
 import { BarDetails } from './bar-details';
 import { Blocks, type BlockState } from './blocks';
-import { Icon } from './icon';
+import { IconButton } from './button';
 import { mark, STEP, type Sign, type StepState } from './mark';
 import { Plan, type Ticket } from './plan';
 import { SectionBar } from './section-bar';
@@ -124,7 +124,7 @@ export function Board({ lanes, tiles: given, prs, chosen, onChoose, pick }: Boar
   }
   return <div ref={box} className="in-board" onKeyDown={key} onFocus={(e: FocusEvent<HTMLElement>) => { held.current = (e.target as HTMLElement).dataset.card || null; }} onBlur={(e) => { if (e.target.isConnected) held.current = null; }}>
     {one && <div className="in-board-pick"><Select label={pick || 'Show'} value={one.id} onChange={(e) => { setOwn(e.target.value); onChoose?.(e.target.value); }} options={all.map((l) => ({ value: l.id, label: l.title + (l.asks ? ', needs you' : '') }))} />
-      {!timed && one.right}{(one.href || one.onClick) && <a {...follow(one, one.onClick)} className="in-iconbtn" aria-label={`Open ${one.title}`} title={`Open ${one.title}`}><Icon name="arrow-right" /></a>}{under(one)}</div>}
+      {!timed && one.right}{(one.href || one.onClick) && <IconButton {...follow(one, one.onClick)} icon="arrow-right" label={`Open ${one.title}`} />}{under(one)}</div>}
     {!phone && tiles && <section aria-label={tiles.title} data-lane="tiles"><SectionBar title={tiles.title} /><ol className="in-board-tiles">{tiles.items.map((i, n) => <Item key={i.id || n} item={i} prs={prs} />)}</ol></section>}
     <div className="in-board-wide">
       {!phone && <div className={cx('in-board-heads', timed && 'has-times')} style={grid}>{shown.map((l) => <div key={l.id} className={cx('in-board-head', !given && 'is-lane')}><h2>{name(l)}</h2>{timed ? under(l) : l.right}</div>)}</div>}

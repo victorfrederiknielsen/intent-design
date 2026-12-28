@@ -47,3 +47,7 @@ SOFTWARE.
 ---
 
 The marks of Linear and GitHub in components.js and src/ui/source.tsx are from Simple Icons (https://simpleicons.org), given to the public domain under CC0 1.0. The marks themselves belong to their owners and only say where a text is kept.
+
+---
+
+components.js holds clsx (https://github.com/lukeed/clsx, Copyright (c) Luke Edwards) and tailwind-merge (https://github.com/dcastil/tailwind-merge, Copyright (c) 2021 Dany Castillo). system.css holds what Tailwind CSS (https://tailwindcss.com, Copyright (c) Tailwind Labs, Inc.) makes. All three are under the MIT License, whose text is above.

@@ -239,7 +239,7 @@ var RULES = [
     ['It answers your hand', 'A control rises to the pointer and sinks when you press it. Try it. What has nothing to press never reacts, so whatever moves under your pointer is worth pressing.', function () { return row(B('Accept design'), E('Switch', {}, 'Start agents when a step becomes ready'), E('Segmented', { label: 'Show', options: ['Now', 'Next', 'Later'] })); }],
     ['The larger, the rounder', 'A menu or a dialog is there for your hand too, so it is rounded, and it lies highest. A corner inside another one is smaller. A circle is only ever a mark in front of a name, such as a step that is ready.', function () { return h('div', { className: 'x-float' }, E('Menu', { label: 'Project', items: [{ label: 'Now', checked: true }, { label: 'Next', checked: false }, '-', { label: 'Copy brief', icon: 'copy' }] })); }]],
   yes: ['Make a button look like a button.', function () { return pad(B('Start work')); }],
-  no: ['Make a fact look like a button.', function () { return pad(h('span', { className: 'in-btn in-btn-md in-btn-default' }, 'Last checked 2m ago')); }] },
+  no: ['Make a fact look like a button.', function () { return pad(h('span', { className: Intent.buttonLook() }, 'Last checked 2m ago')); }] },
 { id: 'any-theme', t: 'The same in any theme', g: 'It feels like one place, whatever its colours.',
   why: 'Colours are taste, and taste changes. How far a hint steps back from the text is not taste. That stays.',
   parts: [

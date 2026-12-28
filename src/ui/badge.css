@@ -1,7 +1,0 @@
-.in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
-.in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
-.in-badge-running { border-color: var(--active-line); background: var(--active-wash); color: var(--active-ink); }
-.in-badge-done { border-color: var(--done-line); background: var(--done-wash); color: var(--done-ink); }
-.in-badge-you { border-color: var(--asks-line); background: var(--asks-wash); color: var(--asks-ink); }
-.in-badge-fail { border-color: var(--failed-line); background: var(--failed-wash); color: var(--failed-ink); }
-.in-badge > .in-working { line-height: inherit; }

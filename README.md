@@ -6,7 +6,7 @@ Read the guide at <https://victorfrederiknielsen.github.io/intent-design/>, or o
 
 ## Install a part
 
-For an app with its own toolchain, React and TypeScript. The [shadcn](https://ui.shadcn.com/docs/cli) command copies a part into it, with its styles and the parts it needs. Then the copy is yours.
+For an app with its own toolchain, React, TypeScript and [Tailwind](https://tailwindcss.com/docs/installation) 4.3 or newer. The [shadcn](https://ui.shadcn.com/docs/cli) command copies a part into it, with its styles and the parts it needs. Then the copy is yours.
 
 ```sh
 npx shadcn@latest add https://victorfrederiknielsen.github.io/intent-design/r/button.json
@@ -19,13 +19,18 @@ import { Button } from '@/components/intent/button'
 The page of each part in the guide has its command. Output, Diff and Icon have no page: they are `output` and `icon`.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
-- **Tailwind** is not needed, and does no harm. The styles are plain CSS that names only its own classes. They win from a utility class on the same part, so change the CSS of your copy instead.
+- **Tailwind** is needed: the parts get their look from its classes, one part after the other. The command writes the names for our values in your page styles, in `@theme inline`, and the states of our parts, as `@custom-variant`. Each name has `in-` in front, such as `bg-in-fill` or `p-in-2`, and each state `part-`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind, without `layer(...)`, as Tailwind allows no `@custom-variant` in a layer.
+- **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names, and all of `NAMES`: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. A part that still has a `.css` with rules in no layer is not there yet: change the CSS of your copy instead.
+- **Your own state wins too:** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-pressed:` win from everything that the part says of the same property in any state. So `hover:bg-red-600` also holds while it is pressed, until you give `active:` too, and on a disabled button, unless you write `enabled:hover:`.
+- **A class without a state is for rest.** With only `bg-red-500` the part's own hover still comes under the pointer. Give both: `bg-red-500 hover:bg-red-600`. On a touch screen `hover:` does nothing, so after a tap it stays `bg-red-500`. A `dark:` that goes by a class, as shadcn writes it, weighs as much as a state and does hold under the pointer, so there give `dark:hover:` too.
+- **Page styles:** put what you say of every `button` or `a` in `@layer base`, as Tailwind does. CSS in no layer wins from every class. Preflight may be on or off.
+- **The CSS files** of the parts name their layer themselves, so import them without `layer(...)`.
 - **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page, and `--in-mono` in `theme.css` is the one for code.
 - **Light or dark:** as `color-scheme` on your page says, or the class or `data-theme` `dark`.
 - **On a server**, as in Next.js, each part can be drawn. A `Markdown` with `html` gets its words in the browser, as only that can read them.
 - **What changed since:** add `--diff` to the command, and it shows how your copy differs.
 
-The command needs a `components.json`. An app with Tailwind gets one from `npx shadcn@latest init`. Without Tailwind, write this one, and let `@/` point to `src/` in `tsconfig.json` and `vite.config.ts`. When your `tsconfig.json` only refers to others, as in a new Vite app, write `paths` in it as well: the command reads no other, and else makes a folder with the name `@`.
+The command needs a `components.json`. You get one from `npx shadcn@latest init`. Or write this one, and let `@/` point to `src/` in `tsconfig.json` and `vite.config.ts`. When your `tsconfig.json` only refers to others, as in a new Vite app, write `paths` in it as well: the command reads no other, and else makes a folder with the name `@`.
 
 ```json
 {
@@ -46,7 +51,48 @@ Add this repository as a submodule, so the app stays on a version until you move
 git submodule add https://github.com/victorfrederiknielsen/intent-design.git design
 ```
 
-Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step for that. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
+Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
+
+Load `system.css` before the CSS of your app:
+
+```html
+<link rel="stylesheet" href="design/system.css"><link rel="stylesheet" href="app.css">
+```
+
+If your app has Tailwind, its classes and those of the parts are in the same layer, and there the later file wins. With `system.css` last, a class such as `max-sm:bg-red-500`, `dark:bg-red-500` or `border-t-4` does nothing on a `Button`.
+
+### Build it from the source
+
+An app with a build of its own can import the parts from `design/src/index.ts`. The submodule has no `node_modules`, so the app brings what the parts import: React, `clsx` and `tailwind-merge`. Say so in three places, or the build and the types do not find them.
+
+```sh
+npm install clsx@^2.1.1 tailwind-merge@^3.7.0
+```
+
+```ts
+// vite.config.ts
+resolve: {
+  alias: { '@design': fileURLToPath(new URL('./design/src/index.ts', import.meta.url)) },
+  dedupe: ['react', 'react-dom', 'clsx', 'tailwind-merge'],
+}
+```
+
+```json
+// tsconfig.json, in compilerOptions
+"paths": {
+  "@design": ["./design/src/index.ts"],
+  "react": ["./node_modules/@types/react"],
+  "react/*": ["./node_modules/@types/react/*"],
+  "react-dom": ["./node_modules/@types/react-dom"],
+  "react-dom/*": ["./node_modules/@types/react-dom/*"],
+  "clsx": ["./node_modules/clsx"],
+  "tailwind-merge": ["./node_modules/tailwind-merge"]
+}
+```
+
+Load `design/system.css` with it, which has the classes of the parts. Here too it comes before the CSS of your app: import it first.
+
+### What is in it
 
 | File | What it holds |
 | --- | --- |
@@ -54,12 +100,14 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `system.css` | The same relations as CSS, and the look of every part, built from `src/`. Do not change it by hand |
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
 | `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
+| `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme and the states of a part, and the same for `tailwind-merge` |
+| `src/css/tailwind.css` | What Tailwind reads to make the classes in `system.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
 | `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
 | `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
 | `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
-| `check.mjs`, `check-registry.mjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
+| `check.mjs`, `check-registry.mjs`, `check-classes.mjs`, `check-parts.cjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `check-pictures.mjs` | Compares two versions of the guide, by picture and by computed style. Not a part of `npm run check` |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
 
@@ -94,10 +142,46 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
-- A part is a file in `src/ui`, with types for what it takes and its CSS beside it. CSS that more than one part needs goes in `src/css/shared.css`.
-- After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network.
+- A part is a file in `src/ui`, with types for what it takes. Its look is in Tailwind classes. Only what a class cannot do is in a CSS file beside it. The parts that are not converted yet have all of it there. CSS that more than one part needs goes in `src/css/shared.css`.
+- After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps, with and without preflight, and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network. With `-- --copy` it needs only npm, and copies the files without the shadcn command.
 - After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
+- A new value in `theme.css` gets a name in `names.css`, and in `names.ts` if it is not a colour. The check fails when one is missing.
+
+### Which CSS wins
+
+The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
+
+Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep: there the Tailwind of the app makes all the classes, and puts them in order itself.
+
+| Where | What |
+| --- | --- |
+| no layer | The values of the theme, and the CSS of parts that are not converted yet |
+| `utilities` | The classes in the parts |
+| `components` | What a class cannot do. In an installed copy also what puts an element back, before its classes |
+| `base` | `base.css`: what an element is before a part styles it |
+
+CSS in no layer wins from every class. While old CSS is there, that is what we want: `.in-bar .in-iconbtn` still changes the button in a bar. It is safe because `base.css` is in a layer, and every other rule in no layer names a part. The check fails on one that does not.
+
+### Convert a part to classes
+
+1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A relation without a name goes between brackets: `h-[calc(var(--unit)*5)]`. Never a fixed colour.
+2. Write each class whole. Tailwind reads the source as text, so it does not find `bg-in-${tone}`. Use an object with a string for each tone, as `badge.tsx` does.
+3. Join with `cx`, and put `className` last.
+4. Give each element that the part draws a `data-slot` with its old class name: `data-slot="in-badge"`. It stays the same, as apps select it, and an installed copy needs it to put the element back first.
+5. Keep the old class name too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
+6. Look for CSS of other parts that names yours. In no layer it now also wins where it lost before, such as from a `:hover`. A rule in your CSS for a part that is not converted has to go to the CSS of that part, as `.in-badge > .in-working` did.
+7. Keep each state exactly:
+   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-active:`, `part-focus-visible:`, `part-disabled:`, `part-aria-pressed:`. Then the `hover:` of an app wins from it. The check fails on a bare `hover:` and on `[&:hover]:` in a part.
+   - `part-hover:` is a plain `:hover`, also after a tap. What moves asks for a pointer: `part-can-hover:part-hover:`. What a disabled one does not do: `part-not-disabled:part-hover:`. These two only narrow a state, and `cx` does not see them, so give a property one class for each state.
+   - `group-hover:` and `peer-hover:` ask for a pointer too. The plain ones are `group-part-hover:` and `peer-part-hover:`, also with a name: `group-part-hover/row:`.
+   - Another state is one more line in `names.css`, `part-` and the word of Tailwind for it.
+   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: `disabled`, `aria-pressed`, `hover`, `focus-visible`, `active`. So the hover wins from what is on. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
+   - A transition needs `ease-[ease]`, as Tailwind has another curve. To move, use `transform-[...]`: `translate-y-*` is another property, and the transition has to name it.
+   - To end without a shadow, write `[box-shadow:none]`. `shadow-none` is a shadow that cannot be seen, and it jumps halfway through the transition. Between two shadows it is the other way round: both have to be a `shadow-...`, as Tailwind puts four empty ones in front.
+8. What a class cannot do, such as `@keyframes`, a container query or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
+   There it loses from the classes of a part inside yours: `.in-bar .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
+9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 
 ```sh
 npm install && npx playwright install chromium

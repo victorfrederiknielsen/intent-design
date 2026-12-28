@@ -288,6 +288,93 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const rest = await look(); await p.hover('.in-iconbtn'); await p.waitForTimeout(250); const over = await look();
       is('An icon button lies flat and does not move', [rest.slice(0, 2), over.slice(0, 2)], [['none', 'none'], ['none', 'none']]); is('It has a ground only under the pointer', [rest[2], over[2] === rest[2]], ['rgba(0, 0, 0, 0)', false]);
     },
+    async () => {
+      // Everything that a Button, a TextButton and an IconButton say with a class, in each state. The same as they had in CSS.
+      const all = `h('div', { style: { padding: 40 } }, ...['default', 'outline', 'ghost'].flatMap((variant) => [{}, { disabled: true }, { 'aria-pressed': true }, { href: '#x' }].map((more, i) => h(Intent.Button, { key: variant + i, variant, ...more }, variant))), h(Intent.TextButton, null, 'text'), h(Intent.TextButton, { disabled: true }, 'text'), h(Intent.IconButton, { icon: 'copy', label: 'icon' }))`;
+      const under = { default: 'press-over', outline: 'raised-over', ghost: 'fill' }, rest = { default: 'press', outline: 'raised', ghost: 'hover' };
+      for (const colorScheme of ['light', 'dark']) for (const touch of [false, true]) {
+        const p = await open(all, 1200, null, { colorScheme, hasTouch: touch, isMobile: touch }), where = `${colorScheme}${touch ? ', touch' : ''}`; if (colorScheme === 'dark') await p.addStyleTag({ content: ':root { color-scheme: dark; --ground: #09090b; --ink: #fafafa; }' });
+        await p.addStyleTag({ content: '* { transition: none !important; }' });
+        const value = (css, v) => p.evaluate(([css, v]) => { const e = document.querySelector('#t > div').appendChild(document.createElement('i')); e.style[css] = v; const c = getComputedStyle(e)[css]; e.remove(); return c; }, [css, v]);
+        const token = (v) => value('backgroundColor', `var(--${v})`), real = (s) => s.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x !== 'rgba(0, 0, 0, 0) 0px 0px 0px 0px').join(', '), shadow = async (v) => real(await value('boxShadow', v));
+        const see = async (e) => { const l = await e.evaluate((x) => { const c = getComputedStyle(x); return [c.backgroundColor, c.boxShadow, c.transform === 'none' ? 0 : new DOMMatrix(c.transform).f, c.borderTopColor, c.color, c.opacity, c.cursor]; }); l[1] = real(l[1]); return l; };
+        const cdp = await p.context().newCDPSession(p); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+        const { root } = await cdp.send('DOM.getDocument', { depth: 0 }), { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '#t :is(button, a)' }), force = (...l) => Promise.all(nodeIds.map((nodeId) => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: l })));
+        const [up, high, ring, active, activeInk] = [await shadow('var(--shadow-raised)'), await shadow('var(--shadow-lifted)'), await shadow('inset 0 0 0 1px var(--active)'), await token('active'), await token('active-ink')], buttons = await p.$$('#t .in-btn');
+        for (const [state, l] of [['rest', []], ['hover', ['hover']], ['pressed', ['hover', 'active']], ['pressed with a key', ['active']]]) {
+          await force(...l); const over = l.includes('hover'), down = l.includes('active');
+          for (const [i, e] of buttons.entries()) {
+            const variant = ['default', 'outline', 'ghost'][Math.floor(i / 4)], kind = ['', 'disabled', 'on', 'a link'][i % 4], off = kind === 'disabled', on = kind === 'on', [bg, box, y, line, ink, opacity, cursor] = await see(e);
+            is(`${variant} ${kind}, ${state}, ${where}`, [bg, box, y, opacity, cursor], [await token(over && !off ? under[variant] : rest[variant]), down && !off ? 'none' : over && !off && !touch ? high : off ? 'none' : on ? ring : up, off ? 0 : down ? 1 : over && !touch ? -1 : 0, off ? '0.5' : '1', off ? 'default' : 'pointer']);
+            if (on) is(`${variant} on, ${state}, ${where}, has the colour of what is chosen`, [line, ink], [active, activeInk]);
+          }
+          const words = await p.$$('#t .in-textbtn'), line = (e) => e.evaluate((x) => { const c = getComputedStyle(x); return [c.color, c.textDecorationLine, c.textDecorationThickness, c.textUnderlineOffset, c.opacity]; });
+          for (const [i, e] of words.entries()) is(`TextButton ${i ? 'disabled' : ''}, ${state}, ${where}`, await line(e), [await token(over ? 'ink' : 'ink-soft'), 'underline', over ? '2px' : 'auto', '3px', i ? '0.5' : '1']);
+          is(`IconButton, ${state}, ${where}`, (await see(await p.$('#t .in-iconbtn')))[0], down ? await token('lit-over') : over ? await token('fill') : 'rgba(0, 0, 0, 0)');
+        }
+      }
+    },
+    async () => {
+      // Two shadows that do not fit each other change at once, halfway. So each one has to be on its way after a fifth of the time.
+      const p = await open(`h('div', { style: { padding: 40 } }, h(Intent.Button, null, 'a'), h(Intent.Button, { variant: 'outline', 'aria-pressed': true }, 'b'))`), cdp = await p.context().newCDPSession(p); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+      // Slow, so that none is over before it is looked at.
+      await p.addStyleTag({ content: '#t button { transition-duration: 30s !important; }' });
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 }), { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '#t button' }), shadows = () => p.$$eval('#t button', (l) => l.map((e) => getComputedStyle(e).boxShadow)); let from = await shadows();
+      for (const [name, l] of [['rises', ['hover']], ['sinks', ['hover', 'active']], ['comes back', ['hover']], ['lies down', []]]) {
+        for (const nodeId of nodeIds) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: l });
+        await p.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 6000; })); const half = await shadows(); await p.evaluate(() => document.getAnimations().forEach((a) => a.finish())); const to = await shadows();
+        is(`The shadow of a button moves when it ${name}, also of one that is on`, half.map((s, i) => s !== from[i] && s !== to[i]), [true, true]); from = to;
+      }
+    },
+    async () => {
+      const p = await open(`h('div', null, h(Intent.Button, { className: 'px-in-2 bg-in-hover text-in-tiny mine' }, 'a'), h(Intent.Badge, { tone: 'done', className: 'bg-in-hover' }, 'b'), h(Intent.IconButton, { icon: 'copy', label: 'c', href: '#c', className: 'h-in-control' }), h(Intent.TextButton, { href: '#d' }, 'd'), h('span', { className: Intent.buttonLook({ size: 'sm' }) }, 'e'))`);
+      is('A class that an app gives wins from the one of the part', await p.$$eval('#t .in-btn, #t .in-badge, #t .in-iconbtn', (l) => { const v = (s) => { const e = document.body.appendChild(document.createElement('i')); e.style.cssText = `display: block; width: var(--${s}); background: var(--${s}); font-size: var(--${s})`; const c = getComputedStyle(e), r = { w: c.width, b: c.backgroundColor, f: c.fontSize }; e.remove(); return r; }, c = l.map((e) => getComputedStyle(e)); return [c[0].paddingLeft === v('space-2').w, c[0].backgroundColor === v('hover').b, c[0].fontSize === v('tiny').f, l[0].classList.contains('mine'), c[1].backgroundColor === v('hover').b, c[2].height === v('control').w]; }), Array(6).fill(true));
+      is('With an address they are links', await p.$$eval('#t > div > *', (l) => l.map((e) => [e.tagName, e.getAttribute('type'), e.dataset.slot ?? null].join())), ['BUTTON,button,in-btn', 'SPAN,,in-badge', 'A,,in-iconbtn', 'A,,in-textbtn', 'SPAN,,']);
+      is('What looks as a small Button is as high as one', await p.$eval('#t > div > :last-child', (e) => e.offsetHeight), 32);
+    },
+    async () => {
+      // What an app says of a state wins from what the part says of it, under a real pointer and keys. In each way that the CSS gets there, and also where nobody merged the classes.
+      const RED = 'rgb(255, 0, 0)', BLUE = 'rgb(0, 0, 255)', B = `Intent.Button, {`, I = `Intent.IconButton, { icon: 'copy', label: 'i',`, T = `Intent.TextButton, {`, ON = ` 'aria-pressed': true,`, OFF = ` disabled: true,`;
+      const cases = [
+        ...['default', 'outline', 'ghost'].flatMap((v) => [[`${B} variant: '${v}',`, 'bg-[#00f] hover:bg-[#f00]', 'hover', 'backgroundColor', RED], [`${B} variant: '${v}',`, 'active:bg-[#f00]', 'press', 'backgroundColor', RED]]),
+        [B, 'hover:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [B, 'hover:transform-[translateX(9px)]', 'hover', 'transform', 'matrix(1, 0, 0, 1, 9, 0)'], [B, 'active:shadow-[0_0_0_9px_#f00]', 'press', 'boxShadow', '9px'], [B, 'active:transform-[translateX(9px)]', 'press', 'transform', 'matrix(1, 0, 0, 1, 9, 0)'],
+        [I, 'hover:bg-[#f00]', 'hover', 'backgroundColor', RED], [I, 'active:bg-[#f00]', 'press', 'backgroundColor', RED], [T, 'hover:text-[#f00]', 'hover', 'color', RED], [T, 'hover:decoration-[7px]', 'hover', 'textDecorationThickness', '7px'],
+        ...[B, I, T].map((x) => [x, 'focus-visible:outline-[#f00]', 'focus', 'outlineColor', RED]),
+        [B + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'], [B + OFF, 'disabled:cursor-wait', 'hover', 'cursor', 'wait'], [B + OFF, 'disabled:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [T + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'],
+        [B + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED], [B + ON, 'aria-pressed:border-[#f00]', 'rest', 'borderTopColor', RED], [B + ON, 'aria-pressed:text-[#f00]', 'rest', 'color', RED], [B + ON, 'aria-pressed:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [I + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED],
+      ];
+      const others = [['max-sm:bg-[#f00]', 'backgroundColor', RED], ['dark:bg-[#f00]', 'backgroundColor', RED], ['border-t-[7px]', 'borderTopWidth', '7px']];
+      const plain = 'bg-[#00f]', [postcss, tailwind] = (await Promise.all([import('postcss'), import('@tailwindcss/postcss')])).map((m) => m.default), src = path.join(__dirname, 'src');
+      const make = async (more) => (await postcss([tailwind({ base: src, optimize: false })]).process(`@layer properties, theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities) source(none);\n${more}\n@source inline("${[...new Set([plain, ...others.map((c) => c[0]), ...cases.flatMap((c) => c[1].split(' '))])].join(' ')}");`, { from: path.join(src, 'css/app.css') })).css;
+      const system = fs.readFileSync(path.join(__dirname, 'system.css'), 'utf8'), own = await make(''), whole = await make(`@import './names.css';\n@source '../ui/*.tsx';`), rest = postcss.parse(system); rest.nodes = rest.nodes.filter((r) => !(r.nodes && r.name === 'layer' && r.params === 'utilities'));
+      const draw = `h('div', { style: { padding: 40, display: 'grid', gap: 20, justifyItems: 'start' } }, ${[...cases, [B, plain]].map(([x, c]) => `h(${x} className: '${c}' }, 'word')`).join()}, ${cases.map(([x, c]) => `h(${x} 'data-more': '${c}' }, 'word')`).join()})`;
+      const load = (p, css) => p.evaluate((l) => { for (const e of document.querySelectorAll('link[rel=stylesheet][href*="system.css"]')) e.disabled = true; for (const c of [...l, '* { transition: none !important; }']) document.head.appendChild(document.createElement('style')).textContent = c }, css);
+      for (const [way, css] of [['system.css, then the app', [system, own]], ['the app, then system.css', [own, system]], ['built from the source with the app', [rest.toString(), whole]]]) {
+        const p = await open(draw, 1200, null, { viewport: { width: 1200, height: 3600 } });
+        // The classes in data-more get there without cx, so only their weight and order count.
+        await load(p, css); await p.evaluate(() => { for (const e of document.querySelectorAll('[data-more]')) e.className += ' ' + e.dataset.more; });
+        const all = await p.$$('#t > div > *'); is(`${way}: every one is drawn`, all.length, 2 * cases.length + 1);
+        for (const [i, e] of all.entries()) {
+          if (i === cases.length) { const before = await p.look(e); await e.hover(); is(`${way}: a class without a state is for rest, and the hover of the part comes over it`, [before, await p.look(e)], [BLUE, await p.token('press-over')]); continue; }
+          const [x, c, state, css, want] = cases[i % (cases.length + 1)], box = await e.boundingBox();
+          if (state === 'focus') { await e.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); } else if (state !== 'rest') await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          if (state === 'press') await p.mouse.down();
+          const got = await p.look(e, css); is(`${way}${i > cases.length ? ', not merged' : ''}: ${x.replace('{', '')} ${c}, ${state}`, want === '9px' ? got.includes(want) && got.includes(RED) : got, want === '9px' ? true : want);
+          if (state === 'press') await p.mouse.up(); await p.mouse.move(0, 0);
+        }
+        await p.context().close();
+      }
+      // A class with a condition, or for one side, weighs as much as the one of the part, so the later one wins. That is why system.css loads before the CSS of an app. One Tailwind for all, as in an installed copy, puts them in order itself.
+      for (const [way, css] of [['system.css, then the app', [system, own]], ['one Tailwind for all', [rest.toString(), whole]]]) {
+        const p = await open(`h('div', null, ${others.map(([c]) => `h(${B} className: '${c}' }, 'word')`).join()})`, 390, null, { colorScheme: 'dark' }); await load(p, css);
+        for (const [i, e] of (await p.$$('#t button')).entries()) is(`${way}: ${others[i][0]} on a narrow, dark screen`, await p.look(e, others[i][1]), others[i][2]);
+        await p.context().close();
+      }
+      // A tap leaves the hover on a phone. The part shows it. The hover: of an app does not, so there its class for rest stays.
+      const t = await open(`h('div', { style: { padding: 40, display: 'grid', gap: 20 } }, h(Intent.Button, null, 'a'), h(Intent.Button, { className: 'bg-[#00f] hover:bg-[#f00]' }, 'b'), h(Intent.IconButton, { icon: 'copy', label: 'c' }), h(Intent.TextButton, null, 'd'))`, 390, null, { hasTouch: true, isMobile: true });
+      await t.addStyleTag({ content: own }); await t.addStyleTag({ content: '* { transition: none !important; }' }); const after = []; for (const [i, e] of (await t.$$('#t button')).entries()) { await e.tap(); await t.waitForFunction((x) => !x.matches(':active'), e); after.push(await e.evaluate((x) => x.matches(':hover')), await t.look(e, i === 3 ? 'color' : 'backgroundColor'), await t.look(e, 'transform')); }
+      is('After a tap on a phone', after, [true, await t.token('press-over'), 'none', true, BLUE, 'none', true, await t.token('fill'), 'none', true, await t.token('ink'), 'none']);
+    },
     async () => { const p = await open(`h(Intent.Decision, { open: true, title: 'Names or a count?', suggestion: 'Only a count', why: 'Personal data' })`); is('Decision shows what the agent would choose', await p.innerText('.in-decision-suggestion'), 'The agent would choose: Only a count'); },
     async () => {
       const p = await (await browser.newContext()).newPage(); await p.goto(url + '#themes'); await p.click('.s-theme:has-text("Butter")'); const css = await p.innerText('pre');
