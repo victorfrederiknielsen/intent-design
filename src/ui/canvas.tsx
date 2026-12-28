@@ -184,7 +184,7 @@ export function Canvas(p: CanvasProps) {
         <textarea aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
       </div>)}
     </div>
-    {arrows.length > 0 && <ul className="in-heard" aria-label="Arrows">{arrows.map((a, i) => <li key={i}>{`From ${named(a[0])} to ${named(a[1])}`}</li>)}</ul>}
+    {arrows.length > 0 && <ul data-slot="in-heard" className="in-heard" aria-label="Arrows">{arrows.map((a, i) => <li key={i}>{`From ${named(a[0])} to ${named(a[1])}`}</li>)}</ul>}
     <div className="in-canvas-tools">
       <IconButton icon="minus" label="Smaller" onClick={() => zoom(1 / 1.25)} /><span className="in-canvas-size">{`${Math.round(view.z * 100)}%`}</span><IconButton icon="plus" label="Larger" onClick={() => zoom(1.25)} />
       <IconButton icon="rotate-ccw" label="Reset the view" onClick={fit} />{!still && <IconButton icon="sticky-note" label="Add a note" onClick={add} />}{p.tools}

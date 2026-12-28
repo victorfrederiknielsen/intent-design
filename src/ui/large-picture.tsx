@@ -89,7 +89,7 @@ export function LargePicture({ items: given, at: want, onAt, label }: LargePictu
   const words = seen.failed ? 'This screenshot could not be loaded.' : !x.src && (x.busy ? 'This screenshot is on its way.' : 'There is no picture to show here.');
   return <Modal label={`${label ? `${label}: ` : ''}${name}${count ? `, ${count}` : ''}`} onClose={close} back={back} loose className="in-large">
     <div ref={head} className="in-large-head">
-      <div role="status" className="in-large-name"><h2>{name}</h2>{count && ' '}{count && <span className="in-row-meta">{count}</span>}</div>
+      <div role="status" className="in-large-name"><h2>{name}</h2>{count && ' '}{count && <span data-slot="in-row-meta" className="in-row-meta">{count}</span>}</div>
       {many && <Button variant="outline" size="xs" onClick={() => go(-1)}>Previous</Button>}{many && <Button variant="outline" size="xs" onClick={() => go(1)}>Next</Button>}<IconButton icon="x" label="Close" onClick={close} />
     </div>
     <div ref={body} className="in-large-body">

@@ -53,9 +53,9 @@ export function Process({ steps, label, line, timed: room, within, again }: Proc
   const items = given.map((s, i) => {
     const k = all[i]!, timed = line && (room || s.end), [tone, icon, word] = k === 'other' ? ['idle', 'minus', String(s.state)] as const : MOMENT[k];
     return <li key={s.id || i} aria-current={i === here ? 'step' : undefined} className={cx(`is-${k}`, `in-tone-${tone}`, k !== 'done' && k !== 'next' && k !== 'other' && 'is-at', !!timed && 'has-time')}>
-      <span className="in-process-mark">{k === 'now' ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}<span className="in-heard">{`${word}: `}</span></span>
+      <span className="in-process-mark">{k === 'now' ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}<span data-slot="in-heard" className="in-heard">{`${word}: `}</span></span>
       <span className="in-process-name">{s.name}{s.round && <>, round {s.round}</>}{!line && s.by && <span className="in-process-by"> {s.by}</span>}</span>
-      {timed && <span className="in-process-end">{s.end && <span className="in-heard">, </span>}{s.end && <span>{s.end}</span>}</span>}
+      {timed && <span className="in-process-end">{s.end && <span data-slot="in-heard" className="in-heard">, </span>}{s.end && <span>{s.end}</span>}</span>}
       {!line && s.end && <span className="in-process-end">{s.end}</span>}{!line && s.came && <div className="in-process-came">{s.came}</div>}
       {!line && s.back && <div className="in-process-came in-process-back"><Icon name="undo-2" size={14} /><span>{s.back}</span></div>}
     </li>;

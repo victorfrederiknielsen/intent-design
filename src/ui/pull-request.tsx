@@ -26,7 +26,7 @@ const STANDS: Record<PullRequestState, readonly [Tone, IconName, string]> = { op
 /** A pull request in one line. */
 export function PullRequest({ name, url, state, says, failed, children }: PullRequestProps) {
   const at = placeOf(url), [tone, icon, word] = (state && STANDS[state]) || ['idle', 'git-pull-request', undefined] as const, how = word && word + (at ? ` on ${at.name}` : '');
-  const inside = <><Icon name={icon} size={14} /><span className="in-pr-name">{name}</span>{how && <span className="in-heard">{` ${how}`}</span>}</>, look = cx('in-pr-link', `in-tone-${tone}`), title = how && `It is ${how}`;
+  const inside = <><Icon name={icon} size={14} /><span className="in-pr-name">{name}</span>{how && <span data-slot="in-heard" className="in-heard">{` ${how}`}</span>}</>, look = cx('in-pr-link', `in-tone-${tone}`), title = how && `It is ${how}`;
   return <div className="in-pr">
     {at ? <a className={look} href={url!} title={title} target="_blank" rel="noopener noreferrer">{inside}</a> : <span className={look} title={title}>{inside}</span>}
     {says && <strong>{says}</strong>}{failed && <span className="in-pr-failed">{failed}</span>}{Children.toArray(children).map((x, i) => <span key={i}>{x}</span>)}

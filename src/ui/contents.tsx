@@ -5,6 +5,7 @@ import type { IconName } from '../lib/icons';
 import type { Moment } from '../lib/time';
 import { Icon } from './icon';
 import { mark, STEP, type StepState } from './mark';
+import { NAV, navLook } from './nav';
 
 export type ContentsItem = {
   id?: string | number;
@@ -30,9 +31,9 @@ export type ContentsProps = { groups: readonly (readonly ContentsItem[] | Conten
 export function Contents({ groups, label }: ContentsProps) {
   const all = groups.map((g) => 'items' in g ? g : { items: g } as ContentsGroup).filter((g) => g.items.length || g.right);
   return <nav aria-label={label || 'This project'} className="in-contents">{all.map((g, i) => <div key={i} role={g.label ? 'group' : undefined} aria-label={g.label} className="in-contents-group">
-    {g.label && <div className="in-contents-head"><div aria-hidden className="in-nav-title">{g.label}</div>{g.right}</div>}
-    {g.items.map((it) => <a key={it.id || it.label} {...follow(it, it.onClick)} aria-current={it.current ? 'page' : undefined} className={cx('in-nav-item', it.asks && 'is-asking')}>
-      {it.icon ? <Icon name={it.icon} size={14} /> : mark((it.state && STEP[it.state]) || STEP.ready, it.since)}<span className="in-nav-label">{it.label}</span>{it.asks ? <span className="in-nav-asks">{it.asks}</span> : it.end}
+    {g.label && <div className="in-contents-head"><div aria-hidden data-slot="in-nav-title" className={NAV.title}>{g.label}</div>{g.right}</div>}
+    {g.items.map((it) => <a key={it.id || it.label} {...follow(it, it.onClick)} aria-current={it.current ? 'page' : undefined} data-slot="in-nav-item" className={cx(navLook({ current: it.current, asks: !!it.asks }), it.asks && '[&>[data-slot=in-path-mark]]:text-in-asks-icon')}>
+      {it.icon ? <Icon name={it.icon} size={14} className={cx(NAV.icon, it.asks && 'text-in-asks-icon')} /> : mark((it.state && STEP[it.state]) || STEP.ready, it.since)}<span data-slot="in-nav-label" className={NAV.label}>{it.label}</span>{it.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{it.asks}</span> : it.end}
     </a>)}
   </div>)}</nav>;
 }

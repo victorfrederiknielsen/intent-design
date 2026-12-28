@@ -308,6 +308,6 @@ export function Document(p: DocumentProps) {
     {slash && menu.length > 0 && <div role="listbox" id={id} aria-label="What comes here" data-slot="in-doc-slash" className={cx(MENU.box, MENU.list, 'in-doc-slash')} style={{ left: Math.min(slash.x, wide - 240), ...(window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }) }} onMouseDown={hold} onPointerDown={quiet}>
       {menu.map((t, i) => <div key={t[0]} role="option" aria-selected={i === slash.i} data-slot="in-menu-item" className={cx(MENU.item, i === slash.i && MENU.on)} onClick={() => take(t[0])}><span data-slot="in-menu-mark" className={MENU.mark}><Icon name={t[2]} size={14} /></span><span data-slot="in-menu-name" className={MENU.name}>{t[1]}</span></div>)}
     </div>}
-    <span role="status" className="in-heard">{slash && menu[slash.i] ? menu[slash.i]![1] : ''}</span>
+    <span role="status" data-slot="in-heard" className="in-heard">{slash && menu[slash.i] ? menu[slash.i]![1] : ''}</span>
   </div>;
 }

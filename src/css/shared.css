@@ -11,14 +11,6 @@
 
 .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
 
-/* The rows of a menu, in the menu of the app and in Contents. */
-.in-nav-title { padding: 0 var(--space-4) var(--space-1); font-size: var(--tiny); font-weight: 500; color: var(--ink-faint); }
-.in-nav-item { display: flex; width: 100%; align-items: center; gap: var(--space-2); height: var(--control-sm); padding: 0 var(--space-4); font-size: var(--small); color: var(--ink-soft); transition: background-color var(--duration-fast); }
-.in-nav-item:hover { background: var(--hover); color: var(--ink); }
-.in-nav-item[aria-current] { background: var(--fill); color: var(--ink); font-weight: 500; }
-.in-nav-item > .in-icon { flex: none; width: var(--mark); }
-.in-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* The sign of work with its word. */
 .in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
 
@@ -30,20 +22,10 @@
 .in-chevron { color: var(--ink-soft); transition: transform var(--duration-fast); }
 :is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
 /* What waits for you takes the colour itself: its ground and its icon, whatever the icon is. A word says for what.
-   It is named twice to weigh more than the parts it colours, wherever their CSS comes. */
-.is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
+   It is named twice to weigh more than the parts it colours, wherever their CSS comes. A row of a menu says the same in classes, see nav.tsx. */
+.is-asking.is-asking:is(.in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
 .is-asking { --resting: var(--ground); }
-.is-asking.is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current]):hover { background: var(--asks-over); }
-.is-asking.is-asking[aria-current] { background: var(--asks-fill); }
-.is-asking.is-asking:focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
-.is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark) { color: var(--asks-icon); }
-.in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
-
-/* A part that asks how wide it is itself, and not the window. It stands in two boxes: .in-room, and in it .in-room-in, which is the container.
-   A container has no width of its own, so a parent that sizes itself to its content would make it nothing. The two points ask for the room of the wide form, and the space between them breaks where there is less. */
-.in-room::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 75em; }
-.in-room-in { container-type: inline-size; white-space: normal; }
-/* Its sides are those of the bands around it. */
-.in-room-in > * { --side: var(--space-6); }
-@media (max-width: 767px) { .in-room-in > * { --side: var(--space-4); } }
-@container (width <= 34em) { .in-room-in > * { --side: var(--space-4); } }
+.is-asking.is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current], .in-nav-item):hover { background: var(--asks-over); }
+.is-asking.is-asking[aria-current]:not(.in-nav-item) { background: var(--asks-fill); }
+.is-asking.is-asking:not(.in-nav-item):focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
+.is-asking.is-asking:is(.in-team-line, .in-path-step) > :is(.in-icon, .in-path-mark) { color: var(--asks-icon); }
