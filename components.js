@@ -4353,14 +4353,14 @@
 	}
 	// src/ui/select.tsx
 	var RAISED = "border-in-raised-edge bg-in-raised shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] [&:where(:has(:disabled))]:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-hover:bg-[light-dark(var(--raised),var(--raised-over))] part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:shadow-in-lift part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:transform-[translateY(calc(-1*var(--lift)))] [&:where(:not(:has(:disabled)))]:part-active:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-active:transform-[translateY(var(--lift))]";
-	var QUIET = "border-transparent bg-transparent part-hover:bg-in-hover";
-	var WIDE = "min-w-[calc(var(--unit)*36)]";
+	var QUIET$1 = "border-transparent bg-transparent part-hover:bg-in-hover";
+	var WIDE$1 = "min-w-[calc(var(--unit)*36)]";
 	function Select({ options, label, size, quiet, className, ...rest }) {
 		const small = size === "sm" || quiet;
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-select",
 			"data-size": size === "sm" ? "sm" : void 0,
-			className: cx("in-select relative inline-flex items-center rounded-in-md border", small ? "h-in-control-sm min-w-0" : cx("h-in-control", WIDE), size === "sm" && "max-w-full shrink-0", quiet ? QUIET : RAISED, className),
+			className: cx("in-select relative inline-flex items-center rounded-in-md border", small ? "h-in-control-sm min-w-0" : cx("h-in-control", WIDE$1), size === "sm" && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
 			children: [/* @__PURE__ */ jsx("select", {
 				...rest,
 				"data-slot": "in-select-box",
@@ -4402,7 +4402,7 @@
 		});
 	}
 	// src/ui/setting.tsx
-	var WORDS$5 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
+	var WORDS$6 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
 	/** Something you turn on or off, with what it is. */
 	function Setting({ title, text, meta, className, ...rest }) {
 		return /* @__PURE__ */ jsxs("div", {
@@ -4410,7 +4410,7 @@
 			className: cx("in-setting flex items-start gap-in-6 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4", className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-setting-words",
-				className: WORDS$5,
+				className: WORDS$6,
 				children: [
 					/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-setting-title",
@@ -4439,7 +4439,7 @@
 		});
 	}
 	// src/ui/segmented.tsx
-	var LOOK$10 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink";
+	var LOOK$11 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink";
 	var ITEM$1 = "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 [&:where([data-slot=in-bar]_*)]:text-in-tiny";
 	function Segmented({ label, options, value, defaultValue, onChange, className }) {
 		const [own, setOwn] = (0, react.useState)(() => defaultValue || options[0] && choice(options[0]).value);
@@ -4448,7 +4448,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-seg",
-			className: cx(LOOK$10, className),
+			className: cx(LOOK$11, className),
 			children: options.map((option) => {
 				const o = choice(option);
 				return /* @__PURE__ */ jsx("button", {
@@ -4468,7 +4468,7 @@
 	// src/ui/choices.tsx
 	var ROW$4 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
 	var MARK = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
-	var WORDS$4 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
+	var WORDS$5 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$1 = {
 		ArrowUp: -1,
 		ArrowLeft: -1,
@@ -4530,7 +4530,7 @@
 					onChange: () => choose(o.value)
 				}), /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-choice-words",
-					className: WORDS$4,
+					className: WORDS$5,
 					children: [/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-choice-name",
 						className: cx("block font-medium", disabled ? "text-in-ink-faint" : "text-in-ink"),
@@ -4609,8 +4609,8 @@
 		return on && late;
 	}
 	// src/ui/working.tsx
-	var LOOK$9 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
-	var MOVES = "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none";
+	var LOOK$10 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
+	var MOVES$1 = "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none";
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
 	function Working({ since, label, spoken: spoken$1, className }) {
 		const from = momentOf(since), known = from !== null, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
@@ -4620,7 +4620,7 @@
 		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-working",
-			className: cx(LOOK$9, MOVES, className),
+			className: cx(LOOK$10, MOVES$1, className),
 			role: label ? "img" : void 0,
 			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
@@ -4671,7 +4671,7 @@
 		};
 	}
 	// src/ui/status.tsx
-	var WORD$1 = {
+	var WORD$2 = {
 		idle: "px-in-1 bg-[var(--resting,var(--fill))] text-in-ink-soft",
 		running: "text-in-active-ink",
 		done: "px-in-1 bg-in-done-ground text-in-done-ink",
@@ -4689,7 +4689,7 @@
 			spoken: true
 		}), children && /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-status-word",
-			className: cx("in-status-word font-medium", WORD$1[at], goes && LINK$1, goes && at === "you" && LINK_YOU),
+			className: cx("in-status-word font-medium", WORD$2[at], goes && LINK$1, goes && at === "you" && LINK_YOU),
 			children
 		})] });
 		const all = {
@@ -4769,8 +4769,13 @@
 		});
 	}
 	// src/ui/modal.tsx
+	/** The ground of what floats over everything else, for Dialog, Palette and LargePicture. */
+	var FLOATS = "rounded-in-md border border-in-line bg-in-ground shadow-in-lg";
+	/** What lies over the page is never larger than the window, with a little of the page around it. */
+	var FITS = "max-w-[calc(100%-2*var(--space-4))] max-h-[calc(100%-2*var(--space-4))]";
+	var LOOK$9 = "m-auto text-in-ink backdrop:bg-in-veil";
 	/** The browser's own modal: the page behind cannot be reached, and the focus goes back where it was. */
-	function Modal({ label, onClose, back: other, loose, fields, className, children }) {
+	function Modal({ label, onClose, back: other, loose, fields, "data-slot": slot = "in-modal", className, children }) {
 		const ref = (0, react.useRef)(null), close = (0, react.useRef)(onClose), [from] = (0, react.useState)(() => document.activeElement);
 		close.current = onClose;
 		(0, react.useLayoutEffect)(() => {
@@ -4829,20 +4834,26 @@
 		return /* @__PURE__ */ jsx("dialog", {
 			ref,
 			"aria-label": label,
-			className,
+			"data-slot": slot,
+			className: cx(LOOK$9, className),
 			children
 		});
 	}
 	// src/ui/dialog.tsx
-	function Dialog({ title, open, onClose, actions, side, over, children }) {
-		const look = cx("in-dialog", side && "is-side");
+	var BOX$4 = "in-dialog flex flex-col gap-in-3 p-in-6";
+	var MIDDLE = "w-[calc(var(--unit)*112)]";
+	var SIDE$1 = "w-[calc(var(--unit)*140)] pt-in-3";
+	var AT_SIDE = "mr-0 my-0 h-full max-h-none rounded-none border-y-0 border-r-0";
+	function Dialog({ title, open, onClose, actions, side, over, className, children }) {
+		const look = cx(BOX$4, side ? SIDE$1 : MIDDLE);
 		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			side && /* @__PURE__ */ jsxs("div", {
-				className: "in-dialog-out",
+				"data-slot": "in-dialog-out",
+				className: "-mr-in-2 flex items-center",
 				children: [
 					over && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: "in-row-meta",
+						className: "in-row-meta ml-0",
 						children: over
 					}),
 					/* @__PURE__ */ jsx("span", {
@@ -4856,35 +4867,46 @@
 					})
 				]
 			}),
-			/* @__PURE__ */ jsx("h2", { children: title }),
+			/* @__PURE__ */ jsx("h2", {
+				"data-slot": "in-dialog-title",
+				className: side ? "text-in-prose-2 font-semibold leading-in-tight" : "text-in-text font-semibold",
+				children: title
+			}),
 			/* @__PURE__ */ jsx("div", {
-				className: "in-dialog-body",
+				"data-slot": "in-dialog-body",
+				className: cx("in-dialog-body flex flex-col", side ? "gap-in-4" : "gap-in-3 text-in-ink-soft"),
 				children
 			}),
 			actions && /* @__PURE__ */ jsx("div", {
-				className: "in-dialog-actions",
+				"data-slot": "in-dialog-actions",
+				className: "flex justify-end gap-in-2",
 				children: actions
 			})
 		] });
 		if (open === void 0) return /* @__PURE__ */ jsx("div", {
 			role: "dialog",
 			"aria-label": title,
-			className: look,
+			"data-slot": "in-dialog",
+			className: cx(FLOATS, look, "max-w-full", className),
 			children: inside
 		});
 		return open ? /* @__PURE__ */ jsx(Modal, {
 			label: title,
 			onClose,
 			fields: side,
-			className: look,
+			"data-slot": "in-dialog",
+			className: cx(FLOATS, FITS, look, "overflow-y-auto", side && AT_SIDE, className),
 			children: inside
 		}) : null;
 	}
 	// src/ui/large-picture.tsx
+	var BOX$3 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
+	var HEAD$2 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
+	var BODY = "in-large-body relative min-h-[calc(var(--unit)*24)] overflow-y-auto overscroll-contain bg-in-band";
 	/** One of the pictures of Pictures, large over the page.
 	When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt.
 	Leave it in place while it is closed: it keeps an Escape that is still held away from the page. */
-	function LargePicture({ items: given, at: want, onAt, label }) {
+	function LargePicture({ items: given, at: want, onAt, label, className }) {
 		const items = given || [], n = items.length, many = n > 1, closed = want === void 0 || want === null;
 		const last = (0, react.useRef)(null), list = (0, react.useRef)(null), head = (0, react.useRef)(null), body = (0, react.useRef)(null);
 		const hear = (0, react.useRef)(() => {}), found = (0, react.useRef)(null), held = (0, react.useRef)(false), [known, know] = (0, react.useState)({});
@@ -4905,7 +4927,7 @@
 		}
 		const x = items[at], open = !!x, id = x ? x.id : null;
 		if (x) {
-			if (!last.current) list.current = document.activeElement && document.activeElement.closest(".in-pictures");
+			if (!last.current) list.current = document.activeElement && document.activeElement.closest("[data-slot=in-pictures]");
 			last.current = {
 				id: x.id,
 				at,
@@ -5005,20 +5027,27 @@
 			onClose: close,
 			back,
 			loose: true,
-			className: "in-large",
+			"data-slot": "in-large",
+			className: cx(FLOATS, BOX$3, className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				ref: head,
-				className: "in-large-head",
+				"data-slot": "in-large-head",
+				className: HEAD$2,
 				children: [
 					/* @__PURE__ */ jsxs("div", {
 						role: "status",
-						className: "in-large-name",
+						"data-slot": "in-large-name",
+						className: "min-w-0 flex-1 wrap-anywhere",
 						children: [
-							/* @__PURE__ */ jsx("h2", { children: name }),
+							/* @__PURE__ */ jsx("h2", {
+								"data-slot": "in-large-title",
+								className: "inline text-in-text font-semibold",
+								children: name
+							}),
 							count && " ",
 							count && /* @__PURE__ */ jsx("span", {
 								"data-slot": "in-row-meta",
-								className: "in-row-meta",
+								className: "in-row-meta whitespace-nowrap",
 								children: count
 							})
 						]
@@ -5043,15 +5072,20 @@
 				]
 			}), /* @__PURE__ */ jsxs("div", {
 				ref: body,
-				className: "in-large-body",
+				"data-slot": "in-large-body",
+				className: BODY,
 				children: [words ? /* @__PURE__ */ jsx("p", {
 					role: x.busy && !x.src ? "status" : "alert",
+					"data-slot": "in-large-words",
+					className: "px-in-4 py-in-8 text-center text-in-ink-soft",
 					children: words
 				}, id) : /* @__PURE__ */ jsx("img", {
 					src: x.src,
 					alt: x.label || `Screenshot ${at + 1}`,
 					draggable: false,
-					className: seen.src ? void 0 : "is-coming",
+					"data-slot": "in-large-image",
+					"data-coming": !seen.src || void 0,
+					className: cx("in-large-image mx-auto block h-auto max-w-full [-webkit-user-drag:none]", !seen.src && "invisible"),
 					style: known.wide ? {
 						"--wide": `${known.wide}px`,
 						"--tall": known.tall
@@ -5069,7 +5103,8 @@
 						failed: true
 					})
 				}), !words && !seen.src && /* @__PURE__ */ jsx("div", {
-					className: "in-large-wait",
+					"data-slot": "in-large-wait",
+					className: "absolute inset-0 grid place-items-center",
 					children: /* @__PURE__ */ jsx(Loading, {})
 				}, `wait${id}`)]
 			})]
@@ -5304,7 +5339,7 @@
 		});
 	}
 	// src/ui/popover.tsx
-	var BOX$1 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
+	var BOX$2 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
 	function PopoverBox({ id, label, className, children, ...placed }) {
 		const ref = (0, react.useRef)(null), { button, close } = placed;
 		usePlaced(ref, placed, () => {
@@ -5330,7 +5365,7 @@
 			...TOP,
 			tabIndex: -1,
 			"data-slot": "in-popover",
-			className: cx(MENU.box, OVER, BOX$1, className),
+			className: cx(MENU.box, OVER, BOX$2, className),
 			onKeyDown: key,
 			onBlur: leave,
 			children
@@ -5343,7 +5378,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-popover",
-			className: cx(MENU.box, BOX$1, className),
+			className: cx(MENU.box, BOX$2, className),
 			children
 		});
 		function press(e) {
@@ -5446,7 +5481,11 @@
 		});
 	}
 	// src/ui/palette.tsx
-	function PaletteBox({ groups: given, label, placeholder, onSelect, onClose, onQuery, filter, busy, since, note }) {
+	var OPEN$1 = "w-[calc(var(--unit)*140)] mt-[12vh] overflow-hidden";
+	var IN_PLACE = "w-full max-w-[calc(var(--unit)*140)]";
+	var SEARCH = "in-palette-search relative -mx-in-1 -mt-in-1 mb-in-1 flex h-[var(--bar-height)] items-center gap-in-2 border-b border-in-line px-in-3 text-in-ink-soft";
+	var FRONT = "w-[var(--mark)] shrink-0";
+	function PaletteBox({ groups: given, label, placeholder, onSelect, onClose, onQuery, filter, busy, since, note, over }) {
 		const [words, setWords] = (0, react.useState)(""), [want, setOn] = (0, react.useState)(0), id = (0, react.useId)(), list = (0, react.useRef)(null), moved = (0, react.useRef)(false), q = words.trim().toLowerCase();
 		const timed = !!busy && momentOf(since) !== null, late = useLate(timed);
 		const groups = given.map((g) => ({
@@ -5478,8 +5517,12 @@
 		let n = 0;
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			/* @__PURE__ */ jsxs("div", {
-				className: "in-palette-search",
-				children: [late ? /* @__PURE__ */ jsx(Working, { since }) : /* @__PURE__ */ jsx(Icon, { name: "search" }), /* @__PURE__ */ jsx("input", {
+				"data-slot": "in-palette-search",
+				className: SEARCH,
+				children: [late ? /* @__PURE__ */ jsx(Working, { since }) : /* @__PURE__ */ jsx(Icon, {
+					name: "search",
+					className: FRONT
+				}), /* @__PURE__ */ jsx("input", {
 					role: "combobox",
 					"aria-label": label || "Search",
 					"aria-expanded": all.length > 0,
@@ -5495,7 +5538,9 @@
 						setOn(0);
 						onQuery?.(e.target.value);
 					},
-					onKeyDown: key
+					onKeyDown: key,
+					"data-slot": "in-palette-input",
+					className: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-in-text text-in-ink outline-none placeholder:text-in-ink-faint placeholder:opacity-100"
 				})]
 			}),
 			/* @__PURE__ */ jsx("div", {
@@ -5503,8 +5548,10 @@
 				id,
 				role: "listbox",
 				"aria-label": "Results",
-				className: "in-palette-list",
+				"data-slot": "in-palette-list",
+				className: cx("in-palette-list", over && "max-h-[60vh] overflow-y-auto"),
 				children: groups.map((g) => /* @__PURE__ */ jsxs("div", {
+					"data-slot": "in-palette-group",
 					role: g.label ? "group" : void 0,
 					"aria-label": g.label,
 					children: [g.label && /* @__PURE__ */ jsx("div", {
@@ -5529,11 +5576,12 @@
 							children: [
 								it.state ? mark(STEP[it.state] || STEP.ready) : /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-menu-mark",
-									className: MENU.mark,
+									className: cx(MENU.mark, FRONT),
 									children: it.icon && /* @__PURE__ */ jsx(Icon, { name: it.icon })
 								}),
 								/* @__PURE__ */ jsxs("span", {
-									className: "in-palette-hit",
+									"data-slot": "in-palette-hit",
+									className: "min-w-0 flex-1 truncate",
 									children: [
 										it.label,
 										it.meta && " ",
@@ -5556,7 +5604,8 @@
 			}),
 			!all.length && /* @__PURE__ */ jsx("p", {
 				"aria-hidden": true,
-				className: "in-palette-none",
+				"data-slot": "in-palette-none",
+				className: "in-palette-none p-in-3 text-in-small text-in-ink-soft",
 				children: none
 			}),
 			/* @__PURE__ */ jsx("span", {
@@ -5567,7 +5616,7 @@
 			})
 		] });
 	}
-	function Palette({ open, onOpen, ...box }) {
+	function Palette({ open, onOpen, className, ...box }) {
 		const now = (0, react.useRef)({
 			open,
 			onOpen,
@@ -5590,15 +5639,20 @@
 			return () => window.removeEventListener("keydown", key);
 		}, []);
 		if (open === void 0) return /* @__PURE__ */ jsx("div", {
-			className: "in-palette",
+			"data-slot": "in-palette",
+			className: cx("in-palette p-in-1", FLOATS, IN_PLACE, className),
 			children: /* @__PURE__ */ jsx(PaletteBox, { ...box })
 		});
 		return open ? /* @__PURE__ */ jsx(Modal, {
 			label: box.label || "Search",
 			onClose: box.onClose,
 			loose: true,
-			className: "in-palette",
-			children: /* @__PURE__ */ jsx(PaletteBox, { ...box })
+			"data-slot": "in-palette",
+			className: cx("in-palette p-in-1", FLOATS, FITS, OPEN$1, className),
+			children: /* @__PURE__ */ jsx(PaletteBox, {
+				...box,
+				over: true
+			})
 		}) : null;
 	}
 	// src/ui/source.tsx
@@ -5708,13 +5762,13 @@
 	}
 	// src/ui/section-bar.tsx
 	/** The classes of a bar, also for one that opens what is under it. */
-	var BAR$2 = "in-bar flex min-h-[var(--bar-height)] flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band px-in-6 text-in-small max-md:px-in-4 [&:where(.is-one)]:flex-nowrap";
+	var BAR$3 = "in-bar flex min-h-[var(--bar-height)] flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band px-in-6 text-in-small max-md:px-in-4 [&:where(.is-one)]:flex-nowrap";
 	var BAR_TITLE = "in-bar-title text-in-small font-semibold text-in-ink [&:where(.is-one>*)]:min-w-0 [&:where(.is-one>*)]:flex-1 [&:where(.is-one>*)]:truncate";
 	var BAR_COUNT = "ml-in-2 font-normal text-in-ink-soft tabular-nums";
 	function SectionBar({ title, count, right, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-bar",
-			className: cx(BAR$2, className),
+			className: cx(BAR$3, className),
 			children: [
 				/* @__PURE__ */ jsxs("h2", {
 					"data-slot": "in-bar-title",
@@ -5775,7 +5829,7 @@
 			className: cx("in-details", TURNS$2, className),
 			children: [/* @__PURE__ */ jsxs("summary", {
 				"data-slot": "in-bar",
-				className: cx(BAR$2, SUMMARY),
+				className: cx(BAR$3, SUMMARY),
 				children: [
 					/* @__PURE__ */ jsx(Icon, {
 						name: "chevron-right",
@@ -6047,7 +6101,7 @@
 		many: ["is-many gap-px", "w-in-0.5"],
 		most: ["is-most gap-px", "w-px"]
 	};
-	var BAR$1 = "in-trend-bar block min-h-px shrink-0 [print-color-adjust:exact]", DRAWN = "forced-color-adjust-none forced-colors:bg-[CanvasText]";
+	var BAR$2 = "in-trend-bar block min-h-px shrink-0 [print-color-adjust:exact]", DRAWN = "forced-color-adjust-none forced-colors:bg-[CanvasText]";
 	/** How a number went, day by day, as small as a word. */
 	function Trend({ label, values, format = String, className }) {
 		const known = values.filter((v) => v !== null), most = Math.max(0, ...known), last = values[values.length - 1];
@@ -6065,7 +6119,7 @@
 			}), values.map((v, i) => /* @__PURE__ */ jsx("i", {
 				"aria-hidden": true,
 				"data-slot": "in-trend-bar",
-				className: cx(BAR$1, wide, v !== null && DRAWN, v !== null && (i === end ? "bg-in-ink" : "bg-in-second")),
+				className: cx(BAR$2, wide, v !== null && DRAWN, v !== null && (i === end ? "bg-in-ink" : "bg-in-second")),
 				style: { height: v !== null && most > 0 ? `${Math.max(0, v) / most * 100}%` : void 0 }
 			}, i))]
 		});
@@ -6215,7 +6269,7 @@
 	var PLOT = "in-days-plot @container relative flex touch-pan-y before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[calc(var(--tall)/2)] before:border-y before:border-in-line before:content-[\"\"]";
 	var DAY = "in-day relative flex h-[calc(var(--tall)+2*var(--space-1)+1lh)] min-w-0 max-w-1/4 flex-1 flex-col items-stretch justify-start part-focus-visible:z-1 part-focus-visible:-outline-offset-2";
 	var CHOSEN = "bg-in-fill font-semibold text-in-ink forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]";
-	var BAR = "in-day-bar relative flex h-[var(--tall)] shrink-0 flex-col items-center justify-end";
+	var BAR$1 = "in-day-bar relative flex h-[var(--tall)] shrink-0 flex-col items-center justify-end";
 	var PART = "block w-[max(1px,min(62%,calc(var(--unit)*8)))] shrink-0 bg-clip-padding forced-color-adjust-none [print-color-adjust:exact]";
 	var FIRST$1 = "min-h-in-0.5 bg-in-ink forced-colors:bg-[CanvasText]", ZERO$1 = "min-h-in-0.5 bg-in-second forced-colors:bg-[CanvasText]";
 	var SECOND = "is-second bg-in-second forced-colors:bg-[Canvas] forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[CanvasText]", ABOVE = "min-h-in-1 border-b-2 border-transparent forced-colors:mb-px forced-colors:border-b-0";
@@ -6429,7 +6483,7 @@
 								children: [/* @__PURE__ */ jsxs("span", {
 									"aria-hidden": true,
 									"data-slot": "in-day-bar",
-									className: cx(BAR, !d.none && "border-b border-in-line"),
+									className: cx(BAR$1, !d.none && "border-b border-in-line"),
 									children: [
 										!d.all && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("i", {
 											"data-slot": "in-day-lost",
@@ -6841,8 +6895,8 @@
 	}
 	// src/ui/ask.tsx
 	var LOOK$3 = "in-ask border-b border-in-asks-line bg-in-asks-wash px-in-6 py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3";
-	var WORDS$3 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
-	var TEXT = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
+	var WORDS$4 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
+	var TEXT$1 = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
 	/** Something only you can answer. */
 	function Ask({ title, text, actions, label, className, children }) {
 		return /* @__PURE__ */ jsxs("section", {
@@ -6854,7 +6908,7 @@
 				className: "in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2",
 				children: [/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-ask-words",
-					className: WORDS$3,
+					className: WORDS$4,
 					children: [Array.isArray(title) ? /* @__PURE__ */ jsx("ul", {
 						"data-slot": "in-ask-title",
 						className: "in-ask-title list-disc pl-in-4 font-medium",
@@ -6869,7 +6923,7 @@
 						children: title
 					}), text && /* @__PURE__ */ jsx("p", {
 						"data-slot": "in-ask-text",
-						className: TEXT,
+						className: TEXT$1,
 						children: text
 					})]
 				}), actions && /* @__PURE__ */ jsx("div", {
@@ -6881,7 +6935,7 @@
 		});
 	}
 	// src/ui/decision.tsx
-	var WORDS$2 = "mt-in-0.5 max-w-[var(--measure)] text-in-text";
+	var WORDS$3 = "mt-in-0.5 max-w-[var(--measure)] text-in-text";
 	function Decision({ title, open, when, answer, suggestion, why, replaces, actions, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-decision",
@@ -6910,12 +6964,12 @@
 				}),
 				answer && /* @__PURE__ */ jsx("p", {
 					"data-slot": "in-decision-suggestion",
-					className: cx("in-decision-suggestion", WORDS$2),
+					className: cx("in-decision-suggestion", WORDS$3),
 					children: answer
 				}),
 				suggestion && /* @__PURE__ */ jsxs("p", {
 					"data-slot": "in-decision-suggestion",
-					className: cx("in-decision-suggestion", WORDS$2),
+					className: cx("in-decision-suggestion", WORDS$3),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-decision-by",
 						className: "text-in-ink-soft",
@@ -6924,12 +6978,12 @@
 				}),
 				why && /* @__PURE__ */ jsx("p", {
 					"data-slot": "in-decision-why",
-					className: cx("in-decision-why text-in-ink-soft", WORDS$2),
+					className: cx("in-decision-why text-in-ink-soft", WORDS$3),
 					children: why
 				}),
 				replaces && /* @__PURE__ */ jsxs("p", {
 					"data-slot": "in-decision-why",
-					className: cx("in-decision-why text-in-ink-soft", WORDS$2),
+					className: cx("in-decision-why text-in-ink-soft", WORDS$3),
 					children: ["Replaces: ", /* @__PURE__ */ jsx("s", {
 						"data-slot": "in-decision-was",
 						children: replaces
@@ -7324,7 +7378,7 @@
 	// src/ui/setup.tsx
 	var LIST = "in-setup grid grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var ROW = "in-setup-row col-span-full grid grid-cols-subgrid items-center gap-x-in-4 gap-y-in-2 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4";
-	var CHOICES = "in-setup-choices flex flex-wrap gap-in-2 max-md:col-span-full max-md:row-start-2 [&>:where([data-slot=in-select])]:w-[calc(var(--unit)*54)] max-md:[&>:where([data-slot=in-select])]:w-auto max-md:[&>:where([data-slot=in-select])]:min-w-0 max-md:[&>:where([data-slot=in-select])]:flex-[1_1_calc(var(--unit)*36)]";
+	var CHOICES$1 = "in-setup-choices flex flex-wrap gap-in-2 max-md:col-span-full max-md:row-start-2 [&>:where([data-slot=in-select])]:w-[calc(var(--unit)*54)] max-md:[&>:where([data-slot=in-select])]:w-auto max-md:[&>:where([data-slot=in-select])]:min-w-0 max-md:[&>:where([data-slot=in-select])]:flex-[1_1_calc(var(--unit)*36)]";
 	var ACTIONS = "in-setup-actions flex min-w-[calc(var(--unit)*18)] justify-end";
 	var MORE = "in-setup-more col-span-full flex flex-wrap items-center gap-x-in-1 text-in-small text-in-ink-soft";
 	/** How something goes, one line for each thing that you can set. */
@@ -7354,7 +7408,7 @@
 					}),
 					/* @__PURE__ */ jsx("div", {
 						"data-slot": "in-setup-choices",
-						className: cx(CHOICES, order && "max-md:pl-in-6"),
+						className: cx(CHOICES$1, order && "max-md:pl-in-6"),
 						children: r.choices
 					}),
 					ends && /* @__PURE__ */ jsx("div", {
@@ -7469,7 +7523,7 @@
 		about: "in-talk-about text-in-small text-in-ink-soft"
 	};
 	var MESSAGE = "flex flex-col gap-in-1 border-b border-in-line px-in-6 py-in-3";
-	var WORDS$1 = "max-w-[var(--measure)] text-in-text whitespace-pre-wrap wrap-anywhere";
+	var WORDS$2 = "max-w-[var(--measure)] text-in-text whitespace-pre-wrap wrap-anywhere";
 	/** What was said, oldest first. */
 	function Talk({ messages, label, className }) {
 		return /* @__PURE__ */ jsx("ol", {
@@ -7501,7 +7555,7 @@
 					}),
 					/* @__PURE__ */ jsx("p", {
 						"data-slot": "in-talk-text",
-						className: WORDS$1,
+						className: WORDS$2,
 						children: m.text
 					})
 				]
@@ -7704,7 +7758,7 @@
 		});
 	}
 	// src/ui/breakdown.tsx
-	var BOX = "in-breakdown @container relative w-full overflow-x-auto scroll-pl-[min(calc(var(--unit)*64),50%)]";
+	var BOX$1 = "in-breakdown @container relative w-full overflow-x-auto scroll-pl-[min(calc(var(--unit)*64),50%)]";
 	var TABLE = "w-full border-separate border-spacing-0 text-in-text tabular-nums";
 	var FIRST = "is-first sticky left-0 z-1 w-full whitespace-normal text-left pl-in-6 @max-in-narrow:pl-in-4 @max-in-narrow:border-r";
 	var HEAD$1 = "bg-in-band align-bottom text-in-tiny font-medium text-in-ink-soft before:invisible before:block before:h-0 before:overflow-hidden before:whitespace-pre before:text-in-text before:content-[attr(data-widest)]";
@@ -7855,7 +7909,7 @@
 		rows.forEach((r) => line(r, 0, ""));
 		return /* @__PURE__ */ jsx("div", {
 			"data-slot": "in-breakdown",
-			className: cx(BOX, className),
+			className: cx(BOX$1, className),
 			children: /* @__PURE__ */ jsxs("table", {
 				"aria-label": label,
 				"data-slot": "in-breakdown-table",
@@ -8656,30 +8710,50 @@
 		});
 	}
 	// src/ui/pictures.tsx
+	var WIDE = {
+		small: "w-[calc(var(--unit)*28)] max-md:w-[calc(var(--unit)*23)]",
+		large: "w-[calc(var(--unit)*42)]"
+	};
+	var HIGH = {
+		small: "h-[calc(var(--unit)*19)] max-md:h-[calc(var(--unit)*16)]",
+		large: "h-[calc(var(--unit)*28)]"
+	};
+	var FACE = "in-picture-face relative block w-full overflow-hidden border bg-in-band";
+	var OPENS = "rounded-in-md border-in-edge shadow-in-raise transition-[border-color,box-shadow,transform] duration-in-fast ease-[ease] part-can-hover:part-hover:border-in-ink part-can-hover:part-hover:shadow-in-lift part-can-hover:part-hover:transform-[translateY(calc(-1*var(--lift)))] part-active:[box-shadow:none] part-active:transform-[translateY(var(--lift))]";
+	var OUT = "in-picture-out absolute -top-in-2 -right-in-2 grid size-in-6 place-items-center rounded-in-full border-2 border-in-ground bg-in-ink text-in-ground transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-ink-soft";
+	var REACH = "before:absolute before:-top-[calc(var(--unit)+2px)] before:-right-[calc(var(--unit)+2px)] before:-bottom-in-2 before:-left-in-2 before:content-[\"\"]";
 	/** Small pictures in a row, such as screenshots. */
-	function Pictures({ items, label, onOpen, onDrop, large }) {
+	function Pictures({ items, label, onOpen, onDrop, large, className }) {
+		const size = large ? "large" : "small", look = cx(FACE, HIGH[size]);
 		if (!items || !items.length) return null;
 		return /* @__PURE__ */ jsx("ul", {
-			className: cx("in-pictures", large && "is-large"),
+			"data-slot": "in-pictures",
+			"data-large": large || void 0,
+			className: cx("in-pictures flex list-none flex-wrap gap-in-3 p-0", className),
 			"aria-label": label || "Screenshots",
 			children: items.map((x, i) => {
 				const nth = `creenshot ${i + 1}`, name = x.label || `S${nth}`, said = x.label ? `: ${x.label}` : "";
 				const face = /* @__PURE__ */ jsxs(react.Fragment, { children: [x.src && /* @__PURE__ */ jsx("img", {
 					src: x.src,
 					alt: x.busy ? "" : name,
-					draggable: false
+					draggable: false,
+					"data-slot": "in-picture-image",
+					className: "block size-full object-cover object-top text-in-tiny [-webkit-user-drag:none]"
 				}), x.busy && /* @__PURE__ */ jsx("span", {
-					className: "in-picture-wait",
+					"data-slot": "in-picture-wait",
+					className: "in-picture-wait absolute inset-0 grid place-content-center place-items-center bg-in-ground/70 text-in-ink",
 					children: /* @__PURE__ */ jsx(Working, {
 						label: `${name} is on its way`,
 						since: x.since
 					})
 				})] });
 				return /* @__PURE__ */ jsxs("li", {
-					className: "in-picture",
+					"data-slot": "in-picture",
+					className: cx("in-picture relative m-0", WIDE[size]),
 					children: [
 						onOpen && x.src && !x.busy ? /* @__PURE__ */ jsx("button", {
-							className: "in-picture-face",
+							"data-slot": "in-picture-face",
+							className: cx(look, OPENS),
 							type: "button",
 							"data-picture": x.id,
 							"aria-label": `Open s${nth} of ${items.length}${said}`,
@@ -8689,11 +8763,13 @@
 							},
 							children: face
 						}) : /* @__PURE__ */ jsx("span", {
-							className: "in-picture-face",
+							"data-slot": "in-picture-face",
+							className: cx(look, "border-in-line"),
 							children: face
 						}),
 						large && /* @__PURE__ */ jsx("span", {
-							className: "in-picture-name",
+							"data-slot": "in-picture-name",
+							className: "mt-in-1 block text-in-tiny text-in-ink-soft wrap-anywhere",
 							"aria-hidden": true,
 							children: name
 						}),
@@ -8702,7 +8778,8 @@
 							"aria-label": `Take out s${nth}${said}`,
 							title: "Take out",
 							onClick: () => onDrop(x.id),
-							className: "in-picture-out",
+							"data-slot": "in-picture-out",
+							className: cx(OUT, REACH),
 							children: /* @__PURE__ */ jsx(Icon, {
 								name: "x",
 								size: 12
@@ -8742,6 +8819,16 @@
 		return lines.length === 1 && /^https?:\/\/\S+$/i.test(lines[0]) && !!body?.querySelector("img");
 	}
 	// src/ui/composer.tsx
+	var BOX = "in-composer group/composer relative block cursor-pointer rounded-in-md border border-in-raised-edge bg-in-raised px-in-3 pt-in-3 pb-in-2 shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-focus-within:cursor-text";
+	var MOVES = "part-can-hover:part-hover:bg-in-raised-over part-can-hover:[&:where(:not(:focus-within))]:part-hover:shadow-in-lift part-can-hover:[&:where(:not(:focus-within))]:part-hover:transform-[translateY(calc(-1*var(--lift)))] [&:where(:not(:focus-within))]:part-active:[box-shadow:none] [&:where(:not(:focus-within))]:part-active:transform-[translateY(var(--lift))]";
+	var TEXT = "in-composer-text block w-full max-h-[8lh] field-sizing-content resize-none cursor-[inherit] border-0 bg-transparent px-in-1 py-0 text-in-text leading-in-wide outline-none placeholder:font-medium placeholder:text-in-ink placeholder:opacity-100 group-part-focus-within/composer:placeholder:font-normal group-part-focus-within/composer:placeholder:text-in-ink-soft";
+	var CHOICES = "in-composer-choices absolute -inset-x-px bottom-full z-3 mb-in-2 max-h-[min(calc(var(--unit)*72),50vh)] cursor-default overflow-y-auto";
+	var WORD$1 = "min-w-[calc(var(--unit)*40)] shrink-0 font-in-mono text-in-small font-medium leading-in-normal";
+	var SAYS = "min-w-0 flex-[1_1_calc(var(--unit)*40)] truncate text-in-small text-in-ink-soft";
+	var SHOTS = "mx-in-1 mt-in-3 mb-in-1 [&_:where([data-slot=in-picture-face])]:[box-shadow:none]";
+	var SEND = "in-send grid size-in-control-sm shrink-0 place-items-center rounded-in-md transition-[background-color] duration-in-fast ease-[ease] part-disabled:cursor-default part-disabled:bg-in-hover part-disabled:text-in-ink-faint";
+	var MAIN = "bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over part-not-disabled:part-active:bg-in-press";
+	var QUIET = "bg-in-hover text-in-ink part-not-disabled:part-hover:bg-in-fill";
 	/** What fits what you typed: first what begins with it, then what has it somewhere. */
 	function fitting(choices, typed) {
 		const q = typed.slice(1).toLowerCase();
@@ -8829,10 +8916,11 @@
 		}
 		const stop = p.stop || "Stop", go = p.go || "Go on";
 		return /* @__PURE__ */ jsxs("form", {
-			className: "in-composer",
+			"data-slot": "in-composer",
+			className: cx(BOX, MOVES, p.className),
 			onSubmit: send,
 			onClick: (e) => {
-				if (e.target === e.currentTarget || e.target.matches(".in-composer-foot, .in-pictures")) focus();
+				if (e.target === e.currentTarget || e.target.matches("[data-slot=in-composer-foot], [data-slot=in-pictures]")) focus();
 			},
 			...p.onAddPictures && {
 				onPaste: paste,
@@ -8846,7 +8934,7 @@
 					role: "listbox",
 					"aria-label": "What you can run",
 					"data-slot": "in-composer-choices",
-					className: cx(MENU.box, MENU.list, "in-composer-choices"),
+					className: cx(MENU.box, MENU.list, CHOICES),
 					children: fits.map((c, i) => /* @__PURE__ */ jsxs("button", {
 						id: id + i,
 						type: "button",
@@ -8858,12 +8946,14 @@
 						},
 						onClick: () => pick(c),
 						"data-slot": "in-menu-item",
-						className: cx(MENU.item, i === on && MENU.on),
+						className: cx(MENU.item, "flex-wrap gap-x-in-3 gap-y-0", i === on && MENU.on),
 						children: [/* @__PURE__ */ jsx("code", {
 							"data-slot": "in-composer-word",
+							className: WORD$1,
 							children: c.name
 						}), /* @__PURE__ */ jsx("span", {
 							"data-slot": "in-composer-says",
+							className: SAYS,
 							title: c.says,
 							children: c.says
 						})]
@@ -8880,7 +8970,9 @@
 					value: text,
 					readOnly: busy,
 					onChange: (e) => set(e.target.value),
-					onKeyDown: hear
+					onKeyDown: hear,
+					"data-slot": "in-composer-text",
+					className: TEXT
 				}),
 				p.onAddPictures && /* @__PURE__ */ jsx("span", {
 					role: "status",
@@ -8894,20 +8986,25 @@
 					onDrop: p.onDropPicture && !busy ? (x) => {
 						p.onDropPicture(x);
 						focus();
-					} : void 0
+					} : void 0,
+					className: SHOTS
 				}),
 				/* @__PURE__ */ jsxs("div", {
-					className: "in-composer-foot",
+					"data-slot": "in-composer-foot",
+					className: "mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0",
 					children: [
 						p.tools,
 						(p.about || p.note) && /* @__PURE__ */ jsxs("div", {
-							className: "in-composer-about",
+							"data-slot": "in-composer-about",
+							className: "flex min-w-0 items-center gap-in-0.5",
 							children: [/* @__PURE__ */ jsx("span", {
-								className: "in-composer-note",
+								"data-slot": "in-composer-note",
+								className: "min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere",
 								children: p.about || p.note
 							}), p.about && p.onDropAbout && /* @__PURE__ */ jsx(IconButton, {
 								icon: "x",
 								label: `Leave out: ${p.about}`,
+								className: "size-in-6 text-in-ink-soft",
 								onClick: () => {
 									p.onDropAbout();
 									focus();
@@ -8923,11 +9020,12 @@
 							"aria-label": stop,
 							title: stop,
 							onClick: p.onStop,
-							className: "in-send is-quiet",
+							"data-slot": "in-send",
+							className: cx(SEND, QUIET),
 							children: /* @__PURE__ */ jsx(Icon, {
 								name: "square",
 								size: 14,
-								className: "is-full"
+								className: "fill-current"
 							})
 						}),
 						p.onGo && /* @__PURE__ */ jsx("button", {
@@ -8935,11 +9033,12 @@
 							"aria-label": go,
 							title: go,
 							onClick: p.onGo,
-							className: "in-send is-quiet",
+							"data-slot": "in-send",
+							className: cx(SEND, QUIET),
 							children: /* @__PURE__ */ jsx(Icon, {
 								name: "play",
 								size: 14,
-								className: "is-full"
+								className: "fill-current"
 							})
 						}),
 						/* @__PURE__ */ jsx("button", {
@@ -8947,7 +9046,8 @@
 							"aria-label": "Send",
 							title: "Send (Enter)",
 							disabled: !ready,
-							className: "in-send",
+							"data-slot": "in-send",
+							className: cx(SEND, MAIN),
 							children: /* @__PURE__ */ jsx(Icon, { name: "arrow-up" })
 						})
 					]
@@ -8957,7 +9057,7 @@
 	}
 	// src/ui/start.tsx
 	var LOOK$1 = "in-start mx-auto grid w-[min(100%_-_var(--space-6)*2,calc(var(--unit)*170))] gap-in-4 pt-[14vh] pb-in-12 [&>*]:min-w-0";
-	var WORDS = "min-w-0 flex-[1_1_calc(var(--unit)*60)] wrap-anywhere";
+	var WORDS$1 = "min-w-0 flex-[1_1_calc(var(--unit)*60)] wrap-anywhere";
 	/** Where something begins with your own words. */
 	function Start({ title, children, text, groups, className }) {
 		return /* @__PURE__ */ jsxs("div", {
@@ -8990,7 +9090,7 @@
 							className: "flex flex-wrap items-center gap-x-in-3 gap-y-in-2 border-t border-in-line py-in-3",
 							children: [/* @__PURE__ */ jsx("span", {
 								"data-slot": "in-start-words",
-								className: WORDS,
+								className: WORDS$1,
 								children: x.text
 							}), x.action]
 						}, x.id || i))
@@ -10426,6 +10526,12 @@
 		")": [[/\[([^\[\]]+)\]\((https?:\/\/[^\s()]+)\)$/, "a"]]
 	};
 	// src/ui/document.tsx
+	var WORDS = "in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*42)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4";
+	var HANDLE = "h-in-6 w-[calc(var(--unit)*5)] cursor-grab touch-none text-in-ink-faint part-hover:text-in-ink";
+	var BAR = "in-doc-bar fixed z-11 flex w-max cursor-default items-center gap-in-0.5 rounded-in-md border border-in-raised-edge bg-in-raised p-in-1 shadow-in-md";
+	var MARKED = "part-aria-pressed:bg-in-fill part-aria-pressed:text-in-active-ink";
+	var ADDRESS = "w-[calc(var(--unit)*64)] max-w-[60vw] border-0 bg-transparent px-in-2 py-0 outline-none placeholder:text-in-ink-faint placeholder:opacity-100";
+	var SLASH = "in-doc-slash fixed z-11 w-[calc(var(--unit)*56)] cursor-default";
 	var TURNS = [
 		[
 			"p",
@@ -10542,7 +10648,7 @@
 		return /* @__PURE__ */ jsx("div", {
 			ref: at,
 			"data-slot": "in-doc-md",
-			className: cx(MD, "in-doc-md"),
+			className: cx(MD, "in-doc-md max-w-none outline-none"),
 			children: blocks.length ? blocks.map((b) => b.view) : EMPTY
 		});
 	}, () => true);
@@ -11003,7 +11109,7 @@
 		function down(x) {
 			const root = sheet.current, to = x.target;
 			press.current = root.contains(to);
-			if (!live || x.button || to.closest(".in-doc-grip, .in-menu")) return;
+			if (!live || x.button || to.closest("[data-slot=in-doc-grip], [data-slot=in-menu]")) return;
 			let end = root.lastElementChild;
 			if (press.current || x.clientY < end.getBoundingClientRect().bottom) return;
 			x.preventDefault();
@@ -11016,7 +11122,7 @@
 			hint();
 		}
 		function over(x) {
-			if (!live || drop !== null || x.pointerType === "touch" || x.target.closest(".in-doc-grip")) return;
+			if (!live || drop !== null || x.pointerType === "touch" || x.target.closest("[data-slot=in-doc-grip]")) return;
 			const n = kids(sheet.current).find((n) => {
 				const b = n.getBoundingClientRect();
 				return x.clientY >= b.top - 6 && x.clientY <= b.bottom + 6;
@@ -11106,18 +11212,22 @@
 		}
 		const hold = (x) => x.preventDefault(), quiet = (x) => x.stopPropagation(), wide = bar || slash ? window.innerWidth : 0;
 		let side = bar && box.current ? Math.max(0, box.current.parentNode.getBoundingClientRect().left) : 0;
-		if (side + 232 > wide) side = 0;
+		const half = url !== null ? 152 : 116;
+		if (side + 2 * half > wide) side = 0;
 		return /* @__PURE__ */ jsxs("div", {
-			className: cx("in-doc", live && "is-live", p.picking && "is-picking"),
+			"data-slot": "in-doc",
+			"data-picking": p.picking || void 0,
+			className: cx("in-doc shrink-0 grow bg-in-ground", live && "cursor-text", p.className),
 			onPointerDown: down,
 			onPointerMove: over,
 			onPointerLeave: () => {
-				if (drop === null && !box.current?.querySelector(".in-doc-grip [aria-expanded=\"true\"]")) setGrip(null);
+				if (drop === null && !box.current?.querySelector("[data-slot=in-doc-grip] [aria-expanded=\"true\"]")) setGrip(null);
 			},
 			children: [
 				/* @__PURE__ */ jsxs("div", {
 					ref: box,
-					className: "in-doc-words",
+					"data-slot": "in-doc-words",
+					className: WORDS,
 					onKeyDown: key,
 					onClick: click,
 					children: [
@@ -11126,27 +11236,30 @@
 							blocks
 						}, gen),
 						live && grip && /* @__PURE__ */ jsx("div", {
-							className: "in-doc-grip",
+							"data-slot": "in-doc-grip",
+							className: "in-doc-grip absolute left-0 flex w-in-6 items-center justify-center",
 							style: {
 								top: grip.y,
 								height: Math.max(grip.tall, 20)
 							},
 							onPointerDownCapture: (x) => {
 								const t = x.target;
-								if (t.closest("button") && !t.closest(".in-menu")) lift(x);
+								if (t.closest("button") && !t.closest("[data-slot=in-menu]")) lift(x);
 							},
 							onKeyDown: quiet,
 							children: /* @__PURE__ */ jsx(Menu, {
 								label: "This part",
 								trigger: /* @__PURE__ */ jsx(IconButton, {
 									icon: "grip-vertical",
-									label: "Move this part, or press for more"
+									label: "Move this part, or press for more",
+									className: HANDLE
 								}),
 								items
 							})
 						}),
 						drop !== null && /* @__PURE__ */ jsx("div", {
-							className: "in-doc-drop",
+							"data-slot": "in-doc-drop",
+							className: "pointer-events-none absolute inset-x-in-6 h-in-0.5 bg-in-active",
 							style: { top: drop }
 						})
 					]
@@ -11154,19 +11267,24 @@
 				bar && /* @__PURE__ */ jsx("div", {
 					role: "toolbar",
 					"aria-label": "What you marked",
-					className: cx("in-doc-bar", bar.y > 60 && "is-over"),
+					"data-slot": "in-doc-bar",
+					className: cx(BAR, bar.y > 60 ? "transform-[translate(-50%,-100%)]" : "transform-[translateX(-50%)]"),
 					style: {
-						left: Math.max(side + 116, Math.min(bar.x, wide - 116)),
+						left: Math.max(side + half, Math.min(bar.x, wide - half)),
 						top: bar.y > 60 ? bar.y - 8 : bar.under + 8
 					},
 					onPointerDown: quiet,
 					onKeyDown: quiet,
 					children: url !== null ? /* @__PURE__ */ jsxs("form", {
+						"data-slot": "in-doc-link",
+						className: "flex",
 						onSubmit: (x) => {
 							x.preventDefault();
 							answer(true);
 						},
 						children: [/* @__PURE__ */ jsx("input", {
+							"data-slot": "in-doc-address",
+							className: ADDRESS,
 							"aria-label": "Address",
 							autoFocus: true,
 							placeholder: "Address of the page",
@@ -11186,6 +11304,7 @@
 					}) : /* @__PURE__ */ jsxs(react.Fragment, { children: [live && !bar.code && FORMS.map((f, i) => /* @__PURE__ */ jsx(IconButton, {
 						icon: f[2],
 						label: f[1],
+						className: MARKED,
 						"aria-pressed": !!bar.has[i],
 						onMouseDown: hold,
 						onClick: () => {
@@ -11207,7 +11326,7 @@
 					id,
 					"aria-label": "What comes here",
 					"data-slot": "in-doc-slash",
-					className: cx(MENU.box, MENU.list, "in-doc-slash"),
+					className: cx(MENU.box, MENU.list, SLASH),
 					style: {
 						left: Math.min(slash.x, wide - 240),
 						...window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }
@@ -11248,7 +11367,7 @@
 		ANCHOR: () => ANCHOR,
 		AsideSection: () => AsideSection,
 		Ask: () => Ask,
-		BAR: () => BAR$2,
+		BAR: () => BAR$3,
 		BAR_COUNT: () => BAR_COUNT,
 		BAR_TITLE: () => BAR_TITLE,
 		Badge: () => Badge,

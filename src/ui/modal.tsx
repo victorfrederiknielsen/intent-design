@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { cx } from '../lib/cx';
 
 export type ModalProps = {
   label: string;
@@ -9,12 +10,23 @@ export type ModalProps = {
   loose?: boolean;
   /** The focus starts in the first field. */
   fields?: boolean;
+  /** The name of the part that it is, so that an installed copy puts it back first. */
+  'data-slot'?: string;
   className?: string;
   children?: ReactNode;
 };
 
+/** The ground of what floats over everything else, for Dialog, Palette and LargePicture. */
+export const FLOATS = 'rounded-in-md border border-in-line bg-in-ground shadow-in-lg';
+/** What lies over the page is never larger than the window, with a little of the page around it. */
+// own measure max-w-[calc(100%-2*var(--space-4))]: the window, with the page beside it.
+// own measure max-h-[calc(100%-2*var(--space-4))]: the window, with the page above and below.
+export const FITS = 'max-w-[calc(100%-2*var(--space-4))] max-h-[calc(100%-2*var(--space-4))]';
+// In the middle, which the reset of a page can take away.
+const LOOK = 'm-auto text-in-ink backdrop:bg-in-veil';
+
 /** The browser's own modal: the page behind cannot be reached, and the focus goes back where it was. */
-export function Modal({ label, onClose, back: other, loose, fields, className, children }: ModalProps) {
+export function Modal({ label, onClose, back: other, loose, fields, 'data-slot': slot = 'in-modal', className, children }: ModalProps) {
   // Where you were is read before anything is drawn: a field with autoFocus has the focus before the effect runs.
   const ref = useRef<HTMLDialogElement>(null), close = useRef(onClose), [from] = useState(() => document.activeElement as HTMLElement | null);
   close.current = onClose;
@@ -49,5 +61,5 @@ export function Modal({ label, onClose, back: other, loose, fields, className, c
       if (to && to.isConnected && to !== document.body) to.focus();
     };
   }, []);
-  return <dialog ref={ref} aria-label={label} className={className}>{children}</dialog>;
+  return <dialog ref={ref} aria-label={label} data-slot={slot} className={cx(LOOK, className)}>{children}</dialog>;
 }

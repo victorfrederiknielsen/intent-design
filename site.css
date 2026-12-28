@@ -128,7 +128,7 @@ body { overflow-x: clip; }
 
 /* parts used in examples */
 .x-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * 3); } .x-col { display: grid; gap: calc(var(--unit) * 4); }
-.x-boxes { display: grid; gap: calc(var(--unit) * 3); padding: calc(var(--unit) * 5); } .x-boxes > div { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--unit) * 4); border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-md); }
+.x-boxes { display: grid; gap: calc(var(--unit) * 3); padding: calc(var(--unit) * 5); } .x-boxes > div { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--unit) * 4); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 .x-raw { margin: var(--space-6); padding: calc(var(--unit) * 3); border: 1px solid var(--line); font: 400 var(--tiny)/1.4 var(--mono); }
 .x-guide { position: relative; } .x-guide::after { content: ''; position: absolute; inset: 0 auto 0 var(--space-6); border-left: 1px dashed var(--active); }
 .x-float { display: grid; place-items: center; padding: calc(var(--unit) * 10); } .x-shell .in-shell, .x-screen .in-shell { min-height: 0; background: var(--ground); }

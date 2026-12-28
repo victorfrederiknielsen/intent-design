@@ -43,7 +43,26 @@ export type ComposerProps = {
   onOpenPicture?: (id: PictureId) => void;
   /** Pictures can also go without words. onSend then gets ''. Clear them before its promise is kept, or they can go twice. */
   picturesAlone?: boolean;
+  className?: string;
 };
+
+// A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same and lies still: the cursor says so.
+const BOX = 'in-composer group/composer relative block cursor-pointer rounded-in-md border border-in-raised-edge bg-in-raised px-in-3 pt-in-3 pb-in-2 shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-focus-within:cursor-text';
+const MOVES = 'part-can-hover:part-hover:bg-in-raised-over part-can-hover:[&:where(:not(:focus-within))]:part-hover:shadow-in-lift part-can-hover:[&:where(:not(:focus-within))]:part-hover:transform-[translateY(calc(-1*var(--lift)))] [&:where(:not(:focus-within))]:part-active:[box-shadow:none] [&:where(:not(:focus-within))]:part-active:transform-[translateY(var(--lift))]';
+// It grows with what you write. How high it is at first stands in composer.css.
+// own measure max-h-[8lh]: eight whole lines, and then it scrolls, so what you write about stays in sight.
+const TEXT = 'in-composer-text block w-full max-h-[8lh] field-sizing-content resize-none cursor-[inherit] border-0 bg-transparent px-in-1 py-0 text-in-text leading-in-wide outline-none placeholder:font-medium placeholder:text-in-ink placeholder:opacity-100 group-part-focus-within/composer:placeholder:font-normal group-part-focus-within/composer:placeholder:text-in-ink-soft';
+// own measure max-h-[min(calc(var(--unit)*72),50vh)]: nine of them, and never more than half of the screen, as it opens upwards.
+const CHOICES = 'in-composer-choices absolute -inset-x-px bottom-full z-3 mb-in-2 max-h-[min(calc(var(--unit)*72),50vh)] cursor-default overflow-y-auto';
+// own measure min-w-[calc(var(--unit)*40)]: most names fit in it, so what they do stands under each other.
+const WORD = 'min-w-[calc(var(--unit)*40)] shrink-0 font-in-mono text-in-small font-medium leading-in-normal';
+// own measure flex-[1_1_calc(var(--unit)*40)]: with less room than this it goes under the name.
+const SAYS = 'min-w-0 flex-[1_1_calc(var(--unit)*40)] truncate text-in-small text-in-ink-soft';
+// They lie flat in it, as it is raised itself, until your pointer is on one.
+const SHOTS = 'mx-in-1 mt-in-3 mb-in-1 [&_:where([data-slot=in-picture-face])]:[box-shadow:none]';
+const SEND = 'in-send grid size-in-control-sm shrink-0 place-items-center rounded-in-md transition-[background-color] duration-in-fast ease-[ease] part-disabled:cursor-default part-disabled:bg-in-hover part-disabled:text-in-ink-faint';
+const MAIN = 'bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over part-not-disabled:part-active:bg-in-press';
+const QUIET = 'bg-in-hover text-in-ink part-not-disabled:part-hover:bg-in-fill';
 
 /** What fits what you typed: first what begins with it, then what has it somewhere. */
 function fitting(choices: readonly ComposerChoice[], typed: string) {
@@ -53,7 +72,6 @@ function fitting(choices: readonly ComposerChoice[], typed: string) {
   return choices.map((c) => ({ rank: rank(c), c })).filter((x) => x.rank < 3).sort((a, b) => a.rank - b.rank).map((x) => x.c);
 }
 
-// registry: .in-composer-choices :where(code, span)
 export function Composer(p: ComposerProps) {
   const [own, setOwn] = useState(p.defaultValue || ''), [busy, setBusy] = useState(false), [at, setAt] = useState(0), [shut, setShut] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), list = useRef<HTMLDivElement>(null), id = useId();
@@ -104,18 +122,18 @@ export function Composer(p: ComposerProps) {
     if (!busy) p.onAddPictures!(files);
   }
   const stop = p.stop || 'Stop', go = p.go || 'Go on';
-  return <form className="in-composer" onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('.in-composer-foot, .in-pictures')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
-    {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, 'in-composer-choices')}>{fits.map((c, i) =>
-      <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, i === on && MENU.on)}><code data-slot="in-composer-word">{c.name}</code><span data-slot="in-composer-says" title={c.says}>{c.says}</span></button>)}</div>}
-    <textarea ref={box} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} />
+  return <form data-slot="in-composer" className={cx(BOX, MOVES, p.className)} onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('[data-slot=in-composer-foot], [data-slot=in-pictures]')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
+    {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, CHOICES)}>{fits.map((c, i) =>
+      <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, 'flex-wrap gap-x-in-3 gap-y-0', i === on && MENU.on)}><code data-slot="in-composer-word" className={WORD}>{c.name}</code><span data-slot="in-composer-says" className={SAYS} title={c.says}>{c.says}</span></button>)}</div>}
+    <textarea ref={box} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} data-slot="in-composer-text" className={TEXT} />
     {p.onAddPictures && <span role="status" data-slot="in-heard" className="in-heard">{pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? ' screenshot' : ' screenshots'}${coming ? `, ${coming} on the way` : ''}`}</span>}
-    <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} />
-    <div className="in-composer-foot">{p.tools}
-      {(p.about || p.note) && <div className="in-composer-about"><span className="in-composer-note">{p.about || p.note}</span>{p.about && p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} onClick={() => { p.onDropAbout!(); focus(); }} />}</div>}
+    <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} className={SHOTS} />
+    <div data-slot="in-composer-foot" className="mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0">{p.tools}
+      {(p.about || p.note) && <div data-slot="in-composer-about" className="flex min-w-0 items-center gap-in-0.5"><span data-slot="in-composer-note" className="min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere">{p.about || p.note}</span>{p.about && p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} className="size-in-6 text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}</div>}
       <span data-slot="in-spacer" className="in-spacer" />
-      {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} className="in-send is-quiet"><Icon name="square" size={14} className="is-full" /></button>}
-      {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} className="in-send is-quiet"><Icon name="play" size={14} className="is-full" /></button>}
-      <button type="submit" aria-label="Send" title="Send (Enter)" disabled={!ready} className="in-send"><Icon name="arrow-up" /></button>
+      {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="square" size={14} className="fill-current" /></button>}
+      {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="play" size={14} className="fill-current" /></button>}
+      <button type="submit" aria-label="Send" title="Send (Enter)" disabled={!ready} data-slot="in-send" className={cx(SEND, MAIN)}><Icon name="arrow-up" /></button>
     </div>
   </form>;
 }

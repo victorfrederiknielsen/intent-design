@@ -71,7 +71,7 @@
   /* what stands in front of a name: an icon, or the time of what works, which is three characters and the room beside them */
   --mark: calc(var(--tiny) * 2.2 + var(--unit) * 2);
   /* shape: from the corner */
-  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-2xl: calc(var(--corner) * 2); --radius-full: 999px;
+  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-full: 999px;
   /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
   /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */

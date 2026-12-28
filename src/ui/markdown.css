@@ -9,8 +9,6 @@
   .in-md > h2:first-child, .in-md > h3:first-child { margin-top: 0; }
   .in-md :is(ul, ol) { padding-left: var(--space-6); list-style: disc; } .in-md ol { list-style: decimal; }
   .in-md li { margin: var(--space-1) 0; } .in-md li::marker { color: var(--ink-faint); }
-  /* Pictures are a list too, but not one of the text. */
-  .in-md .in-pictures { padding-left: 0; list-style: none; } .in-md .in-picture { margin: 0; }
   .in-md a { color: var(--active-ink); } .in-md a:hover { text-decoration: underline; }
   /* A share of the words it stands in, as those can be a title. */
   .in-md :not(pre) > code { font-family: var(--mono); font-size: .86em; padding: 1px var(--space-1); background: var(--hover); color: var(--ink); }
