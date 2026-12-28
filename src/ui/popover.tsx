@@ -1,6 +1,6 @@
 import { cloneElement, useId, useRef, useState, type ButtonHTMLAttributes, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
-import { TOP, usePlaced, type Placed } from '../lib/placed';
+import { TOP, usePlaced, type Align, type Placed } from '../lib/placed';
 import { ANCHOR, MENU, OVER } from './menu';
 
 export type Trigger = ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>;
@@ -9,7 +9,8 @@ export type PopoverProps = {
   label: string;
   /** A Button or IconButton. Without one it is drawn in place, as a sample. */
   trigger?: Trigger;
-  align?: 'start' | 'end';
+  /** `beside` is for a button at the bottom of a sidebar. */
+  align?: Align;
   /** Of what opens. */
   className?: string;
   children?: ReactNode;

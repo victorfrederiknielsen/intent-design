@@ -1,6 +1,9 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
-export type Placed = { button: HTMLElement; align?: 'start' | 'end'; close: () => void };
+/** Under its button, or over it when there is no room. `beside` stands to the right of it and grows upwards, for a button at the bottom of a sidebar; without room there it is `start`. */
+export type Align = 'start' | 'end' | 'beside';
+
+export type Placed = { button: HTMLElement; align?: Align; close: () => void };
 
 /** Puts it in the top layer. The types of React 18 do not know this one yet. */
 export const TOP: object = { popover: 'manual' };
@@ -10,9 +13,14 @@ export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, c
   useLayoutEffect(() => {
     const el = ref.current!, gap = 4;
     function place() {
-      const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight;
+      const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
+      if (align === 'beside' && most >= b.right) {
+        Object.assign(el.style, { left: `${Math.min(b.right + 2 * gap, most)}px`, top: 'auto', bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 2 * gap, window.innerHeight - ht - gap))}px` });
+        return;
+      }
+      el.style.bottom = 'auto';
       const left = align === 'end' ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-      el.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap))}px`;
+      el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
       el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
     }
     function outside(e: Event) {

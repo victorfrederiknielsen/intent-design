@@ -51,6 +51,8 @@
   CHECKS.push(['done-ink', 'done-ground', 4.5], ['failed-ink', 'failed-ground', 4.5], ['done-ink', 'done-fill', 4.5], ['failed-ink', 'failed-fill', 4.5], ['active-ink', 'active-fill', 4.5]);
   // The mark of a state in the item where you are.
   CHECKS.push(['done-ink', 'fill', 3], ['failed-ink', 'fill', 3]);
+  // The number of a limit, in a sidebar and under the pointer.
+  CHECKS.push(['asks-ink', 'hover', 4.5], ['failed-ink', 'hover', 4.5], ['ink-faint', 'hover', 4.5]);
   // Marks and bars: on the page and in a bar, and the amounts also on the day you are on and beside each other.
   ['ground', 'band'].forEach(function (g) { ['done', 'failed', 'active', 'asks-icon'].forEach(function (m) { CHECKS.push([m, g, 3]); }); });
   ['ground', 'band', 'hover', 'fill', 'ink'].forEach(function (g) { CHECKS.push(['second', g, 3]); });
