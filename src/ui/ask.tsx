@@ -3,7 +3,8 @@ import { cx } from '../lib/cx';
 
 export type AskProps = { /** The claim or the question, or a list of them, with a line for each. */ title: ReactNode | readonly ReactNode[]; /** What helps you answer. */ text?: ReactNode; /** The answers. */ actions?: ReactNode; /** Read out. */ label?: string; className?: string; /** More to fill in, in the same place. */ children?: ReactNode };
 
-const LOOK = 'in-ask border-b border-in-asks-line bg-in-asks-wash px-in-6 py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3';
+// own measure px-[var(--gutter,var(--space-6))]: the sides of what it is in, such as a conversation in the middle of a page, or else those of the page.
+const LOOK = 'in-ask border-b border-in-asks-line bg-in-asks-wash px-[var(--gutter,var(--space-6))] py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3';
 // The answers are level with the first line. Without room beside the words they come under them.
 // own measure flex-[1_1_calc(var(--unit)*60)]: a question still reads well at this width, so with less room the answers go under it.
 const WORDS = 'in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere';

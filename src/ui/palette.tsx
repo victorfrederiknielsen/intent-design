@@ -98,7 +98,7 @@ function PaletteBox<Item extends PaletteItem>({ groups: given, label, placeholde
       })}
     </div>)}</div>
     {!all.length && <p aria-hidden data-slot="in-palette-none" className="in-palette-none p-in-3 text-in-small text-in-ink-soft">{none}</p>}
-    <span role="status" data-slot="in-heard" className="in-heard">{!all.length ? none : q ? `${all.length}${all.length === 1 ? ' result' : ' results'}` : ''}</span>
+    <span role="status" data-slot="in-heard" className="in-heard sr-only">{!all.length ? none : q ? `${all.length}${all.length === 1 ? ' result' : ' results'}` : ''}</span>
   </>;
 }
 

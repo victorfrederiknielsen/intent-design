@@ -38,28 +38,63 @@ export type ProcessProps = {
   within?: boolean;
   /** Where it goes after the last step, in words. */
   again?: ReactNode;
+  className?: string;
 };
 
 const MOMENT: Record<ProcessState, readonly [Tone, IconName | null, string]> = { done: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
 
-// registry: .in-process > :where(li), .in-process-line :where(li)
+// Now is a dot with a ring around it and the rest are icons of their own, so that a state is there without colours too.
+const WORD: Record<Tone, string> = { idle: 'text-in-ink-soft', running: 'text-in-active-ink', done: 'text-in-done-ink', you: 'text-in-asks-ink', fail: 'text-in-failed-ink' };
+const MARK = 'in-process-mark relative grid h-in-4 shrink-0 place-items-center';
+// own measure w-[var(--mark)]: an icon and the time of what works take the same room, so the names behind them stand in one line.
+const WIDE = 'w-[var(--mark)]';
+const TO_COME = 'before:size-in-3 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[""]';
+const NAME = 'in-process-name min-w-0 wrap-anywhere';
+const END = 'in-process-end text-in-tiny tabular-nums text-in-ink-soft';
+
+// The line down the side holds the steps together, so nothing else is drawn between them.
+// own measure grid-cols-[var(--mark)_minmax(0,1fr)_fit-content(40%)]: the names stand in one line, and a long time leaves them their place.
+// own measure before:left-[calc(var(--space-6)+var(--mark)/2)]: the line goes through the middle of the marks.
+// own measure max-md:before:left-[calc(var(--space-4)+var(--mark)/2)]: the same, with the sides of a phone.
+const STEP = 'relative grid grid-cols-[var(--mark)_minmax(0,1fr)_fit-content(40%)] gap-x-in-2 gap-y-in-0.5 px-in-6 py-in-3 max-md:px-in-4 before:absolute before:left-[calc(var(--space-6)+var(--mark)/2)] before:w-px before:bg-in-edge before:content-[""] max-md:before:left-[calc(var(--space-4)+var(--mark)/2)]';
+/** From where to where the line goes: not above the first mark, and not under the last. */
+const line = (first: boolean, last: boolean) => first && last ? 'before:hidden' : cx(first ? 'before:top-in-4' : 'before:top-0', last ? 'before:h-in-4' : 'before:bottom-0');
+const CAME = 'in-process-came col-[2/-1] min-w-0 wrap-anywhere';
+
+// On one line. Where it is narrow, every mark stays and only the step it is at keeps its word, and one with a time, which says nothing without it.
+const ON_LINE = 'relative flex min-w-0 items-center gap-in-1';
+// own measure @max-[18em]:after:hidden: narrower than this the marks go on in a second row, and a line would lead to nothing.
+const WAY = 'after:h-px after:w-in-3 after:shrink-0 after:bg-in-edge after:content-[""]', SHORT_WAY = '@max-in-narrow:after:w-in-2 @max-[18em]:after:hidden';
+const TIME = 'flex items-center gap-in-1 self-stretch text-left font-normal wrap-anywhere';
+// A time has room for the longest one from the start. The line to the next step fills what is left of it, so there is no hole and nothing moves when the time comes or grows.
+// own measure min-w-[5em]: the longest time.
+const LAST_TIME = 'min-w-[5em]';
+// own measure min-w-[calc(5em+var(--space-1)+var(--space-3))]: the longest time, and the line behind it.
+// own measure after:flex-[1_0_var(--space-3)]: the line is as long as the other ones, or longer.
+const TIME_WAY = 'min-w-[calc(5em+var(--space-1)+var(--space-3))] after:h-px after:flex-[1_0_var(--space-3)] after:bg-in-edge after:content-[""]';
+// own measure @max-in-narrow:min-w-[calc(5em+var(--space-1)+var(--space-2))]: the same with a shorter line.
+// own measure @max-in-narrow:after:flex-[1_0_var(--space-2)]: that shorter line.
+const SHORT_TIME_WAY = '@max-in-narrow:min-w-[calc(5em+var(--space-1)+var(--space-2))] @max-in-narrow:after:flex-[1_0_var(--space-2)]';
+
 /** Something that goes through steps, whatever it is. */
-export function Process({ steps, label, line, timed: room, within, again }: ProcessProps) {
+export function Process({ steps, label, line: flat, timed: room, within, again, className }: ProcessProps) {
   // A state that is not known never passes for one that is still to come: it could be one that went wrong.
   const given = steps || [], all = given.map((s) => !s.state ? 'next' : Object.hasOwn(MOMENT, s.state) ? s.state as ProcessState : 'other');
   if (!given.length) return null;
   // It is at the step that goes on now, else at the first that is held up.
-  const here = all.includes('now') ? all.indexOf('now') : all.findIndex((k) => k === 'stopped' || k === 'you');
+  const here = all.includes('now') ? all.indexOf('now') : all.findIndex((k) => k === 'stopped' || k === 'you'), end = given.length - 1;
   const items = given.map((s, i) => {
-    const k = all[i]!, timed = line && (room || s.end), [tone, icon, word] = k === 'other' ? ['idle', 'minus', String(s.state)] as const : MOMENT[k];
-    return <li key={s.id || i} aria-current={i === here ? 'step' : undefined} className={cx(`is-${k}`, `in-tone-${tone}`, k !== 'done' && k !== 'next' && k !== 'other' && 'is-at', !!timed && 'has-time')}>
-      <span className="in-process-mark">{k === 'now' ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}<span data-slot="in-heard" className="in-heard">{`${word}: `}</span></span>
-      <span className="in-process-name">{s.name}{s.round && <>, round {s.round}</>}{!line && s.by && <span className="in-process-by"> {s.by}</span>}</span>
-      {timed && <span className="in-process-end">{s.end && <span data-slot="in-heard" className="in-heard">, </span>}{s.end && <span>{s.end}</span>}</span>}
-      {!line && s.end && <span className="in-process-end">{s.end}</span>}{!line && s.came && <div className="in-process-came">{s.came}</div>}
-      {!line && s.back && <div className="in-process-came in-process-back"><Icon name="undo-2" size={14} /><span>{s.back}</span></div>}
+    const k = all[i]!, now = k === 'now', timed = !!flat && !!(room || s.end), [tone, icon, word] = k === 'other' ? ['idle', 'minus', String(s.state)] as const : MOMENT[k];
+    const at = now || k === 'stopped' || k === 'you', on = here >= 0;
+    const look = flat ? cx(ON_LINE, at ? [WORD[tone], 'font-medium'] : 'text-in-ink-soft', i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), now && 'bg-in-active-wash');
+    return <li key={s.id || i} aria-current={i === here ? 'step' : undefined} data-slot="in-process-step" data-state={k} className={look}>
+      <span data-slot="in-process-mark" className={cx(MARK, WORD[tone], !flat || now ? WIDE : 'w-in-4', !flat && ['mt-in-0.5', now ? 'bg-in-active-wash' : 'bg-in-ground'], k === 'next' && TO_COME)}>{now ? within ? <Icon name="circle-half" size={14} /> : <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}<span data-slot="in-heard" className="in-heard sr-only">{`${word}: `}</span></span>
+      <span data-slot="in-process-name" className={cx(NAME, !flat && (k === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium'), flat && on && !at && !timed && '@max-in-narrow:sr-only')}>{s.name}{s.round && <>, round {s.round}</>}{!flat && s.by && <span data-slot="in-process-by" className="in-process-by ml-in-1 text-in-tiny font-normal text-in-ink-soft"> {s.by}</span>}</span>
+      {timed && <span data-slot="in-process-end" className={cx(END, TIME, i < end ? [TIME_WAY, on && SHORT_TIME_WAY] : LAST_TIME)}>{s.end && <span data-slot="in-heard" className="in-heard sr-only">, </span>}{s.end && <span data-slot="in-process-took" className="in-process-took">{s.end}</span>}</span>}
+      {!flat && s.end && <span data-slot="in-process-end" className={cx(END, 'text-right')}>{s.end}</span>}{!flat && s.came && <div data-slot="in-process-came" className={CAME}>{s.came}</div>}
+      {!flat && s.back && <div data-slot="in-process-back" className={cx(CAME, 'in-process-back flex gap-in-2 text-in-ink-soft')}><Icon name="undo-2" size={14} className="mt-in-0.5" /><span data-slot="in-process-words">{s.back}</span></div>}
     </li>;
   });
-  if (line) return <div className="in-process-line"><ol aria-label={label || 'Steps'}>{items}</ol></div>;
-  return <ol className="in-process" aria-label={label || 'Steps'}>{items}{again && <li key="again" className="is-again"><span className="in-process-mark"><Icon name="undo-2" size={14} /></span><span className="in-process-name">{again}</span></li>}</ol>;
+  if (flat) return <div data-slot="in-process-line" className={cx('in-process-line @container w-full min-w-0 text-in-small', className)}><ol aria-label={label || 'Steps'} data-slot="in-process-steps" className={cx('flex flex-wrap items-center gap-x-in-2 gap-y-in-1', here >= 0 && '@max-in-narrow:gap-x-in-1')}>{items}</ol></div>;
+  return <ol data-slot="in-process" className={cx('in-process border-b border-in-line text-in-small', className)} aria-label={label || 'Steps'}>{items}{again && <li key="again" data-slot="in-process-step" data-state="again" className={cx(STEP, line(false, true))}><span data-slot="in-process-mark" className={cx(MARK, WIDE, 'mt-in-0.5 bg-in-ground')}><Icon name="undo-2" size={14} /></span><span data-slot="in-process-name" className={cx(NAME, 'font-normal text-in-ink-soft')}>{again}</span></li>}</ol>;
 }

@@ -11,7 +11,8 @@ export const TALK = {
   when: 'in-row-meta ml-0 text-in-tiny font-normal text-in-ink-soft',
   about: 'in-talk-about text-in-small text-in-ink-soft',
 };
-const MESSAGE = 'flex flex-col gap-in-1 border-b border-in-line px-in-6 py-in-3';
+// own measure px-[var(--gutter,var(--space-6))]: the sides of what it is in, such as a conversation in the middle of a page, or else those of the page.
+const MESSAGE = 'flex flex-col gap-in-1 border-b border-in-line px-[var(--gutter,var(--space-6))] py-in-3';
 // own measure max-w-[var(--measure)]: how long a line may be to read well.
 const WORDS = 'max-w-[var(--measure)] text-in-text whitespace-pre-wrap wrap-anywhere';
 

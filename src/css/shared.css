@@ -1,31 +1,10 @@
-/* The colour of the word or the mark for each tone. */
-.in-tone-idle { --word: var(--ink-soft); }
-.in-tone-running { --word: var(--active-ink); }
-.in-tone-done { --word: var(--done-ink); }
-.in-tone-you { --word: var(--asks-ink); }
-.in-tone-fail { --word: var(--failed-ink); }
-
-.in-spacer { flex: 1; }
-/* Heard by a screen reader, not drawn. */
-.in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
 /* What says the same for more than one part, or for words that an app puts in one. In a layer, so that a class wins from it. */
 @layer components {
   /* Quiet words beside a name. Row has the same in classes. */
   .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
   /* A link in the words of an app. A link that is a part says itself how it looks. */
-  :is(.in-facts, .in-linenote, .in-talk, .in-log) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
-  /* What you can press in something that waits for you has a ring in its ink. */
+  :is(.in-facts, .in-linenote, .in-talk, .in-log, .in-plan-links, .in-board-text, .in-aside-section) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
+  /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, and what you can press has a ring in its ink. */
+  .is-asking { --resting: var(--ground); }
   .is-asking :is(a, button):focus-visible { outline-color: var(--asks-ink); }
 }
-
-/* The sign of work with its word. */
-.in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
-
-:is(.in-plan-links, .in-board-text, .in-aside-section) a:not(.in-source, .in-pr-link) { text-decoration: underline; text-underline-offset: 3px; }
-/* What waits for you takes the colour itself: its ground and its icon, whatever the icon is. A word says for what.
-   A card is named twice to weigh more than its own CSS, wherever that comes. A row of a menu, a step, a decision and an agent say the same in classes. */
-.is-asking.is-asking.in-board-card { background: var(--asks-ground); color: var(--ink); }
-.is-asking { --resting: var(--ground); }
-.is-asking.is-asking.in-board-card:has(.in-board-link):hover { background: var(--asks-over); }
-.is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }

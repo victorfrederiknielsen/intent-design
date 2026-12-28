@@ -23,6 +23,6 @@ export type DiffProps = { /** Each begins with +, - or a space. */ lines: readon
 export function Diff({ lines, label, className }: DiffProps) {
   return <div role="group" aria-label={label || 'What changed'} data-slot="in-diff" className={cx('in-diff mb-in-2 border-y border-in-line font-in-mono text-in-tiny font-normal leading-in-wide', className)}>{lines.map((l, i) => {
     const [ground, ink, sign, word] = DIFF[l.charAt(0)] || ['', 'text-in-ink-soft', '', ''];
-    return <div key={i} data-slot="in-diff-line" className={cx(LINE, ground)}><i aria-hidden data-slot="in-diff-sign" className={cx('w-in-6 shrink-0 not-italic', ink)}>{sign}</i><span data-slot="in-diff-text" className="min-w-0">{word && <span data-slot="in-heard" className="in-heard">{word}</span>}{l.slice(1) || '\u00a0'}</span></div>;
+    return <div key={i} data-slot="in-diff-line" className={cx(LINE, ground)}><i aria-hidden data-slot="in-diff-sign" className={cx('w-in-6 shrink-0 not-italic', ink)}>{sign}</i><span data-slot="in-diff-text" className="min-w-0">{word && <span data-slot="in-heard" className="in-heard sr-only">{word}</span>}{l.slice(1) || '\u00a0'}</span></div>;
   })}</div>;
 }

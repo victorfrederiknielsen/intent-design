@@ -72,7 +72,7 @@ function cell(c: BreakdownCell) {
   if (typeof c === 'string' || typeof c === 'number' && !isNaN(c) || isValidElement(c)) return c as ReactNode;
   // Whatever else comes is not known. One wrong cell never takes the page with it.
   const said = (c as { unknown?: unknown }).unknown, why = typeof said === 'string' && said || 'Nothing says why';
-  return <Popover label="Not known" align="end" className="whitespace-normal text-left text-in-small font-normal" trigger={<button type="button" data-slot="in-breakdown-unknown" className={UNKNOWN} aria-label={`Not known: ${why}`}>?</button>}><p>{why}</p></Popover>;
+  return <Popover label="Not known" align="end" className="whitespace-normal text-left text-in-small font-normal" trigger={<button type="button" data-slot="in-breakdown-unknown" className={UNKNOWN} aria-label={`Not known: ${why}`}>?</button>}><p data-slot="in-breakdown-why">{why}</p></Popover>;
 }
 
 /** A table whose rows open into the level below, as deep as it goes. An empty one is for the page to say. */
@@ -112,7 +112,7 @@ export function Breakdown({ label, columns: given, rows, defaultOpen, className 
   }
   rows.forEach((r) => line(r, 0, ''));
   return <div data-slot="in-breakdown" className={cx(BOX, className)}><table aria-label={label} data-slot="in-breakdown-table" className={TABLE}>
-    {runs.map((g) => <colgroup key={g.at} span={g.many} />)}
+    {runs.map((g) => <colgroup key={g.at} data-slot="in-breakdown-columns" span={g.many} />)}
     <thead data-slot="in-breakdown-heads">
       <tr data-slot="in-breakdown-row">{runs.map((g) => g.group ? <th key={g.at} scope="colgroup" colSpan={g.many} data-slot="in-breakdown-group" className={cx('whitespace-nowrap bg-in-band pt-in-2 pb-0 pl-in-4 text-center align-bottom text-in-tiny font-medium text-in-ink-soft', right(g.at + g.many === columns.length))}><span data-slot="in-breakdown-over" className="block border-b border-in-line pb-in-1">{g.group}</span></th> : head(g.at))}</tr>
       {grouped && <tr data-slot="in-breakdown-row">{columns.map((c, i) => c.group && head(i, true))}</tr>}

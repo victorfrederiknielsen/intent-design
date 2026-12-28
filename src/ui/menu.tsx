@@ -105,7 +105,7 @@ export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect,
     const list = g.items.map((it, i) => <button key={i} type="button" role={it.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={it.checked} aria-disabled={it.disabled || undefined} tabIndex={trigger ? -1 : undefined} onClick={(e) => choose(it, e)} data-slot="in-menu-item" className={cx(MENU.item, it.danger ? 'text-in-failed-ink' : it.disabled && 'text-in-ink-faint', it.disabled && 'cursor-default')}>
       <span data-slot="in-menu-mark" className={MENU.mark}>{it.checked ? <Icon name="check" size={14} /> : it.icon && <Icon name={it.icon} size={14} />}</span><span data-slot="in-menu-name" className={MENU.name}>{it.label}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
     </button>);
-    return g.heading ? <div key={g.key} role="group" aria-label={g.heading}><div aria-hidden data-slot="in-menu-label" className={MENU.label}>{g.heading}</div>{list}</div> : <Fragment key={g.key}>{list}</Fragment>;
+    return g.heading ? <div key={g.key} role="group" aria-label={g.heading} data-slot="in-menu-group"><div aria-hidden data-slot="in-menu-label" className={MENU.label}>{g.heading}</div>{list}</div> : <Fragment key={g.key}>{list}</Fragment>;
   });
   if (!trigger) return <div role="menu" aria-label={label} data-slot="in-menu" className={cx(MENU.box, MENU.list, className)}>{inside}</div>;
   return <span ref={wrap} data-slot="in-menu-anchor" className={ANCHOR}>

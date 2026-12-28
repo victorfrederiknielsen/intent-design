@@ -14,7 +14,7 @@ export function Stages({ stages, label, className }: StagesProps) {
     const [icon, word] = STAGE[s.state || ''] || ['circle', 'Later'];
     return <li key={s.name} aria-current={s.state === 'now' ? 'step' : undefined} data-slot="in-stage" data-state={s.state || undefined} className={cx('in-stage flex items-center gap-in-1', s.state === 'now' && 'font-semibold text-in-ink')}>
       {i > 0 && <span aria-hidden data-slot="in-stage-way" className="in-stage-way mr-in-1 font-normal">{s.aside ? '\u21C4' : '\u2192'}</span>}{live && <Icon name={icon} size={12} label={word} className={s.state === 'past' ? 'text-in-done-ink' : undefined} />}<span data-slot="in-stage-name">{s.name}</span>
-      {s.times! > 1 && <span data-slot="in-stage-times" className="in-stage-times font-normal text-in-ink-soft"><span aria-hidden data-slot="in-stage-count">{`${s.times}\u00D7`}</span><span data-slot="in-heard" className="in-heard">{`${s.times} times`}</span></span>}
+      {s.times! > 1 && <span data-slot="in-stage-times" className="in-stage-times font-normal text-in-ink-soft"><span aria-hidden data-slot="in-stage-count">{`${s.times}\u00D7`}</span><span data-slot="in-heard" className="in-heard sr-only">{`${s.times} times`}</span></span>}
     </li>;
   })}</ol>;
 }

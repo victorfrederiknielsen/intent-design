@@ -1,34 +1,18 @@
-.in-work { display: flex; flex: 1; min-width: 0; min-height: 0; }
-/* What scrolls also holds the words that only a screen reader hears. Else they make the page itself longer. */
-.in-work > * { position: relative; }
-.in-work > * { overflow-y: auto; }
-.in-work-menu { flex: 0 0 calc(var(--unit) * 74); border-right: 1px solid var(--line); }
-.in-work-main { flex: 1; min-width: calc(var(--unit) * 100); } .in-work-main:focus { outline: 0; }
-.in-work-main > .in-bar .in-bar-title { font-size: var(--strong); }
-.in-work-aside { --gutter: var(--space-5); flex: 0 1 calc(var(--unit) * 112); min-width: 0; border-left: 1px solid var(--line); background: var(--ground); }
-.in-work-aside .in-talk > li { padding-left: var(--gutter); padding-right: var(--gutter); }
-.in-work-aside.is-still { flex-basis: calc(var(--unit) * 84); }
-.in-work-head .in-bar { padding-top: 0; padding-bottom: 0; }
-.in-work-head { position: sticky; top: 0; z-index: 1; } .in-work-head .in-bar-title { min-width: 0; font-size: var(--strong); } .in-work-head .in-select { max-width: calc(100% + var(--space-2)); margin-left: calc(-1 * var(--space-2)); } .in-work-head .in-select select { width: auto; max-width: 100%; font-size: var(--strong); font-weight: 600; }
-.in-work-head > .in-team { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--line); background: var(--ground); }
-.in-work-head .in-bar-right { display: flex; align-items: center; gap: var(--space-1); }
-/* A conversation is one column in the middle, no wider than you read well. The grounds behind it still go from edge to edge. */
-.in-work-main.has-foot { --gutter: max(var(--space-6), calc((100% - 42 * var(--strong)) / 2)); }
-.in-work > .has-foot { display: flex; flex-direction: column; } .in-work-flow { flex: 1 0 auto; }
-.in-work-foot { position: sticky; bottom: 0; z-index: 1; background: var(--ground); } .in-work-foot > .in-ask { border: 0; } .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter) var(--space-4); }
-/* Words that you write fill what is left, so that you can press under the last line. */
-.in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
-.in-work-main:has(> :is(.in-frame, .in-canvas)) { display: flex; flex-direction: column; overflow: hidden; }
-/* Over everything else: only what you look at, and who you talk to about it. */
-.in-main > .in-work.is-whole { position: fixed; inset: 0; z-index: 10; background: var(--ground); }
-/* Too narrow for three: the panel lies over what you read. */
-@media (min-width: 768px) and (max-width: 1199px) { .in-main > .in-work:not(.is-whole) { position: relative; } .in-main > .in-work > .in-work-aside { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: calc(var(--unit) * 112); max-width: 100%; box-shadow: var(--shadow-lg); } }
-@media (max-width: 767px) { .in-work { flex-direction: column; } }
-@media (max-width: 767px) { .in-work > * { flex: none; min-width: 0; border: 0; border-bottom: 1px solid var(--line); overflow: visible; } }
-@media (max-width: 767px) { .in-work-aside .in-talk > li { padding-left: var(--space-4); padding-right: var(--space-4); } }
-@media (max-width: 767px) { .in-work-aside .in-work-foot, .in-work-aside .in-work-head { position: static; } }
-@media (max-width: 767px) { .in-work.is-whole { overflow-y: auto; } }
-@media (max-width: 767px) { .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } }
-@media (max-width: 767px) { .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; } }
-/* What stands in the column keeps its sides. An aside in it has its own. */
-.has-foot :is(.in-bar, .in-ask, .in-linenote, .in-inset):where(:not(.in-aside *)) { padding-left: var(--gutter); padding-right: var(--gutter); }
+/* What a column is by what is in it and where it stands. Here and not in classes, so that a class of an app wins from it. */
+@layer components {
+  /* What scrolls also holds the words that only a screen reader hears. Else they make the page itself longer. */
+  .in-work > * { position: relative; }
+  @media (min-width: 768px) { .in-work > * { overflow-y: auto; } }
+  /* Words that you write fill what is left, so that you can press under the last line. A page and a canvas are as large as the column. */
+  .in-work-main:has(> :is(.in-doc, .in-frame, .in-canvas)) { display: flex; flex-direction: column; }
+  .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
+  .in-work-main:has(> :is(.in-frame, .in-canvas)) { overflow: hidden; }
+  @media (max-width: 767px) { .in-work[data-whole] > .in-work-main { display: flex; flex-direction: column; } }
+  .in-work-head > .in-team { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--line); background: var(--ground); }
+  .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter) var(--space-4); }
+  /* Too narrow for three: the panel lies over what you read. */
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .in-main > .in-work > .in-work-aside { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: calc(var(--unit) * 112); max-width: 100%; box-shadow: var(--shadow-lg); }
+    .in-main > .in-work:not([data-whole]) { position: relative; }
+  }
+}
