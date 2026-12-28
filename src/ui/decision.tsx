@@ -25,7 +25,7 @@ const WORDS = 'mt-in-0.5 max-w-[var(--measure)] text-in-text';
 
 export function Decision({ title, open, when, answer, suggestion, why, replaces, actions, className, children }: DecisionProps) {
   return <div data-slot="in-decision" data-open={open || undefined} className={cx('in-decision border-b border-in-line px-in-6 py-in-3 max-md:px-in-4', open && !!when && 'is-asking bg-in-asks-ground text-in-ink', className)}>
-    {when && <div data-slot="in-decision-head" className="in-decision-head flex items-center gap-in-2">{open ? <Status tone="you">Open</Status> : <Status tone="done">Decided</Status>}<span data-slot="in-row-meta" className={cx(ROW_META, 'ml-0')}>{when}</span></div>}
+    {when && <div data-slot="in-decision-head" className="in-decision-head flex items-center gap-in-2">{open ? <Status tone="you">Open</Status> : <Status tone="done">Decided</Status>}<span data-slot="in-row-meta" className={ROW_META}>{when}</span></div>}
     <p data-slot="in-decision-title" className="in-decision-title mt-in-1 text-in-text font-medium">{title}</p>
     {answer && <p data-slot="in-decision-suggestion" className={cx('in-decision-suggestion', WORDS)}>{answer}</p>}{suggestion && <p data-slot="in-decision-suggestion" className={cx('in-decision-suggestion', WORDS)}><span data-slot="in-decision-by" className="text-in-ink-soft">{'The agent would choose: '}</span>{suggestion}</p>}
     {why && <p data-slot="in-decision-why" className={cx('in-decision-why text-in-ink-soft', WORDS)}>{why}</p>}{replaces && <p data-slot="in-decision-why" className={cx('in-decision-why text-in-ink-soft', WORDS)}>{'Replaces: '}<s data-slot="in-decision-was">{replaces}</s></p>}

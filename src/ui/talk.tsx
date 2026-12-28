@@ -8,7 +8,7 @@ export type TalkProps = { messages: readonly Message[]; label?: string; /** Of t
 export const TALK = {
   head: 'in-talk-head flex items-baseline gap-in-2 text-in-small',
   who: 'font-semibold',
-  when: 'in-row-meta ml-0 text-in-tiny font-normal text-in-ink-soft',
+  when: 'in-row-meta text-in-tiny font-normal text-in-ink-soft',
   about: 'in-talk-about text-in-small text-in-ink-soft',
 };
 // own measure px-[var(--gutter,var(--space-6))]: the sides of what it is in, such as a conversation in the middle of a page, or else those of the page.

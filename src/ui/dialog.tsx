@@ -29,7 +29,7 @@ const AT_SIDE = 'mr-0 my-0 h-full max-h-none rounded-none border-y-0 border-r-0'
 export function Dialog({ title, open, onClose, actions, side, over, className, children }: DialogProps) {
   const look = cx(BOX, side ? SIDE : MIDDLE);
   const inside = <>
-    {side && <div data-slot="in-dialog-out" className="-mr-in-2 flex items-center">{over && <span data-slot="in-row-meta" className="in-row-meta ml-0">{over}</span>}<span data-slot="in-spacer" className="flex-1" /><IconButton icon="x" label="Close" onClick={() => onClose?.()} /></div>}
+    {side && <div data-slot="in-dialog-out" className="-mr-in-2 flex items-center">{over && <span data-slot="in-row-meta" className="in-row-meta">{over}</span>}<span data-slot="in-spacer" className="flex-1" /><IconButton icon="x" label="Close" onClick={() => onClose?.()} /></div>}
     <h2 data-slot="in-dialog-title" className={side ? 'text-in-prose-2 font-semibold leading-in-tight' : 'text-in-text font-semibold'}>{title}</h2>
     <div data-slot="in-dialog-body" className={cx('in-dialog-body flex flex-col', side ? 'gap-in-4' : 'gap-in-3 text-in-ink-soft')}>{children}</div>
     {actions && <div data-slot="in-dialog-actions" className="flex justify-end gap-in-2">{actions}</div>}

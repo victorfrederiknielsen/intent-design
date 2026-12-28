@@ -1,7 +1,7 @@
 /* What says the same for more than one part, or for words that an app puts in one. In a layer, so that a class wins from it. */
 @layer components {
-  /* Quiet words beside a name. Row has the same in classes. */
-  .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
+  /* Quiet words beside a name. Row has the same in classes. The place says how much room is between them. */
+  .in-row-meta { font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
   /* A link in the words of an app. A link that is a part says itself how it looks. */
   :is(.in-facts, .in-linenote, .in-talk, .in-log, .in-plan-links, .in-board-text, .in-aside-section) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
   /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, and what you can press has a ring in its ink. */
