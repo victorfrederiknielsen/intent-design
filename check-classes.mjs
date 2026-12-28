@@ -70,7 +70,7 @@ const weighsAsState = (selector, c) => {
   return /\[|\.|(?<!:):(?!:|is\(|has\()/.test(s.slice(0, at) + s.slice(at + own.length + 1, end).replace(/::[\w-]+/g, ''));
 };
 // Colours, lines, shadows and what moves have no scale here. A line is 1px or 2px as Tailwind says it.
-const SIZE = /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:scroll-)?(?:margin|padding)(?:-.+)?|inset(?:-.+)?|(?:row-|column-)?gap|top|right|bottom|left|font|font-size|line-height|border(?:-.+)?-radius|flex|flex-basis|grid-(?:template|auto)-(?:columns|rows)|columns|text-indent|border-spacing|translate|--(?!tw-).+|--tw-(?:leading|translate-.))$/;
+const SIZE = /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:scroll-)?(?:margin|padding)(?:-.+)?|inset(?:-.+)?|(?:row-|column-)?gap|top|right|bottom|left|font|font-size|line-height|border(?:-.+)?-radius|flex|flex-basis|grid-(?:template|auto)-(?:columns|rows)|columns|text-indent|border-spacing|translate|--(?!tw-).+|--tw-(?:leading|translate-.|border-spacing-.))$/;
 const COLOURS = new Set(names.filter(([s]) => s === 'color').map((x) => x[2]));
 const SCALE = new Set(names.filter(([s]) => ['spacing', 'text', 'leading', 'radius', 'font'].includes(s)).map((x) => x[2])), SCREEN = ['48rem', ...widths.map((x) => x[1])];
 /** Whether a class has a size that is not one of the few: another scale, a number of its own, or another width for the layout. */
@@ -80,7 +80,7 @@ const ownSize = (c, rules) => {
     for (let x = r.parent; x; x = x.parent) if (x.type === 'atrule' && /^(media|container)$/.test(x.name) && /width|height|inline-size|block-size/.test(x.params) && !SCREEN.some((w) => [`(width < ${w})`, `(width >= ${w})`].includes(x.params))) found = true;
     r.walkDecls((d) => {
       // A value that a part hands on, such as --resting, can be a colour.
-      if (!SIZE.test(d.prop) || d.prop.startsWith('--') && COLOURS.has(d.value.match(/^var\(--([\w-]+)\)$/)?.[1])) return; const v = d.value.replace(/var\(--([\w\\.-]+)\)/g, (all, x) => !free && SCALE.has(x.replaceAll('\\', '')) ? '' : all).replace('infinity * 1px', '');
+      if (!SIZE.test(d.prop) || d.prop.startsWith('--') && COLOURS.has(d.value.match(/^var\(--([\w-]+)\)$/)?.[1])) return; const v = d.value.replace(/var\(--([\w\\.-]+)\)/g, (all, x) => !free && SCALE.has(x.replaceAll('\\', '')) ? '' : all).replace('infinity * 1px', '').replace(/var\(--tw-border-spacing-[xy]\)/g, '');
       // Between brackets a share of the room (%, fr) is no size. Without them neither is a line of 1px, the screen, or a width of the layout.
       const lengths = [...v.matchAll(/(?<![\w.-])-?(\d*\.?\d+)([a-z]+)/g)].filter(([, n, unit]) => +n && unit !== 'fr' && (free || /^(px|r?em|ch|ex|cm|mm|in|pt|pc|q)$/.test(unit) && `${n}${unit}` !== '1px' && !widths.some((w) => w[1] === n + unit)));
       if (v.includes('var(--') || lengths.length || /line-height|--tw-leading/.test(d.prop) && /^[\d.]+$/.test(v.trim())) found = true;
@@ -155,9 +155,9 @@ if (classes < 40) bad.push(`only ${classes} classes found`);
 
 /* ---- What it has to find, and what it has to leave alone, each in a part of one line */
 const span = (c) => `const A = () => <span data-slot="in-a" className="${c}" />;`, why = (c) => `// own measure ${c}: as wide as its longest word\n${span(c)}`;
-const SIZES = 'p-3 -mt-2 text-sm rounded-lg leading-none leading-6 max-w-md size-4 max-w-prose p-[7px] p-[var(--space-2)] h-[60vh] w-(--sidebar) leading-[1.4] [padding:7px] [--side:7px] grid-cols-[12px_1fr] part-hover:p-[7px] sm:flex max-sm:flex @md:flex @max-[40em]:flex min-[900px]:flex max-md:p-3'.split(' ');
+const SIZES = 'p-3 border-spacing-2 -mt-2 text-sm rounded-lg leading-none leading-6 max-w-md size-4 max-w-prose p-[7px] p-[var(--space-2)] h-[60vh] w-(--sidebar) leading-[1.4] [padding:7px] [--side:7px] grid-cols-[12px_1fr] part-hover:p-[7px] sm:flex max-sm:flex @md:flex @max-[40em]:flex min-[900px]:flex max-md:p-3'.split(' ');
 const STATES = 'hover:underline aria-pressed:underline aria-[current]:underline data-on:underline data-[on]:underline has-checked:underline has-[:checked]:underline open:underline first:underline focus-visible:underline not-disabled:underline [&:hover]:underline group-hover/row:underline group-data-on/row:underline [&[data-on]]:underline part-hover:first:underline'.split(' ');
-const FINE = 'p-0 p-px -m-px gap-0 w-full w-1/2 h-screen size-auto rounded-full border-2 underline-offset-3 p-in-2 -mt-in-1 leading-in-wide rounded-in-full h-in-control max-md:p-in-2 md:flex @in-narrow:flex @max-in-wide:p-in-2 grid-cols-[auto_minmax(0,1fr)] w-[40%] part-hover:underline part-aria-current:underline has-part-checked:underline group-part-hover/row:underline group-part-data-on/row:underline part-hover:[--resting:var(--ground)] peer-part-checked/row:underline [&:where(:has([data-slot=in-seg]))]:underline [&_svg:first-child]:underline before:block'.split(' ');
+const FINE = 'p-0 border-spacing-0 p-px -m-px gap-0 w-full w-1/2 h-screen size-auto rounded-full border-2 underline-offset-3 p-in-2 -mt-in-1 leading-in-wide rounded-in-full h-in-control max-md:p-in-2 md:flex @in-narrow:flex @max-in-wide:p-in-2 grid-cols-[auto_minmax(0,1fr)] w-[40%] part-hover:underline part-aria-current:underline has-part-checked:underline group-part-hover/row:underline group-part-data-on/row:underline part-hover:[--resting:var(--ground)] peer-part-checked/row:underline [&:where(:has([data-slot=in-seg]))]:underline [&_svg:first-child]:underline before:block'.split(' ');
 const OLDER = 'p-in-1.5 p-in-5 text-in-strong rounded-in-lg h-in-mark max-w-in-measure'.split(' ');
 const JOINED = [
   ['two of one kind in a string', 'const A = "p-in-2 p-in-3";', 'p-in-2'], ['two hovers that differ by a condition', 'const A = cx("part-hover:bg-in-fill part-not-disabled:part-hover:bg-in-hover");', 'part-hover:bg-in-fill'],
