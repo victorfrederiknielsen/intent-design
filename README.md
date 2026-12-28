@@ -31,6 +31,7 @@ The page of each part in the guide has its command. Output, Diff and Icon have n
   | `Segmented` | `SEGMENTED.box`, and in it `SEGMENTED.item` with `SEGMENTED.on` or `SEGMENTED.off` | `in-seg`, `in-seg-item` |
   | `Tabs` | `TABS.box`, and in it `TABS.item` with `TABS.on` or `TABS.off` | `in-tabs-row`, `in-tab` |
   | `Menu` | `MENU.box` with `MENU.list`, and in it `MENU.item` | `in-menu`, `in-menu-item` |
+  | `Source` with words, and `AgentLink` | `SOURCE.small`, and in it `SOURCE.mark` for the mark, of 14, and `SOURCE.word` | `in-source`, and `in-source-word` for the words |
   | Quiet words beside a name | `ROW_META`. You add the room, such as `ml-in-2` | `in-row-meta` |
 
   ```tsx

@@ -45,6 +45,9 @@ export const MENU = {
 /** What lies in the top layer. It is placed by its button, and never higher than the window. */
 // own measure max-h-[calc(100vh-2*var(--space-1))]: the window, with the gap that usePlaced leaves above and below.
 export const OVER = 'fixed inset-auto m-0 max-h-[calc(100vh-2*var(--space-1))] overflow-y-auto text-in-ink';
+// own measure max-w-[calc(var(--unit)*54)]: a name of a few words and a time beside it.
+/** A small card with a few more words, for Timer and AgentLink. It takes no focus. */
+export const CARD = 'block w-max max-w-[calc(var(--unit)*54)] cursor-default px-in-2 py-in-1 text-left text-in-tiny font-normal leading-in-normal';
 /** Around the button and what it opens. */
 export const ANCHOR = 'in-menu-anchor inline-flex';
 

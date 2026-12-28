@@ -1,9 +1,10 @@
-import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
+import { useCard, useCardPlaced } from '../lib/card';
 import { cx } from '../lib/cx';
-import { TOP, usePlaced } from '../lib/placed';
+import { TOP } from '../lib/placed';
 import { brief, count, duration, inFull, momentOf, type Moment } from '../lib/time';
 import { sumsOf, type Sums, type WorkedPart } from '../lib/worked';
-import { MENU, OVER } from './menu';
+import { CARD, MENU, OVER } from './menu';
 import { WORKING } from './working';
 
 /** `works`: an agent is on it now. `rests`: it has begun, and nobody is. `waits`: it waits for you. */
@@ -46,29 +47,17 @@ const HIT = 'relative before:absolute before:-inset-in-1 before:content-[""]';
 const BRIEF = 'w-[var(--mark)]';
 // own measure min-w-[var(--mark)]: never narrower than one with one unit.
 const WHOLE = 'min-w-[var(--mark)] px-in-1';
-// own measure max-w-[calc(var(--unit)*54)]: a name of a few words and its time. A longer name is cut.
-const CARD = 'in-timer-card block w-max max-w-[calc(var(--unit)*54)] cursor-default px-in-2 py-in-1 text-left text-in-tiny font-normal leading-in-normal whitespace-nowrap tabular-nums';
 const LINE = 'flex justify-between gap-in-3';
 
 // What takes the press and the focus already. A button in one of these is wrong, and so is another stop for the keyboard.
 const HOST = 'a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]';
-// Long enough to pass over a list without anything opening, and to reach the card over the gap.
-const OPENS = 300, CLOSES = 150;
-// Only one card is open at a time.
-let shut: (() => void) | null = null;
 
 function Card({ id, button, close, sums }: { id: string; button: RefObject<HTMLElement | null>; close: () => void; sums: Sums }) {
   const ref = useRef<HTMLSpanElement>(null);
-  usePlaced(ref, { button: button.current!, close, still: true, grows: true }, () => {});
-  useEffect(() => {
-    // The focus can be anywhere while the pointer opened it. Only the card closes, and not the dialog around it.
-    function key(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
-    document.addEventListener('keydown', key, true);
-    return () => document.removeEventListener('keydown', key, true);
-  }, []);
+  useCardPlaced(ref, button, close);
   const line = (name: string, text: string, key: number) => <span key={key} data-slot="in-timer-line" className={LINE}><span data-slot="in-timer-name" className="min-w-0 truncate" title={name}>{name}</span><span data-slot="in-timer-sum" className="shrink-0">{text}</span></span>;
   // Hidden, so it is no part of the name of the link it can stand in. It is read as the description of what has the focus.
-  return <span ref={ref} id={id} aria-hidden {...TOP} data-slot="in-timer-card" className={cx(MENU.box, OVER, CARD)}>
+  return <span ref={ref} id={id} aria-hidden {...TOP} data-slot="in-timer-card" className={cx(MENU.box, OVER, CARD, 'in-timer-card whitespace-nowrap tabular-nums')}>
     {sums.lines.map((l, i) => line(l.name, l.text, i))}
     {sums.together && <span data-slot="in-timer-together" className={cx(LINE, 'text-in-ink-soft')}><span data-slot="in-timer-name">At the same time</span><span data-slot="in-timer-sum">{sums.together}</span></span>}
     <span data-slot="in-timer-total" className={cx(LINE, 'font-semibold', sums.lines.length > 0 && 'mt-in-1 border-t border-in-line pt-in-1')}><span data-slot="in-timer-name">Worked</span><span data-slot="in-timer-sum">{sums.total}</span></span>
@@ -78,15 +67,11 @@ function Card({ id, button, close, sums }: { id: string; button: RefObject<HTMLE
 /** How long agents worked on something, and how it stands. It counts on only while one works. A small card shows what the time is made of. */
 export function Timer({ state, worked, partly, at, parts, together, whole, label, onPress, className }: TimerProps) {
   const me = useRef<HTMLSpanElement>(null), id = useId(), [, draw] = useReducer((n: number) => n + 1, 0);
-  const [open, set] = useState(false), [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
-  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), pressed = useRef(false);
-  // They use only what stays the same, so an older one does the same as the last.
-  const close = useRef(() => { clearTimeout(wait.current); pressed.current = false; if (shut === close) shut = null; set(false); }).current;
-  function show() { clearTimeout(wait.current); if (shut !== close) shut?.(); shut = close; set(true); }
+  const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
+  const pressed = useRef(false), { open, show, close, enter, leave } = useCard(() => { pressed.current = false; });
 
   const from = momentOf(at), runs = state === 'works' && from !== null;
   useEffect(() => { if (runs) return count(draw); }, [runs]);
-  useEffect(() => close, []);
   useEffect(() => {
     const el = me.current!, link = el.parentElement!.closest<HTMLElement>(HOST);
     setHost(link);
@@ -123,9 +108,6 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
     else { show(); pressed.current = true; }
   }
   function key(e: KeyboardEvent) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }
-  // A finger that lifts leaves too, and it opens by its press.
-  function enter(e: PointerEvent) { if (e.pointerType === 'touch') return; clearTimeout(wait.current); if (!open) wait.current = setTimeout(show, OPENS); }
-  function leave(e: PointerEvent) { if (e.pointerType === 'touch') return; clearTimeout(wait.current); if (open) wait.current = setTimeout(close, CLOSES); }
 
   return <span ref={me} data-slot="in-timer" data-state={state} role={stop ? 'button' : 'img'} tabIndex={stop ? 0 : undefined} aria-label={[label, time, words].filter(Boolean).join(', ')} aria-expanded={stop && !onPress ? open : undefined} aria-describedby={open && stop ? id : undefined}
     onClick={press} onKeyDown={key} onPointerEnter={enter} onPointerLeave={leave} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(); }} onBlur={close}

@@ -4,14 +4,17 @@ import { follow, type Follow } from '../lib/follow';
 import type { IconName } from '../lib/icons';
 import { thousands } from '../lib/thousands';
 import { momentOf, type Moment } from '../lib/time';
+import { runsOn, type RunsOn } from './agent-link';
 import { Icon } from './icon';
+import { Maker } from './maker';
 import { mark, NEAR } from './mark';
 import { NAV } from './nav';
 import { ROW_META } from './row';
 import type { TimerProps } from './timer';
 import { Working } from './working';
 
-export type TeamItem = {
+/** With `maker` its mark stands before the name. The model and the account are then said with the name. */
+export type TeamItem = RunsOn & {
   id: string | number;
   title: ReactNode;
   /** `talk` is a conversation of your own. */
@@ -77,9 +80,10 @@ function one(x: TeamItem, within: boolean) {
   const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || 'idle', icon = TEAM[state] || 'circle';
   // The timer knows whether it works now. What it cannot say keeps its sign: one that stopped is grey like one that rests, and so is one that failed.
   const works = x.timer ? x.timer.state === 'works' : x.works, held = !!x.timer && !works && (state === 'stopped' || state === 'failed');
+  const runs = x.maker ? runsOn(x).join(', ') : '', title = [typeof x.title === 'string' && x.title, runs].filter(Boolean).join(': ');
   return <li key={x.id} data-slot="in-team-item">
     <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x))}>
-      {x.timer ? mark([icon, SAID[state] || ''], null, 'self-center', x.timer, works || !SAID[state]) : works ? <Working label="Works" since={x.since} /> : <Icon name={icon} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}<span data-slot="in-team-title" className={cx('in-team-title min-w-0 flex-1 truncate', x.lead && 'font-semibold text-in-ink')} title={typeof x.title === 'string' ? x.title : undefined}>{held && <Icon name={icon} size={14} className={cx('mr-in-1 inline align-middle', state === 'failed' ? 'text-in-failed-ink' : 'text-in-ink-soft')} />}{x.title}</span>
+      {x.timer ? mark([icon, SAID[state] || ''], null, 'self-center', x.timer, works || !SAID[state]) : works ? <Working label="Works" since={x.since} /> : <Icon name={icon} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}<span data-slot="in-team-title" className={cx('in-team-title min-w-0 flex-1 truncate', x.lead && 'font-semibold text-in-ink')} title={title || undefined}>{held && <Icon name={icon} size={14} className={cx('mr-in-1 inline align-middle', state === 'failed' ? 'text-in-failed-ink' : 'text-in-ink-soft')} />}{x.maker && <Maker of={x.maker} size={14} quiet className="mr-in-1 inline align-middle" />}{x.title}{runs && <span data-slot="in-heard" className="in-heard sr-only">{`, ${runs}`}</span>}</span>
       {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(works && (x.timer || momentOf(x.since) !== null)) && x.end && <span data-slot="in-row-meta" className={cx(ROW_META, 'shrink-0')}>{x.end}</span>}
       <ContextSize tokens={x.size} />
     </a>
