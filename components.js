@@ -4449,8 +4449,8 @@
 	/** The classes of a Segmented, for elements that cannot be one, such as links to the views of a page. Each needs its own data-slot too: in-seg for the box, and in-seg-item for one in it. */
 	var SEGMENTED = {
 		box: "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink has-part-disabled:opacity-50",
-		/** One of them, with `on` or `off` beside it. In a bar its words are smaller. */
-		item: "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny",
+		/** One of them, with `on` or `off` beside it. In a bar its words are smaller. Its focus ring is drawn inside it, as the box scrolls and would cut it off. */
+		item: "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-focus-visible:-outline-offset-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny",
 		/** The one that is chosen. */
 		on: "border-in-raised-edge bg-in-raised text-in-ink shadow-in-raise",
 		/** One that you can press. */
@@ -7676,8 +7676,8 @@
 		/** What it needs from you, in a word or two. */
 		asks: "in-nav-asks max-w-1/2 shrink-0 text-right font-medium wrap-anywhere text-in-asks-ink"
 	};
-	var ITEM = "in-nav-item flex w-full text-in-small transition-[background-color] duration-in-fast ease-[ease]";
-	var LINE$3 = "h-in-control-sm items-center", WRAPS = "min-h-in-control-sm items-start py-in-2 part-focus-visible:-outline-offset-2";
+	var ITEM = "in-nav-item flex w-full text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
+	var LINE$3 = "h-in-control-sm items-center", WRAPS = "min-h-in-control-sm items-start py-in-2";
 	/** The row itself. With `wraps` its name goes on in the next line. Where you are keeps its ground under the pointer. What waits for you takes the colour itself: its ground, its icon and its ring. */
 	function navLook({ current, asks, folded, wraps }) {
 		return cx(ITEM, wraps ? WRAPS : LINE$3, folded ? "justify-center" : "gap-in-2 px-in-4", current && "font-medium", asks ? ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"] : current ? "bg-in-fill text-in-ink" : ["part-hover:bg-in-hover", wraps ? "text-in-ink" : "text-in-ink-soft part-hover:text-in-ink"]);

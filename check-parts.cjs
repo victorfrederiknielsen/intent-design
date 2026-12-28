@@ -40,6 +40,14 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       }
     },
     async () => {
+      // A box that scrolls or hides what is outside it cuts off a ring that is drawn around what stands at its edge.
+      const p = await open(`h('div', { style: { height: 300, display: 'flex' } }, h(Intent.Segmented, { label: 'a', options: ['a', 'b', 'c'] }), h(Intent.Shell, { brand: 'X', groups: [{ label: 'Now', items: [{ label: 'a', href: '#a' }, { label: 'b', href: '#b', tone: 'you' }] }] }, 'page'))`);
+      for (const [s, box] of [['.in-seg button', '.in-seg'], ['.in-nav-item', '.in-sidebar']]) {
+        const cut = []; for (const e of await p.locator(s).all()) { await e.focus(); await p.keyboard.press('Shift'); cut.push(await e.evaluate((x, box) => { const c = getComputedStyle(x), out = parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset), r = x.getBoundingClientRect(), b = x.closest(box).getBoundingClientRect(); return [c.outlineStyle, r.left - out >= b.left - .1 && r.right + out <= b.right + .1 && r.top - out >= b.top - .1 && r.bottom + out <= b.bottom + .1].join(); }, box)); }
+        is(`The whole ring of ${s} is there`, [...new Set(cut)], ['solid,true']);
+      }
+    },
+    async () => {
       // The look of a part on an element of an app is what the part has itself.
       const p = await open(`h('div', null, h(Intent.TextButton, null, 'a'), h('a', { className: Intent.TEXT_BUTTON }, 'a'), h(Intent.Row, { title: 'a' }), h(Intent.Row, { title: 'a', current: true }), h(Intent.Segmented, { label: 'a', options: ['a', 'b'] }), h('p', null, h(Intent.Hint, { inline: true }, 'a')), h(Intent.Hint, null, 'a'))`);
       is('The classes that a part hands out are its own', await p.evaluate(() => {

@@ -14,8 +14,8 @@ export type SegmentedProps<V extends string> = {
 /** The classes of a Segmented, for elements that cannot be one, such as links to the views of a page. Each needs its own data-slot too: in-seg for the box, and in-seg-item for one in it. */
 export const SEGMENTED = {
   box: 'in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink has-part-disabled:opacity-50',
-  /** One of them, with `on` or `off` beside it. In a bar its words are smaller. */
-  item: 'inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny',
+  /** One of them, with `on` or `off` beside it. In a bar its words are smaller. Its focus ring is drawn inside it, as the box scrolls and would cut it off. */
+  item: 'inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-focus-visible:-outline-offset-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny',
   /** The one that is chosen. */
   on: 'border-in-raised-edge bg-in-raised text-in-ink shadow-in-raise',
   /** One that you can press. */
