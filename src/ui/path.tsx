@@ -35,7 +35,7 @@ export type PathProps = { steps: readonly (PathStep | { /** A name above the ste
 
 export function Path({ steps, label }: PathProps) {
   return <ol className="in-path" aria-label={label || 'Path'}>{steps.map((s, i) => {
-    if (s.milestone) return <li key={i} className="in-path-milestone"><span>{s.milestone}</span>{'note' in s && s.note && <span className="in-bar-note">{s.note}</span>}</li>;
+    if (s.milestone) return <li key={i} className="in-path-milestone"><span>{s.milestone}</span>{'note' in s && s.note && <span data-slot="in-bar-note" className="text-in-small font-normal text-in-ink-soft">{s.note}</span>}</li>;
     const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state || 'ready'] || STEP.ready;
     return <li key={id || i} aria-current={current ? 'true' : undefined} className={cx('in-path-step', state && `is-${state}`, state === 'you' && 'is-asking')}>
       {number ? <span aria-hidden className="in-path-number">{number}</span> : mark(k, since)}

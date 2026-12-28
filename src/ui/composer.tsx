@@ -4,6 +4,7 @@ import { isPicture, onlyNames } from '../lib/pasted';
 import type { Picture, PictureId } from '../lib/picture';
 import { IconButton } from './button';
 import { Icon } from './icon';
+import { MENU } from './menu';
 import { Pictures } from './pictures';
 
 export type ComposerChoice = { /** With its slash. */ name: string; says?: string };
@@ -104,14 +105,14 @@ export function Composer(p: ComposerProps) {
   }
   const stop = p.stop || 'Stop', go = p.go || 'Go on';
   return <form className="in-composer" onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('.in-composer-foot, .in-pictures')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
-    {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" className="in-menu in-composer-choices">{fits.map((c, i) =>
-      <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} className={cx('in-menu-item', i === on && 'is-on')}><code>{c.name}</code><span title={c.says}>{c.says}</span></button>)}</div>}
+    {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, 'in-composer-choices')}>{fits.map((c, i) =>
+      <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, i === on && MENU.on)}><code data-slot="in-composer-word">{c.name}</code><span data-slot="in-composer-says" title={c.says}>{c.says}</span></button>)}</div>}
     <textarea ref={box} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} />
     {p.onAddPictures && <span role="status" className="in-heard">{pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? ' screenshot' : ' screenshots'}${coming ? `, ${coming} on the way` : ''}`}</span>}
     <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} />
     <div className="in-composer-foot">{p.tools}
       {(p.about || p.note) && <div className="in-composer-about"><span className="in-composer-note">{p.about || p.note}</span>{p.about && p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} onClick={() => { p.onDropAbout!(); focus(); }} />}</div>}
-      <span className="in-spacer" />
+      <span data-slot="in-spacer" className="in-spacer" />
       {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} className="in-send is-quiet"><Icon name="square" size={14} className="is-full" /></button>}
       {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} className="in-send is-quiet"><Icon name="play" size={14} className="is-full" /></button>}
       <button type="submit" aria-label="Send" title="Send (Enter)" disabled={!ready} className="in-send"><Icon name="arrow-up" /></button>

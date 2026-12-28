@@ -5,6 +5,7 @@ import { momentOf, useLate, type Moment } from '../lib/time';
 import { Icon } from './icon';
 import { Loading } from './loading';
 import { mark, STEP, type StepState } from './mark';
+import { MENU } from './menu';
 import { Modal } from './modal';
 import { Working } from './working';
 
@@ -75,11 +76,11 @@ function PaletteBox<Item extends PaletteItem>({ groups: given, label, placeholde
       <input role="combobox" aria-label={label || 'Search'} aria-expanded={all.length > 0} aria-controls={id} aria-autocomplete="list" aria-activedescendant={all.length ? id + on : undefined} autoComplete="off" spellCheck={false} placeholder={placeholder} value={words} onChange={(e) => { setWords(e.target.value); setOn(0); onQuery?.(e.target.value); }} onKeyDown={key} />
     </div>
     <div ref={list} id={id} role="listbox" aria-label="Results" className="in-palette-list">{groups.map((g) => <div key={g.label || ''} role={g.label ? 'group' : undefined} aria-label={g.label}>
-      {g.label && <div aria-hidden className="in-menu-label">{g.label}</div>}
+      {g.label && <div aria-hidden data-slot="in-menu-label" className={MENU.label}>{g.label}</div>}
       {g.items.map((it) => {
         const i = n++;
-        return <button key={i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setOn(i); }} onClick={() => choose(it)} className={cx('in-menu-item', i === on && 'is-on')}>
-          {it.state ? mark(STEP[it.state] || STEP.ready) : <span className="in-menu-mark">{it.icon && <Icon name={it.icon} />}</span>}<span className="in-palette-hit">{it.label}{it.meta && ' '}{it.meta && <span className="in-row-meta">{it.meta}</span>}</span>{it.hint && <kbd>{it.hint}</kbd>}
+        return <button key={i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setOn(i); }} onClick={() => choose(it)} data-slot="in-menu-item" className={cx(MENU.item, i === on && MENU.on)}>
+          {it.state ? mark(STEP[it.state] || STEP.ready) : <span data-slot="in-menu-mark" className={MENU.mark}>{it.icon && <Icon name={it.icon} />}</span>}<span className="in-palette-hit">{it.label}{it.meta && ' '}{it.meta && <span className="in-row-meta">{it.meta}</span>}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
         </button>;
       })}
     </div>)}</div>

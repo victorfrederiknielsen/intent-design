@@ -1,3 +1,0 @@
-.in-setting { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); }
-.in-setting-words { flex: 0 1 calc(var(--unit) * 160); min-width: 0; } .in-setting-words strong { font-size: var(--strong); font-weight: 600; } .in-setting-words p { color: var(--ink-soft); } .in-setting-words .in-row-meta { margin: 0; }
-@media (max-width: 767px) { .in-setting { padding-left: var(--space-4); padding-right: var(--space-4); } }

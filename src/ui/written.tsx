@@ -16,7 +16,7 @@ export function build(node: Node, key: number): ReactNode {
   if (/^(TABLE|THEAD|TBODY|TR|UL|OL)$/.test(name)) kids = kids.filter((k) => typeof k !== 'string' || k.trim());
   if (name === 'IMG') return el.getAttribute('alt') || null;
   if (name === 'A') { const href = safeHref(el.getAttribute('href') || ''); return el.hasAttribute('href') && href !== undefined ? createElement('a', { key, href, rel: 'noopener noreferrer' }, kids) : createElement(Fragment, { key }, kids); }
-  if (name === 'TABLE') return <div key={key} className="in-table-wrap">{createElement('table', { className: 'in-table' }, kids)}</div>;
+  if (name === 'TABLE') return <div key={key} data-slot="in-table-wrap" className="in-table-wrap">{createElement('table', { 'data-slot': 'in-table', className: 'in-table' }, kids)}</div>;
   const tag = Object.hasOwn(TAGS, name) && TAGS[name];
   if (tag === 'br' || tag === 'hr') return createElement(tag, { key });
   return createElement(tag || Fragment, { key }, kids);

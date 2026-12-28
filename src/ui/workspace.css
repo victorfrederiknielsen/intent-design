@@ -28,3 +28,5 @@
 @media (max-width: 767px) { .in-work.is-whole { overflow-y: auto; } }
 @media (max-width: 767px) { .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } }
 @media (max-width: 767px) { .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; } }
+/* What stands in the column keeps its sides. An aside in it has its own. */
+.has-foot :is(.in-bar, .in-ask, .in-linenote, .in-inset):where(:not(.in-aside *)) { padding-left: var(--gutter); padding-right: var(--gutter); }

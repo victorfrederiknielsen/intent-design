@@ -1,14 +1,8 @@
-.in-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1\.5) var(--space-2); min-height: var(--bar-height); padding: var(--space-1\.5) var(--space-6); border-bottom: 1px solid var(--line); background: var(--band); font-size: var(--small); }
-/* A small control fits in the height of the bar: above and below it is only the room that is left. */
-.in-bar:has(:where(.in-btn-sm, .in-btn-xs, .in-select.is-sm, .in-command.is-xs)) { padding-top: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); padding-bottom: calc((var(--bar-height) - var(--control-sm) - 1px) / 2); }
-.in-bar .in-seg { padding: 2px; } .in-bar .in-seg button { padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); }
-.in-bar-title { font-size: var(--small); font-weight: 600; color: var(--ink); }
-.in-bar-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.in-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1\.5) var(--space-4); font-size: var(--tiny); color: var(--ink-soft); }
-.has-foot :is(.in-bar, .in-ask, .in-linenote, .in-inset) { padding-left: var(--gutter); padding-right: var(--gutter); }
-/* One that is on, and one that waits for you. */
-.in-bar .in-iconbtn[aria-pressed="true"] { color: var(--active-ink); background: var(--fill); } .in-bar .in-iconbtn.is-due { color: var(--active-ink); }
-/* A bar that keeps its height, whatever comes into it. */
-.in-bar.is-one { flex-wrap: nowrap; } .in-bar.is-one .in-bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-bar.is-one .in-actions { flex-wrap: nowrap; gap: var(--space-1); }
-@media (max-width: 767px) { .in-bar { padding-left: var(--space-4); padding-right: var(--space-4); } }
-@media (max-width: 767px) { .in-bar .in-actions { gap: var(--space-2); } }
+/* What a bar says by what is in it. Here and not in a class, so that a class of an app wins from it. */
+@layer components {
+  .in-bar { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+  /* A small control fits in the height of the bar: above and below it is only the room that is left. */
+  .in-bar:has(.in-btn-sm, .in-btn-xs, [data-size=sm], [data-size=xs]) { padding-top: var(--space-0\.5); padding-bottom: var(--space-0\.5); }
+  /* In a bar the room between two is more than between a mark and its word. */
+  .in-bar > .in-key { margin-left: var(--space-2); }
+}
