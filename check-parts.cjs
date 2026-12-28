@@ -1140,6 +1140,42 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const a = await open(`h(Intent.WithAside, { aside: h(React.Fragment, null, h(Intent.SectionBar, { title: 'x' }), h(Intent.Numbers, { items: [{ name: 'a', value: 1 }] }), h(Intent.Tally, { kinds: [{ word: 'b' }], rows: [{ name: 'c', counts: [1] }] })) }, 'text')`, 1400);
       for (const w of [1400, 1000, 800, 390]) { await a.setViewportSize({ width: w, height: 800 }); const l = await a.$$eval('.in-aside :is(.in-bar-title, .in-number-name, .in-tally-name)', (l) => l.map((e) => Math.round(e.getBoundingClientRect().left))); is(`In an aside at ${w} they start where the bar starts`, new Set(l).size, 1); }
     },
+    async () => {
+      // Half past twelve on a Monday, where the browser is.
+      const NOW = '2026-12-28T12:30:20', at = (t) => `+new Date('${t}')`, limits = (five, more = '') => `h(Intent.Limits, { limits: [{ name: '5 hours', short: '5h', used: ${five}, startsAgain: ${at('2026-12-28T14:30:00')} }, { name: 'Week', used: 63, startsAgain: ${at('2026-12-31T09:00:00')} }], readAt: ${at('2026-12-28T12:29:10')}, login: { plan: 'Max', email: 'anna@example.com' }, ${more} })`;
+      const draw = (five, more, width, now = NOW) => open(limits(five, more), width, `{ const D = Date, begin = +new D('${now}'), start = D.now(); window.LATER = 0; window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [Date.now()])); } static now() { return begin + window.LATER + D.now() - start; } }; }`);
+      const words = (p, s = '.in-limits-button') => p.innerText(s).then((t) => t.replace(/\s+/g, ' ')), name = (p) => p.getAttribute('.in-limits-button', 'aria-label'), value = (p) => p.locator('.in-limit-value').first(), bar = (p) => p.locator('.in-limit-bar').first();
+      const p = await draw(42, 'folded: true');
+      is('Limits, folded', await words(p), '5h 42% Week 63%'); is('and read out', await name(p), '5 hours, 42% used, starts again at 14:30. Week, 63% used, starts again Thursday at 09:00');
+      is('It is calm while there is enough', [await p.look(value(p), 'color'), await p.look(bar(p))], [await p.token('ink'), await p.token('ink-soft')]);
+      await p.focus('.in-limits-button'); await p.keyboard.press('Enter');
+      is('The details', await words(p, '[role=dialog]'), 'Limits of your subscription 5 hours 42% used Starts again at 14:30, in 2 h Week 63% used Starts again Thursday at 09:00 Max, anna@example.com Read 1 minute ago');
+      is('have the focus', await p.evaluate(() => document.activeElement.getAttribute('role')), 'dialog');
+      await p.evaluate(() => { window.LATER = 60000; }); await p.waitForFunction(() => /1 h 59 min/.test(document.querySelector('[role=dialog]').textContent)); is('They keep their minutes true', (await words(p, '.in-limits-about')), 'Max, anna@example.com Read 2 minutes ago');
+      await p.keyboard.press('Escape'); is('Escape closes them and the focus is back', await p.evaluate(() => [document.querySelectorAll('[role=dialog]').length, document.activeElement.className.includes('in-limits-button')]), [0, true]);
+      await p.evaluate(() => { window.LATER = 7200000; }); await p.waitForFunction(() => /has started again/.test(document.querySelector('.in-limits-button').getAttribute('aria-label'))); is('No time that has passed is shown', [await name(p).then((t) => t.split('.')[0]), await p.look(value(p), 'color')], ['5 hours, 42% used, has started again since', await p.token('ink-faint')]);
+      for (const [used, shown, said, ink, ground] of [[79.4, '79%', '79% used', 'ink', 'ink-soft'], [80, '80%', '80% used', 'asks-ink', 'asks'], [99.6, '99%', '99% used', 'asks-ink', 'asks'], [100, '14:30', 'used up', 'failed-ink', 'failed']]) { const q = await draw(used, 'folded: true'); is(`A limit at ${used}`, [await value(q).innerText(), (await name(q)).split(', ')[1], await q.look(value(q), 'color'), await q.look(bar(q))], [shown, said, await q.token(ink), await q.token(ground)]); }
+      const o = await draw(86, "old: true, readAt: +new Date('2026-12-28T12:05:00')"); is('Old numbers are grey and say from when', [await o.look(value(o), 'color'), /Could not be read\. These are from 25 minutes ago$/.test(await name(o))], [await o.token('ink-faint'), true]);
+      is('Open it says more', await words(await draw(100)), '5 hours Used up Starts again at 14:30, in 2 h Week 63% used Starts again Thursday at 09:00');
+      const w = await draw(42, "folded: true, limits: [{ name: 'Week', used: 100, startsAgain: +new Date('2026-12-31T09:00:00') }, { name: 'Next', used: 100, startsAgain: +new Date('2027-01-04T09:00:00') }]"); is('Another day by its name, and by its date when that name is also today', await words(w), 'Week Thu Next 4 Jan');
+      // Three hours to go, over midnight, and just more than 24 hours.
+      const night = (more = '') => draw(100, `${more} limits: [{ name: '5 hours', short: '5h', used: 100, startsAgain: ${at('2026-12-29T01:00:00')} }, { name: 'Week', used: 100, startsAgain: ${at('2026-12-29T22:05:00')} }]`, 1200, '2026-12-28T22:00:00'), line = '5 hours Used up Starts again Tuesday at 01:00, in 3 h Week Used up Starts again Tuesday at 22:05';
+      const f = await night('folded: true,'); is('Within 24 hours the folded one says the time, also after midnight, and later the day', await words(f), '5h 01:00 Week Tue');
+      await f.click('.in-limits-button'); is('The details count down over midnight, and say the day', (await words(f, '[role=dialog]')).includes(line), true); is('and so does the open one', await words(await night()), line);
+    },
+    async () => {
+      const items = (n) => `Array.from({ length: ${n} }, (_, i) => ({ label: 'Item ' + i, icon: 'search' }))`, foot = (n, more = '') => `h(Intent.Shell, { brand: 'X', groups: [{ items: ${items(n)} }], foot: (folded) => h(Intent.Limits, { folded, limits: [{ name: '5 hours', short: '5h', used: 42 }, { name: 'Week', used: 63 }] }), ${more} }, h('div', { style: { height: 3000 } }, 'page'))`;
+      const ends = (p) => p.evaluate(() => { const f = document.querySelector('.in-shell-foot').getBoundingClientRect(), n = document.querySelector('.in-nav').getBoundingClientRect(); return [Math.round(f.bottom) === innerHeight, n.bottom <= f.top + .5]; });
+      for (const [width, folded] of [[1200, true], [1200, false], [390, true], [390, false]]) {
+        const p = await open(foot(20, `folded: ${folded},`), width); if (width === 390 && !folded) { await p.click('.in-iconbtn'); await p.waitForTimeout(300); }
+        const how = `at ${width}, ${folded ? 'folded' : 'open'}`; is(`The foot stands at the bottom ${how}`, await ends(p), [true, true]);
+        await p.evaluate(() => window.scrollTo(0, 1500)); is(`and stays there ${how}`, await ends(p), [true, true]);
+        await p.setViewportSize({ width, height: 400 }); await p.locator('.in-nav-item').last().scrollIntoViewIfNeeded(); is(`In a low window the last item can be reached above it ${how}`, [...await ends(p), await p.locator('.in-nav-item').last().evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('.in-nav-item') === e; })], [true, true, true]);
+        is(`No sideways scroll ${how}`, await p.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      const p = await open(foot(3, 'folded: true,'), 390); await p.click('.in-limits-button'); const b = await p.locator('[role=dialog]').boundingBox(); is('The details stand beside the sidebar, inside the window', [b.x >= 56, b.x + b.width <= 390, b.y + b.height <= 800], [true, true, true]);
+      const none = await open(`h(Intent.Shell, { brand: 'X', groups: [], foot: h(Intent.Limits, { limits: [] }) }, 'page')`); is('Without limits there is nothing, also no line', await none.isVisible('.in-shell-foot'), false);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

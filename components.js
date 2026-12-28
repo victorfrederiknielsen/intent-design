@@ -4191,7 +4191,7 @@
 		});
 	}
 	// src/ui/button.tsx
-	var BUTTON = "in-btn inline-flex items-center justify-center whitespace-nowrap rounded-in-md border font-medium shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-can-hover:part-not-disabled:part-hover:shadow-in-lift part-can-hover:part-not-disabled:part-hover:transform-[translateY(calc(-1*var(--lift)))] part-not-disabled:part-active:[box-shadow:none] part-not-disabled:part-active:transform-[translateY(var(--lift))] part-disabled:cursor-default part-disabled:opacity-50 part-disabled:[box-shadow:none] part-aria-pressed:border-in-active part-aria-pressed:text-in-active-ink part-aria-pressed:shadow-[inset_0_0_0_1px_var(--active)]";
+	var BUTTON$1 = "in-btn inline-flex items-center justify-center whitespace-nowrap rounded-in-md border font-medium shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-can-hover:part-not-disabled:part-hover:shadow-in-lift part-can-hover:part-not-disabled:part-hover:transform-[translateY(calc(-1*var(--lift)))] part-not-disabled:part-active:[box-shadow:none] part-not-disabled:part-active:transform-[translateY(var(--lift))] part-disabled:cursor-default part-disabled:opacity-50 part-disabled:[box-shadow:none] part-aria-pressed:border-in-active part-aria-pressed:text-in-active-ink part-aria-pressed:shadow-[inset_0_0_0_1px_var(--active)]";
 	var VARIANTS = {
 		default: "border-transparent bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over",
 		outline: "border-in-raised-edge bg-in-raised part-not-disabled:part-hover:bg-in-raised-over",
@@ -4204,7 +4204,7 @@
 	};
 	/** The classes of a Button, for an element that cannot be one, such as the link of a router. Give that element data-slot="in-btn" too. */
 	function buttonLook({ variant, size } = {}) {
-		return cx(BUTTON, VARIANTS[variant || "default"], SIZES$1[size || "md"]);
+		return cx(BUTTON$1, VARIANTS[variant || "default"], SIZES$1[size || "md"]);
 	}
 	/** A link when it has an address, else a button. */
 	function Press(rest) {
@@ -4624,7 +4624,7 @@
 		return on && late;
 	}
 	// src/ui/working.tsx
-	var LOOK$15 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
+	var LOOK$16 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
 	var MOVES$1 = "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none";
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
 	function Working({ since, label, spoken: spoken$1, className }) {
@@ -4635,7 +4635,7 @@
 		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-working",
-			className: cx(LOOK$15, MOVES$1, className),
+			className: cx(LOOK$16, MOVES$1, className),
 			role: label ? "img" : void 0,
 			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
@@ -4751,379 +4751,153 @@
 			})]
 		});
 	}
-	// src/ui/blocks.tsx
-	var SAID$1 = [
-		["done", "merged"],
-		["open", "open"],
-		["doing", "in progress"],
-		["todo", "planned"]
+	// src/lib/line.ts
+	var MONTHS$1 = [
+		"Jan",
+		"Feb",
+		"Mar",
+		"Apr",
+		"May",
+		"Jun",
+		"Jul",
+		"Aug",
+		"Sep",
+		"Oct",
+		"Nov",
+		"Dec"
 	];
-	var FILL = {
-		done: "border-in-ink-soft bg-in-ink-soft",
-		open: "border-in-ink-soft",
-		doing: "border-in-active bg-[linear-gradient(90deg,var(--active)_50%,transparent_50%)]",
-		todo: "border-transparent bg-in-lit-over [&:where(.is-asking_*)]:bg-[color-mix(in_oklab,var(--ink)_28%,var(--asks-ground))]"
-	};
-	/** One block for each pull request. Its name says in words what the fills say. */
-	function Blocks({ items, className }) {
-		if (!items.length) return null;
-		const states = items.map(({ state }) => state === "working" ? "doing" : state);
-		const said = SAID$1.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
-		const name = `${items.length} ${items.length === 1 ? "PR" : "PRs"}: ${said.join(", ")}`;
-		return /* @__PURE__ */ jsx("span", {
-			role: "img",
-			"aria-label": name,
-			title: name,
-			"data-slot": "in-blocks",
-			className: cx("in-blocks flex min-h-in-4 flex-wrap items-center gap-in-1", className),
-			children: states.map((state, n) => /* @__PURE__ */ jsx("i", {
-				"data-slot": "in-block",
-				"data-state": state,
-				className: cx("h-in-2 w-in-4 border", FILL[state])
-			}, n))
-		});
+	/** A moment as people write it: 24 Dec, 16:44. It is the time where you are. The year is only there when it is not this one. */
+	function dayOf(ms) {
+		const d = new Date(ms), y = d.getFullYear();
+		return `${d.getDate()} ${MONTHS$1[d.getMonth()]}${y === (/* @__PURE__ */ new Date()).getFullYear() ? "" : ` ${y}`}`;
 	}
-	// src/ui/modal.tsx
-	/** The ground of what floats over everything else, for Dialog, Palette and LargePicture. */
-	var FLOATS = "rounded-in-md border border-in-line bg-in-ground shadow-in-lg";
-	/** What lies over the page is never larger than the window, with a little of the page around it. */
-	var FITS = "max-w-[calc(100%-2*var(--space-4))] max-h-[calc(100%-2*var(--space-4))]";
-	var LOOK$14 = "m-auto text-in-ink backdrop:bg-in-veil";
-	/** The browser's own modal: the page behind cannot be reached, and the focus goes back where it was. */
-	function Modal({ label, onClose, back: other, loose, fields, "data-slot": slot = "in-modal", className, children }) {
-		const ref = (0, react.useRef)(null), close = (0, react.useRef)(onClose), [from] = (0, react.useState)(() => document.activeElement);
-		close.current = onClose;
-		(0, react.useLayoutEffect)(() => {
-			const el = ref.current;
-			let leaving = false, began = false;
-			const ask = () => close.current?.();
-			function cancel(e) {
-				if (e.target === el) {
-					e.preventDefault();
-					ask();
-				}
-			}
-			function closed(e) {
-				if (e.target === el && !leaving && !el.open) ask();
-			}
-			function tab(e) {
-				if (e.key !== "Tab" || e.defaultPrevented) return;
-				const all = [...el.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")].filter((n) => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length);
-				const first = all[0], last = all[all.length - 1];
-				if (!first || !last) return e.preventDefault();
-				const at = document.activeElement;
-				if (at === (e.shiftKey ? first : last) || !el.contains(at) || at === el) {
-					e.preventDefault();
-					(e.shiftKey ? last : first).focus();
-				}
-			}
-			function beside(e) {
-				const b = el.getBoundingClientRect();
-				return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom);
-			}
-			function down(e) {
-				began = beside(e);
-			}
-			function press(e) {
-				if (loose && began && beside(e)) ask();
-			}
-			el.addEventListener("cancel", cancel);
-			el.addEventListener("close", closed);
-			el.addEventListener("keydown", tab);
-			el.addEventListener("pointerdown", down);
-			el.addEventListener("click", press);
-			el.showModal();
-			if (fields) el.querySelector("input, textarea, select")?.focus();
-			return () => {
-				leaving = true;
-				if (el.open) el.close();
-				el.removeEventListener("cancel", cancel);
-				el.removeEventListener("close", closed);
-				el.removeEventListener("keydown", tab);
-				el.removeEventListener("pointerdown", down);
-				el.removeEventListener("click", press);
-				const to = other?.() || from;
-				if (to && to.isConnected && to !== document.body) to.focus();
-			};
-		}, []);
-		return /* @__PURE__ */ jsx("dialog", {
-			ref,
-			"aria-label": label,
-			"data-slot": slot,
-			className: cx(LOOK$14, className),
-			children
-		});
+	function clockOf(ms) {
+		const d = new Date(ms);
+		return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 	}
-	// src/ui/dialog.tsx
-	var BOX$4 = "in-dialog flex flex-col gap-in-3 p-in-6";
-	var MIDDLE = "w-[calc(var(--unit)*112)]";
-	var SIDE$1 = "w-[calc(var(--unit)*140)] pt-in-3";
-	var AT_SIDE = "mr-0 my-0 h-full max-h-none rounded-none border-y-0 border-r-0";
-	function Dialog({ title, open, onClose, actions, side, over, className, children }) {
-		const look = cx(BOX$4, side ? SIDE$1 : MIDDLE);
-		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
-			side && /* @__PURE__ */ jsxs("div", {
-				"data-slot": "in-dialog-out",
-				className: "-mr-in-2 flex items-center",
-				children: [
-					over && /* @__PURE__ */ jsx("span", {
-						"data-slot": "in-row-meta",
-						className: "in-row-meta",
-						children: over
-					}),
-					/* @__PURE__ */ jsx("span", {
-						"data-slot": "in-spacer",
-						className: "flex-1"
-					}),
-					/* @__PURE__ */ jsx(IconButton, {
-						icon: "x",
-						label: "Close",
-						onClick: () => onClose?.()
-					})
-				]
-			}),
-			/* @__PURE__ */ jsx("h2", {
-				"data-slot": "in-dialog-title",
-				className: side ? "text-in-prose-2 font-semibold leading-in-tight" : "text-in-text font-semibold",
-				children: title
-			}),
-			/* @__PURE__ */ jsx("div", {
-				"data-slot": "in-dialog-body",
-				className: cx("in-dialog-body flex flex-col", side ? "gap-in-4" : "gap-in-3 text-in-ink-soft"),
-				children
-			}),
-			actions && /* @__PURE__ */ jsx("div", {
-				"data-slot": "in-dialog-actions",
-				className: "flex justify-end gap-in-2",
-				children: actions
-			})
-		] });
-		if (open === void 0) return /* @__PURE__ */ jsx("div", {
-			role: "dialog",
-			"aria-label": title,
-			"data-slot": "in-dialog",
-			className: cx(FLOATS, look, "max-w-full", className),
-			children: inside
-		});
-		return open ? /* @__PURE__ */ jsx(Modal, {
-			label: title,
-			onClose,
-			fields: side,
-			"data-slot": "in-dialog",
-			className: cx(FLOATS, FITS, look, "overflow-y-auto", side && AT_SIDE, className),
-			children: inside
-		}) : null;
+	function sameDay(a, b) {
+		return new Date(a).toDateString() === new Date(b).toDateString();
 	}
-	// src/ui/large-picture.tsx
-	var BOX$3 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
-	var HEAD$4 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
-	var BODY = "in-large-body relative min-h-[calc(var(--unit)*24)] overflow-y-auto overscroll-contain bg-in-band";
-	/** One of the pictures of Pictures, large over the page.
-	When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt.
-	Leave it in place while it is closed: it keeps an Escape that is still held away from the page. */
-	function LargePicture({ items: given, at: want, onAt, label, className }) {
-		const items = given || [], n = items.length, many = n > 1, closed = want === void 0 || want === null;
-		const last = (0, react.useRef)(null), list = (0, react.useRef)(null), head = (0, react.useRef)(null), body = (0, react.useRef)(null);
-		const hear = (0, react.useRef)(() => {}), found = (0, react.useRef)(null), held = (0, react.useRef)(false), [known, know] = (0, react.useState)({});
-		const place = (id) => items.findIndex((i) => i.id === id);
-		let at = closed ? -1 : place(want);
-		const gone = !closed && at < 0 && found.current === want;
-		if (at >= 0) found.current = want;
-		else if (!closed && last.current) at = still(last.current);
-		function still(was) {
-			const now = place(was.id);
-			if (now >= 0) return now;
-			if (!was.ids.some((i) => place(i) >= 0)) return Math.min(was.at, n - 1);
-			for (let before = was.at - 1; before >= 0; before--) {
-				const i = place(was.ids[before]);
-				if (i >= 0) return Math.min(i + 1, n - 1);
-			}
-			return 0;
-		}
-		const x = items[at], open = !!x, id = x ? x.id : null;
-		if (x) {
-			if (!last.current) list.current = document.activeElement && document.activeElement.closest("[data-slot=in-pictures]");
-			last.current = {
-				id: x.id,
-				at,
-				ids: items.map((i) => i.id)
-			};
-		}
-		function go(step) {
-			if (many) onAt(items[(at + step + n) % n].id);
-		}
-		function close() {
-			onAt(null);
-		}
-		function back() {
-			const was = last.current, ids = was.ids.map(String);
-			let to, least = 1e400;
-			list.current?.querySelectorAll("[data-picture]").forEach((b) => {
-				const i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
-				if (i >= 0 && far <= least) {
-					least = far;
-					to = b;
-				}
-			});
-			return to;
-		}
-		hear.current = (e) => {
-			const k = e.key, el = body.current, page = el.clientHeight * .9, down = {
-				ArrowDown: 40,
-				ArrowUp: -40,
-				PageDown: page,
-				PageUp: -page,
-				Home: -el.scrollHeight,
-				End: el.scrollHeight
-			}[k];
-			if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest("dialog").contains(e.target)) return;
-			if (k === "Escape") {
-				held.current = true;
-				close();
-			} else if (k === "ArrowLeft") go(-1);
-			else if (k === "ArrowRight") go(1);
-			else if (down) el.scrollTop += down;
-			else return;
-			e.preventDefault();
-			e.stopPropagation();
+	function lengthOf(ms) {
+		return ms < 1e3 ? "<1s" : duration(ms);
+	}
+	function sentence(t) {
+		return /[.?!]$/.test(t) ? t : `${t}.`;
+	}
+	/** The times under a line: both ends, and between them round times of the smallest step that has room for its words. room: how many letters fit. */
+	function ticksOf(from, to, open, room) {
+		const DAY = 1440, span = (to - from) / 6e4, d = new Date(from), one = sameDay(from, to), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+		const end = (ms) => one ? clockOf(ms) : span > 3 * DAY ? dayOf(ms) : `${dayOf(ms)}, ${clockOf(ms)}`;
+		const first = {
+			at: 0,
+			text: end(from)
+		}, last = {
+			at: 1,
+			text: open ? "now" : end(to)
 		};
-		(0, react.useEffect)(() => {
-			function again(e) {
-				if (e.key !== "Escape" || !held.current) return;
-				if (e.repeat) {
-					e.preventDefault();
-					e.stopPropagation();
-				} else held.current = false;
+		const left = (t) => t.at * (room - (t === last ? t.text.length : 0)) - (t === first || t === last ? 0 : t.text.length / 2);
+		const clear = (a, b) => left(a) + a.text.length + 2 <= left(b);
+		if (first.text === last.text || !clear(first, last)) return [first];
+		const steps = [
+			...[
+				1,
+				2,
+				5,
+				10,
+				15,
+				30,
+				60,
+				120,
+				180,
+				360,
+				720
+			].map((n) => [n, (k) => new Date(y, m, day, 0, k * n)]),
+			...[
+				1,
+				2,
+				7,
+				14
+			].map((n) => [n * DAY, (k) => new Date(y, m, day + k * n)]),
+			...[
+				1,
+				3,
+				6,
+				12,
+				60,
+				240
+			].map((n) => [n * 30 * DAY, (k) => new Date(y, m + k * n, 1)])
+		];
+		for (const [step, moment] of steps) {
+			if (span / step > 8) continue;
+			let list = [];
+			for (let k = 0, at; (at = +moment(k)) < to; k++) if (at > from) list.push({
+				at: (at - from) / (to - from),
+				text: step < DAY && clockOf(at) !== "00:00" ? clockOf(at) : dayOf(at)
+			});
+			list = list.filter((t) => clear(first, t) && clear(t, last));
+			if (list.every((t, n) => !n || clear(list[n - 1], t))) return [
+				first,
+				...list,
+				last
+			];
+		}
+		return [first, last];
+	}
+	/** What to draw of stretches. One of 4 pixels or more is as wide as it lasted. One that is shorter alone keeps 2 pixels, over what is beside it.
+	Where shorter ones follow each other, each 3 pixels show the kind that takes most of them, so that a thousand never make the line longer. */
+	function marksOf(list, from, span, width) {
+		const marks = [];
+		let run = [];
+		const px = (ms) => (ms - from) / span * width;
+		function flush() {
+			if (!run.length) return;
+			const a = list[run[0]].from, b = list[run[run.length - 1]].to, n = Math.max(1, Math.floor((px(b) - px(a)) / 3));
+			let next = 0;
+			for (let c = 0; c < n; c++) {
+				const l = a + (b - a) * c / n, r = a + (b - a) * (c + 1) / n, sums = /* @__PURE__ */ new Map();
+				let best = null, many = 0;
+				while (next < run.length && list[run[next]].to <= l) next++;
+				for (let j = next; j < run.length && list[run[j]].from < r; j++) {
+					const x = list[run[j]], took = Math.min(x.to, r) - Math.max(x.from, l), s = sums.get(x.kind) || {
+						sum: 0,
+						top: 0,
+						at: run[j]
+					};
+					s.sum += took;
+					if (took > s.top) {
+						s.top = took;
+						s.at = run[j];
+					}
+					sums.set(x.kind, s);
+					many++;
+					if (!best || s.sum > best.sum) best = s;
+				}
+				if (best) marks.push({
+					from: l,
+					to: r,
+					at: best.at,
+					many,
+					thin: px(r) - px(l) < 3
+				});
 			}
-			function up(e) {
-				if (e.type === "blur" || e.key === "Escape") held.current = false;
+			run = [];
+		}
+		list.forEach((x, i) => {
+			if (px(x.to) - px(x.from) >= 4) {
+				flush();
+				marks.push({
+					from: x.from,
+					to: x.to,
+					at: i,
+					many: 1
+				});
+			} else {
+				if (run.length && list[run[run.length - 1]].to < x.from) flush();
+				run.push(i);
 			}
-			window.addEventListener("keydown", again, true);
-			window.addEventListener("keyup", up, true);
-			window.addEventListener("blur", up);
-			return () => {
-				window.removeEventListener("keydown", again, true);
-				window.removeEventListener("keyup", up, true);
-				window.removeEventListener("blur", up);
-			};
-		}, []);
-		(0, react.useLayoutEffect)(() => {
-			if (!open) return;
-			const key = (e) => hear.current(e);
-			document.addEventListener("keydown", key, true);
-			head.current.querySelectorAll("button")[many ? 1 : 0].focus();
-			return () => document.removeEventListener("keydown", key, true);
-		}, [open]);
-		(0, react.useLayoutEffect)(() => {
-			if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector("button").focus();
-		}, [open, many]);
-		(0, react.useLayoutEffect)(() => {
-			if (open) body.current.scrollTop = 0;
-		}, [id]);
-		(0, react.useEffect)(() => {
-			if (!open) {
-				last.current = null;
-				found.current = null;
-				know((o) => o.failed ? {} : o);
-			}
-			if (gone) onAt(id);
-		}, [
-			closed,
-			open,
-			gone,
-			id,
-			want
-		]);
-		if (!x) return null;
-		const name = x.label || (many ? `Screenshot ${at + 1} of ${n}` : "Screenshot"), count = x.label && many && `${at + 1} of ${n}`, seen = known.src === x.src ? known : {};
-		const words = seen.failed ? "This screenshot could not be loaded." : !x.src && (x.busy ? "This screenshot is on its way." : "There is no picture to show here.");
-		return /* @__PURE__ */ jsxs(Modal, {
-			label: `${label ? `${label}: ` : ""}${name}${count ? `, ${count}` : ""}`,
-			onClose: close,
-			back,
-			loose: true,
-			"data-slot": "in-large",
-			className: cx(FLOATS, BOX$3, className),
-			children: [/* @__PURE__ */ jsxs("div", {
-				ref: head,
-				"data-slot": "in-large-head",
-				className: HEAD$4,
-				children: [
-					/* @__PURE__ */ jsxs("div", {
-						role: "status",
-						"data-slot": "in-large-name",
-						className: "min-w-0 flex-1 wrap-anywhere",
-						children: [
-							/* @__PURE__ */ jsx("h2", {
-								"data-slot": "in-large-title",
-								className: "inline text-in-text font-semibold",
-								children: name
-							}),
-							count && " ",
-							count && /* @__PURE__ */ jsx("span", {
-								"data-slot": "in-row-meta",
-								className: "in-row-meta ml-in-2 whitespace-nowrap",
-								children: count
-							})
-						]
-					}),
-					many && /* @__PURE__ */ jsx(Button, {
-						variant: "outline",
-						size: "xs",
-						onClick: () => go(-1),
-						children: "Previous"
-					}),
-					many && /* @__PURE__ */ jsx(Button, {
-						variant: "outline",
-						size: "xs",
-						onClick: () => go(1),
-						children: "Next"
-					}),
-					/* @__PURE__ */ jsx(IconButton, {
-						icon: "x",
-						label: "Close",
-						onClick: close
-					})
-				]
-			}), /* @__PURE__ */ jsxs("div", {
-				ref: body,
-				"data-slot": "in-large-body",
-				className: BODY,
-				children: [words ? /* @__PURE__ */ jsx("p", {
-					role: x.busy && !x.src ? "status" : "alert",
-					"data-slot": "in-large-words",
-					className: "px-in-4 py-in-8 text-center text-in-ink-soft",
-					children: words
-				}, id) : /* @__PURE__ */ jsx("img", {
-					src: x.src,
-					alt: x.label || `Screenshot ${at + 1}`,
-					draggable: false,
-					"data-slot": "in-large-image",
-					"data-coming": !seen.src || void 0,
-					className: cx("in-large-image mx-auto block h-auto max-w-full [-webkit-user-drag:none]", !seen.src && "invisible"),
-					style: known.wide ? {
-						"--wide": `${known.wide}px`,
-						"--tall": known.tall
-					} : void 0,
-					onLoad: (e) => {
-						const i = e.currentTarget, w = i.naturalWidth || 300;
-						know({
-							src: x.src,
-							wide: w,
-							tall: (i.naturalHeight || 150) / w
-						});
-					},
-					onError: () => know({
-						src: x.src,
-						failed: true
-					})
-				}), !words && !seen.src && /* @__PURE__ */ jsx("div", {
-					"data-slot": "in-large-wait",
-					className: "absolute inset-0 grid place-items-center",
-					children: /* @__PURE__ */ jsx(Loading, {})
-				}, `wait${id}`)]
-			})]
 		});
+		flush();
+		return marks;
 	}
 	// src/lib/placed.ts
 	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
@@ -5133,9 +4907,18 @@
 		(0, react.useLayoutEffect)(() => {
 			const el = ref.current, gap = 4;
 			function place() {
-				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight;
+				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
+				if (align === "beside" && most >= b.right) {
+					Object.assign(el.style, {
+						left: `${Math.min(b.right + 8, most)}px`,
+						top: "auto",
+						bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 8, window.innerHeight - ht - gap))}px`
+					});
+					return;
+				}
+				el.style.bottom = "auto";
 				const left = align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-				el.style.left = `${Math.max(gap, Math.min(left, document.documentElement.clientWidth - w - gap))}px`;
+				el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
 				el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
 			}
 			function outside(e) {
@@ -5355,7 +5138,7 @@
 		});
 	}
 	// src/ui/popover.tsx
-	var BOX$2 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
+	var BOX$4 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
 	function PopoverBox({ id, label, className, children, ...placed }) {
 		const ref = (0, react.useRef)(null), { button, close } = placed;
 		usePlaced(ref, placed, () => {
@@ -5381,7 +5164,7 @@
 			...TOP,
 			tabIndex: -1,
 			"data-slot": "in-popover",
-			className: cx(MENU$1.box, OVER, BOX$2, className),
+			className: cx(MENU$1.box, OVER, BOX$4, className),
 			onKeyDown: key,
 			onBlur: leave,
 			children
@@ -5394,7 +5177,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-popover",
-			className: cx(MENU$1.box, BOX$2, className),
+			className: cx(MENU$1.box, BOX$4, className),
 			children
 		});
 		function press(e) {
@@ -5419,6 +5202,524 @@
 				button: wrap.current.querySelector("button, a"),
 				close: () => set(false),
 				children
+			})]
+		});
+	}
+	// src/ui/limits.tsx
+	var DAY$2 = 864e5, TITLE$2 = "Limits of your subscription";
+	var LOOK$15 = {
+		calm: {
+			value: "font-semibold text-in-ink",
+			bar: "bg-in-ink-soft"
+		},
+		near: {
+			value: "font-semibold text-in-asks-ink",
+			bar: "bg-in-asks"
+		},
+		full: {
+			value: "font-semibold text-in-failed-ink",
+			bar: "bg-in-failed"
+		},
+		old: {
+			value: "font-normal text-in-ink-faint",
+			bar: "bg-in-ink-faint"
+		}
+	};
+	var BUTTON = "in-limits-button flex w-full flex-col text-left tabular-nums part-hover:bg-in-hover part-aria-expanded:bg-in-hover part-focus-visible:-outline-offset-2";
+	/** A day in a word: the weekday, or the date when that weekday could also be today. Without a year, as no limit is that long and the folded sidebar has no room for it. */
+	function dayWord(ms, now, short) {
+		return ms - new Date(now).setHours(0, 0, 0, 0) < 7 * DAY$2 ? new Date(ms).toLocaleDateString("en", { weekday: short ? "short" : "long" }) : dayOf(ms).split(" ", 2).join(" ");
+	}
+	/** What to say of a limit at this moment. Once it has started again, its number is one from before. */
+	function stands({ used, startsAgain }, now, old) {
+		const again = momentOf(startsAgain), past = again !== null && again <= now, today = again !== null && sameDay(again, now), soon = again !== null && !past && again - now < DAY$2;
+		const n = used >= 100 ? 100 : Math.max(0, Math.min(99, Math.round(used))), full = n === 100 && !past;
+		const when = again === null ? "" : past ? "has started again since" : `starts again ${today ? "" : `${dayWord(again, now)} `}at ${clockOf(again)}`;
+		const left = soon ? `, in ${duration(Math.ceil((again - now) / 6e4) * 6e4).replace("h", " h").replace("m", " min")}` : "";
+		return {
+			n,
+			when,
+			look: LOOK$15[old || past ? "old" : full ? "full" : n >= 80 ? "near" : "calm"],
+			words: full ? "Used up" : `${n}% used`,
+			line: when && when[0].toUpperCase() + when.slice(1) + left,
+			small: full && again !== null ? soon ? clockOf(again) : dayWord(again, now, true) : `${n}%`
+		};
+	}
+	/** How much of each limit is used, in a sidebar. Pressing it shows when each starts again, whose they are and how old the numbers are. */
+	function Limits({ limits, readAt, old, login, folded, className }) {
+		const some = limits.length > 0, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
+		(0, react.useEffect)(() => {
+			if (some) return count(draw);
+		}, [some]);
+		if (!some) return null;
+		const now = Date.now(), read = momentOf(readAt), age = read === null ? null : Math.max(0, Math.floor((now - read) / 1e3)), who = [login?.plan, login?.email].filter(Boolean).join(", ");
+		const all = limits.map((l) => ({
+			...l,
+			...stands(l, now, old)
+		}));
+		const aged = old ? `Could not be read. These are ${age === null ? "the last numbers" : `from ${spoken(age)} ago`}` : age === null ? "" : `Read ${age < 60 ? "just now" : `${spoken(age)} ago`}`;
+		const said = all.map((l) => [
+			l.name,
+			l.words.toLowerCase(),
+			l.when
+		].filter(Boolean).join(", ")).concat(old ? aged : []).join(". ");
+		const bar = (l, look) => /* @__PURE__ */ jsx("span", {
+			"aria-hidden": true,
+			"data-slot": "in-limit-track",
+			className: cx("in-limit-track block bg-in-fill", look),
+			children: /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-limit-bar",
+				className: cx("in-limit-bar block h-full", l.look.bar),
+				style: { width: `${l.n}%` }
+			})
+		});
+		const long = all.map((l) => /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-limit",
+			className: "in-limit flex flex-col gap-in-1 text-in-small text-in-ink tabular-nums",
+			children: [
+				/* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-limit-head",
+					className: "flex justify-between gap-in-2",
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-limit-name",
+						children: l.name
+					}), /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-limit-value",
+						className: cx("in-limit-value", l.look.value),
+						children: l.words
+					})]
+				}),
+				bar(l, "h-in-2"),
+				l.line && /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-limit-when",
+					className: "in-limit-when text-in-tiny text-in-ink-soft",
+					children: l.line
+				})
+			]
+		}, l.name));
+		const small = () => all.map((l) => /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-limit",
+			className: "in-limit flex flex-col items-center gap-in-0.5 text-in-tiny leading-in-tight text-in-ink-soft",
+			children: [
+				/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-limit-name",
+					children: l.short || l.name
+				}),
+				/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-limit-value",
+					className: cx("in-limit-value text-in-small", l.look.value),
+					children: l.small
+				}),
+				bar(l, "h-in-1 w-in-8")
+			]
+		}, l.name));
+		return /* @__PURE__ */ jsx("div", {
+			"data-slot": "in-limits",
+			className: cx("in-limits grid", className),
+			children: /* @__PURE__ */ jsxs(Popover, {
+				label: TITLE$2,
+				align: "beside",
+				className: "[&>*+*]:mt-in-3",
+				trigger: /* @__PURE__ */ jsx("button", {
+					type: "button",
+					"aria-label": said,
+					"data-slot": "in-limits-button",
+					className: cx(BUTTON, folded ? "gap-in-2 pt-in-2 pb-in-3" : "gap-in-3 px-in-4 py-in-3"),
+					children: folded ? small() : long
+				}),
+				children: [
+					/* @__PURE__ */ jsx("h2", {
+						"data-slot": "in-limits-title",
+						className: "text-in-small font-semibold",
+						children: TITLE$2
+					}),
+					long,
+					(who || aged) && /* @__PURE__ */ jsxs("div", {
+						"data-slot": "in-limits-about",
+						className: "in-limits-about border-t border-in-line pt-in-2 text-in-tiny text-in-ink-soft wrap-anywhere",
+						children: [who && /* @__PURE__ */ jsx("p", {
+							"data-slot": "in-limits-who",
+							children: who
+						}), aged && /* @__PURE__ */ jsx("p", {
+							"data-slot": "in-limits-age",
+							children: aged
+						})]
+					})
+				]
+			})
+		});
+	}
+	// src/ui/blocks.tsx
+	var SAID$1 = [
+		["done", "merged"],
+		["open", "open"],
+		["doing", "in progress"],
+		["todo", "planned"]
+	];
+	var FILL = {
+		done: "border-in-ink-soft bg-in-ink-soft",
+		open: "border-in-ink-soft",
+		doing: "border-in-active bg-[linear-gradient(90deg,var(--active)_50%,transparent_50%)]",
+		todo: "border-transparent bg-in-lit-over [&:where(.is-asking_*)]:bg-[color-mix(in_oklab,var(--ink)_28%,var(--asks-ground))]"
+	};
+	/** One block for each pull request. Its name says in words what the fills say. */
+	function Blocks({ items, className }) {
+		if (!items.length) return null;
+		const states = items.map(({ state }) => state === "working" ? "doing" : state);
+		const said = SAID$1.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+		const name = `${items.length} ${items.length === 1 ? "PR" : "PRs"}: ${said.join(", ")}`;
+		return /* @__PURE__ */ jsx("span", {
+			role: "img",
+			"aria-label": name,
+			title: name,
+			"data-slot": "in-blocks",
+			className: cx("in-blocks flex min-h-in-4 flex-wrap items-center gap-in-1", className),
+			children: states.map((state, n) => /* @__PURE__ */ jsx("i", {
+				"data-slot": "in-block",
+				"data-state": state,
+				className: cx("h-in-2 w-in-4 border", FILL[state])
+			}, n))
+		});
+	}
+	// src/ui/modal.tsx
+	/** The ground of what floats over everything else, for Dialog, Palette and LargePicture. */
+	var FLOATS = "rounded-in-md border border-in-line bg-in-ground shadow-in-lg";
+	/** What lies over the page is never larger than the window, with a little of the page around it. */
+	var FITS = "max-w-[calc(100%-2*var(--space-4))] max-h-[calc(100%-2*var(--space-4))]";
+	var LOOK$14 = "m-auto text-in-ink backdrop:bg-in-veil";
+	/** The browser's own modal: the page behind cannot be reached, and the focus goes back where it was. */
+	function Modal({ label, onClose, back: other, loose, fields, "data-slot": slot = "in-modal", className, children }) {
+		const ref = (0, react.useRef)(null), close = (0, react.useRef)(onClose), [from] = (0, react.useState)(() => document.activeElement);
+		close.current = onClose;
+		(0, react.useLayoutEffect)(() => {
+			const el = ref.current;
+			let leaving = false, began = false;
+			const ask = () => close.current?.();
+			function cancel(e) {
+				if (e.target === el) {
+					e.preventDefault();
+					ask();
+				}
+			}
+			function closed(e) {
+				if (e.target === el && !leaving && !el.open) ask();
+			}
+			function tab(e) {
+				if (e.key !== "Tab" || e.defaultPrevented) return;
+				const all = [...el.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]")].filter((n) => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length);
+				const first = all[0], last = all[all.length - 1];
+				if (!first || !last) return e.preventDefault();
+				const at = document.activeElement;
+				if (at === (e.shiftKey ? first : last) || !el.contains(at) || at === el) {
+					e.preventDefault();
+					(e.shiftKey ? last : first).focus();
+				}
+			}
+			function beside(e) {
+				const b = el.getBoundingClientRect();
+				return e.target === el && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom);
+			}
+			function down(e) {
+				began = beside(e);
+			}
+			function press(e) {
+				if (loose && began && beside(e)) ask();
+			}
+			el.addEventListener("cancel", cancel);
+			el.addEventListener("close", closed);
+			el.addEventListener("keydown", tab);
+			el.addEventListener("pointerdown", down);
+			el.addEventListener("click", press);
+			el.showModal();
+			if (fields) el.querySelector("input, textarea, select")?.focus();
+			return () => {
+				leaving = true;
+				if (el.open) el.close();
+				el.removeEventListener("cancel", cancel);
+				el.removeEventListener("close", closed);
+				el.removeEventListener("keydown", tab);
+				el.removeEventListener("pointerdown", down);
+				el.removeEventListener("click", press);
+				const to = other?.() || from;
+				if (to && to.isConnected && to !== document.body) to.focus();
+			};
+		}, []);
+		return /* @__PURE__ */ jsx("dialog", {
+			ref,
+			"aria-label": label,
+			"data-slot": slot,
+			className: cx(LOOK$14, className),
+			children
+		});
+	}
+	// src/ui/dialog.tsx
+	var BOX$3 = "in-dialog flex flex-col gap-in-3 p-in-6";
+	var MIDDLE = "w-[calc(var(--unit)*112)]";
+	var SIDE$1 = "w-[calc(var(--unit)*140)] pt-in-3";
+	var AT_SIDE = "mr-0 my-0 h-full max-h-none rounded-none border-y-0 border-r-0";
+	function Dialog({ title, open, onClose, actions, side, over, className, children }) {
+		const look = cx(BOX$3, side ? SIDE$1 : MIDDLE);
+		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			side && /* @__PURE__ */ jsxs("div", {
+				"data-slot": "in-dialog-out",
+				className: "-mr-in-2 flex items-center",
+				children: [
+					over && /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-row-meta",
+						className: "in-row-meta",
+						children: over
+					}),
+					/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-spacer",
+						className: "flex-1"
+					}),
+					/* @__PURE__ */ jsx(IconButton, {
+						icon: "x",
+						label: "Close",
+						onClick: () => onClose?.()
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx("h2", {
+				"data-slot": "in-dialog-title",
+				className: side ? "text-in-prose-2 font-semibold leading-in-tight" : "text-in-text font-semibold",
+				children: title
+			}),
+			/* @__PURE__ */ jsx("div", {
+				"data-slot": "in-dialog-body",
+				className: cx("in-dialog-body flex flex-col", side ? "gap-in-4" : "gap-in-3 text-in-ink-soft"),
+				children
+			}),
+			actions && /* @__PURE__ */ jsx("div", {
+				"data-slot": "in-dialog-actions",
+				className: "flex justify-end gap-in-2",
+				children: actions
+			})
+		] });
+		if (open === void 0) return /* @__PURE__ */ jsx("div", {
+			role: "dialog",
+			"aria-label": title,
+			"data-slot": "in-dialog",
+			className: cx(FLOATS, look, "max-w-full", className),
+			children: inside
+		});
+		return open ? /* @__PURE__ */ jsx(Modal, {
+			label: title,
+			onClose,
+			fields: side,
+			"data-slot": "in-dialog",
+			className: cx(FLOATS, FITS, look, "overflow-y-auto", side && AT_SIDE, className),
+			children: inside
+		}) : null;
+	}
+	// src/ui/large-picture.tsx
+	var BOX$2 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
+	var HEAD$4 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
+	var BODY = "in-large-body relative min-h-[calc(var(--unit)*24)] overflow-y-auto overscroll-contain bg-in-band";
+	/** One of the pictures of Pictures, large over the page.
+	When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt.
+	Leave it in place while it is closed: it keeps an Escape that is still held away from the page. */
+	function LargePicture({ items: given, at: want, onAt, label, className }) {
+		const items = given || [], n = items.length, many = n > 1, closed = want === void 0 || want === null;
+		const last = (0, react.useRef)(null), list = (0, react.useRef)(null), head = (0, react.useRef)(null), body = (0, react.useRef)(null);
+		const hear = (0, react.useRef)(() => {}), found = (0, react.useRef)(null), held = (0, react.useRef)(false), [known, know] = (0, react.useState)({});
+		const place = (id) => items.findIndex((i) => i.id === id);
+		let at = closed ? -1 : place(want);
+		const gone = !closed && at < 0 && found.current === want;
+		if (at >= 0) found.current = want;
+		else if (!closed && last.current) at = still(last.current);
+		function still(was) {
+			const now = place(was.id);
+			if (now >= 0) return now;
+			if (!was.ids.some((i) => place(i) >= 0)) return Math.min(was.at, n - 1);
+			for (let before = was.at - 1; before >= 0; before--) {
+				const i = place(was.ids[before]);
+				if (i >= 0) return Math.min(i + 1, n - 1);
+			}
+			return 0;
+		}
+		const x = items[at], open = !!x, id = x ? x.id : null;
+		if (x) {
+			if (!last.current) list.current = document.activeElement && document.activeElement.closest("[data-slot=in-pictures]");
+			last.current = {
+				id: x.id,
+				at,
+				ids: items.map((i) => i.id)
+			};
+		}
+		function go(step) {
+			if (many) onAt(items[(at + step + n) % n].id);
+		}
+		function close() {
+			onAt(null);
+		}
+		function back() {
+			const was = last.current, ids = was.ids.map(String);
+			let to, least = 1e400;
+			list.current?.querySelectorAll("[data-picture]").forEach((b) => {
+				const i = ids.indexOf(b.dataset.picture), far = Math.abs(i - was.at);
+				if (i >= 0 && far <= least) {
+					least = far;
+					to = b;
+				}
+			});
+			return to;
+		}
+		hear.current = (e) => {
+			const k = e.key, el = body.current, page = el.clientHeight * .9, down = {
+				ArrowDown: 40,
+				ArrowUp: -40,
+				PageDown: page,
+				PageUp: -page,
+				Home: -el.scrollHeight,
+				End: el.scrollHeight
+			}[k];
+			if (e.altKey || e.ctrlKey || e.metaKey || e.target !== document.body && !el.closest("dialog").contains(e.target)) return;
+			if (k === "Escape") {
+				held.current = true;
+				close();
+			} else if (k === "ArrowLeft") go(-1);
+			else if (k === "ArrowRight") go(1);
+			else if (down) el.scrollTop += down;
+			else return;
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		(0, react.useEffect)(() => {
+			function again(e) {
+				if (e.key !== "Escape" || !held.current) return;
+				if (e.repeat) {
+					e.preventDefault();
+					e.stopPropagation();
+				} else held.current = false;
+			}
+			function up(e) {
+				if (e.type === "blur" || e.key === "Escape") held.current = false;
+			}
+			window.addEventListener("keydown", again, true);
+			window.addEventListener("keyup", up, true);
+			window.addEventListener("blur", up);
+			return () => {
+				window.removeEventListener("keydown", again, true);
+				window.removeEventListener("keyup", up, true);
+				window.removeEventListener("blur", up);
+			};
+		}, []);
+		(0, react.useLayoutEffect)(() => {
+			if (!open) return;
+			const key = (e) => hear.current(e);
+			document.addEventListener("keydown", key, true);
+			head.current.querySelectorAll("button")[many ? 1 : 0].focus();
+			return () => document.removeEventListener("keydown", key, true);
+		}, [open]);
+		(0, react.useLayoutEffect)(() => {
+			if (open && !many && !head.current.contains(document.activeElement)) head.current.querySelector("button").focus();
+		}, [open, many]);
+		(0, react.useLayoutEffect)(() => {
+			if (open) body.current.scrollTop = 0;
+		}, [id]);
+		(0, react.useEffect)(() => {
+			if (!open) {
+				last.current = null;
+				found.current = null;
+				know((o) => o.failed ? {} : o);
+			}
+			if (gone) onAt(id);
+		}, [
+			closed,
+			open,
+			gone,
+			id,
+			want
+		]);
+		if (!x) return null;
+		const name = x.label || (many ? `Screenshot ${at + 1} of ${n}` : "Screenshot"), count = x.label && many && `${at + 1} of ${n}`, seen = known.src === x.src ? known : {};
+		const words = seen.failed ? "This screenshot could not be loaded." : !x.src && (x.busy ? "This screenshot is on its way." : "There is no picture to show here.");
+		return /* @__PURE__ */ jsxs(Modal, {
+			label: `${label ? `${label}: ` : ""}${name}${count ? `, ${count}` : ""}`,
+			onClose: close,
+			back,
+			loose: true,
+			"data-slot": "in-large",
+			className: cx(FLOATS, BOX$2, className),
+			children: [/* @__PURE__ */ jsxs("div", {
+				ref: head,
+				"data-slot": "in-large-head",
+				className: HEAD$4,
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						role: "status",
+						"data-slot": "in-large-name",
+						className: "min-w-0 flex-1 wrap-anywhere",
+						children: [
+							/* @__PURE__ */ jsx("h2", {
+								"data-slot": "in-large-title",
+								className: "inline text-in-text font-semibold",
+								children: name
+							}),
+							count && " ",
+							count && /* @__PURE__ */ jsx("span", {
+								"data-slot": "in-row-meta",
+								className: "in-row-meta ml-in-2 whitespace-nowrap",
+								children: count
+							})
+						]
+					}),
+					many && /* @__PURE__ */ jsx(Button, {
+						variant: "outline",
+						size: "xs",
+						onClick: () => go(-1),
+						children: "Previous"
+					}),
+					many && /* @__PURE__ */ jsx(Button, {
+						variant: "outline",
+						size: "xs",
+						onClick: () => go(1),
+						children: "Next"
+					}),
+					/* @__PURE__ */ jsx(IconButton, {
+						icon: "x",
+						label: "Close",
+						onClick: close
+					})
+				]
+			}), /* @__PURE__ */ jsxs("div", {
+				ref: body,
+				"data-slot": "in-large-body",
+				className: BODY,
+				children: [words ? /* @__PURE__ */ jsx("p", {
+					role: x.busy && !x.src ? "status" : "alert",
+					"data-slot": "in-large-words",
+					className: "px-in-4 py-in-8 text-center text-in-ink-soft",
+					children: words
+				}, id) : /* @__PURE__ */ jsx("img", {
+					src: x.src,
+					alt: x.label || `Screenshot ${at + 1}`,
+					draggable: false,
+					"data-slot": "in-large-image",
+					"data-coming": !seen.src || void 0,
+					className: cx("in-large-image mx-auto block h-auto max-w-full [-webkit-user-drag:none]", !seen.src && "invisible"),
+					style: known.wide ? {
+						"--wide": `${known.wide}px`,
+						"--tall": known.tall
+					} : void 0,
+					onLoad: (e) => {
+						const i = e.currentTarget, w = i.naturalWidth || 300;
+						know({
+							src: x.src,
+							wide: w,
+							tall: (i.naturalHeight || 150) / w
+						});
+					},
+					onError: () => know({
+						src: x.src,
+						failed: true
+					})
+				}), !words && !seen.src && /* @__PURE__ */ jsx("div", {
+					"data-slot": "in-large-wait",
+					className: "absolute inset-0 grid place-items-center",
+					children: /* @__PURE__ */ jsx(Loading, {})
+				}, `wait${id}`)]
 			})]
 		});
 	}
@@ -6221,7 +6522,7 @@
 		"Friday",
 		"Saturday"
 	], DAY$1 = 864e5;
-	var MONTHS$1 = [
+	var MONTHS = [
 		"January",
 		"February",
 		"March",
@@ -6249,7 +6550,7 @@
 		} : {
 			weekday: WEEK[d.getUTCDay()],
 			date: String(d.getUTCDate()),
-			month: MONTHS$1[d.getUTCMonth()]
+			month: MONTHS[d.getUTCMonth()]
 		};
 	}
 	/** In order, each day once, with the ones that are missing between them. */
@@ -8089,154 +8390,6 @@
 			})
 		});
 	}
-	// src/lib/line.ts
-	var MONTHS = [
-		"Jan",
-		"Feb",
-		"Mar",
-		"Apr",
-		"May",
-		"Jun",
-		"Jul",
-		"Aug",
-		"Sep",
-		"Oct",
-		"Nov",
-		"Dec"
-	];
-	/** A moment as people write it: 24 Dec, 16:44. It is the time where you are. The year is only there when it is not this one. */
-	function dayOf(ms) {
-		const d = new Date(ms), y = d.getFullYear();
-		return `${d.getDate()} ${MONTHS[d.getMonth()]}${y === (/* @__PURE__ */ new Date()).getFullYear() ? "" : ` ${y}`}`;
-	}
-	function clockOf(ms) {
-		const d = new Date(ms);
-		return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-	}
-	function sameDay(a, b) {
-		return new Date(a).toDateString() === new Date(b).toDateString();
-	}
-	function lengthOf(ms) {
-		return ms < 1e3 ? "<1s" : duration(ms);
-	}
-	function sentence(t) {
-		return /[.?!]$/.test(t) ? t : `${t}.`;
-	}
-	/** The times under a line: both ends, and between them round times of the smallest step that has room for its words. room: how many letters fit. */
-	function ticksOf(from, to, open, room) {
-		const DAY = 1440, span = (to - from) / 6e4, d = new Date(from), one = sameDay(from, to), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
-		const end = (ms) => one ? clockOf(ms) : span > 3 * DAY ? dayOf(ms) : `${dayOf(ms)}, ${clockOf(ms)}`;
-		const first = {
-			at: 0,
-			text: end(from)
-		}, last = {
-			at: 1,
-			text: open ? "now" : end(to)
-		};
-		const left = (t) => t.at * (room - (t === last ? t.text.length : 0)) - (t === first || t === last ? 0 : t.text.length / 2);
-		const clear = (a, b) => left(a) + a.text.length + 2 <= left(b);
-		if (first.text === last.text || !clear(first, last)) return [first];
-		const steps = [
-			...[
-				1,
-				2,
-				5,
-				10,
-				15,
-				30,
-				60,
-				120,
-				180,
-				360,
-				720
-			].map((n) => [n, (k) => new Date(y, m, day, 0, k * n)]),
-			...[
-				1,
-				2,
-				7,
-				14
-			].map((n) => [n * DAY, (k) => new Date(y, m, day + k * n)]),
-			...[
-				1,
-				3,
-				6,
-				12,
-				60,
-				240
-			].map((n) => [n * 30 * DAY, (k) => new Date(y, m + k * n, 1)])
-		];
-		for (const [step, moment] of steps) {
-			if (span / step > 8) continue;
-			let list = [];
-			for (let k = 0, at; (at = +moment(k)) < to; k++) if (at > from) list.push({
-				at: (at - from) / (to - from),
-				text: step < DAY && clockOf(at) !== "00:00" ? clockOf(at) : dayOf(at)
-			});
-			list = list.filter((t) => clear(first, t) && clear(t, last));
-			if (list.every((t, n) => !n || clear(list[n - 1], t))) return [
-				first,
-				...list,
-				last
-			];
-		}
-		return [first, last];
-	}
-	/** What to draw of stretches. One of 4 pixels or more is as wide as it lasted. One that is shorter alone keeps 2 pixels, over what is beside it.
-	Where shorter ones follow each other, each 3 pixels show the kind that takes most of them, so that a thousand never make the line longer. */
-	function marksOf(list, from, span, width) {
-		const marks = [];
-		let run = [];
-		const px = (ms) => (ms - from) / span * width;
-		function flush() {
-			if (!run.length) return;
-			const a = list[run[0]].from, b = list[run[run.length - 1]].to, n = Math.max(1, Math.floor((px(b) - px(a)) / 3));
-			let next = 0;
-			for (let c = 0; c < n; c++) {
-				const l = a + (b - a) * c / n, r = a + (b - a) * (c + 1) / n, sums = /* @__PURE__ */ new Map();
-				let best = null, many = 0;
-				while (next < run.length && list[run[next]].to <= l) next++;
-				for (let j = next; j < run.length && list[run[j]].from < r; j++) {
-					const x = list[run[j]], took = Math.min(x.to, r) - Math.max(x.from, l), s = sums.get(x.kind) || {
-						sum: 0,
-						top: 0,
-						at: run[j]
-					};
-					s.sum += took;
-					if (took > s.top) {
-						s.top = took;
-						s.at = run[j];
-					}
-					sums.set(x.kind, s);
-					many++;
-					if (!best || s.sum > best.sum) best = s;
-				}
-				if (best) marks.push({
-					from: l,
-					to: r,
-					at: best.at,
-					many,
-					thin: px(r) - px(l) < 3
-				});
-			}
-			run = [];
-		}
-		list.forEach((x, i) => {
-			if (px(x.to) - px(x.from) >= 4) {
-				flush();
-				marks.push({
-					from: x.from,
-					to: x.to,
-					at: i,
-					many: 1
-				});
-			} else {
-				if (run.length && list[run[run.length - 1]].to < x.from) flush();
-				run.push(i);
-			}
-		});
-		flush();
-		return marks;
-	}
 	// src/ui/timeline.tsx
 	var LOOK$4 = "in-timeline text-in-small text-in-ink-soft wrap-anywhere";
 	var STRONG = "font-semibold tabular-nums text-in-ink";
@@ -9434,9 +9587,13 @@
 	var SIDE = "in-sidebar flex shrink-0 flex-col overflow-hidden border-r border-in-line bg-in-band transition-[width] duration-in-slide ease-in-slide";
 	var OPEN = "w-[var(--sidebar)] max-md:w-full max-md:border-r-0";
 	var FOLDED = "w-[var(--rail)]";
+	var STAYS = "sticky top-0 h-dvh max-h-full self-start overflow-y-auto";
+	var ITEMS = "min-h-in-12 flex-1 overflow-y-auto [scrollbar-width:thin]";
+	var FOOT$1 = "in-shell-foot shrink-0 border-t border-in-line [&:where(:empty)]:hidden";
+	var FOOT_OPEN = "min-w-[calc(var(--sidebar)-1px)]";
 	var BRAND = "in-brand flex h-[var(--header-height)] shrink-0 items-center border-b border-in-line";
 	/** The menu of an app beside its page. */
-	function Shell({ brand, groups, children, folded: start, onFold, remember, onNavigate, className }) {
+	function Shell({ brand, groups, children, foot, folded: start, onFold, remember, onNavigate, className }) {
 		const phone = usePhone(), [kept, keep] = useKept(remember, !!start), [open, setOpen] = (0, react.useState)(false), folded = phone ? !open : kept;
 		function fold(v) {
 			if (phone) setOpen(!v);
@@ -9515,37 +9672,45 @@
 			children: [/* @__PURE__ */ jsxs("aside", {
 				"aria-label": "Sidebar",
 				"data-slot": "in-sidebar",
-				className: cx(SIDE, folded ? FOLDED : OPEN),
-				children: [/* @__PURE__ */ jsxs("div", {
-					"data-slot": "in-brand",
-					className: cx(BRAND, folded ? "justify-center" : "justify-between pr-in-2 pl-in-4"),
-					children: [!folded && /* @__PURE__ */ jsx("span", {
-						"data-slot": "in-brand-name",
-						className: "text-in-text font-semibold text-in-ink",
-						children: brand
-					}), /* @__PURE__ */ jsx(IconButton, {
-						icon: folded ? "panel-left-open" : "panel-left-close",
-						label: folded ? "Show the sidebar" : "Hide the sidebar",
-						"aria-expanded": !folded,
-						onClick: () => fold(!folded)
-					})]
-				}), /* @__PURE__ */ jsx("nav", {
-					"aria-label": "Main",
-					"data-slot": "in-nav",
-					className: "in-nav flex flex-col gap-in-3 py-in-2",
-					children: groups.map((g, i) => /* @__PURE__ */ jsxs("div", {
-						role: "group",
-						"aria-label": g.label,
-						"data-slot": "in-nav-group",
-						className: "flex flex-col gap-in-0.5",
-						children: [g.label && !folded && /* @__PURE__ */ jsx("span", {
-							"aria-hidden": true,
-							"data-slot": "in-nav-title",
-							className: NAV.title,
-							children: g.label
-						}), g.items.map(item)]
-					}, i))
-				})]
+				className: cx(SIDE, folded ? FOLDED : OPEN, foot && STAYS),
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						"data-slot": "in-brand",
+						className: cx(BRAND, folded ? "justify-center" : "justify-between pr-in-2 pl-in-4"),
+						children: [!folded && /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-brand-name",
+							className: "text-in-text font-semibold text-in-ink",
+							children: brand
+						}), /* @__PURE__ */ jsx(IconButton, {
+							icon: folded ? "panel-left-open" : "panel-left-close",
+							label: folded ? "Show the sidebar" : "Hide the sidebar",
+							"aria-expanded": !folded,
+							onClick: () => fold(!folded)
+						})]
+					}),
+					/* @__PURE__ */ jsx("nav", {
+						"aria-label": "Main",
+						"data-slot": "in-nav",
+						className: cx("in-nav flex flex-col gap-in-3 py-in-2", foot && ITEMS),
+						children: groups.map((g, i) => /* @__PURE__ */ jsxs("div", {
+							role: "group",
+							"aria-label": g.label,
+							"data-slot": "in-nav-group",
+							className: "flex flex-col gap-in-0.5",
+							children: [g.label && !folded && /* @__PURE__ */ jsx("span", {
+								"aria-hidden": true,
+								"data-slot": "in-nav-title",
+								className: NAV.title,
+								children: g.label
+							}), g.items.map(item)]
+						}, i))
+					}),
+					foot && /* @__PURE__ */ jsx("div", {
+						"data-slot": "in-shell-foot",
+						className: cx(FOOT$1, !folded && FOOT_OPEN),
+						children: typeof foot === "function" ? foot(folded) : foot
+					})
+				]
 			}), /* @__PURE__ */ jsx("main", {
 				"data-slot": "in-main",
 				className: cx("in-main flex min-w-0 flex-1 flex-col outline-none", !folded && "max-md:hidden"),
@@ -11731,6 +11896,7 @@
 		KEY_TONES: () => KEY_TONES,
 		Key: () => Key,
 		LargePicture: () => LargePicture,
+		Limits: () => Limits,
 		LineNote: () => LineNote,
 		Loading: () => Loading,
 		MD: () => MD,
