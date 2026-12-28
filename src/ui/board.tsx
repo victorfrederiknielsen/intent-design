@@ -7,6 +7,7 @@ import { BarDetails } from './bar-details';
 import { Blocks, type BlockState } from './blocks';
 import { IconButton } from './button';
 import { mark, STEP, type Sign, type StepState } from './mark';
+import { PATH, stepLook } from './path';
 import { Plan, type Ticket } from './plan';
 import { SectionBar } from './section-bar';
 import { Select } from './select';
@@ -84,15 +85,15 @@ function Item({ item: c, prs }: { item: BoardItem; prs?: boolean }) {
     {(c.works || c.text) && <div className="in-board-text">{c.works ? <span className="in-works"><Working since={c.since} />Works</span> : c.text}</div>}
     {blocks && <Blocks items={blocks} />}{prs && blocks && <Plan small label={`PRs of ${c.title}`} tickets={blocks} />}{c.more}{ask}
   </li>;
-  return <li className={cx('in-path-step', `is-${c.state || 'ready'}`, !!ask && 'is-asking')}>{mark(c.icon || (c.state && STEP[c.state]) || STEP.ready)}
-    <span className="in-path-main"><a {...follow(c, c.onClick)} className="in-path-title" data-card={c.id}>{c.title}</a>
-      {c.over && <span className="in-path-waits">{c.over}</span>}{c.text && <span className="in-path-waits">{c.text}</span>}{c.waits && <span className="in-path-waits">Waits for {c.waits}</span>}{ask}{c.more}</span>
+  return <li data-slot="in-path-step" data-state={c.state || 'ready'} className={stepLook({ state: c.state, asks: !!ask })}>{mark(c.icon || (c.state && STEP[c.state]) || STEP.ready, undefined, PATH.mark(c.state, !!ask))}
+    <span data-slot="in-path-main" className={PATH.main}><a {...follow(c, c.onClick)} data-slot="in-path-title" className={PATH.title(c.state, true)} data-card={c.id}>{c.title}</a>
+      {c.over && <span data-slot="in-path-waits" className={PATH.waits}>{c.over}</span>}{c.text && <span data-slot="in-path-waits" className={PATH.waits}>{c.text}</span>}{c.waits && <span data-slot="in-path-waits" className={PATH.waits}>Waits for {c.waits}</span>}{ask}{c.more}</span>
   </li>;
 }
 
 function List({ items, prs }: { items: readonly BoardItem[]; prs?: boolean }) {
   // What goes on comes first, with more room.
-  return <>{[true, false].map((card) => { const l = items.filter((i) => !!i.card === card); return l.length > 0 && <ol key={String(card)} className={card ? undefined : 'in-path'}>{l.map((i, n) => <Item key={i.id || n} item={i} prs={prs} />)}</ol>; })}</>;
+  return <>{[true, false].map((card) => { const l = items.filter((i) => !!i.card === card); return l.length > 0 && <ol key={String(card)} data-slot="in-path" className={card ? undefined : 'in-path'}>{l.map((i, n) => <Item key={i.id || n} item={i} prs={prs} />)}</ol>; })}</>;
 }
 
 // registry: .in-board :where(ol:not([class]))

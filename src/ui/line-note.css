@@ -1,6 +1,0 @@
-.in-linenote { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: calc(var(--unit) * 2.5) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--small); color: var(--ink-soft); }
-.in-linenote-you { background: var(--asks-wash); color: var(--asks-ink); }
-.in-linenote-fail { background: var(--failed-wash); color: var(--failed-ink); }
-.in-linenote-info { background: var(--band); color: var(--ink); }
-.in-linenote .in-textbtn { color: inherit; font-weight: 500; }
-@media (max-width: 767px) { .in-linenote { padding-left: var(--space-4); padding-right: var(--space-4); } }

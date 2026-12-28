@@ -9,7 +9,7 @@
 summary.in-flow-line { cursor: pointer; } summary.in-flow-line:hover { background: var(--hover); color: var(--ink); } summary.in-flow-line:focus-visible { outline-offset: -2px; }
 .in-flow-line > :is(.in-icon:not(.in-chevron), .in-path-mark) { flex: 0 0 auto; align-self: center; width: var(--mark); margin: 0; }
 .in-flow-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-flow-title code { font: 400 .95em/1.4 var(--mono); color: var(--ink); } .in-flow-line .in-row-meta { flex: none; margin: 0; } .in-flow-line .in-chevron { margin-left: calc(var(--unit) * -1); }
-details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
+.in-chevron { color: var(--ink-soft); transition: transform var(--duration-fast); } details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-flow-line.is-now { color: var(--ink); font-weight: 500; } .in-flow-line.is-fail, .in-flow-line.is-fail .in-row-meta { color: var(--failed-ink); }
 .in-flow .in-flow { margin-right: var(--gutter, var(--space-6)); margin-left: calc(var(--gutter, var(--space-6)) + var(--mark) / 2); padding: 0; border-left: 1px solid var(--line); } .in-flow .in-flow > li { --gutter: var(--space-4); } .in-flow .in-flow :is(.in-flow-line, .in-flow-says) { padding-right: 0; } .in-flow .in-flow .in-flow-says { font-size: var(--small); }
 @media (max-width: 767px) { .in-flow, .in-work > .has-foot { --gutter: var(--space-4); } }

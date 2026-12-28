@@ -23,3 +23,6 @@
 .in-send:active { background: var(--press); }
 .in-send.is-quiet { background: var(--hover); color: var(--ink); } .in-send.is-quiet:hover { background: var(--fill); } .in-icon.is-full { fill: currentColor; }
 .in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
+/* As wide as a text you write, where it stands on a page by itself, and higher where something begins with it. */
+.in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
+.in-start .in-composer textarea { min-height: calc(var(--unit) * 20); }

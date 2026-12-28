@@ -31,20 +31,40 @@ export type PathStep = {
   milestone?: undefined;
 };
 
-export type PathProps = { steps: readonly (PathStep | { /** A name above the steps that follow. */ milestone: ReactNode; note?: ReactNode })[]; label?: string };
+export type PathProps = { steps: readonly (PathStep | { /** A name above the steps that follow. */ milestone: ReactNode; note?: ReactNode })[]; label?: string; /** Of the list. Each step is `[&>[data-slot=in-path-step]]:`. */ className?: string };
 
-export function Path({ steps, label }: PathProps) {
-  return <ol className="in-path" aria-label={label || 'Path'}>{steps.map((s, i) => {
-    if (s.milestone) return <li key={i} className="in-path-milestone"><span>{s.milestone}</span>{'note' in s && s.note && <span data-slot="in-bar-note" className="text-in-small font-normal text-in-ink-soft">{s.note}</span>}</li>;
-    const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state || 'ready'] || STEP.ready;
-    return <li key={id || i} aria-current={current ? 'true' : undefined} className={cx('in-path-step', state && `is-${state}`, state === 'you' && 'is-asking')}>
-      {number ? <span aria-hidden className="in-path-number">{number}</span> : mark(k, since)}
-      <span className="in-path-main">
-        {href || onClick ? <a className="in-path-title" {...follow({ href }, onClick)}>{title}</a> : <span className="in-path-title">{title}</span>}
-        {says && <span className="in-path-question">{says}</span>}{text && <span className="in-path-waits">{text}</span>}{waits && <span className="in-path-waits">Waits for {waits}</span>}
-        {question && <span className="in-path-question">{question}</span>}{actions && <span className="in-path-actions">{actions}</span>}{detail && <div className="in-path-detail">{detail}</div>}
+/** The classes of what is in a step, for Path and for Board. Each element needs its own data-slot too. */
+export const PATH = {
+  main: 'in-path-main flex min-w-0 flex-col gap-in-0.5',
+  waits: 'in-path-waits text-in-small text-in-ink-soft',
+  title: (state?: StepState, link?: boolean) => cx('in-path-title', state === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium', link && 'part-hover:underline'),
+  mark: (state?: StepState, asks?: boolean) => asks ? 'text-in-asks-icon' : state === 'done' ? 'text-in-done-ink' : undefined,
+};
+// own measure grid-cols-[var(--mark)_minmax(0,1fr)_auto]: an icon and the time of what works take the same room, so the names behind them stand in one line.
+const STEP_LOOK = 'in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2 gap-y-in-3 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4';
+
+/** The step itself. What waits for you takes the colour itself, and where you are more of it. */
+export function stepLook({ state, current, asks }: { state?: StepState; current?: boolean; asks?: boolean }): string {
+  return cx(STEP_LOOK, asks ? ['is-asking text-in-ink', current ? 'bg-in-asks-fill' : 'bg-in-asks-ground'] : current ? 'bg-in-band' : state === 'working' && 'bg-in-active-wash');
+}
+const MILESTONE = 'in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4';
+const QUESTION = 'in-path-question text-in-small text-in-asks-ink';
+const PROOF = 'in-path-proof text-in-tiny whitespace-nowrap';
+// A conversation in it stands on the words of the step.
+const DETAIL = 'in-path-detail flex flex-col gap-in-3 py-in-2 [&_:where([data-slot=in-talk])]:border-t [&_:where([data-slot=in-talk])]:border-in-line [&_:where([data-slot=in-talk-message])]:px-in-3';
+
+export function Path({ steps, label, className }: PathProps) {
+  return <ol aria-label={label || 'Path'} data-slot="in-path" className={cx('in-path', className)}>{steps.map((s, i) => {
+    if (s.milestone) return <li key={i} data-slot="in-path-milestone" className={MILESTONE}><span data-slot="in-path-name">{s.milestone}</span>{'note' in s && s.note && <span data-slot="in-bar-note" className="text-in-small font-normal text-in-ink-soft">{s.note}</span>}</li>;
+    const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state || 'ready'] || STEP.ready, you = state === 'you';
+    return <li key={id || i} aria-current={current ? 'true' : undefined} data-slot="in-path-step" data-state={state} className={stepLook({ state, current, asks: you })}>
+      {number ? <span aria-hidden data-slot="in-path-number" className="in-path-number text-in-small text-in-ink-soft tabular-nums">{number}</span> : mark(k, since, PATH.mark(state, you))}
+      <span data-slot="in-path-main" className={PATH.main}>
+        {href || onClick ? <a data-slot="in-path-title" className={PATH.title(state, true)} {...follow({ href }, onClick)}>{title}</a> : <span data-slot="in-path-title" className={PATH.title(state)}>{title}</span>}
+        {says && <span data-slot="in-path-question" className={QUESTION}>{says}</span>}{text && <span data-slot="in-path-waits" className={PATH.waits}>{text}</span>}{waits && <span data-slot="in-path-waits" className={PATH.waits}>Waits for {waits}</span>}
+        {question && <span data-slot="in-path-question" className={QUESTION}>{question}</span>}{actions && <span data-slot="in-path-actions" className="in-path-actions mt-in-1 flex flex-wrap gap-in-2">{actions}</span>}{detail && <div data-slot="in-path-detail" className={DETAIL}>{detail}</div>}
       </span>
-      <span className="in-path-proof">{state === 'you' && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => <Fragment key={n}>{n > 0 && ', '}{x}</Fragment>) : proof || (number || state === 'done' || waits || question || says ? null : k[1])}</span>
+      <span data-slot="in-path-proof" className={cx(PROOF, you ? 'text-in-asks-ink' : state === 'working' ? 'text-in-active-ink' : 'text-in-ink-soft')}>{you && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => <Fragment key={n}>{n > 0 && ', '}{x}</Fragment>) : proof || (number || state === 'done' || waits || question || says ? null : k[1])}</span>
     </li>;
   })}</ol>;
 }

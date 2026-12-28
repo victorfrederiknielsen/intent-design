@@ -215,7 +215,7 @@ var RULES = [
     ['Old is not wrong, if you say it is old', 'When fresh news does not arrive, keep showing what is known and say how old it is. An empty page would tell you less.', function () { return E('LineNote', { tone: 'you' }, 'Could not reach GitHub. This is the state from 14:02.'); }],
     ['Merged is not live', 'Each step says what makes it done. If that is more than a merge, the page asks and does not assume.', function () { return E('Path', { steps: [{ state: 'confirm', title: 'Stop a link' }] }); }]],
   yes: ['Count what is known.', function () { return pad(E('Progress', { done: 3, total: 8 })); }],
-  no: ['Make up a percentage for work that still grows.', function () { return pad(h('span', { className: 'in-progress-text' }, 'About 73% complete')); }] },
+  no: ['Make up a percentage for work that still grows.', function () { return pad(h('span', { className: 'in-progress-text text-in-small whitespace-nowrap text-in-ink-soft tabular-nums' }, 'About 73% complete')); }] },
 { id: 'yours', t: 'Yours to decide', g: 'Nothing happens to your work that you did not ask for.',
   why: 'Agents do a lot, fast. That only helps if what you want, what is agreed and what is done stay in your hands.',
   parts: [
@@ -482,7 +482,7 @@ var PARTS = [
     ['Now', 'The sign of work, with the time since this step began, on a light ground. It says who is on it.', state({ state: 'now', name: 'Build', by: 'Subagent', since: ago(370) })],
     ['To come', 'An open circle.', state({ state: 'next', name: 'Open', by: 'Orchestrator' })],
     ['Stopped', 'An exclamation mark. It says why, and who works on it.', state({ state: 'stopped', name: 'Checks', end: '14:18', came: 'The check “mail” failed. A subagent mends it.' })],
-    ['Waits for you', 'A question mark, with the one thing you can do.', state({ state: 'you', name: 'Approve', came: h(F, null, 'It changed after you approved it.', h('div', { className: 'in-path-actions' }, B('Approve again', { size: 'xs' }))) })],
+    ['Waits for you', 'A question mark, with the one thing you can do.', state({ state: 'you', name: 'Approve', came: h(F, null, 'It changed after you approved it.', h('div', { className: 'in-path-actions mt-in-1 flex flex-wrap gap-in-2' }, B('Approve again', { size: 'xs' }))) })],
     ['Goes back', 'The round is behind the name, and under it where it goes from here.', state({ state: 'now', name: 'Fix', round: '2 of 3', by: 'Subagent', since: ago(370), back: 'Then back to Review' })]],
   use: ['The stages of a pull request, a merge, the loop of the orchestrator', 'On one line inside a row or a step, in full where you came to follow it'], not: ['Outcomes, in the order they become true: use Path', 'How often work was in each stage: use Stages', 'What happened, with nothing to come: use EventLog', 'How much is done: use Progress'],
   r: [['Mark', 'as wide as the sign of work; its shape says the state, and its colour says it again'], ['The line', 'the edge tone, under the middle of the marks'], ['Between two steps', 'no rule, as the line holds them together; one rule closes the list'], ['Now', 'a wash of active, from side to side'], ['Done', 'its name steps back to second rank'], ['Who, and the time', 'the smallest text, in second rank'], ['Narrow', 'less than 34 times its own letters']],

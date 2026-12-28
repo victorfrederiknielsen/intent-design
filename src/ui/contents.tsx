@@ -25,15 +25,18 @@ export type ContentsItem = {
 };
 
 export type ContentsGroup = { label?: string; items: readonly ContentsItem[]; /** Beside the name, such as a button that adds to it. */ right?: ReactNode };
-export type ContentsProps = { groups: readonly (readonly ContentsItem[] | ContentsGroup)[]; label?: string };
+export type ContentsProps = { groups: readonly (readonly ContentsItem[] | ContentsGroup)[]; label?: string; className?: string };
+
+// A group that you can add to has its button beside its name, small and quiet.
+const HEAD = 'in-contents-head flex items-center justify-between pr-in-2 [&_:where([data-slot=in-iconbtn])]:size-in-6 [&_:where([data-slot=in-iconbtn])]:text-in-ink-soft';
 
 /** What a project has, and where each part stands. */
-export function Contents({ groups, label }: ContentsProps) {
+export function Contents({ groups, label, className }: ContentsProps) {
   const all = groups.map((g) => 'items' in g ? g : { items: g } as ContentsGroup).filter((g) => g.items.length || g.right);
-  return <nav aria-label={label || 'This project'} className="in-contents">{all.map((g, i) => <div key={i} role={g.label ? 'group' : undefined} aria-label={g.label} className="in-contents-group">
-    {g.label && <div className="in-contents-head"><div aria-hidden data-slot="in-nav-title" className={NAV.title}>{g.label}</div>{g.right}</div>}
-    {g.items.map((it) => <a key={it.id || it.label} {...follow(it, it.onClick)} aria-current={it.current ? 'page' : undefined} data-slot="in-nav-item" className={cx(navLook({ current: it.current, asks: !!it.asks }), it.asks && '[&>[data-slot=in-path-mark]]:text-in-asks-icon')}>
-      {it.icon ? <Icon name={it.icon} size={14} className={cx(NAV.icon, it.asks && 'text-in-asks-icon')} /> : mark((it.state && STEP[it.state]) || STEP.ready, it.since)}<span data-slot="in-nav-label" className={NAV.label}>{it.label}</span>{it.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{it.asks}</span> : it.end}
+  return <nav aria-label={label || 'This project'} data-slot="in-contents" className={cx('in-contents', className)}>{all.map((g, i) => <div key={i} role={g.label ? 'group' : undefined} aria-label={g.label} data-slot="in-contents-group" className="in-contents-group border-b border-in-line py-in-2 part-last:border-b-0">
+    {g.label && <div data-slot="in-contents-head" className={HEAD}><div aria-hidden data-slot="in-nav-title" className={NAV.title}>{g.label}</div>{g.right}</div>}
+    {g.items.map((it) => <a key={it.id || it.label} {...follow(it, it.onClick)} aria-current={it.current ? 'page' : undefined} data-slot="in-nav-item" className={navLook({ current: it.current, asks: !!it.asks, wraps: true })}>
+      {it.icon ? <Icon name={it.icon} size={14} className={cx(NAV.icon, 'mt-in-0.5', it.asks ? 'text-in-asks-icon' : 'text-in-ink-soft')} /> : mark((it.state && STEP[it.state]) || STEP.ready, it.since, it.asks ? 'text-in-asks-icon' : undefined)}<span data-slot="in-nav-label" className={NAV.wraps}>{it.label}</span>{it.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{it.asks}</span> : it.end}
     </a>)}
   </div>)}</nav>;
 }

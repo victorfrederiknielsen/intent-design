@@ -4380,7 +4380,7 @@
 		});
 	}
 	// src/ui/switch.tsx
-	var TRACK = "m-0 h-in-6 w-[calc(var(--unit)*10)] shrink-0 cursor-[inherit] appearance-none rounded-in-md border border-in-sunk-edge bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink transition-[background-color,border-color] duration-in-fast ease-[ease] part-checked:border-in-sunk-edge-over part-checked:bg-[light-dark(var(--ink),var(--turned))] part-disabled:opacity-50 part-disabled:[box-shadow:none] part-not-disabled:group-part-hover/switch:border-in-sunk-edge-over";
+	var TRACK$1 = "m-0 h-in-6 w-[calc(var(--unit)*10)] shrink-0 cursor-[inherit] appearance-none rounded-in-md border border-in-sunk-edge bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink transition-[background-color,border-color] duration-in-fast ease-[ease] part-checked:border-in-sunk-edge-over part-checked:bg-[light-dark(var(--ink),var(--turned))] part-disabled:opacity-50 part-disabled:[box-shadow:none] part-not-disabled:group-part-hover/switch:border-in-sunk-edge-over";
 	var KNOB = "before:block before:h-full before:w-[calc(var(--unit)*4.5)] before:rounded-in-sm before:border before:border-in-sunk-edge before:bg-[light-dark(var(--ground),var(--turned))] before:shadow-in-raise before:transition-[transform,box-shadow] before:duration-in-fast before:ease-[ease] before:content-[''] part-checked:before:transform-[translateX(var(--space-4))] part-checked:before:border-in-sunk-edge-over part-checked:before:bg-[light-dark(var(--ground),var(--ink-soft))] part-disabled:before:opacity-50 part-disabled:before:[box-shadow:none] part-not-disabled:group-part-hover/switch:before:border-in-sunk-edge-over part-not-disabled:group-part-hover/switch:before:shadow-in-lift part-not-disabled:group-part-active/switch:before:[box-shadow:none]";
 	function Switch({ checked, defaultChecked = false, disabled, onChange, className, children }) {
 		const [own, setOwn] = (0, react.useState)(defaultChecked);
@@ -4391,7 +4391,7 @@
 				type: "checkbox",
 				role: "switch",
 				"data-slot": "in-switch-box",
-				className: cx(TRACK, KNOB),
+				className: cx(TRACK$1, KNOB),
 				checked: checked === void 0 ? own : checked,
 				disabled,
 				onChange: (e) => {
@@ -4402,7 +4402,7 @@
 		});
 	}
 	// src/ui/setting.tsx
-	var WORDS$1 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
+	var WORDS$5 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
 	/** Something you turn on or off, with what it is. */
 	function Setting({ title, text, meta, className, ...rest }) {
 		return /* @__PURE__ */ jsxs("div", {
@@ -4410,7 +4410,7 @@
 			className: cx("in-setting flex items-start gap-in-6 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4", className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-setting-words",
-				className: WORDS$1,
+				className: WORDS$5,
 				children: [
 					/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-setting-title",
@@ -4439,7 +4439,7 @@
 		});
 	}
 	// src/ui/segmented.tsx
-	var LOOK$3 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink";
+	var LOOK$10 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink";
 	var ITEM$1 = "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 [&:where([data-slot=in-bar]_*)]:text-in-tiny";
 	function Segmented({ label, options, value, defaultValue, onChange, className }) {
 		const [own, setOwn] = (0, react.useState)(() => defaultValue || options[0] && choice(options[0]).value);
@@ -4448,7 +4448,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-seg",
-			className: cx(LOOK$3, className),
+			className: cx(LOOK$10, className),
 			children: options.map((option) => {
 				const o = choice(option);
 				return /* @__PURE__ */ jsx("button", {
@@ -4466,9 +4466,9 @@
 		});
 	}
 	// src/ui/choices.tsx
-	var ROW$2 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
+	var ROW$4 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
 	var MARK = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
-	var WORDS = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
+	var WORDS$4 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$1 = {
 		ArrowUp: -1,
 		ArrowLeft: -1,
@@ -4511,7 +4511,7 @@
 			className: cx("in-choices", className),
 			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
 				"data-slot": "in-choice",
-				className: cx(ROW$2, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
+				className: cx(ROW$4, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
@@ -4530,7 +4530,7 @@
 					onChange: () => choose(o.value)
 				}), /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-choice-words",
-					className: WORDS,
+					className: WORDS$4,
 					children: [/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-choice-name",
 						className: cx("block font-medium", disabled ? "text-in-ink-faint" : "text-in-ink"),
@@ -4609,20 +4609,24 @@
 		return on && late;
 	}
 	// src/ui/working.tsx
+	var LOOK$9 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
+	var MOVES = "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none";
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
-	function Working({ since, label, spoken: spoken$1 }) {
+	function Working({ since, label, spoken: spoken$1, className }) {
 		const from = momentOf(since), known = from !== null, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
 		(0, react.useEffect)(() => {
 			if (known) return count(draw);
 		}, [known]);
 		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
-			className: "in-working",
+			"data-slot": "in-working",
+			className: cx(LOOK$9, MOVES, className),
 			role: label ? "img" : void 0,
 			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
 			children: /* @__PURE__ */ jsx("span", {
 				"aria-hidden": true,
+				"data-slot": "in-working-time",
 				children: text
 			})
 		});
@@ -4638,7 +4642,7 @@
 		});
 	}
 	// src/ui/badge.tsx
-	var TONES = {
+	var TONES$2 = {
 		idle: "border-in-fill bg-in-hover text-in-ink-soft",
 		running: "border-in-active-line bg-in-active-wash text-in-active-ink",
 		done: "border-in-done-line bg-in-done-wash text-in-done-ink",
@@ -4648,8 +4652,11 @@
 	function Badge({ tone, works, since, className, children }) {
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-badge",
-			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium", TONES[tone || "idle"], className),
-			children: [works && /* @__PURE__ */ jsx(Working, { since }), children]
+			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium", TONES$2[tone || "idle"], className),
+			children: [works && /* @__PURE__ */ jsx(Working, {
+				since,
+				className: "leading-[inherit]"
+			}), children]
 		});
 	}
 	// src/lib/follow.ts
@@ -4703,23 +4710,28 @@
 		});
 	}
 	// src/ui/progress.tsx
-	function Progress({ done, total, label }) {
+	var TRACK = "in-progress-track h-in-2 w-[calc(var(--unit)*16)] overflow-hidden bg-in-fill";
+	function Progress({ done, total, label, className }) {
 		const width = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
 		return /* @__PURE__ */ jsxs("span", {
-			className: "in-progress",
+			"data-slot": "in-progress",
+			className: cx("in-progress inline-flex items-center gap-in-2", className),
 			children: [/* @__PURE__ */ jsx("span", {
 				role: "progressbar",
 				"aria-label": label || "Progress",
 				"aria-valuemin": 0,
 				"aria-valuemax": total,
 				"aria-valuenow": done,
-				className: "in-progress-track",
+				"data-slot": "in-progress-track",
+				className: TRACK,
 				children: /* @__PURE__ */ jsx("span", {
-					className: cx("in-progress-bar", done >= total && "is-done"),
+					"data-slot": "in-progress-bar",
+					className: cx("in-progress-bar block h-full", done >= total ? "bg-in-ink-faint" : "bg-in-active"),
 					style: { width: `${width}%` }
 				})
 			}), /* @__PURE__ */ jsx("span", {
-				className: "in-progress-text",
+				"data-slot": "in-progress-text",
+				className: "in-progress-text text-in-small whitespace-nowrap text-in-ink-soft tabular-nums",
 				children: `${done} of ${total}`
 			})]
 		});
@@ -4731,7 +4743,14 @@
 		["doing", "in progress"],
 		["todo", "planned"]
 	];
-	function Blocks({ items }) {
+	var FILL = {
+		done: "border-in-ink-soft bg-in-ink-soft",
+		open: "border-in-ink-soft",
+		doing: "border-in-active bg-[linear-gradient(90deg,var(--active)_50%,transparent_50%)]",
+		todo: "border-transparent bg-in-lit-over [&:where(.is-asking_*)]:bg-[color-mix(in_oklab,var(--ink)_28%,var(--asks-ground))]"
+	};
+	/** One block for each pull request. Its name says in words what the fills say. */
+	function Blocks({ items, className }) {
 		if (!items.length) return null;
 		const states = items.map(({ state }) => state === "working" ? "doing" : state);
 		const said = SAID.map(([state, word]) => [states.filter((s) => s === state).length, word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
@@ -4740,8 +4759,13 @@
 			role: "img",
 			"aria-label": name,
 			title: name,
-			className: "in-blocks",
-			children: states.map((state, n) => /* @__PURE__ */ jsx("i", { className: `is-${state}` }, n))
+			"data-slot": "in-blocks",
+			className: cx("in-blocks flex min-h-in-4 flex-wrap items-center gap-in-1", className),
+			children: states.map((state, n) => /* @__PURE__ */ jsx("i", {
+				"data-slot": "in-block",
+				"data-state": state,
+				className: cx("h-in-2 w-in-4 border", FILL[state])
+			}, n))
 		});
 	}
 	// src/ui/modal.tsx
@@ -5348,8 +5372,10 @@
 		});
 	}
 	// src/ui/several.tsx
+	var LOOK$8 = "in-several inline-flex h-in-control-sm min-w-0 items-center gap-in-2 rounded-in-md px-in-2 text-in-small text-in-ink part-aria-expanded:bg-in-hover part-hover:bg-in-hover";
+	var LIST$3 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
 	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
-	function Several({ label, options, value, onChange, all, many, action }) {
+	function Several({ label, options, value, onChange, all, many, action, className }) {
 		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
 		const says = !named.length ? all : named.length < 3 ? named.join(" and ") : `${named.length} ${many}`;
 		function key(e) {
@@ -5363,19 +5389,27 @@
 			label,
 			trigger: /* @__PURE__ */ jsxs("button", {
 				type: "button",
-				className: "in-several",
+				"data-slot": "in-several",
+				className: cx(LOOK$8, className),
 				"aria-label": `${label}: ${says}`,
-				children: [/* @__PURE__ */ jsx("span", { children: says }), /* @__PURE__ */ jsx(Icon, { name: "chevron-down" })]
+				children: [/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-several-says",
+					className: "truncate",
+					children: says
+				}), /* @__PURE__ */ jsx(Icon, { name: "chevron-down" })]
 			}),
 			children: [/* @__PURE__ */ jsxs("div", {
-				className: "in-several-list",
+				"data-slot": "in-several-list",
+				className: LIST$3,
 				onKeyDown: key,
 				children: [/* @__PURE__ */ jsx(Switch, {
+					className: "wrap-anywhere",
 					checked: !named.length,
 					disabled: !named.length,
 					onChange: () => onChange([]),
 					children: all
 				}), list.map((o) => /* @__PURE__ */ jsx(Switch, {
+					className: "wrap-anywhere",
 					checked: value.includes(o.value),
 					onChange: (on) => onChange(on ? [...value, o.value] : value.filter((x) => x !== o.value)),
 					children: o.label
@@ -5397,10 +5431,10 @@
 		confirm: ["git-pull-request", "Finished"],
 		dropped: ["x", "Dropped"]
 	};
-	function mark([icon, label], since) {
+	function mark([icon, label], since, className) {
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-path-mark",
-			className: "in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] place-items-center self-start text-in-ink-faint",
+			className: cx("in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint", className),
 			children: icon === "works" ? /* @__PURE__ */ jsx(Working, {
 				label,
 				since
@@ -5634,11 +5668,11 @@
 		});
 	}
 	// src/ui/page-header.tsx
-	var LOOK$2 = "in-header flex min-h-[var(--header-height)] items-center gap-in-2 border-b border-in-line px-in-6 max-md:px-in-4";
+	var LOOK$7 = "in-header flex min-h-[var(--header-height)] items-center gap-in-2 border-b border-in-line px-in-6 max-md:px-in-4";
 	function PageHeader({ title, up, upHref, onUp, right, className, children }) {
 		return /* @__PURE__ */ jsxs("header", {
 			"data-slot": "in-header",
-			className: cx(LOOK$2, className),
+			className: cx(LOOK$7, className),
 			children: [
 				up ? /* @__PURE__ */ jsxs(react.Fragment, { children: [
 					/* @__PURE__ */ jsx("a", {
@@ -5723,7 +5757,7 @@
 		}];
 	}
 	// src/ui/bar-details.tsx
-	var TURNS$1 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
+	var TURNS$2 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
 	var SUMMARY = "cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
 	/** A bar that opens what is under it. */
 	function BarDetails({ title, count, note, open: given, defaultOpen, remember, onToggle, className, children }) {
@@ -5738,7 +5772,7 @@
 			open: given === void 0 ? kept : given,
 			onToggle: turn,
 			"data-slot": "in-details",
-			className: cx("in-details", TURNS$1, className),
+			className: cx("in-details", TURNS$2, className),
 			children: [/* @__PURE__ */ jsxs("summary", {
 				"data-slot": "in-bar",
 				className: cx(BAR$2, SUMMARY),
@@ -5768,18 +5802,30 @@
 	}
 	// src/ui/inset.tsx
 	/** Room around what does not go from edge to edge. */
-	function Inset({ children }) {
+	function Inset({ className, children }) {
 		return /* @__PURE__ */ jsx("div", {
-			className: "in-inset",
+			"data-slot": "in-inset",
+			className: cx("in-inset px-in-6 pt-in-6 max-md:px-in-4 max-md:pt-in-4", className),
 			children
 		});
 	}
 	// src/ui/line-note.tsx
-	function LineNote({ tone, action, children }) {
+	var LOOK$6 = "in-linenote flex flex-wrap items-center gap-x-in-3 gap-y-in-1 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4 [&_:where([data-slot=in-textbtn])]:font-medium [&_:where([data-slot=in-textbtn])]:text-inherit [&_:where([data-slot=in-textbtn])]:part-hover:text-inherit";
+	var TONES$1 = {
+		info: "bg-in-band text-in-ink",
+		you: "in-linenote-you bg-in-asks-wash text-in-asks-ink",
+		fail: "in-linenote-fail bg-in-failed-wash text-in-failed-ink"
+	};
+	function LineNote({ tone, action, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
 			role: tone === "fail" ? "alert" : tone ? "status" : void 0,
-			className: cx("in-linenote", tone && `in-linenote-${tone}`),
-			children: [/* @__PURE__ */ jsx("span", { children }), action]
+			"data-slot": "in-linenote",
+			"data-tone": tone || void 0,
+			className: cx(LOOK$6, tone ? TONES$1[tone] : "text-in-ink-soft", className),
+			children: [/* @__PURE__ */ jsx("span", {
+				"data-slot": "in-linenote-text",
+				children
+			}), action]
 		});
 	}
 	// src/ui/with-aside.tsx
@@ -5853,11 +5899,11 @@
 	/** Quiet words beside a name. */
 	var ROW_META = "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft";
 	var Listed = (0, react.createContext)(false);
-	var ROW$1 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
+	var ROW$3 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
 	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)]";
-	var OTHER = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]";
+	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]";
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
 	var LINK = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
 	var NAME_AT = "[grid-area:1/1] wrap-anywhere @max-in-wide:[grid-area:1/1/auto/3] @max-in-narrow:[grid-area:1/1]";
@@ -5870,7 +5916,7 @@
 		const listed = (0, react.useContext)(Listed), way = {
 			...follow({ href }, onClick),
 			"aria-current": current ? "true" : void 0
-		}, look = cx(ROW$1, listed ? IN_LIST : ALONE, current ? CURRENT : OTHER);
+		}, look = cx(ROW$3, listed ? IN_LIST : ALONE, current ? CURRENT : OTHER$1);
 		const beside = meta && /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-row-meta",
 			className: "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft",
@@ -5926,7 +5972,7 @@
 			}), rest]
 		});
 	}
-	var LIST$1 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
+	var LIST$2 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, className, children }) {
 		const items = react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", {
@@ -5937,7 +5983,7 @@
 		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
 			"aria-label": label,
 			"data-slot": "in-rows-list",
-			className: cx(LIST$1, className),
+			className: cx(LIST$2, className),
 			children: /* @__PURE__ */ jsx(Listed.Provider, {
 				value: true,
 				children: items
@@ -5945,11 +5991,26 @@
 		}) });
 	}
 	// src/ui/facts.tsx
-	function Facts({ items, label }) {
+	var FACT = "grid grid-cols-[calc(var(--unit)*24)_minmax(0,1fr)] gap-in-3";
+	function Facts({ items, label, className }) {
+		const known = items.filter((f) => !!f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "");
 		return /* @__PURE__ */ jsx("dl", {
-			className: "in-facts",
 			"aria-label": label,
-			children: items.filter((f) => !!f && f[1] !== null && f[1] !== void 0 && f[1] !== false && f[1] !== "").map(([name, value]) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("dt", { children: name }), /* @__PURE__ */ jsx("dd", { children: value })] }, name))
+			"data-slot": "in-facts",
+			className: cx("in-facts m-0 flex flex-col gap-in-2 text-in-small", className),
+			children: known.map(([name, value]) => /* @__PURE__ */ jsxs("div", {
+				"data-slot": "in-fact",
+				className: FACT,
+				children: [/* @__PURE__ */ jsx("dt", {
+					"data-slot": "in-fact-name",
+					className: "text-in-ink-soft",
+					children: name
+				}), /* @__PURE__ */ jsx("dd", {
+					"data-slot": "in-fact-value",
+					className: "m-0 wrap-anywhere",
+					children: value
+				})]
+			}, name))
 		});
 	}
 	// src/ui/key.tsx
@@ -6147,7 +6208,7 @@
 	];
 	/** So many pixels sideways, and a finger slides. */
 	var SLIDES = 8;
-	var LOOK$1 = "in-days text-in-tiny tabular-nums";
+	var LOOK$5 = "in-days text-in-tiny tabular-nums";
 	var CHART = "grid grid-cols-[minmax(0,1fr)_calc(var(--unit)*75)] border-b border-in-line text-in-ink-soft @max-in-middle:grid-cols-1";
 	var PLACE = "in-days-chart [--tall:calc(var(--unit)*40)] grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-in-3 px-[var(--side)] pt-in-4 pb-in-3 @max-in-middle:gap-x-in-2 @max-in-middle:pb-in-2";
 	var SCALE = "in-days-scale -mt-[.5lh] flex h-[calc(var(--tall)+1lh)] flex-col justify-between whitespace-nowrap text-right";
@@ -6163,6 +6224,7 @@
 	var DATE = "in-day-date absolute top-[calc(var(--tall)+var(--space-1))] flex overflow-hidden whitespace-nowrap transform-[translateX(-50%)]";
 	var FIGURES = "in-days-figures flex min-w-0 flex-col gap-in-3 border-l border-in-line px-[var(--side)] py-in-4 text-in-ink @max-in-middle:-order-1 @max-in-middle:gap-in-2 @max-in-middle:border-b @max-in-middle:border-l-0 @max-in-middle:py-in-3";
 	var TITLE = "in-days-title grid text-in-small before:invisible before:min-w-0 before:font-semibold before:wrap-anywhere before:content-[attr(data-longest)] before:[grid-area:1/1]";
+	var FACTS = "@max-in-middle:grid @max-in-middle:grid-cols-[repeat(auto-fit,minmax(calc(var(--unit)*24),1fr))] @max-in-middle:gap-x-in-3 @max-in-middle:[&>*]:block @max-in-narrow:grid-cols-2 @max-in-narrow:gap-y-in-1 @max-in-narrow:[&>*]:flex @max-in-narrow:[&>*]:flex-wrap @max-in-narrow:[&>*]:gap-y-0";
 	var NOTE$1 = "in-days-note text-in-tiny text-in-ink-soft";
 	var TABLE$1 = "[&_tr>:first-child]:pl-[var(--side)] [&_tr>:last-child]:pr-[var(--side)] [&_tr>:not(:first-child)]:text-right [&_td:not(:first-child)]:whitespace-nowrap @max-in-narrow:[&_tr>:not(:first-child)]:pl-in-2 @max-in-narrow:[&_tr>:not(:last-child)]:pr-in-2";
 	/** What each day took, as bars, with the figures of the day you are on beside them. */
@@ -6234,7 +6296,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-days",
-			className: cx(LOOK$1, "is-table text-in-ink", className),
+			className: cx(LOOK$5, "is-table text-in-ink", className),
 			children: /* @__PURE__ */ jsx(Table, {
 				className: TABLE$1,
 				columns: ["Day", ...now.figures.map(([n]) => n)],
@@ -6312,7 +6374,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-days",
-			className: cx(LOOK$1, CHART, className),
+			className: cx(LOOK$5, CHART, className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-days-chart",
 				className: PLACE,
@@ -6432,6 +6494,7 @@
 						})] })]
 					})
 				}), /* @__PURE__ */ jsx(Facts, {
+					className: FACTS,
 					label: shown.title,
 					items: shown.figures.map(([n, v]) => [n, v ?? "Not known"])
 				})]
@@ -6441,9 +6504,9 @@
 	// src/ui/tally.tsx
 	/** More squares than this in one row are hard to look at, and nobody counts them. */
 	var LIMIT = 120;
-	var LIST = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
+	var LIST$1 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
 	var WITH_END = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))_fit-content(11em)]";
-	var ROW = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
+	var ROW$2 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
 	var EACH = "in-tally-each border-b border-in-line px-[var(--side)] py-in-2 text-in-tiny text-in-ink-soft";
 	var whole = (n) => n && n > 0 ? Math.ceil(n) : 0;
 	/** One square for each thing, in the colour of its kind, with the numbers in words beside them. Without a row there is nothing: that is for the page to say. */
@@ -6466,10 +6529,10 @@
 			children: [/* @__PURE__ */ jsx("ul", {
 				"aria-label": label,
 				"data-slot": "in-tally-list",
-				className: cx(LIST, rows.some((r) => r.end) ? WITH_END : PLAIN),
+				className: cx(LIST$1, rows.some((r) => r.end) ? WITH_END : PLAIN),
 				children: rows.map((r) => /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-tally-row",
-					className: ROW,
+					className: ROW$2,
 					children: [
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-tally-name",
@@ -6581,17 +6644,23 @@
 		return (0, react.createElement)(tag || react.Fragment, { key }, kids);
 	}
 	// src/ui/markdown.tsx
-	function Markdown({ html, size, children }) {
+	/** The classes of a text that you read, for Markdown and for Document. What is in it has no classes, as it comes from text: that look is in markdown.css. Each element needs its own data-slot too. */
+	var MD = "in-md max-w-[var(--measure)] font-in-read text-in-prose leading-in-wide text-in-ink wrap-anywhere";
+	function Markdown({ html, className, children }) {
 		const page = useBrowser(), made = (0, react.useMemo)(() => html && page ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, build) : null, [html, page]);
 		return /* @__PURE__ */ jsx("div", {
-			className: cx("in-md", size === "block" && "in-md-block"),
+			"data-slot": "in-md",
+			className: cx(MD, className),
 			children: made || children
 		});
 	}
 	// src/ui/command.tsx
+	var LOOK$4 = "in-command group/command inline-flex max-w-full items-stretch rounded-in-md border border-in-raised-edge bg-in-raised shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-hover:bg-in-raised-over part-can-hover:part-hover:shadow-in-lift part-can-hover:part-hover:transform-[translateY(calc(-1*var(--lift)))] part-active:[box-shadow:none] part-active:transform-[translateY(var(--lift))]";
+	var CODE = "min-w-0 self-center font-in-mono font-normal leading-in-normal wrap-anywhere select-text";
+	var DO = "in-command-do flex shrink-0 items-center font-medium whitespace-nowrap text-in-ink-soft group-part-hover/command:text-in-ink";
 	/** A command is there to be copied, so the whole of it is one button. */
-	function Command({ children, size }) {
-		const [said, set] = (0, react.useState)(""), code = (0, react.useRef)(null), timer = (0, react.useRef)(void 0);
+	function Command({ children, size, className }) {
+		const small = size === "xs", [said, set] = (0, react.useState)(""), code = (0, react.useRef)(null), timer = (0, react.useRef)(void 0);
 		(0, react.useEffect)(() => () => clearTimeout(timer.current), []);
 		function say(v) {
 			set(v);
@@ -6606,19 +6675,23 @@
 		}
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsxs("button", {
 			type: "button",
-			"data-size": size === "xs" ? "xs" : void 0,
-			className: cx("in-command", size === "xs" && "is-xs"),
+			"data-slot": "in-command",
+			"data-size": small ? "xs" : void 0,
+			className: cx(LOOK$4, small ? "min-h-in-control-xs" : "min-h-in-control", className),
 			"aria-label": `Copy ${children}`,
 			title: said === "Not copied" ? "It is selected: copy it with your keyboard" : said || "Copy",
 			onClick: copy,
 			children: [/* @__PURE__ */ jsx("code", {
 				ref: code,
+				"data-slot": "in-command-code",
+				className: cx(small ? "px-in-2 py-in-0.5 text-in-tiny" : "px-in-3 py-in-1 text-in-text", CODE),
 				children
 			}), /* @__PURE__ */ jsxs("span", {
-				className: "in-command-do",
+				"data-slot": "in-command-do",
+				className: cx(DO, small ? "gap-in-1 pr-in-2 text-in-tiny" : "gap-in-2 pr-in-3 text-in-small"),
 				children: [/* @__PURE__ */ jsx(Icon, {
 					name: said === "Copied" ? "check" : said ? "x" : "copy",
-					size: size === "xs" ? 14 : 16
+					size: small ? 14 : 16
 				}), said === "Not copied" && said]
 			})]
 		}), /* @__PURE__ */ jsx("span", {
@@ -6629,115 +6702,195 @@
 		})] });
 	}
 	// src/ui/event-log.tsx
-	function EventLog({ events, label }) {
+	var ROW$1 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] items-center gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
+	var DIVIDER = "in-log-divider flex items-center gap-in-3 px-in-6 py-in-2 text-in-tiny text-in-ink-soft before:h-px before:flex-1 before:bg-in-line before:content-[\"\"] after:h-px after:flex-1 after:bg-in-line after:content-[\"\"] max-md:px-in-4";
+	/** The ink of the time, of the icon and of what stands at the end. */
+	var TONES = {
+		none: {
+			time: "text-in-ink-faint",
+			icon: "text-in-ink-faint",
+			end: "text-in-ink-soft"
+		},
+		running: {
+			time: "text-in-active-ink",
+			icon: "text-in-active-ink",
+			end: "text-in-active-ink"
+		},
+		you: {
+			time: "text-in-ink-faint",
+			icon: "text-in-asks-ink",
+			end: "text-in-asks-ink"
+		},
+		fail: {
+			time: "text-in-ink-faint",
+			icon: "text-in-failed-ink",
+			end: "text-in-failed-ink"
+		}
+	};
+	function EventLog({ events, label, className }) {
 		return /* @__PURE__ */ jsx("ol", {
-			className: "in-log",
 			"aria-label": label || "Events",
+			"data-slot": "in-log",
+			className: cx("in-log border-b border-in-line py-in-2 text-in-small", className),
 			children: events.map((e, i) => e.divider ? /* @__PURE__ */ jsx("li", {
-				className: "in-log-divider",
-				children: /* @__PURE__ */ jsx("span", { children: e.divider })
+				"data-slot": "in-log-divider",
+				className: DIVIDER,
+				children: /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-log-day",
+					children: e.divider
+				})
 			}, i) : row(e, i))
 		});
 	}
 	function row(e, i) {
+		const ink = TONES[e.tone || "none"];
 		return /* @__PURE__ */ jsxs("li", {
-			className: cx("in-log-row", e.tone && `in-log-${e.tone}`),
+			"data-slot": "in-log-row",
+			"data-tone": e.tone,
+			className: cx(ROW$1, e.tone === "running" && "bg-in-active-wash"),
 			children: [
-				/* @__PURE__ */ jsx("time", { children: e.at }),
+				/* @__PURE__ */ jsx("time", {
+					"data-slot": "in-log-time",
+					className: cx("font-in-mono text-in-tiny", ink.time),
+					children: e.at
+				}),
 				/* @__PURE__ */ jsx(Icon, {
 					name: e.icon || "circle",
-					size: 14
+					size: 14,
+					className: ink.icon
 				}),
 				/* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-log-text",
 					className: "in-log-text",
-					children: [e.text, e.code && /* @__PURE__ */ jsx("code", { children: e.code })]
+					children: [e.text, e.code && /* @__PURE__ */ jsx("code", {
+						"data-slot": "in-log-code",
+						className: "ml-in-1 bg-in-hover px-in-1 py-px font-in-mono text-in-tiny text-in-ink",
+						children: e.code
+					})]
 				}),
 				/* @__PURE__ */ jsx("span", {
-					className: "in-log-end",
+					"data-slot": "in-log-end",
+					className: cx("in-log-end text-in-tiny", ink.end),
 					children: e.end
 				})
 			]
 		}, i);
 	}
 	// src/ui/output.tsx
+	var PRINTED = "in-output mx-0 mt-0 mb-in-2 max-h-[calc(var(--unit)*90)] overflow-auto border-y border-in-line bg-in-band py-in-3 pr-[var(--gutter,var(--space-6))] pl-[calc(var(--gutter,var(--space-6))+var(--space-6))] font-in-mono text-in-tiny font-normal leading-in-wide whitespace-pre-wrap wrap-anywhere part-focus-visible:-outline-offset-2";
+	var LINE$3 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
 	/** What a program printed. */
-	function Output({ text, label }) {
+	function Output({ text, label, className }) {
 		return /* @__PURE__ */ jsx("pre", {
-			className: "in-output",
 			tabIndex: 0,
 			"aria-label": label || "What it printed",
+			"data-slot": "in-output",
+			className: cx(PRINTED, className),
 			children: text
 		});
 	}
+	/** The ground of a line, its sign with its ink, and what is read out. */
 	var DIFF = {
 		"+": [
-			"is-more",
+			"bg-in-done-wash",
+			"text-in-done-ink",
 			"+",
 			"Added: "
 		],
 		"-": [
-			"is-less",
+			"bg-in-failed-wash",
+			"text-in-failed-ink",
 			"−",
 			"Removed: "
 		]
 	};
 	/** The lines of a change. */
-	function Diff({ lines, label }) {
+	function Diff({ lines, label, className }) {
 		return /* @__PURE__ */ jsx("div", {
-			className: "in-diff",
 			role: "group",
 			"aria-label": label || "What changed",
+			"data-slot": "in-diff",
+			className: cx("in-diff mb-in-2 border-y border-in-line font-in-mono text-in-tiny font-normal leading-in-wide", className),
 			children: lines.map((l, i) => {
-				const [look, sign, word] = DIFF[l.charAt(0)] || [
-					void 0,
+				const [ground, ink, sign, word] = DIFF[l.charAt(0)] || [
+					"",
+					"",
 					"",
 					""
 				];
 				return /* @__PURE__ */ jsxs("div", {
-					className: cx(look) || void 0,
+					"data-slot": "in-diff-line",
+					className: cx(LINE$3, ground),
 					children: [/* @__PURE__ */ jsx("i", {
 						"aria-hidden": true,
+						"data-slot": "in-diff-sign",
+						className: cx("w-in-6 shrink-0 not-italic", ink),
 						children: sign
-					}), /* @__PURE__ */ jsxs("span", { children: [word && /* @__PURE__ */ jsx("span", {
-						"data-slot": "in-heard",
-						className: "in-heard",
-						children: word
-					}), l.slice(1) || "\xA0"] })]
+					}), /* @__PURE__ */ jsxs("span", {
+						"data-slot": "in-diff-text",
+						className: "min-w-0",
+						children: [word && /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-heard",
+							className: "in-heard",
+							children: word
+						}), l.slice(1) || "\xA0"]
+					})]
 				}, i);
 			})
 		});
 	}
 	// src/ui/ask.tsx
+	var LOOK$3 = "in-ask border-b border-in-asks-line bg-in-asks-wash px-in-6 py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3";
+	var WORDS$3 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
+	var TEXT = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
 	/** Something only you can answer. */
-	function Ask({ title, text, actions, label, children }) {
+	function Ask({ title, text, actions, label, className, children }) {
 		return /* @__PURE__ */ jsxs("section", {
-			className: "in-ask",
 			"aria-label": label || "Needs you",
+			"data-slot": "in-ask",
+			className: cx(LOOK$3, className),
 			children: [/* @__PURE__ */ jsxs("div", {
-				className: "in-ask-line",
+				"data-slot": "in-ask-line",
+				className: "in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2",
 				children: [/* @__PURE__ */ jsxs("div", {
-					className: "in-ask-words",
+					"data-slot": "in-ask-words",
+					className: WORDS$3,
 					children: [Array.isArray(title) ? /* @__PURE__ */ jsx("ul", {
-						className: "in-ask-title",
-						children: title.map((t, i) => /* @__PURE__ */ jsx("li", { children: t }, i))
+						"data-slot": "in-ask-title",
+						className: "in-ask-title list-disc pl-in-4 font-medium",
+						children: title.map((t, i) => /* @__PURE__ */ jsx("li", {
+							"data-slot": "in-ask-item",
+							className: i > 0 ? "mt-in-1" : void 0,
+							children: t
+						}, i))
 					}) : /* @__PURE__ */ jsx("p", {
-						className: "in-ask-title",
+						"data-slot": "in-ask-title",
+						className: "in-ask-title font-medium",
 						children: title
-					}), text && /* @__PURE__ */ jsx("p", { children: text })]
+					}), text && /* @__PURE__ */ jsx("p", {
+						"data-slot": "in-ask-text",
+						className: TEXT,
+						children: text
+					})]
 				}), actions && /* @__PURE__ */ jsx("div", {
-					className: "in-ask-answers",
+					"data-slot": "in-ask-answers",
+					className: "in-ask-answers flex flex-wrap gap-in-2",
 					children: actions
 				})]
 			}), children]
 		});
 	}
 	// src/ui/decision.tsx
-	function Decision({ title, open, when, answer, suggestion, why, replaces, actions, children }) {
+	var WORDS$2 = "mt-in-0.5 max-w-[var(--measure)] text-in-text";
+	function Decision({ title, open, when, answer, suggestion, why, replaces, actions, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
-			className: cx("in-decision", open && "is-open", open && !!when && "is-asking"),
+			"data-slot": "in-decision",
+			"data-open": open || void 0,
+			className: cx("in-decision border-b border-in-line px-in-6 py-in-3 max-md:px-in-4", open && !!when && "is-asking bg-in-asks-ground text-in-ink", className),
 			children: [
 				when && /* @__PURE__ */ jsxs("div", {
-					className: "in-decision-head",
+					"data-slot": "in-decision-head",
+					className: "in-decision-head flex items-center gap-in-2",
 					children: [open ? /* @__PURE__ */ jsx(Status, {
 						tone: "you",
 						children: "Open"
@@ -6746,105 +6899,157 @@
 						children: "Decided"
 					}), /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: "in-row-meta",
+						className: cx("in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft", "ml-0"),
 						children: when
 					})]
 				}),
 				/* @__PURE__ */ jsx("p", {
-					className: "in-decision-title",
+					"data-slot": "in-decision-title",
+					className: "in-decision-title mt-in-1 text-in-text font-medium",
 					children: title
 				}),
 				answer && /* @__PURE__ */ jsx("p", {
-					className: "in-decision-suggestion",
+					"data-slot": "in-decision-suggestion",
+					className: cx("in-decision-suggestion", WORDS$2),
 					children: answer
 				}),
 				suggestion && /* @__PURE__ */ jsxs("p", {
-					className: "in-decision-suggestion",
-					children: [/* @__PURE__ */ jsx("span", { children: "The agent would choose: " }), suggestion]
+					"data-slot": "in-decision-suggestion",
+					className: cx("in-decision-suggestion", WORDS$2),
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-decision-by",
+						className: "text-in-ink-soft",
+						children: "The agent would choose: "
+					}), suggestion]
 				}),
 				why && /* @__PURE__ */ jsx("p", {
-					className: "in-decision-why",
+					"data-slot": "in-decision-why",
+					className: cx("in-decision-why text-in-ink-soft", WORDS$2),
 					children: why
 				}),
 				replaces && /* @__PURE__ */ jsxs("p", {
-					className: "in-decision-why",
-					children: ["Replaces: ", /* @__PURE__ */ jsx("s", { children: replaces })]
+					"data-slot": "in-decision-why",
+					className: cx("in-decision-why text-in-ink-soft", WORDS$2),
+					children: ["Replaces: ", /* @__PURE__ */ jsx("s", {
+						"data-slot": "in-decision-was",
+						children: replaces
+					})]
 				}),
 				actions && /* @__PURE__ */ jsx("div", {
-					className: "in-decision-actions",
+					"data-slot": "in-decision-actions",
+					className: "in-decision-actions mt-in-2 flex flex-wrap gap-in-2",
 					children: actions
 				}),
 				children && /* @__PURE__ */ jsx("div", {
-					className: "in-decision-form",
+					"data-slot": "in-decision-form",
+					className: "in-decision-form mt-in-3",
 					children
 				})
 			]
 		});
 	}
 	// src/ui/path.tsx
-	function Path({ steps, label }) {
+	/** The classes of what is in a step, for Path and for Board. Each element needs its own data-slot too. */
+	var PATH = {
+		main: "in-path-main flex min-w-0 flex-col gap-in-0.5",
+		waits: "in-path-waits text-in-small text-in-ink-soft",
+		title: (state, link) => cx("in-path-title", state === "done" ? "font-normal text-in-ink-soft" : "font-medium", link && "part-hover:underline"),
+		mark: (state, asks) => asks ? "text-in-asks-icon" : state === "done" ? "text-in-done-ink" : void 0
+	};
+	var STEP_LOOK = "in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2 gap-y-in-3 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4";
+	/** The step itself. What waits for you takes the colour itself, and where you are more of it. */
+	function stepLook({ state, current, asks }) {
+		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground"] : current ? "bg-in-band" : state === "working" && "bg-in-active-wash");
+	}
+	var MILESTONE = "in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4";
+	var QUESTION = "in-path-question text-in-small text-in-asks-ink";
+	var PROOF = "in-path-proof text-in-tiny whitespace-nowrap";
+	var DETAIL = "in-path-detail flex flex-col gap-in-3 py-in-2 [&_:where([data-slot=in-talk])]:border-t [&_:where([data-slot=in-talk])]:border-in-line [&_:where([data-slot=in-talk-message])]:px-in-3";
+	function Path({ steps, label, className }) {
 		return /* @__PURE__ */ jsx("ol", {
-			className: "in-path",
 			"aria-label": label || "Path",
+			"data-slot": "in-path",
+			className: cx("in-path", className),
 			children: steps.map((s, i) => {
 				if (s.milestone) return /* @__PURE__ */ jsxs("li", {
-					className: "in-path-milestone",
-					children: [/* @__PURE__ */ jsx("span", { children: s.milestone }), "note" in s && s.note && /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-path-milestone",
+					className: MILESTONE,
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-path-name",
+						children: s.milestone
+					}), "note" in s && s.note && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-bar-note",
 						className: "text-in-small font-normal text-in-ink-soft",
 						children: s.note
 					})]
 				}, i);
-				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP[state || "ready"] || STEP.ready;
+				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP[state || "ready"] || STEP.ready, you = state === "you";
 				return /* @__PURE__ */ jsxs("li", {
 					"aria-current": current ? "true" : void 0,
-					className: cx("in-path-step", state && `is-${state}`, state === "you" && "is-asking"),
+					"data-slot": "in-path-step",
+					"data-state": state,
+					className: stepLook({
+						state,
+						current,
+						asks: you
+					}),
 					children: [
 						number ? /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
-							className: "in-path-number",
+							"data-slot": "in-path-number",
+							className: "in-path-number text-in-small text-in-ink-soft tabular-nums",
 							children: number
-						}) : mark(k, since),
+						}) : mark(k, since, PATH.mark(state, you)),
 						/* @__PURE__ */ jsxs("span", {
-							className: "in-path-main",
+							"data-slot": "in-path-main",
+							className: PATH.main,
 							children: [
 								href || onClick ? /* @__PURE__ */ jsx("a", {
-									className: "in-path-title",
+									"data-slot": "in-path-title",
+									className: PATH.title(state, true),
 									...follow({ href }, onClick),
 									children: title
 								}) : /* @__PURE__ */ jsx("span", {
-									className: "in-path-title",
+									"data-slot": "in-path-title",
+									className: PATH.title(state),
 									children: title
 								}),
 								says && /* @__PURE__ */ jsx("span", {
-									className: "in-path-question",
+									"data-slot": "in-path-question",
+									className: QUESTION,
 									children: says
 								}),
 								text && /* @__PURE__ */ jsx("span", {
-									className: "in-path-waits",
+									"data-slot": "in-path-waits",
+									className: PATH.waits,
 									children: text
 								}),
 								waits && /* @__PURE__ */ jsxs("span", {
-									className: "in-path-waits",
+									"data-slot": "in-path-waits",
+									className: PATH.waits,
 									children: ["Waits for ", waits]
 								}),
 								question && /* @__PURE__ */ jsx("span", {
-									className: "in-path-question",
+									"data-slot": "in-path-question",
+									className: QUESTION,
 									children: question
 								}),
 								actions && /* @__PURE__ */ jsx("span", {
-									className: "in-path-actions",
+									"data-slot": "in-path-actions",
+									className: "in-path-actions mt-in-1 flex flex-wrap gap-in-2",
 									children: actions
 								}),
 								detail && /* @__PURE__ */ jsx("div", {
-									className: "in-path-detail",
+									"data-slot": "in-path-detail",
+									className: DETAIL,
 									children: detail
 								})
 							]
 						}),
 						/* @__PURE__ */ jsx("span", {
-							className: "in-path-proof",
-							children: state === "you" && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [n > 0 && ", ", x] }, n)) : proof || (number || state === "done" || waits || question || says ? null : k[1])
+							"data-slot": "in-path-proof",
+							className: cx(PROOF, you ? "text-in-asks-ink" : state === "working" ? "text-in-active-ink" : "text-in-ink-soft"),
+							children: you && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [n > 0 && ", ", x] }, n)) : proof || (number || state === "done" || waits || question || says ? null : k[1])
 						})
 					]
 				}, id || i);
@@ -6857,32 +7062,42 @@
 		past: ["check", "Been"]
 	};
 	/** The stages that a piece of work goes through, on one line. */
-	function Stages({ stages, label }) {
+	function Stages({ stages, label, className }) {
 		const live = stages.some((s) => s.state);
 		return /* @__PURE__ */ jsx("ol", {
-			className: "in-stages",
 			"aria-label": label || "Stages",
+			"data-slot": "in-stages",
+			className: cx("in-stages flex flex-wrap gap-x-in-2 gap-y-in-0.5 text-in-small text-in-ink-soft", className),
 			children: stages.map((s, i) => {
 				const [icon, word] = STAGE[s.state || ""] || ["circle", "Later"];
 				return /* @__PURE__ */ jsxs("li", {
 					"aria-current": s.state === "now" ? "step" : void 0,
-					className: cx("in-stage", s.state && `is-${s.state}`),
+					"data-slot": "in-stage",
+					"data-state": s.state || void 0,
+					className: cx("in-stage flex items-center gap-in-1", s.state === "now" && "font-semibold text-in-ink"),
 					children: [
 						i > 0 && /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
-							className: "in-stage-way",
+							"data-slot": "in-stage-way",
+							className: "in-stage-way mr-in-1 font-normal",
 							children: s.aside ? "⇄" : "→"
 						}),
 						live && /* @__PURE__ */ jsx(Icon, {
 							name: icon,
 							size: 12,
-							label: word
+							label: word,
+							className: s.state === "past" ? "text-in-done-ink" : void 0
 						}),
-						/* @__PURE__ */ jsx("span", { children: s.name }),
+						/* @__PURE__ */ jsx("span", {
+							"data-slot": "in-stage-name",
+							children: s.name
+						}),
 						s.times > 1 && /* @__PURE__ */ jsxs("span", {
-							className: "in-stage-times",
+							"data-slot": "in-stage-times",
+							className: "in-stage-times font-normal text-in-ink-soft",
 							children: [/* @__PURE__ */ jsx("span", {
 								"aria-hidden": true,
+								"data-slot": "in-stage-count",
 								children: `${s.times}\u00D7`
 							}), /* @__PURE__ */ jsx("span", {
 								"data-slot": "in-heard",
@@ -7037,8 +7252,17 @@
 			"closed"
 		]
 	};
+	var INK$1 = {
+		idle: "text-in-ink-soft",
+		running: "text-in-active-ink",
+		done: "text-in-done-ink",
+		you: "text-in-asks-ink",
+		fail: "text-in-failed-ink"
+	};
+	var LOOK$2 = "in-pr flex min-w-0 flex-wrap items-baseline gap-x-in-3 gap-y-in-0.5 text-in-small text-in-ink-soft wrap-anywhere";
+	var NAME$1 = "in-pr-link group/pr relative inline-flex min-w-0 items-baseline gap-in-1 text-in-ink no-underline";
 	/** A pull request in one line. */
-	function PullRequest({ name, url, state, says, failed, children }) {
+	function PullRequest({ name, url, state, says, failed, children, className }) {
 		const at = placeOf(url), [tone, icon, word] = state && STANDS[state] || [
 			"idle",
 			"git-pull-request",
@@ -7047,10 +7271,12 @@
 		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			/* @__PURE__ */ jsx(Icon, {
 				name: icon,
-				size: 14
+				size: 14,
+				className: cx("self-center", INK$1[tone])
 			}),
 			/* @__PURE__ */ jsx("span", {
-				className: "in-pr-name",
+				"data-slot": "in-pr-name",
+				className: cx("in-pr-name min-w-0", at && "underline underline-offset-3 group-part-hover/pr:decoration-2"),
 				children: name
 			}),
 			how && /* @__PURE__ */ jsx("span", {
@@ -7058,67 +7284,100 @@
 				className: "in-heard",
 				children: ` ${how}`
 			})
-		] }), look = cx("in-pr-link", `in-tone-${tone}`), title = how && `It is ${how}`;
+		] }), title = how && `It is ${how}`;
 		return /* @__PURE__ */ jsxs("div", {
-			className: "in-pr",
+			"data-slot": "in-pr",
+			className: cx(LOOK$2, className),
 			children: [
 				at ? /* @__PURE__ */ jsx("a", {
-					className: look,
+					"data-slot": "in-pr-link",
+					className: NAME$1,
 					href: url,
 					title,
 					target: "_blank",
 					rel: "noopener noreferrer",
 					children: inside
 				}) : /* @__PURE__ */ jsx("span", {
-					className: look,
+					"data-slot": "in-pr-link",
+					className: NAME$1,
 					title,
 					children: inside
 				}),
-				says && /* @__PURE__ */ jsx("strong", { children: says }),
+				says && /* @__PURE__ */ jsx("strong", {
+					"data-slot": "in-pr-says",
+					className: "min-w-0 font-medium text-in-ink",
+					children: says
+				}),
 				failed && /* @__PURE__ */ jsx("span", {
-					className: "in-pr-failed",
+					"data-slot": "in-pr-failed",
+					className: "in-pr-failed min-w-0 text-in-failed-ink",
 					children: failed
 				}),
-				react.Children.toArray(children).map((x, i) => /* @__PURE__ */ jsx("span", { children: x }, i))
+				react.Children.toArray(children).map((x, i) => /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-pr-more",
+					className: "min-w-0",
+					children: x
+				}, i))
 			]
 		});
 	}
 	// src/ui/setup.tsx
+	var LIST = "in-setup grid grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto]";
+	var ROW = "in-setup-row col-span-full grid grid-cols-subgrid items-center gap-x-in-4 gap-y-in-2 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4";
+	var CHOICES = "in-setup-choices flex flex-wrap gap-in-2 max-md:col-span-full max-md:row-start-2 [&>:where([data-slot=in-select])]:w-[calc(var(--unit)*54)] max-md:[&>:where([data-slot=in-select])]:w-auto max-md:[&>:where([data-slot=in-select])]:min-w-0 max-md:[&>:where([data-slot=in-select])]:flex-[1_1_calc(var(--unit)*36)]";
+	var ACTIONS = "in-setup-actions flex min-w-[calc(var(--unit)*18)] justify-end";
+	var MORE = "in-setup-more col-span-full flex flex-wrap items-center gap-x-in-1 text-in-small text-in-ink-soft";
 	/** How something goes, one line for each thing that you can set. */
-	function Setup({ rows, label }) {
-		const order = rows.some((r) => r.number), ends = rows.some((r) => r.actions);
-		return /* @__PURE__ */ jsx(order ? "ol" : "ul", {
-			className: cx("in-setup", order && "is-order"),
+	function Setup({ rows, label, className }) {
+		const order = rows.some((r) => r.number), ends = rows.some((r) => r.actions), List = order ? "ol" : "ul", more = cx(MORE, order && "pl-in-6");
+		return /* @__PURE__ */ jsx(List, {
 			"aria-label": label,
+			"data-slot": "in-setup",
+			className: cx(LIST, className),
 			children: rows.map((r, i) => /* @__PURE__ */ jsxs("li", {
-				className: "in-setup-row",
+				"data-slot": "in-setup-row",
+				className: ROW,
 				children: [
 					/* @__PURE__ */ jsxs("div", {
-						className: "in-setup-name",
+						"data-slot": "in-setup-name",
+						className: "in-setup-name flex min-w-0 items-baseline wrap-anywhere",
 						children: [order && /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
-							className: "in-setup-number",
+							"data-slot": "in-setup-number",
+							className: "in-setup-number w-in-6 shrink-0 text-in-ink-soft",
 							children: r.number
-						}), /* @__PURE__ */ jsx("strong", { children: r.title })]
+						}), /* @__PURE__ */ jsx("strong", {
+							"data-slot": "in-setup-title",
+							className: "text-in-text font-semibold",
+							children: r.title
+						})]
 					}),
 					/* @__PURE__ */ jsx("div", {
-						className: "in-setup-choices",
+						"data-slot": "in-setup-choices",
+						className: cx(CHOICES, order && "max-md:pl-in-6"),
 						children: r.choices
 					}),
 					ends && /* @__PURE__ */ jsx("div", {
-						className: "in-setup-actions",
+						"data-slot": "in-setup-actions",
+						className: ACTIONS,
 						children: r.actions
 					}),
 					r.more && /* @__PURE__ */ jsxs("div", {
-						className: "in-setup-more",
-						children: [/* @__PURE__ */ jsx("span", { children: r.more.label }), r.more.choice]
+						"data-slot": "in-setup-more",
+						className: more,
+						children: [/* @__PURE__ */ jsx("span", {
+							"data-slot": "in-setup-words",
+							children: r.more.label
+						}), r.more.choice]
 					}),
 					r.note && /* @__PURE__ */ jsx("p", {
-						className: "in-setup-more",
+						"data-slot": "in-setup-more",
+						className: more,
 						children: r.note
 					}),
 					r.detail && /* @__PURE__ */ jsx("div", {
-						className: "in-setup-detail",
+						"data-slot": "in-setup-detail",
+						className: cx("in-setup-detail col-span-full py-in-2 text-in-small text-in-ink", order && "pl-in-6"),
 						children: r.detail
 					})
 				]
@@ -7202,27 +7461,49 @@
 		}), list] }) : list;
 	}
 	// src/ui/talk.tsx
+	/** The classes of who says something, when, and what about, for Talk and for Flow. Each element needs its own data-slot too. */
+	var TALK = {
+		head: "in-talk-head flex items-baseline gap-in-2 text-in-small",
+		who: "font-semibold",
+		when: "in-row-meta text-in-tiny font-normal text-in-ink-soft",
+		about: "in-talk-about text-in-small text-in-ink-soft"
+	};
+	var MESSAGE = "flex flex-col gap-in-1 border-b border-in-line px-in-6 py-in-3";
+	var WORDS$1 = "max-w-[var(--measure)] text-in-text whitespace-pre-wrap wrap-anywhere";
 	/** What was said, oldest first. */
-	function Talk({ messages, label }) {
+	function Talk({ messages, label, className }) {
 		return /* @__PURE__ */ jsx("ol", {
-			className: "in-talk",
 			"aria-label": label || "Conversation",
+			"data-slot": "in-talk",
+			className: cx("in-talk", className),
 			children: messages.map((m, i) => /* @__PURE__ */ jsxs("li", {
-				className: m.mine ? "is-mine" : void 0,
+				"data-slot": "in-talk-message",
+				"data-mine": m.mine || void 0,
+				className: cx(MESSAGE, m.mine && "bg-in-band"),
 				children: [
 					/* @__PURE__ */ jsxs("div", {
-						className: "in-talk-head",
-						children: [/* @__PURE__ */ jsx("strong", { children: m.who }), /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-talk-head",
+						className: TALK.head,
+						children: [/* @__PURE__ */ jsx("strong", {
+							"data-slot": "in-talk-who",
+							className: TALK.who,
+							children: m.who
+						}), /* @__PURE__ */ jsx("span", {
 							"data-slot": "in-row-meta",
-							className: "in-row-meta",
+							className: TALK.when,
 							children: m.when
 						})]
 					}),
 					m.about && /* @__PURE__ */ jsx("div", {
-						className: "in-talk-about",
+						"data-slot": "in-talk-about",
+						className: TALK.about,
 						children: m.about
 					}),
-					/* @__PURE__ */ jsx("p", { children: m.text })
+					/* @__PURE__ */ jsx("p", {
+						"data-slot": "in-talk-text",
+						className: WORDS$1,
+						children: m.text
+					})
 				]
 			}, m.id || i))
 		});
@@ -7233,13 +7514,16 @@
 		title: "in-nav-title px-in-4 pb-in-1 text-in-tiny font-medium text-in-ink-faint",
 		icon: "w-[var(--mark)]",
 		label: "in-nav-label min-w-0 flex-1 truncate",
+		/** The same for a row that wraps. */
+		wraps: "in-nav-label min-w-0 flex-1 wrap-anywhere",
 		/** What it needs from you, in a word or two. */
 		asks: "in-nav-asks max-w-1/2 shrink-0 text-right font-medium wrap-anywhere text-in-asks-ink"
 	};
-	var ITEM = "in-nav-item flex h-in-control-sm w-full items-center text-in-small transition-[background-color] duration-in-fast ease-[ease]";
-	/** The row itself. Where you are keeps its ground under the pointer. What waits for you takes the colour itself: its ground, its icon and its ring. */
-	function navLook({ current, asks, folded }) {
-		return cx(ITEM, folded ? "justify-center" : "gap-in-2 px-in-4", current && "font-medium", asks ? ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"] : current ? "bg-in-fill text-in-ink" : "text-in-ink-soft part-hover:bg-in-hover part-hover:text-in-ink");
+	var ITEM = "in-nav-item flex w-full text-in-small transition-[background-color] duration-in-fast ease-[ease]";
+	var LINE$2 = "h-in-control-sm items-center", WRAPS = "min-h-in-control-sm items-start py-in-2 part-focus-visible:-outline-offset-2";
+	/** The row itself. With `wraps` its name goes on in the next line. Where you are keeps its ground under the pointer. What waits for you takes the colour itself: its ground, its icon and its ring. */
+	function navLook({ current, asks, folded, wraps }) {
+		return cx(ITEM, wraps ? WRAPS : LINE$2, folded ? "justify-center" : "gap-in-2 px-in-4", current && "font-medium", asks ? ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"] : current ? "bg-in-fill text-in-ink" : ["part-hover:bg-in-hover", wraps ? "text-in-ink" : "text-in-ink-soft part-hover:text-in-ink"]);
 	}
 	// src/ui/team.tsx
 	var TEAM = {
@@ -7249,64 +7533,92 @@
 		stopped: "square",
 		failed: "circle-alert"
 	};
-	function one(x) {
-		const under = x.items && x.items.length > 0;
-		return /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsxs("a", {
-			...follow(x, x.onClick),
-			"aria-current": x.current ? "true" : void 0,
-			className: cx("in-team-line", x.lead && "is-lead", !!x.asks && "is-asking"),
-			children: [
-				x.works ? /* @__PURE__ */ jsx(Working, {
-					label: "Works",
-					since: x.since
-				}) : /* @__PURE__ */ jsx(Icon, {
-					name: TEAM[x.state || "idle"] || "circle",
-					size: 14
-				}),
-				/* @__PURE__ */ jsx("span", {
-					className: "in-team-title",
-					title: typeof x.title === "string" ? x.title : void 0,
-					children: x.title
-				}),
-				x.asks ? /* @__PURE__ */ jsx("span", {
-					"data-slot": "in-nav-asks",
-					className: NAV.asks,
-					children: x.asks
-				}) : !(x.works && momentOf(x.since) !== null) && x.end && /* @__PURE__ */ jsx("span", {
-					"data-slot": "in-row-meta",
-					className: "in-row-meta",
-					children: x.end
-				})
-			]
-		}), (under || x.past) && /* @__PURE__ */ jsxs("div", {
-			className: "in-team-under",
-			children: [under && /* @__PURE__ */ jsx("ul", {
-				"aria-label": `Works for ${x.title}`,
-				children: x.items.map(one)
-			}), x.past && /* @__PURE__ */ jsxs("details", {
-				open: x.past.items.some((y) => y.current) || void 0,
-				children: [/* @__PURE__ */ jsxs("summary", {
-					className: "in-team-line",
-					children: [/* @__PURE__ */ jsx(Icon, {
-						name: "chevron-right",
-						size: 12,
-						className: "in-chevron"
-					}), x.past.label]
-				}), /* @__PURE__ */ jsx("ul", {
-					"aria-label": x.past.label,
-					children: x.past.items.map(one)
+	var LINE$1 = "in-team-line flex min-h-in-control-sm cursor-pointer list-none items-center gap-in-2 py-in-1 text-in-small part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
+	var OTHER = "text-in-ink-soft part-hover:bg-in-hover";
+	var SIDES = "px-[var(--gutter,var(--space-4))]";
+	var SIDES_UNDER = "pl-in-4 pr-[var(--gutter,var(--space-4))]";
+	var UNDER = "in-team-under ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)] border-l border-in-line";
+	var TURNS$1 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
+	function look(x) {
+		if (x.asks) return ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", x.current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"];
+		return x.current ? "bg-in-fill text-in-ink" : OTHER;
+	}
+	function one(x, within) {
+		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES;
+		return /* @__PURE__ */ jsxs("li", {
+			"data-slot": "in-team-item",
+			children: [/* @__PURE__ */ jsxs("a", {
+				...follow(x, x.onClick),
+				"aria-current": x.current ? "true" : void 0,
+				"data-slot": "in-team-line",
+				className: cx(LINE$1, sides, look(x)),
+				children: [
+					x.works ? /* @__PURE__ */ jsx(Working, {
+						label: "Works",
+						since: x.since
+					}) : /* @__PURE__ */ jsx(Icon, {
+						name: TEAM[x.state || "idle"] || "circle",
+						size: 14,
+						className: cx(NAV.icon, x.asks && "text-in-asks-icon")
+					}),
+					/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-team-title",
+						className: cx("in-team-title min-w-0 flex-1 truncate", x.lead && "font-semibold text-in-ink"),
+						title: typeof x.title === "string" ? x.title : void 0,
+						children: x.title
+					}),
+					x.asks ? /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-nav-asks",
+						className: NAV.asks,
+						children: x.asks
+					}) : !(x.works && momentOf(x.since) !== null) && x.end && /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-row-meta",
+						className: cx("in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft", "ml-0 shrink-0"),
+						children: x.end
+					})
+				]
+			}), (under || x.past) && /* @__PURE__ */ jsxs("div", {
+				"data-slot": "in-team-under",
+				className: UNDER,
+				children: [under && /* @__PURE__ */ jsx("ul", {
+					"aria-label": `Works for ${x.title}`,
+					"data-slot": "in-team-list",
+					children: x.items.map((y) => one(y, true))
+				}), x.past && /* @__PURE__ */ jsxs("details", {
+					open: x.past.items.some((y) => y.current) || void 0,
+					"data-slot": "in-team-past",
+					className: TURNS$1,
+					children: [/* @__PURE__ */ jsxs("summary", {
+						"data-slot": "in-team-line",
+						className: cx(LINE$1, SIDES_UNDER, OTHER),
+						children: [/* @__PURE__ */ jsx(Icon, {
+							name: "chevron-right",
+							size: 12,
+							className: cx(NAV.icon, "transition-[transform] duration-in-fast ease-[ease]")
+						}), x.past.label]
+					}), /* @__PURE__ */ jsx("ul", {
+						"aria-label": x.past.label,
+						"data-slot": "in-team-list",
+						children: x.past.items.map((y) => one(y, true))
+					})]
 				})]
 			})]
-		})] }, x.id);
+		}, x.id);
 	}
 	/** Who works here, and who works for whom. */
-	function Team({ groups, label }) {
+	function Team({ groups, label, className }) {
 		return /* @__PURE__ */ jsx("nav", {
-			className: "in-team",
 			"aria-label": label || "Agents",
-			children: groups.filter((g) => g.items.length).map((g, i) => /* @__PURE__ */ jsxs(react.Fragment, { children: [g.title && /* @__PURE__ */ jsx("h3", { children: g.title }), /* @__PURE__ */ jsx("ul", {
+			"data-slot": "in-team",
+			className: cx("in-team pt-in-1 pb-in-2", className),
+			children: groups.filter((g) => g.items.length).map((g, i) => /* @__PURE__ */ jsxs(react.Fragment, { children: [g.title && /* @__PURE__ */ jsx("h3", {
+				"data-slot": "in-team-name",
+				className: cx(SIDES, "pt-in-3 pb-in-1 text-in-small font-semibold"),
+				children: g.title
+			}), /* @__PURE__ */ jsx("ul", {
 				"aria-label": g.title,
-				children: g.items.map(one)
+				"data-slot": "in-team-list",
+				children: g.items.map((x) => one(x, false))
 			})] }, i))
 		});
 	}
@@ -7324,15 +7636,21 @@
 			className: "in-flow-mine",
 			children: [
 				/* @__PURE__ */ jsxs("div", {
-					className: "in-talk-head",
-					children: [/* @__PURE__ */ jsx("strong", { children: "You" }), /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-talk-head",
+					className: TALK.head,
+					children: [/* @__PURE__ */ jsx("strong", {
+						"data-slot": "in-talk-who",
+						className: TALK.who,
+						children: "You"
+					}), /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: "in-row-meta",
+						className: TALK.when,
 						children: x.when
 					})]
 				}),
 				x.about && /* @__PURE__ */ jsx("div", {
-					className: "in-talk-about",
+					"data-slot": "in-talk-about",
+					className: TALK.about,
 					children: x.about
 				}),
 				/* @__PURE__ */ jsx("p", { children: x.text })
@@ -7389,7 +7707,7 @@
 	var BOX = "in-breakdown @container relative w-full overflow-x-auto scroll-pl-[min(calc(var(--unit)*64),50%)]";
 	var TABLE = "w-full border-separate border-spacing-0 text-in-text tabular-nums";
 	var FIRST = "is-first sticky left-0 z-1 w-full whitespace-normal text-left pl-in-6 @max-in-narrow:pl-in-4 @max-in-narrow:border-r";
-	var HEAD = "bg-in-band align-bottom text-in-tiny font-medium text-in-ink-soft before:invisible before:block before:h-0 before:overflow-hidden before:whitespace-pre before:text-in-text before:content-[attr(data-widest)]";
+	var HEAD$1 = "bg-in-band align-bottom text-in-tiny font-medium text-in-ink-soft before:invisible before:block before:h-0 before:overflow-hidden before:whitespace-pre before:text-in-text before:content-[attr(data-widest)]";
 	var HEAD_FIRST = "before:w-[calc(var(--unit)*54)] @max-in-narrow:before:w-[calc(var(--unit)*40)]";
 	var BODY_FIRST = "bg-in-ground transition-[background-color] duration-in-fast ease-[ease]";
 	var NAME = "contain-inline-size wrap-anywhere pl-[calc(min(var(--level),5)*var(--space-4)+var(--space-6))] @max-in-narrow:pl-[calc(min(var(--level),5)*var(--space-2)+var(--space-6))]";
@@ -7464,7 +7782,7 @@
 			rowSpan: grouped && !columns[i].group ? 2 : void 0,
 			"data-widest": texts[i],
 			"data-slot": "in-breakdown-head",
-			className: cx(look(i), HEAD, under ? "pt-in-1" : "pt-in-2", !i && HEAD_FIRST, columns[i].strong ? "before:font-semibold" : "before:font-normal"),
+			className: cx(look(i), HEAD$1, under ? "pt-in-1" : "pt-in-2", !i && HEAD_FIRST, columns[i].strong ? "before:font-semibold" : "before:font-normal"),
 			children: columns[i].label
 		}, i);
 		function line(r, level, over) {
@@ -8099,26 +8417,36 @@
 			]
 		});
 		return /* @__PURE__ */ jsxs("li", {
-			className: cx("in-path-step", `is-${c.state || "ready"}`, !!ask && "is-asking"),
-			children: [mark(c.icon || c.state && STEP[c.state] || STEP.ready), /* @__PURE__ */ jsxs("span", {
-				className: "in-path-main",
+			"data-slot": "in-path-step",
+			"data-state": c.state || "ready",
+			className: stepLook({
+				state: c.state,
+				asks: !!ask
+			}),
+			children: [mark(c.icon || c.state && STEP[c.state] || STEP.ready, void 0, PATH.mark(c.state, !!ask)), /* @__PURE__ */ jsxs("span", {
+				"data-slot": "in-path-main",
+				className: PATH.main,
 				children: [
 					/* @__PURE__ */ jsx("a", {
 						...follow(c, c.onClick),
-						className: "in-path-title",
+						"data-slot": "in-path-title",
+						className: PATH.title(c.state, true),
 						"data-card": c.id,
 						children: c.title
 					}),
 					c.over && /* @__PURE__ */ jsx("span", {
-						className: "in-path-waits",
+						"data-slot": "in-path-waits",
+						className: PATH.waits,
 						children: c.over
 					}),
 					c.text && /* @__PURE__ */ jsx("span", {
-						className: "in-path-waits",
+						"data-slot": "in-path-waits",
+						className: PATH.waits,
 						children: c.text
 					}),
 					c.waits && /* @__PURE__ */ jsxs("span", {
-						className: "in-path-waits",
+						"data-slot": "in-path-waits",
+						className: PATH.waits,
 						children: ["Waits for ", c.waits]
 					}),
 					ask,
@@ -8131,6 +8459,7 @@
 		return /* @__PURE__ */ jsx(react.Fragment, { children: [true, false].map((card) => {
 			const l = items.filter((i) => !!i.card === card);
 			return l.length > 0 && /* @__PURE__ */ jsx("ol", {
+				"data-slot": "in-path",
 				className: card ? void 0 : "in-path",
 				children: l.map((i, n) => /* @__PURE__ */ jsx(Item, {
 					item: i,
@@ -8273,18 +8602,22 @@
 		});
 	}
 	// src/ui/contents.tsx
+	var HEAD = "in-contents-head flex items-center justify-between pr-in-2 [&_:where([data-slot=in-iconbtn])]:size-in-6 [&_:where([data-slot=in-iconbtn])]:text-in-ink-soft";
 	/** What a project has, and where each part stands. */
-	function Contents({ groups, label }) {
+	function Contents({ groups, label, className }) {
 		const all = groups.map((g) => "items" in g ? g : { items: g }).filter((g) => g.items.length || g.right);
 		return /* @__PURE__ */ jsx("nav", {
 			"aria-label": label || "This project",
-			className: "in-contents",
+			"data-slot": "in-contents",
+			className: cx("in-contents", className),
 			children: all.map((g, i) => /* @__PURE__ */ jsxs("div", {
 				role: g.label ? "group" : void 0,
 				"aria-label": g.label,
-				className: "in-contents-group",
+				"data-slot": "in-contents-group",
+				className: "in-contents-group border-b border-in-line py-in-2 part-last:border-b-0",
 				children: [g.label && /* @__PURE__ */ jsxs("div", {
-					className: "in-contents-head",
+					"data-slot": "in-contents-head",
+					className: HEAD,
 					children: [/* @__PURE__ */ jsx("div", {
 						"aria-hidden": true,
 						"data-slot": "in-nav-title",
@@ -8295,19 +8628,20 @@
 					...follow(it, it.onClick),
 					"aria-current": it.current ? "page" : void 0,
 					"data-slot": "in-nav-item",
-					className: cx(navLook({
+					className: navLook({
 						current: it.current,
-						asks: !!it.asks
-					}), it.asks && "[&>[data-slot=in-path-mark]]:text-in-asks-icon"),
+						asks: !!it.asks,
+						wraps: true
+					}),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,
 							size: 14,
-							className: cx(NAV.icon, it.asks && "text-in-asks-icon")
-						}) : mark(it.state && STEP[it.state] || STEP.ready, it.since),
+							className: cx(NAV.icon, "mt-in-0.5", it.asks ? "text-in-asks-icon" : "text-in-ink-soft")
+						}) : mark(it.state && STEP[it.state] || STEP.ready, it.since, it.asks ? "text-in-asks-icon" : void 0),
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-nav-label",
-							className: NAV.label,
+							className: NAV.wraps,
 							children: it.label
 						}),
 						it.asks ? /* @__PURE__ */ jsx("span", {
@@ -8621,35 +8955,65 @@
 		});
 	}
 	// src/ui/start.tsx
+	var LOOK$1 = "in-start mx-auto grid w-[min(100%_-_var(--space-6)*2,calc(var(--unit)*170))] gap-in-4 pt-[14vh] pb-in-12 [&>*]:min-w-0";
+	var WORDS = "min-w-0 flex-[1_1_calc(var(--unit)*60)] wrap-anywhere";
 	/** Where something begins with your own words. */
-	function Start({ title, children, text, groups }) {
+	function Start({ title, children, text, groups, className }) {
 		return /* @__PURE__ */ jsxs("div", {
-			className: "in-start",
+			"data-slot": "in-start",
+			className: cx(LOOK$1, className),
 			children: [
-				/* @__PURE__ */ jsx("h2", { children: title }),
+				/* @__PURE__ */ jsx("h2", {
+					"data-slot": "in-start-title",
+					className: "text-in-prose-1 font-semibold leading-in-tight text-balance",
+					children: title
+				}),
 				children,
 				text && /* @__PURE__ */ jsx("p", {
-					className: "in-start-text",
+					"data-slot": "in-start-text",
+					className: "in-start-text text-in-ink-soft",
 					children: text
 				}),
 				(groups || []).map((g) => g && g.items.length > 0 && /* @__PURE__ */ jsxs("section", {
-					className: "in-start-group",
-					children: [/* @__PURE__ */ jsx("h3", { children: g.title }), /* @__PURE__ */ jsx("ul", { children: g.items.map((x, i) => /* @__PURE__ */ jsxs("li", { children: [/* @__PURE__ */ jsx("span", { children: x.text }), x.action] }, x.id || i)) })]
+					"data-slot": "in-start-group",
+					className: "in-start-group mt-in-6",
+					children: [/* @__PURE__ */ jsx("h3", {
+						"data-slot": "in-start-name",
+						className: "pb-in-2 text-in-small font-semibold",
+						children: g.title
+					}), /* @__PURE__ */ jsx("ul", {
+						"data-slot": "in-start-list",
+						className: "border-b border-in-line",
+						children: g.items.map((x, i) => /* @__PURE__ */ jsxs("li", {
+							"data-slot": "in-start-item",
+							className: "flex flex-wrap items-center gap-x-in-3 gap-y-in-2 border-t border-in-line py-in-3",
+							children: [/* @__PURE__ */ jsx("span", {
+								"data-slot": "in-start-words",
+								className: WORDS,
+								children: x.text
+							}), x.action]
+						}, x.id || i))
+					})]
 				}, g.title))
 			]
 		});
 	}
 	/** A page that cannot be read from here. Its words can still come along. */
-	function Unread({ url, title, text, action, children }) {
+	function Unread({ url, title, text, action, className, children }) {
 		return /* @__PURE__ */ jsxs("section", {
-			className: "in-unread",
 			"aria-label": title,
+			"data-slot": "in-unread",
+			className: cx("in-unread grid gap-in-3 border border-in-line bg-in-ground p-in-4", className),
 			children: [
 				/* @__PURE__ */ jsxs("div", {
-					className: "in-unread-head",
+					"data-slot": "in-unread-head",
+					className: "in-unread-head flex items-center gap-in-2",
 					children: [
 						/* @__PURE__ */ jsx(Place, { url }),
-						/* @__PURE__ */ jsx("strong", { children: title }),
+						/* @__PURE__ */ jsx("strong", {
+							"data-slot": "in-unread-title",
+							children: title
+						}),
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-spacer",
 							className: "in-spacer"
@@ -8657,7 +9021,11 @@
 						action
 					]
 				}),
-				text && /* @__PURE__ */ jsx("p", { children: text }),
+				text && /* @__PURE__ */ jsx("p", {
+					"data-slot": "in-unread-text",
+					className: "text-in-ink-soft",
+					children: text
+				}),
 				children
 			]
 		});
@@ -10172,7 +10540,8 @@
 	var Sheet = (0, react.memo)(function Sheet({ at, blocks }) {
 		return /* @__PURE__ */ jsx("div", {
 			ref: at,
-			className: "in-md in-doc-md",
+			"data-slot": "in-doc-md",
+			className: cx(MD, "in-doc-md"),
 			children: blocks.length ? blocks.map((b) => b.view) : EMPTY
 		});
 	}, () => true);
@@ -10914,12 +11283,14 @@
 		LargePicture: () => LargePicture,
 		LineNote: () => LineNote,
 		Loading: () => Loading,
+		MD: () => MD,
 		MENU: () => MENU,
 		Markdown: () => Markdown,
 		Menu: () => Menu,
 		Numbers: () => Numbers,
 		OVER: () => OVER,
 		Output: () => Output,
+		PATH: () => PATH,
 		PageHeader: () => PageHeader,
 		Palette: () => Palette,
 		Path: () => Path,
@@ -10945,6 +11316,7 @@
 		Start: () => Start,
 		Status: () => Status,
 		Switch: () => Switch,
+		TALK: () => TALK,
 		Table: () => Table,
 		Talk: () => Talk,
 		Tally: () => Tally,
@@ -10959,7 +11331,8 @@
 		buttonLook: () => buttonLook,
 		duration: () => duration,
 		iconNames: () => iconNames,
-		placeOf: () => placeOf
+		placeOf: () => placeOf,
+		stepLook: () => stepLook
 	});
 	var iconNames = Object.keys(ICONS);
 	// src/global.ts

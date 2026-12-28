@@ -13,6 +13,3 @@
   .in-day-date.is-last { left: min(50%, 100% - var(--words) / 2); }
   .in-day-week { max-width: clamp(0px, (100cqi / var(--many) - 7ch) * 999, 5ch); }
 }
-/* The figures go on top, side by side, so that a finger does not cover them. In no layer, as the CSS of Facts stands in none. */
-@container (width < 50em) { .in-days-figures .in-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--unit) * 24), 1fr)); gap: var(--space-2) var(--space-3); } .in-days-figures .in-facts > div { display: block; } }
-@container (width < 34em) { .in-days-figures .in-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); } .in-days-figures .in-facts > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); } }

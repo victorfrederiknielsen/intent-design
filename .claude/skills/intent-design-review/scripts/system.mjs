@@ -19,8 +19,8 @@ export const { Theme, Intent, Guide } = window;
 export const css = read('system.css');
 export const tokens = new Set([...css.replace(/\\/g, '').matchAll(/(--[\w.-]+)\s*:/g)].map((m) => m[1]));
 const kinds = (prefix) => new Set([...css.matchAll(new RegExp(`\\.${prefix}-([a-z]+)\\b`, 'g'))].map((m) => m[1]));
-// A Button has classes of Tailwind, so what it can be stands in its code.
-const button = read('src/ui/button.tsx'), forms = (name) => new Set([...button.match(new RegExp(`\\n  ${name}\\?: ([^;]+);`))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+// A part has classes of Tailwind, so what it can be stands in its code.
+const button = read('src/ui/button.tsx'), forms = (name, part = button) => new Set([...part.match(new RegExp(`\\n  ${name}\\?: ([^;]+);`))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
 export const sizes = forms('size');
 export const variants = forms('variant');
-export const tones = new Set([...kinds('in-tone'), ...kinds('in-linenote')]);
+export const tones = new Set([...kinds('in-tone'), ...forms('tone', read('src/ui/line-note.tsx'))]);
