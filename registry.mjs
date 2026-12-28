@@ -89,6 +89,8 @@ ${back(':where([data-slot^="in-"]:not(svg))')}}
 ${reset([...shared].filter((c) => !slotted(c)).sort())}${read('css/shared.css')}`);
 // What a class such as bg-in-fill stands for. Only the values get their name in front, as each name has it already.
 const names = read('css/names.css').replace(/var\(--/g, 'var(--in-'), named = Object.fromEntries([...bare(names).matchAll(/--([\w\\.-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]));
+// The states of a part, such as part-hover:. In their order, as the later one wins.
+const states = Object.fromEntries([...bare(names).matchAll(/^(@custom-variant [^;]+);/gm)].map((m) => [m[1], {}]));
 
 const lib = { system: fs.readdirSync(new URL('src/lib', import.meta.url)).filter((f) => !['icons.ts', 'editor.ts'].includes(f)).sort(), icon: ['icons.ts'], document: ['editor.ts'] };
 // The icons are Lucide's, and their license goes where they go.
@@ -97,8 +99,8 @@ const helper = (f) => file(`lib/${f}`, f === 'icons.ts' ? `/*\n${license}\n*/\n$
 const items = [{
   name: 'system', type: 'registry:component', title: 'The theme', description: 'What every part needs: the theme, its relations, and a few small helpers.',
   dependencies: ['clsx@^2.1.1', 'tailwind-merge@^3.7.0'],
-  // The command writes the names in the CSS of the app, in @theme inline, as Tailwind reads them only there. Its `css` cannot say that. names.css is the same, for an app that copies the files itself: import it after Tailwind.
-  cssVars: { theme: named }, files: [file('theme.css', theme), file('names.css', names), ...lib.system.map(helper)],
+  // The command writes the names in the CSS of the app, in @theme inline, as Tailwind reads them only there. Its `css` cannot say that, but it can say the states. names.css is the same, for an app that copies the files itself: import it after Tailwind.
+  cssVars: { theme: named }, css: states, files: [file('theme.css', theme), file('names.css', names), ...lib.system.map(helper)],
 }];
 const parts = new Map(fs.readdirSync(new URL('src/ui', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => f.slice(0, -4)).sort().map((name) => {
   const source = read(`ui/${name}.tsx`), helpers = (lib[name] || []).map((f) => read(`lib/${f}`)).join('\n'), css = fs.existsSync(new URL(`src/ui/${name}.css`, import.meta.url)) ? read(`ui/${name}.css`) : '';

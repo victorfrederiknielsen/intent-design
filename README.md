@@ -19,8 +19,10 @@ import { Button } from '@/components/intent/button'
 The page of each part in the guide has its command. Output, Diff and Icon have no page: they are `output` and `icon`.
 
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
-- **Tailwind** is needed: the parts get their look from its classes, one part after the other. The command writes the names for our values in your page styles, in `@theme inline`. Each has `in-` in front, such as `bg-in-fill` or `p-in-2`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind.
-- **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. A part that still has a `.css` with rules in no layer is not there yet: change the CSS of your copy instead.
+- **Tailwind** is needed: the parts get their look from its classes, one part after the other. The command writes the names for our values in your page styles, in `@theme inline`, and the states of our parts, as `@custom-variant`. Each name has `in-` in front, such as `bg-in-fill` or `p-in-2`, and each state `part-`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind, without `layer(...)`, as Tailwind allows no `@custom-variant` in a layer.
+- **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names, and all of `NAMES`: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. A part that still has a `.css` with rules in no layer is not there yet: change the CSS of your copy instead.
+- **Your own state wins too:** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-pressed:` win from everything that the part says of the same property in any state. So `hover:bg-red-600` also holds while it is pressed, until you give `active:` too, and on a disabled button, unless you write `enabled:hover:`.
+- **A class without a state is for rest.** With only `bg-red-500` the part's own hover still comes under the pointer. Give both: `bg-red-500 hover:bg-red-600`. On a touch screen `hover:` does nothing, so after a tap it stays `bg-red-500`. A `dark:` that goes by a class, as shadcn writes it, weighs as much as a state and does hold under the pointer, so there give `dark:hover:` too.
 - **Page styles:** put what you say of every `button` or `a` in `@layer base`, as Tailwind does. CSS in no layer wins from every class. Preflight may be on or off.
 - **The CSS files** of the parts name their layer themselves, so import them without `layer(...)`.
 - **Your colours:** change the first lines of `theme.css`. Each value has `--in-` in front, so it does not meet one of yours. The parts take their face from your page, and `--in-mono` in `theme.css` is the one for code.
@@ -57,7 +59,7 @@ Then load `system.css`, React 18, and `components.js`, which gives you `window.I
 | `system.css` | The same relations as CSS, and the look of every part, built from `src/`. Do not change it by hand |
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
 | `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
-| `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme, and the same names for `tailwind-merge` |
+| `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme and the states of a part, and the same for `tailwind-merge` |
 | `src/css/tailwind.css` | What Tailwind reads to make the classes in `system.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
@@ -127,8 +129,11 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
 5. Keep the old class name too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
 6. Look for CSS of other parts that names yours. In no layer it now also wins where it lost before, such as from a `:hover`. A rule in your CSS for a part that is not converted has to go to the CSS of that part, as `.in-badge > .in-working` did.
 7. Keep each state exactly:
-   - `hover:` works only with a pointer that can hover. For a plain `:hover`, write `[&:hover]:`.
-   - The order in `className` means nothing. Tailwind puts `hover`, `active`, `disabled` and `aria-*` in that order, and what stands between brackets last. Let two states that can meet exclude each other: `[&:hover:not(:active)]:`.
+   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-active:`, `part-focus-visible:`, `part-disabled:`, `part-aria-pressed:`. Then the `hover:` of an app wins from it. The check fails on a bare `hover:` and on `[&:hover]:` in a part.
+   - `part-hover:` is a plain `:hover`, also after a tap. What moves asks for a pointer: `part-can-hover:part-hover:`. What a disabled one does not do: `part-not-disabled:part-hover:`. These two only narrow a state, and `cx` does not see them, so give a property one class for each state.
+   - `group-hover:` and `peer-hover:` ask for a pointer too. The plain ones are `group-part-hover:` and `peer-part-hover:`, also with a name: `group-part-hover/row:`.
+   - Another state is one more line in `names.css`, `part-` and the word of Tailwind for it.
+   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: `disabled`, `aria-pressed`, `hover`, `focus-visible`, `active`. So the hover wins from what is on. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
    - A transition needs `ease-[ease]`, as Tailwind has another curve. To move, use `transform-[...]`: `translate-y-*` is another property, and the transition has to name it.
    - To end without a shadow, write `[box-shadow:none]`. `shadow-none` is a shadow that cannot be seen, and it jumps halfway through the transition. Between two shadows it is the other way round: both have to be a `shadow-...`, as Tailwind puts four empty ones in front.
 8. What a class cannot do, such as `@keyframes`, a container query or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.

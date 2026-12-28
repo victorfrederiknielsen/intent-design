@@ -45,6 +45,25 @@ const tries = async (page) => {
   await doc.evaluate((e) => { const d = new DataTransfer(); d.setData('text/plain', ' and\nnew'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await page.waitForTimeout(400);
   const wrote = await page.locator('output').textContent(); if (wrote.replaceAll('\u200b', '') !== 'Words more\n and\nnew') bad.push(`strict mode, Document: it says ${JSON.stringify(wrote)}`);
 };
+// What an app says of a state wins from what the part says of it, under a real pointer, in a copy that the Tailwind of the app reads. And a class without a state is only for rest.
+const STATES = [
+  ['Button', '', 'bg-red-500 hover:bg-red-600', 'hover', 'backgroundColor', 'red-600'], ['Button', "variant: 'outline'", 'active:bg-red-700', 'press', 'backgroundColor', 'red-700'], ['IconButton', '', 'hover:bg-red-600', 'hover', 'backgroundColor', 'red-600'], ['TextButton', '', 'hover:text-red-500', 'hover', 'color', 'red-500'],
+  ['Button', '', 'focus-visible:outline-red-500', 'focus', 'outlineColor', 'red-500'], ['Button', 'disabled: true', 'disabled:bg-red-500', 'hover', 'backgroundColor', 'red-500'], ['Button', "'aria-pressed': true", 'aria-pressed:border-red-500', 'hover', 'borderTopColor', 'red-500'], ['Button', '', 'bg-red-500', 'hover', 'backgroundColor', 'in-press-over'],
+];
+const PRESSED = `function Pressed() {
+  return <div id="s">${STATES.map(([part, more, look]) => `<${part} {...{ ${more} }} ${part === 'IconButton' ? 'icon="copy" label="i" ' : ''}className="${look}"${part === 'IconButton' ? ' />' : `>word</${part}>`}`).join('')}${['red-500', 'red-600', 'red-700', 'in-press-over'].map((c) => `<i data-colour="${c}" className="bg-${c}" />`).join('')}</div>;
+}
+`;
+const presses = async (page, name) => {
+  await page.waitForSelector('#s'); const want = Object.fromEntries(await page.$$eval('[data-colour]', (l) => l.map((e) => [e.dataset.colour, getComputedStyle(e).backgroundColor])));
+  for (const [i, e] of (await page.$$('#s > :is(button, a)')).entries()) {
+    const [part, , look, state, css, colour] = STATES[i], box = await e.boundingBox();
+    if (state === 'focus') { await e.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); } else await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    if (state === 'press') await page.mouse.down();
+    const got = await e.evaluate((x, k) => getComputedStyle(x)[k], css); if (got !== want[colour]) bad.push(`${name}: ${part} with ${look}, ${state}: ${css} is ${got}, want ${colour}, ${want[colour]}`);
+    if (state === 'press') await page.mouse.up(); await page.mouse.move(0, 0);
+  }
+};
 const BODY = 'body { margin: 0; font: 400 14px/1.45 Arial, sans-serif; }';
 // In the layer where Tailwind has its own. What stands in no layer wins from every class, in any app.
 const RUDE = `${BODY} @layer base { button { padding: .6em 1.2em; border: 3px solid red; border-radius: 20px; background: pink; color: red; font-size: 2em; } input, select, textarea { margin: 9px; font-size: 2em; color: red; } p { margin: 2em; color: red; } a { color: red; text-decoration: underline; } label { font-size: 2em; margin: 1em; } h1, h2, h3, h4 { margin: 1em; color: red; font: 700 3em serif; } ul, ol, dl { margin: 1em; padding: 2em; } li, dt, dd { margin: 5px; color: red; } table, td, th { border: 2px solid red; padding: 9px; } span, strong, em, code, kbd, pre, i { color: red; letter-spacing: 3px; } img { border: 5px solid red; } }`;
@@ -79,8 +98,9 @@ await Promise.all([['tailwind', BODY], ['rude', RUDE]].map(async ([name, css]) =
   const flat = (t) => t.replace(/\s+/g, ' '), after = flat(fs.readFileSync(path.join(app, 'src/index.css'), 'utf8'));
   if (!before.split('\n').every((l) => after.includes(flat(l).trim()))) bad.push(`${name}: the page styles of the app were changed`);
   if (!copy) for (const [k, v] of Object.entries(system.cssVars.theme)) if (!after.includes(`--${k}: ${v};`)) bad.push(`${name}: --${k} did not come in the page styles`);
-  const from = Object.fromEntries(parts.flatMap((n) => [...fs.readFileSync(path.join(root, 'src/ui', `${n}.tsx`), 'utf8').matchAll(/export function ([A-Z]\w*)/g)].map((m) => [m[1], n]))), used = [...new Set([...(PAGE + TRY).matchAll(/<([A-Z]\w+)[ >]/g)].map((m) => m[1]))];
-  put('src/App.tsx', `import { useState } from 'react';\n${used.map((n) => `import { ${n} } from '@/components/intent/${from[n]}';`).join('\n')}\nexport default function App() { return location.hash ? <Try /> : (${PAGE}); }\n${TRY}`);
+  if (!copy) for (const k of Object.keys(system.css)) if (!after.includes(`${k};`)) bad.push(`${name}: ${k} did not come in the page styles`);
+  const from = Object.fromEntries(parts.flatMap((n) => [...fs.readFileSync(path.join(root, 'src/ui', `${n}.tsx`), 'utf8').matchAll(/export function ([A-Z]\w*)/g)].map((m) => [m[1], n]))), used = [...new Set([...(PAGE + TRY + PRESSED).matchAll(/<([A-Z]\w+)[ >]/g)].map((m) => m[1]))];
+  put('src/App.tsx', `import { useState } from 'react';\n${used.map((n) => `import { ${n} } from '@/components/intent/${from[n]}';`).join('\n')}\nexport default function App() { return location.hash === '#states' ? <Pressed /> : location.hash ? <Try /> : (${PAGE}); }\n${TRY}${PRESSED}`);
   await run('npm run build', app);
   const live = await serve(path.join(app, 'dist'));
   for (const mode of ['light', 'dark']) {
@@ -89,6 +109,7 @@ await Promise.all([['tailwind', BODY], ['rude', RUDE]].map(async ([name, css]) =
     if (there.length !== here[mode].length) bad.push(`${name}, ${mode}: ${there.length} elements, and ${here[mode].length} in the guide`);
     there.forEach(([what, s], i) => { const g = here[mode][i], off = Object.keys(s).filter((k) => s[k] !== g[1][k]); if (what !== g[0] || off.length) bad.push(`${name}, ${mode}, ${what.slice(0, 60)}: ${off.slice(0, 5).map((k) => `${k} ${s[k]}, want ${g[1][k]}`).join('; ')}`); });
   }
+  await presses(await open(`${live.url}/#states`, 'light'), name);
   live.close();
   if (wind) {
     await run('npx vite build --mode development --outDir dev', { cwd: app, NODE_ENV: 'development' });

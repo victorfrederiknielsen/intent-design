@@ -4084,66 +4084,77 @@
 		if (mergeValue !== void 0) baseObject[key] = baseObject[key] ? baseObject[key].concat(mergeValue) : mergeValue;
 	};
 	var extendTailwindMerge = (configExtension, ...createConfig) => typeof configExtension === "function" ? createTailwindMerge(getDefaultConfig, configExtension, ...createConfig) : createTailwindMerge(() => mergeConfigs(getDefaultConfig(), configExtension), ...createConfig);
+	// src/lib/names.ts
+	var CONDITION = /^(?:(?:group|peer)-)?part-(?:can-hover|not-disabled)(?:\/|$)/;
 	// src/lib/cx.ts
-	var merge = extendTailwindMerge({ extend: {
-		theme: {
-			text: [
-				"in-tiny",
-				"in-small",
-				"in-text",
-				"in-strong",
-				"in-prose-in",
-				"in-prose",
-				"in-prose-2",
-				"in-prose-1"
-			],
-			font: [
-				"in-face",
-				"in-read",
-				"in-mono"
-			],
-			spacing: [
-				"in-0.5",
-				"in-1",
-				"in-1.5",
-				"in-2",
-				"in-3",
-				"in-4",
-				"in-5",
-				"in-6",
-				"in-8",
-				"in-12",
-				"in-16",
-				"in-control",
-				"in-control-sm",
-				"in-control-xs",
-				"in-header-height",
-				"in-bar-height",
-				"in-sidebar",
-				"in-rail",
-				"in-aside",
-				"in-mark",
-				"in-lift"
-			],
-			container: ["in-measure"],
-			radius: [
-				"in-sm",
-				"in-md",
-				"in-lg",
-				"in-2xl",
-				"in-full"
-			],
-			shadow: [
-				"in-raise",
-				"in-lift",
-				"in-sink",
-				"in-md",
-				"in-lg"
-			],
-			ease: ["in-slide"]
+	var merge = extendTailwindMerge({
+		experimentalParseClassName({ className, parseClassName }) {
+			const parsed = parseClassName(className);
+			return {
+				...parsed,
+				modifiers: parsed.modifiers.filter((m) => !CONDITION.test(m)).map((m) => m.replace(/^((?:group|peer)-)?part-/, "$1"))
+			};
 		},
-		classGroups: { duration: [{ duration: ["in-fast", "in-slide"] }] }
-	} });
+		extend: {
+			theme: {
+				text: [
+					"in-tiny",
+					"in-small",
+					"in-text",
+					"in-strong",
+					"in-prose-in",
+					"in-prose",
+					"in-prose-2",
+					"in-prose-1"
+				],
+				font: [
+					"in-face",
+					"in-read",
+					"in-mono"
+				],
+				spacing: [
+					"in-0.5",
+					"in-1",
+					"in-1.5",
+					"in-2",
+					"in-3",
+					"in-4",
+					"in-5",
+					"in-6",
+					"in-8",
+					"in-12",
+					"in-16",
+					"in-control",
+					"in-control-sm",
+					"in-control-xs",
+					"in-header-height",
+					"in-bar-height",
+					"in-sidebar",
+					"in-rail",
+					"in-aside",
+					"in-mark",
+					"in-lift"
+				],
+				container: ["in-measure"],
+				radius: [
+					"in-sm",
+					"in-md",
+					"in-lg",
+					"in-2xl",
+					"in-full"
+				],
+				shadow: [
+					"in-raise",
+					"in-lift",
+					"in-sink",
+					"in-md",
+					"in-lg"
+				],
+				ease: ["in-slide"]
+			},
+			classGroups: { duration: [{ duration: ["in-fast", "in-slide"] }] }
+		}
+	});
 	/** Joins the names of classes, and leaves out what is not there. Of two Tailwind classes that say the same, the last one stays. So put the class that an app gives at the end. */
 	function cx(...names) {
 		return merge(clsx(names));
@@ -4184,11 +4195,11 @@
 		});
 	}
 	// src/ui/button.tsx
-	var BUTTON = "in-btn inline-flex items-center justify-center whitespace-nowrap rounded-in-md border font-medium shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] hover:not-disabled:shadow-in-lift hover:not-disabled:transform-[translateY(calc(-1*var(--lift)))] active:not-disabled:[box-shadow:none] active:not-disabled:transform-[translateY(var(--lift))] disabled:cursor-default disabled:opacity-50 disabled:[box-shadow:none] aria-pressed:border-in-active aria-pressed:text-in-active-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--active)]";
+	var BUTTON = "in-btn inline-flex items-center justify-center whitespace-nowrap rounded-in-md border font-medium shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] part-can-hover:part-not-disabled:part-hover:shadow-in-lift part-can-hover:part-not-disabled:part-hover:transform-[translateY(calc(-1*var(--lift)))] part-not-disabled:part-active:[box-shadow:none] part-not-disabled:part-active:transform-[translateY(var(--lift))] part-disabled:cursor-default part-disabled:opacity-50 part-disabled:[box-shadow:none] part-aria-pressed:border-in-active part-aria-pressed:text-in-active-ink part-aria-pressed:shadow-[inset_0_0_0_1px_var(--active)]";
 	var VARIANTS = {
-		default: "border-transparent bg-in-press text-in-press-ink [&:hover:not(:disabled)]:bg-in-press-over",
-		outline: "border-in-raised-edge bg-in-raised [&:hover:not(:disabled)]:bg-in-raised-over",
-		ghost: "in-btn-ghost border-[color:light-dark(var(--line),transparent)] bg-in-hover [&:hover:not(:disabled)]:bg-in-fill"
+		default: "border-transparent bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over",
+		outline: "border-in-raised-edge bg-in-raised part-not-disabled:part-hover:bg-in-raised-over",
+		ghost: "in-btn-ghost border-[color:light-dark(var(--line),transparent)] bg-in-hover part-not-disabled:part-hover:bg-in-fill"
 	};
 	var SIZES = {
 		md: "h-in-control gap-in-2 px-[calc(var(--unit)*3.5)] text-in-text",
@@ -4224,7 +4235,7 @@
 		return /* @__PURE__ */ jsx(Press, {
 			...rest,
 			"data-slot": "in-textbtn",
-			className: cx("in-textbtn text-in-small text-in-ink-soft underline underline-offset-3 [&:hover]:text-in-ink [&:hover]:decoration-2 disabled:cursor-default disabled:opacity-50", className)
+			className: cx("in-textbtn text-in-small text-in-ink-soft underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2 part-disabled:cursor-default part-disabled:opacity-50", className)
 		});
 	}
 	function IconButton({ label, icon, className, ...rest }) {
@@ -4233,7 +4244,7 @@
 			"data-slot": "in-iconbtn",
 			"aria-label": label,
 			title: label,
-			className: cx("in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] [&:hover:not(:active)]:bg-in-fill active:bg-in-lit-over", className),
+			className: cx("in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-fill part-active:bg-in-lit-over", className),
 			children: /* @__PURE__ */ jsx(Icon, { name: icon })
 		});
 	}

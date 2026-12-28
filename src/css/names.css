@@ -23,3 +23,18 @@
   --transition-duration-in-fast: var(--duration-fast); --transition-duration-in-slide: var(--duration-slide);
   --ease-in-slide: var(--ease-slide);
 }
+
+/* The states of a part: the word of Tailwind with `part-` in front, as in part-hover:bg-in-fill.
+   A state weighs a little more than a class without one, by `:not(part)`, an element that does not exist, and less than a state of Tailwind. So hover:bg-red-600 of an app wins from it, and bg-red-500 is only for rest, wherever the CSS of the app comes.
+   cx reads both as the same state, see src/lib/names.ts, so for a new state a line here is enough. Of two that meet, the later line wins: what your hand does wins from what the thing is.
+   part-hover is every :hover, also after a tap on a touch screen, where `hover:` asks for a pointer. Below a parent with `group` or beside a `peer` they are group-part-hover and peer-part-hover. */
+/* Conditions. They weigh nothing, and only narrow a state that stands behind them. */
+@custom-variant part-can-hover (@media (hover: hover));
+@custom-variant part-not-disabled (&:where(:not(:disabled)));
+/* What the thing is */
+@custom-variant part-disabled (&:not(part):where(:disabled));
+@custom-variant part-aria-pressed (&:not(part):where([aria-pressed="true"]));
+/* What your hand does */
+@custom-variant part-hover (&:not(part):where(:hover));
+@custom-variant part-focus-visible (&:not(part):where(:focus-visible));
+@custom-variant part-active (&:not(part):where(:active));

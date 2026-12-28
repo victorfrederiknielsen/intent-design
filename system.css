@@ -352,60 +352,60 @@
     --tw-ease: ease;
     transition-timing-function: ease;
   }
+  .part-disabled\:cursor-default:not(part):where(:disabled) {
+    cursor: default;
+  }
+  .part-disabled\:opacity-50:not(part):where(:disabled) {
+    opacity: 50%;
+  }
+  .part-disabled\:\[box-shadow\:none\]:not(part):where(:disabled) {
+    box-shadow: none;
+  }
+  .part-aria-pressed\:border-in-active:not(part):where([aria-pressed="true"]) {
+    border-color: var(--active);
+  }
+  .part-aria-pressed\:text-in-active-ink:not(part):where([aria-pressed="true"]) {
+    color: var(--active-ink);
+  }
+  .part-aria-pressed\:shadow-\[inset_0_0_0_1px_var\(--active\)\]:not(part):where([aria-pressed="true"]) {
+    --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--active));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .part-hover\:bg-in-fill:not(part):where(:hover) {
+    background-color: var(--fill);
+  }
+  .part-hover\:text-in-ink:not(part):where(:hover) {
+    color: var(--ink);
+  }
+  .part-hover\:decoration-2:not(part):where(:hover) {
+    text-decoration-thickness: 2px;
+  }
+  .part-not-disabled\:part-hover\:bg-in-fill:where(:not(:disabled)):not(part):where(:hover) {
+    background-color: var(--fill);
+  }
+  .part-not-disabled\:part-hover\:bg-in-press-over:where(:not(:disabled)):not(part):where(:hover) {
+    background-color: var(--press-over);
+  }
+  .part-not-disabled\:part-hover\:bg-in-raised-over:where(:not(:disabled)):not(part):where(:hover) {
+    background-color: var(--raised-over);
+  }
   @media (hover: hover) {
-    .hover\:not-disabled\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:hover:not(:disabled) {
+    .part-can-hover\:part-not-disabled\:part-hover\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:where(:not(:disabled)):not(part):where(:hover) {
       transform: translateY(calc(-1 * var(--lift)));
     }
-    .hover\:not-disabled\:shadow-in-lift:hover:not(:disabled) {
+    .part-can-hover\:part-not-disabled\:part-hover\:shadow-in-lift:where(:not(:disabled)):not(part):where(:hover) {
       --tw-shadow: var(--shadow-lifted);
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
   }
-  .active\:bg-in-lit-over:active {
+  .part-active\:bg-in-lit-over:not(part):where(:active) {
     background-color: var(--lit-over);
   }
-  .active\:not-disabled\:transform-\[translateY\(var\(--lift\)\)\]:active:not(:disabled) {
+  .part-not-disabled\:part-active\:transform-\[translateY\(var\(--lift\)\)\]:where(:not(:disabled)):not(part):where(:active) {
     transform: translateY(var(--lift));
   }
-  .active\:not-disabled\:\[box-shadow\:none\]:active:not(:disabled) {
+  .part-not-disabled\:part-active\:\[box-shadow\:none\]:where(:not(:disabled)):not(part):where(:active) {
     box-shadow: none;
-  }
-  .disabled\:cursor-default:disabled {
-    cursor: default;
-  }
-  .disabled\:opacity-50:disabled {
-    opacity: 50%;
-  }
-  .disabled\:\[box-shadow\:none\]:disabled {
-    box-shadow: none;
-  }
-  .aria-pressed\:border-in-active[aria-pressed="true"] {
-    border-color: var(--active);
-  }
-  .aria-pressed\:text-in-active-ink[aria-pressed="true"] {
-    color: var(--active-ink);
-  }
-  .aria-pressed\:shadow-\[inset_0_0_0_1px_var\(--active\)\][aria-pressed="true"] {
-    --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--active));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .\[\&\:hover\]\:text-in-ink:hover {
-    color: var(--ink);
-  }
-  .\[\&\:hover\]\:decoration-2:hover {
-    text-decoration-thickness: 2px;
-  }
-  .\[\&\:hover\:not\(\:active\)\]\:bg-in-fill:hover:not(:active) {
-    background-color: var(--fill);
-  }
-  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-fill:hover:not(:disabled) {
-    background-color: var(--fill);
-  }
-  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-press-over:hover:not(:disabled) {
-    background-color: var(--press-over);
-  }
-  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-raised-over:hover:not(:disabled) {
-    background-color: var(--raised-over);
   }
 }
 @property --tw-rotate-x {

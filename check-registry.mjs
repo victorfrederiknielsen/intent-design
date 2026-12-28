@@ -31,6 +31,8 @@ for (const [k, v] of Object.entries(named)) {
   if (!files.get('names.css').includes(`--${k}: ${v};`)) bad.push(`--${k} is not in names.css`);
   if (!theme.includes(`${v.slice(4, -1)}:`)) bad.push(`--${k} is ${v}, and theme.css has no such value`);
 }
+const states = files.get('names.css').match(/^@custom-variant [^;]+(?=;)/gm) || [];
+if (!states.length || JSON.stringify(Object.keys(system.css || {})) !== JSON.stringify(states)) bad.push('the states of a part, such as part-hover, do not come along, or not in their order');
 for (const d of ['clsx', 'tailwind-merge']) if (!system.dependencies?.some((x) => x.startsWith(`${d}@`))) bad.push(`${d} does not come along`);
 if (!/^\/\*[\s\S]*?\*\/\s*@layer properties, theme, base, components, utilities;/.test(theme)) bad.push('theme.css does not say the order of the layers first');
 let parts = 0;

@@ -30,6 +30,14 @@ const pairs = { text: ['text', 'lg'], font: ['font', 'mono'], spacing: ['p', '4'
 for (const [space, name] of names) { const [use, theirs] = pairs[space], a = `${use}-${name}`, b = `${use}-${theirs}`; is(`${b} wins from ${a}`, cx(a, b), b); is(`${a} wins from ${b}`, cx(b, a), a); }
 is('A colour drops no size, and no shadow', [text.every((s) => colour.every((c) => cx(`text-${s}`, `text-${c}`) === `text-${s} text-${c}`)), cx('shadow-in-raise bg-in-fill font-medium font-in-mono')], [true, 'shadow-in-raise bg-in-fill font-medium font-in-mono']);
 is('A class for one state drops none for another', cx('bg-in-fill hover:bg-in-hover', 'bg-red-500'), 'hover:bg-in-hover bg-red-500');
+// The states of a part, and what narrows them. Each of an app takes the place of the same one of the part, whatever narrowed that.
+const variants = [...plain(read('src/css/names.css')).matchAll(/@custom-variant (part-([\w-]+)) /g)].map((m) => [m[1], m[2]]), narrow = ['part-can-hover', 'part-not-disabled'], states = variants.filter(([v]) => !narrow.includes(v)), order = [...narrow, 'part-disabled', 'part-aria-pressed', 'part-hover', 'part-focus-visible', 'part-active'];
+is('The states of a part, the later one wins', variants.map(([v]) => v).filter((v) => order.includes(v)), order);
+for (const [part, state] of states) {
+  for (const own of [part, `part-not-disabled:${part}`, `part-can-hover:part-not-disabled:${part}`]) is(`${state}: of an app wins from ${own}:`, cx(`bg-in-press ${own}:bg-in-fill`, `${state}:bg-red-500`), `bg-in-press ${state}:bg-red-500`);
+  for (const of of ['group', 'peer']) for (const name of ['', '/row']) is(`${of}-${state}${name}: of an app wins`, cx(`${of}-${part}${name}:bg-in-fill`, `${of}-${state}${name}:bg-red-500`), `${of}-${state}${name}:bg-red-500`);
+  is(`${part}: stays beside a class without a state, and one for something else`, cx(`${part}:bg-in-fill`, `bg-red-500 ${state}:text-red-500 md:${state}:bg-red-500`), `${part}:bg-in-fill bg-red-500 ${state}:text-red-500 md:${state}:bg-red-500`);
+}
 is('The names of a part stay, and what is not there goes', cx('in-row', 'in-row-status', false, null, undefined, 'is-small', { 'is-on': true, 'is-off': false }, ['in-row']), 'in-row in-row-status is-small is-on in-row');
 
 /* ---- Each name gives a class with the value of the theme in it */
@@ -37,6 +45,12 @@ const USE = { color: 'bg', text: 'text', font: 'font', spacing: 'p', container: 
 const each = await compile(`${read('src/css/tailwind.css').replace(/@source[^;]*;/, '')}\n${names.map(([s, name]) => `@source inline("${USE[s]}-${name}");`).join('\n')}`), gives = new Map();
 each.walkRules((r) => gives.set(r.selector.replaceAll('\\', '').slice(1), r.toString().replaceAll('\\', '')));
 is('A name without its value', names.filter(([s, name, v]) => !gives.get(`${USE[s]}-${name}`)?.includes(`var(--${v})`)).map((x) => x.join(' ')), []);
+
+/* ---- A state of a part weighs more than a class without one, by an element, and less than a state of Tailwind. So it does not matter where the CSS of an app comes */
+const weighs = await compile(`${read('src/css/tailwind.css').replace(/@source[^;]*;/, '')}\n${variants.flatMap(([v]) => [v, ...narrow.includes(v) ? [] : [`group-${v}`, `peer-${v}`]]).map((v) => `@source inline("${v}:bg-in-fill");`).join('\n')}`), light = [];
+weighs.walkRules((r) => { if (/part-/.test(r.selector)) light.push([r.selector, r.selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '').replace(/\.(?:\\.|[\w-])+/, '').replace(/:is\(|[\s~*)]/g, '')]); });
+is('A state that weighs too much or too little', light.filter(([s, left]) => left !== (narrow.some((v) => s.includes(`.${v}\\:`)) ? '' : ':not(part')), []); is('Each state gives a class', light.length, variants.length + 2 * states.length);
+const HEAVY = new RegExp(`^(?:(?:group|peer)-)?(?:${states.map(([, s]) => s).join('|')}|focus|not-disabled|enabled)(?:/|$)|^\\[&:(?:hover|active|focus|disabled|not\\()`);
 
 /* ---- The classes in the parts */
 const have = known(await compile(read('src/css/tailwind.css'))), files = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.tsx'));
@@ -49,6 +63,7 @@ for (const f of files) {
     // One of our names behind a utility, or a value between brackets: that is a class, and nothing else looks like it.
     for (const c of word.split(/\s+/)) {
       if (/^(?:\S+:)?-?[a-z]+(?:-[a-z]+)*-in-[\w.-]*$/.test(c) || /^\S*[-:]\[[^\]\s]+\]\S*$|^\[[^\]\s]*:[^\]\s]*\]\S*$/.test(c)) { classes++; if (!have.has(c)) bad.push(`${f}: Tailwind makes nothing of ${c}. Is it whole, and is the name in names.css?`); }
+      if (have.has(c) && c.split(/:(?![^[]*\])/).slice(0, -1).some((v) => HEAVY.test(v))) bad.push(`${f}: ${c} wins from the state that an app gives. Write it with part- in front, see names.css`);
       if (inside && have.has(c)) drawn.push(c);
     }
     for (const k in x) if (k !== 'parent' && !(x.type === 'JSXElement' && k === 'openingElement')) walk(x[k], inside && !/^(JSXElement|BinaryExpression)$/.test(x.type));

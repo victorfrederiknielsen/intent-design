@@ -332,6 +332,41 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('With an address they are links', await p.$$eval('#t > div > *', (l) => l.map((e) => [e.tagName, e.getAttribute('type'), e.dataset.slot ?? null].join())), ['BUTTON,button,in-btn', 'SPAN,,in-badge', 'A,,in-iconbtn', 'A,,in-textbtn', 'SPAN,,']);
       is('What looks as a small Button is as high as one', await p.$eval('#t > div > :last-child', (e) => e.offsetHeight), 32);
     },
+    async () => {
+      // What an app says of a state wins from what the part says of it, under a real pointer and keys. In each way that the CSS gets there, and also where nobody merged the classes.
+      const RED = 'rgb(255, 0, 0)', BLUE = 'rgb(0, 0, 255)', B = `Intent.Button, {`, I = `Intent.IconButton, { icon: 'copy', label: 'i',`, T = `Intent.TextButton, {`, ON = ` 'aria-pressed': true,`, OFF = ` disabled: true,`;
+      const cases = [
+        ...['default', 'outline', 'ghost'].flatMap((v) => [[`${B} variant: '${v}',`, 'bg-[#00f] hover:bg-[#f00]', 'hover', 'backgroundColor', RED], [`${B} variant: '${v}',`, 'active:bg-[#f00]', 'press', 'backgroundColor', RED]]),
+        [B, 'hover:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [B, 'hover:transform-[translateX(9px)]', 'hover', 'transform', 'matrix(1, 0, 0, 1, 9, 0)'], [B, 'active:shadow-[0_0_0_9px_#f00]', 'press', 'boxShadow', '9px'], [B, 'active:transform-[translateX(9px)]', 'press', 'transform', 'matrix(1, 0, 0, 1, 9, 0)'],
+        [I, 'hover:bg-[#f00]', 'hover', 'backgroundColor', RED], [I, 'active:bg-[#f00]', 'press', 'backgroundColor', RED], [T, 'hover:text-[#f00]', 'hover', 'color', RED], [T, 'hover:decoration-[7px]', 'hover', 'textDecorationThickness', '7px'],
+        ...[B, I, T].map((x) => [x, 'focus-visible:outline-[#f00]', 'focus', 'outlineColor', RED]),
+        [B + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'], [B + OFF, 'disabled:cursor-wait', 'hover', 'cursor', 'wait'], [B + OFF, 'disabled:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [T + OFF, 'disabled:opacity-90', 'hover', 'opacity', '0.9'],
+        [B + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED], [B + ON, 'aria-pressed:border-[#f00]', 'rest', 'borderTopColor', RED], [B + ON, 'aria-pressed:text-[#f00]', 'rest', 'color', RED], [B + ON, 'aria-pressed:shadow-[0_0_0_9px_#f00]', 'hover', 'boxShadow', '9px'], [I + ON, 'aria-pressed:bg-[#f00]', 'hover', 'backgroundColor', RED],
+      ];
+      const plain = 'bg-[#00f]', [postcss, tailwind] = (await Promise.all([import('postcss'), import('@tailwindcss/postcss')])).map((m) => m.default), src = path.join(__dirname, 'src');
+      const make = async (more) => (await postcss([tailwind({ base: src, optimize: false })]).process(`@layer properties, theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities) source(none);\n${more}\n@source inline("${[...new Set([plain, ...cases.flatMap((c) => c[1].split(' '))])].join(' ')}");`, { from: path.join(src, 'css/app.css') })).css;
+      const system = fs.readFileSync(path.join(__dirname, 'system.css'), 'utf8'), own = await make(''), whole = await make(`@import './names.css';\n@source '../ui/*.tsx';`), rest = postcss.parse(system); rest.nodes = rest.nodes.filter((r) => !(r.nodes && r.name === 'layer' && r.params === 'utilities'));
+      const draw = `h('div', { style: { padding: 40, display: 'grid', gap: 20, justifyItems: 'start' } }, ${[...cases, [B, plain]].map(([x, c]) => `h(${x} className: '${c}' }, 'word')`).join()}, ${cases.map(([x, c]) => `h(${x} 'data-more': '${c}' }, 'word')`).join()})`;
+      for (const [way, css] of [['system.css, then the app', [system, own]], ['the app, then system.css', [own, system]], ['built from the source with the app', [rest.toString(), whole]]]) {
+        const p = await open(draw, 1200, null, { viewport: { width: 1200, height: 3600 } });
+        // The classes in data-more get there without cx, so only their weight and order count.
+        await p.evaluate((l) => { for (const e of document.querySelectorAll('link[rel=stylesheet][href*="system.css"]')) e.disabled = true; for (const c of [...l, '* { transition: none !important; }']) document.head.appendChild(document.createElement('style')).textContent = c; for (const e of document.querySelectorAll('[data-more]')) e.className += ' ' + e.dataset.more; }, css);
+        const all = await p.$$('#t > div > *'); is(`${way}: every one is drawn`, all.length, 2 * cases.length + 1);
+        for (const [i, e] of all.entries()) {
+          if (i === cases.length) { const before = await p.look(e); await e.hover(); is(`${way}: a class without a state is for rest, and the hover of the part comes over it`, [before, await p.look(e)], [BLUE, await p.token('press-over')]); continue; }
+          const [x, c, state, css, want] = cases[i % (cases.length + 1)], box = await e.boundingBox();
+          if (state === 'focus') { await e.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); } else if (state !== 'rest') await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          if (state === 'press') await p.mouse.down();
+          const got = await p.look(e, css); is(`${way}${i > cases.length ? ', not merged' : ''}: ${x.replace('{', '')} ${c}, ${state}`, want === '9px' ? got.includes(want) && got.includes(RED) : got, want === '9px' ? true : want);
+          if (state === 'press') await p.mouse.up(); await p.mouse.move(0, 0);
+        }
+        await p.context().close();
+      }
+      // A tap leaves the hover on a phone. The part shows it. The hover: of an app does not, so there its class for rest stays.
+      const t = await open(`h('div', { style: { padding: 40, display: 'grid', gap: 20 } }, h(Intent.Button, null, 'a'), h(Intent.Button, { className: 'bg-[#00f] hover:bg-[#f00]' }, 'b'), h(Intent.IconButton, { icon: 'copy', label: 'c' }), h(Intent.TextButton, null, 'd'))`, 390, null, { hasTouch: true, isMobile: true });
+      await t.addStyleTag({ content: own }); await t.addStyleTag({ content: '* { transition: none !important; }' }); const after = []; for (const [i, e] of (await t.$$('#t button')).entries()) { await e.tap(); await t.waitForFunction((x) => !x.matches(':active'), e); after.push(await e.evaluate((x) => x.matches(':hover')), await t.look(e, i === 3 ? 'color' : 'backgroundColor'), await t.look(e, 'transform')); }
+      is('After a tap on a phone', after, [true, await t.token('press-over'), 'none', true, BLUE, 'none', true, await t.token('fill'), 'none', true, await t.token('ink'), 'none']);
+    },
     async () => { const p = await open(`h(Intent.Decision, { open: true, title: 'Names or a count?', suggestion: 'Only a count', why: 'Personal data' })`); is('Decision shows what the agent would choose', await p.innerText('.in-decision-suggestion'), 'The agent would choose: Only a count'); },
     async () => {
       const p = await (await browser.newContext()).newPage(); await p.goto(url + '#themes'); await p.click('.s-theme:has-text("Butter")'); const css = await p.innerText('pre');
