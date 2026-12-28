@@ -1,6 +1,5 @@
 /* The Intent system. Nothing here is a fixed colour or size: a theme gives a few values, the rest is a relation.
    The relations are written in theme.js; check.mjs tests that this block matches it, and that every theme can be read. */
-@import url('fonts/fonts.css');
 
 /* The default theme. Any element with data-scope can carry another one. */
 :root {

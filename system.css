@@ -1,8 +1,8 @@
 /* Built from src/ with `npm run build`. Do not change it here. */
 @layer properties, theme, base, components, utilities;
+@import url('fonts/fonts.css');
 /* The Intent system. Nothing here is a fixed colour or size: a theme gives a few values, the rest is a relation.
    The relations are written in theme.js; check.mjs tests that this block matches it, and that every theme can be read. */
-@import url('fonts/fonts.css');
 
 /* The default theme. Any element with data-scope can carry another one. */
 :root {
@@ -1505,7 +1505,7 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
 @media (max-width: 767px) { .in-work.is-whole .in-work-main { display: flex; flex-direction: column; min-height: 100%; } }
 @media (max-width: 767px) { .in-work.is-whole :is(.in-frame, .in-canvas) { flex: 1; height: auto; min-height: 60vh; } }
 
-/* Small helpers for the page of an app that takes system.css whole. No part writes them, so they are not in the registry. */
+/* Small helpers for the page of an app that takes system.css or app.css whole. No part writes them, so they are not in the registry. */
 .in-marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .in-mark-line { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--small); overflow-wrap: anywhere; } .in-mark-line > .in-icon { flex: none; align-self: center; } .in-mark-line .in-row-meta { min-width: 0; }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); white-space: nowrap; }

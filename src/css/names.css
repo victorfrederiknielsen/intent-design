@@ -31,7 +31,7 @@
 }
 
 /* The states of a part: the word of Tailwind with `part-` in front, as in part-hover:bg-in-fill.
-   A state weighs a little more than a class without one, by `:not(part)`, an element that does not exist, and less than a state of Tailwind. So hover:bg-red-600 of an app wins from it, and bg-red-500 is only for rest, wherever the CSS of the app comes.
+   A state weighs a little more than a class without one, by `:not(part)`, an element that does not exist, and less than a state of Tailwind. So hover:bg-red-600 of an app wins from it, and bg-red-500 is only for rest.
    cx reads both as the same state, see src/lib/names.ts, so for a new state a line here is enough. Of two that meet, the later line wins: what your hand does wins from what the thing is.
    All that the parts are known to need is here from the start: an app that installed before gets a new line at the end, and there it would win from what your hand does.
    part-hover is every :hover, also after a tap on a touch screen, where `hover:` asks for a pointer. Below a parent with `group/row` or beside a `peer/row` they are group-part-hover/row and peer-part-hover/row, always with a name, as a `group` of the app has none. For what is inside it is has-part-checked. */

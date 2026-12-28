@@ -51,20 +51,36 @@ Add this repository as a submodule, so the app stays on a version until you move
 git submodule add https://github.com/victorfrederiknielsen/intent-design.git design
 ```
 
-Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it. Keep its `color-scheme` line: raised parts use it to know a dark theme.
-
-Load `system.css` before the CSS of your app:
+Then load `system.css`, React 18, and `components.js`, which gives you `window.Intent`. Your app needs no build step and no Tailwind for that: `system.css` holds the classes that the parts use, and only those. A theme is a handful of CSS variables; make one on the Themes page and copy it to after our CSS. Keep its `color-scheme` line: raised parts use it to know a dark theme.
 
 ```html
 <link rel="stylesheet" href="design/system.css"><link rel="stylesheet" href="app.css">
 ```
 
-If your app has Tailwind, its classes and those of the parts are in the same layer, and there the later file wins. With `system.css` last, a class such as `max-sm:bg-red-500`, `dark:bg-red-500` or `border-t-4` does nothing on a `Button`.
-
-If your app has a layer of its own that must lose, such as a reset, write the whole order before `system.css`, with your layer first. A layer that is named later wins from all of these.
+If your app has a layer of its own that must lose, such as a reset, write the whole order before our CSS, with your layer first. A layer that is named later wins from all of these.
 
 ```css
 @layer reset, properties, theme, base, components, utilities;
+```
+
+### If your app has Tailwind
+
+Do not load `system.css`. Import `app.css` in the CSS file where you import Tailwind, 4.3 or newer and without a prefix, whether you load `components.js` or build the parts from the source:
+
+```css
+@import "tailwindcss";
+@import "../design/src/css/app.css";
+```
+
+It is the same CSS without the ready-made classes. Your Tailwind makes those too, and puts them in order with yours. Two files with classes have no such order: a `flex` of yours would undo the `max-md:hidden` of a part.
+
+Without preflight, start with the order of the layers, or our `base` wins from every class:
+
+```css
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../design/src/css/app.css";
 ```
 
 A state in the class that you give wins from the one of the part. So `hover:bg-red-600` changes the ground of a `Button` under the pointer, and `hover:transform-none` keeps it from rising.
@@ -98,7 +114,7 @@ resolve: {
 }
 ```
 
-Load `design/system.css` with it, which has the classes of the parts. Here too it comes before the CSS of your app: import it first.
+For the CSS, import `design/src/css/app.css` [in your Tailwind](#if-your-app-has-tailwind), or `design/system.css` if your app has none.
 
 ### What is in it
 
@@ -109,12 +125,13 @@ Load `design/system.css` with it, which has the classes of the parts. Here too i
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
 | `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
 | `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme and the states of a part, and the same for `tailwind-merge` |
+| `src/css/app.css` | The same for an app with Tailwind, without the classes. Built too, so do not change it by hand |
 | `src/css/tailwind.css` | What Tailwind reads to make the classes in `system.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
 | `registry.mjs` | Writes what the shadcn command copies, from `src/`. The guide is published with it, under `r/` |
 | `src/css/alone.css` | Only for installed parts: what they put back when a page styles every button itself |
-| `build.mjs`, `vite.config.mts` | How `components.js` and `system.css` are built |
+| `build.mjs`, `vite.config.mts` | How `components.js`, `system.css` and `src/css/app.css` are built |
 | `check.mjs`, `check-registry.mjs`, `check-classes.mjs`, `check-parts.cjs`, `check-pages.cjs`, `check-keys.cjs` | The checks |
 | `check-pictures.mjs` | Compares two versions of the guide, by picture and by computed style. Not a part of `npm run check` |
 | `site.js`, `site.css`, `index.html` | The guide itself. An app does not need them |
@@ -149,7 +166,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
-- Change a part in `src/`, then run `npm run build` and commit `components.js` and `system.css` with it. The check fails when they differ.
+- Change a part in `src/`, then run `npm run build` and commit `components.js`, `system.css` and `src/css/app.css` with it. The check fails when they differ.
 - A part is a file in `src/ui`, with types for what it takes. Its look is in Tailwind classes. Only what a class cannot do is in a CSS file beside it. The parts that are not converted yet have all of it there. CSS that more than one part needs goes in `src/css/shared.css`.
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps, with and without preflight, and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network. With `-- --copy` it needs only npm, and copies the files without the shadcn command.
 - After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
@@ -183,9 +200,9 @@ The check fails on every other size, such as `p-3`, `text-sm` or `p-[7px]`, and 
 
 ### Which CSS wins
 
-The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
+The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css`, `app.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
 
-Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep for its classes: the Tailwind of the app makes them all, and puts them in order itself. A part that still has plain CSS can depend on the order of the files there too, as that CSS stands in no layer.
+Within one layer, of two classes that weigh the same, the later one wins. One Tailwind puts all its classes in order, so an app has one file with classes: `system.css`, or what its own Tailwind makes of the parts and the app together. A part that still has plain CSS can depend on the order of the files in an installed copy, as that CSS stands in no layer.
 
 | Where | What |
 | --- | --- |
