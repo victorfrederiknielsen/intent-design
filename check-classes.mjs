@@ -22,7 +22,7 @@ is('A name for a value that is not in the theme', names.filter(([, , v]) => !val
 // What the relations are made of, and what a shadow is made of, is for no class.
 const INSIDE = 'ratio unit corner shadow-glint shadow-well shadow-well-over'.split(' ');
 // Only the CSS that is not in classes yet has these sizes. A part in classes takes the nearest one with a name, and the value goes when the last CSS with it does.
-const OLD = 'strong space-1.5 space-5 space-16 radius-lg radius-2xl'.split(' ');
+const OLD = 'strong space-1.5 space-5 space-16 radius-lg'.split(' ');
 // Each is the measure of one thing, and no step of a scale. In a class it is a measure of its own: w-[var(--sidebar)], with the reason.
 const OWN = 'header-height bar-height sidebar rail aside measure mark lift'.split(' ');
 is('A value of the theme without a name in names.css', [...values].filter((v) => ![...INSIDE, ...OLD, ...OWN].includes(v) && !names.some((x) => x[2] === v)), []);

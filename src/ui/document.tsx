@@ -33,7 +33,21 @@ export type DocumentProps = {
   keep?: boolean;
   /** Puts you in the words at once. */
   begin?: boolean;
+  className?: string;
 };
+
+// The words stand in the middle, with room under the last line to go on. The column is as wide as Markdown has it.
+// own measure max-w-[calc(var(--prose)*35)]: how long a line may be to write and read well, with room for the handles beside it.
+const WORDS = 'in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*35)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4';
+// own measure w-[calc(var(--unit)*5)]: a little less than the margin it stands in, so that its ground does not touch the words.
+const HANDLE = 'h-in-6 w-[calc(var(--unit)*5)] cursor-grab touch-none text-in-ink-faint part-hover:text-in-ink';
+const BAR = 'in-doc-bar fixed z-11 flex w-max cursor-default items-center gap-in-0.5 rounded-in-md border border-in-raised-edge bg-in-raised p-in-1 shadow-in-md';
+const MARKED = 'part-aria-pressed:bg-in-fill part-aria-pressed:text-in-active-ink';
+// own measure w-[calc(var(--unit)*64)]: most of an address can be read in it.
+// own measure max-w-[60vw]: a share of the screen, so that its button also fits on a phone.
+const ADDRESS = 'w-[calc(var(--unit)*64)] max-w-[60vw] border-0 bg-transparent px-in-2 py-0 outline-none placeholder:text-in-ink-faint placeholder:opacity-100';
+// own measure w-[calc(var(--unit)*56)]: the longest name with its icon, and it still fits beside the words on a phone.
+const SLASH = 'in-doc-slash fixed z-11 w-[calc(var(--unit)*56)] cursor-default';
 
 const TURNS: readonly (readonly [Turn, string, IconName, string?])[] = [['p', 'Text', 'type'], ['h2', 'Large title', 'heading', 'heading 1'], ['h3', 'Title', 'heading', 'heading 2'], ['h4', 'Small title', 'heading', 'heading 3'], ['ul', 'List', 'list', 'bullets'], ['ol', 'Numbered list', 'list-ordered', '1.'], ['blockquote', 'Quote', 'text-quote', '>'], ['pre', 'Code', 'code', '```'], ['table', 'Table', 'table', 'rows columns'], ['hr', 'Line', 'minus', 'divider ---']];
 /** The last one is its key. */
@@ -53,7 +67,7 @@ const EMPTY = createElement('p', null, createElement('br'));
 /** React draws the words once and then leaves them to you. */
 const Sheet = memo(function Sheet({ at, blocks }: { at: Ref<HTMLDivElement>; blocks: readonly DocumentBlock[] }) {
   // registry: .in-doc-md :where(s)
-  return <div ref={at} data-slot="in-doc-md" className={cx(MD, 'in-doc-md')}>{blocks.length ? blocks.map((b) => b.view) : EMPTY}</div>;
+  return <div ref={at} data-slot="in-doc-md" className={cx(MD, 'in-doc-md max-w-none outline-none')}>{blocks.length ? blocks.map((b) => b.view) : EMPTY}</div>;
 }, () => true);
 
 /** Words that you read and write in the same place: what you type looks at once as it will be read, and nothing moves because you began. */
@@ -246,7 +260,7 @@ export function Document(p: DocumentProps) {
   function down(x: Press) {
     const root = sheet.current!, to = x.target as Element;
     press.current = root.contains(to);
-    if (!live || x.button || to.closest('.in-doc-grip, .in-menu')) return;
+    if (!live || x.button || to.closest('[data-slot=in-doc-grip], [data-slot=in-menu]')) return;
     // Under the last line you go on writing.
     let end = root.lastElementChild as HTMLElement;
     if (press.current || x.clientY < end.getBoundingClientRect().bottom) return;
@@ -257,7 +271,7 @@ export function Document(p: DocumentProps) {
 
   // ---- a part as a whole
   function over(x: Press) {
-    if (!live || drop !== null || x.pointerType === 'touch' || (x.target as Element).closest('.in-doc-grip')) return;
+    if (!live || drop !== null || x.pointerType === 'touch' || (x.target as Element).closest('[data-slot=in-doc-grip]')) return;
     const n = kids(sheet.current!).find((n) => { const b = n.getBoundingClientRect(); return x.clientY >= b.top - 6 && x.clientY <= b.bottom + 6; });
     if (n && (!grip || grip.n !== n || grip.y !== n.offsetTop)) setGrip({ n, y: n.offsetTop, tall: n.localName === 'hr' ? 0 : Math.min(n.offsetHeight, parseFloat(getComputedStyle(n).lineHeight) || 24) });
   }
@@ -295,18 +309,20 @@ export function Document(p: DocumentProps) {
   const hold = (x: MouseEvent) => x.preventDefault(), quiet = (x: { stopPropagation: () => void }) => x.stopPropagation(), wide = bar || slash ? window.innerWidth : 0;
   // The bar stays over the words, and off what is beside them.
   let side = bar && box.current ? Math.max(0, (box.current.parentNode as Element).getBoundingClientRect().left) : 0;
-  if (side + 232 > wide) side = 0;
-  return <div className={cx('in-doc', live && 'is-live', p.picking && 'is-picking')} onPointerDown={down} onPointerMove={over} onPointerLeave={() => { if (drop === null && !box.current?.querySelector('.in-doc-grip [aria-expanded="true"]')) setGrip(null); }}>
-    <div ref={box} className="in-doc-words" onKeyDown={key} onClick={click}>
+  // Half of the bar: the field for an address is wider than the buttons.
+  const half = url !== null ? 152 : 116;
+  if (side + 2 * half > wide) side = 0;
+  return <div data-slot="in-doc" data-picking={p.picking || undefined} className={cx('in-doc shrink-0 grow bg-in-ground', live && 'cursor-text', p.className)} onPointerDown={down} onPointerMove={over} onPointerLeave={() => { if (drop === null && !box.current?.querySelector('[data-slot=in-doc-grip] [aria-expanded="true"]')) setGrip(null); }}>
+    <div ref={box} data-slot="in-doc-words" className={WORDS} onKeyDown={key} onClick={click}>
       <Sheet key={gen} at={sheet} blocks={blocks} />
-      {live && grip && <div className="in-doc-grip" style={{ top: grip.y, height: Math.max(grip.tall, 20) }} onPointerDownCapture={(x) => { const t = x.target as Element; if (t.closest('button') && !t.closest('.in-menu')) lift(x); }} onKeyDown={quiet}><Menu label="This part" trigger={<IconButton icon="grip-vertical" label="Move this part, or press for more" />} items={items} /></div>}
-      {drop !== null && <div className="in-doc-drop" style={{ top: drop }} />}
+      {live && grip && <div data-slot="in-doc-grip" className="in-doc-grip absolute left-0 flex w-in-6 items-center justify-center" style={{ top: grip.y, height: Math.max(grip.tall, 20) }} onPointerDownCapture={(x) => { const t = x.target as Element; if (t.closest('button') && !t.closest('[data-slot=in-menu]')) lift(x); }} onKeyDown={quiet}><Menu label="This part" trigger={<IconButton icon="grip-vertical" label="Move this part, or press for more" className={HANDLE} />} items={items} /></div>}
+      {drop !== null && <div data-slot="in-doc-drop" className="pointer-events-none absolute inset-x-in-6 h-in-0.5 bg-in-active" style={{ top: drop }} />}
     </div>
-    {bar && <div role="toolbar" aria-label="What you marked" className={cx('in-doc-bar', bar.y > 60 && 'is-over')} style={{ left: Math.max(side + 116, Math.min(bar.x, wide - 116)), top: bar.y > 60 ? bar.y - 8 : bar.under + 8 }} onPointerDown={quiet} onKeyDown={quiet}>
-      {url !== null ? <form onSubmit={(x) => { x.preventDefault(); answer(true); }}><input aria-label="Address" autoFocus placeholder="Address of the page" value={url} onChange={(x) => setUrl(x.target.value)} onKeyDown={(x) => { if (x.key === 'Escape') { x.preventDefault(); answer(false); } }} /><IconButton icon="check" label="Set the link" type="submit" /></form>
-        : <>{live && !bar.code && FORMS.map((f, i) => <IconButton key={f[0]} icon={f[2]} label={f[1]} aria-pressed={!!bar.has[i]} onMouseDown={hold} onClick={() => { if (f[0] === 'a') ask(); else { ed.current.form(f[0]); look(); } }} />)}{p.onPiece && <IconButton icon="message-square" label="Write to the agent" onMouseDown={hold} onClick={about} />}</>}
+    {bar && <div role="toolbar" aria-label="What you marked" data-slot="in-doc-bar" className={cx(BAR, bar.y > 60 ? 'transform-[translate(-50%,-100%)]' : 'transform-[translateX(-50%)]')} style={{ left: Math.max(side + half, Math.min(bar.x, wide - half)), top: bar.y > 60 ? bar.y - 8 : bar.under + 8 }} onPointerDown={quiet} onKeyDown={quiet}>
+      {url !== null ? <form data-slot="in-doc-link" className="flex" onSubmit={(x) => { x.preventDefault(); answer(true); }}><input data-slot="in-doc-address" className={ADDRESS} aria-label="Address" autoFocus placeholder="Address of the page" value={url} onChange={(x) => setUrl(x.target.value)} onKeyDown={(x) => { if (x.key === 'Escape') { x.preventDefault(); answer(false); } }} /><IconButton icon="check" label="Set the link" type="submit" /></form>
+        : <>{live && !bar.code && FORMS.map((f, i) => <IconButton key={f[0]} icon={f[2]} label={f[1]} className={MARKED} aria-pressed={!!bar.has[i]} onMouseDown={hold} onClick={() => { if (f[0] === 'a') ask(); else { ed.current.form(f[0]); look(); } }} />)}{p.onPiece && <IconButton icon="message-square" label="Write to the agent" onMouseDown={hold} onClick={about} />}</>}
     </div>}
-    {slash && menu.length > 0 && <div role="listbox" id={id} aria-label="What comes here" data-slot="in-doc-slash" className={cx(MENU.box, MENU.list, 'in-doc-slash')} style={{ left: Math.min(slash.x, wide - 240), ...(window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }) }} onMouseDown={hold} onPointerDown={quiet}>
+    {slash && menu.length > 0 && <div role="listbox" id={id} aria-label="What comes here" data-slot="in-doc-slash" className={cx(MENU.box, MENU.list, SLASH)} style={{ left: Math.min(slash.x, wide - 240), ...(window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }) }} onMouseDown={hold} onPointerDown={quiet}>
       {menu.map((t, i) => <div key={t[0]} role="option" aria-selected={i === slash.i} data-slot="in-menu-item" className={cx(MENU.item, i === slash.i && MENU.on)} onClick={() => take(t[0])}><span data-slot="in-menu-mark" className={MENU.mark}><Icon name={t[2]} size={14} /></span><span data-slot="in-menu-name" className={MENU.name}>{t[1]}</span></div>)}
     </div>}
     <span role="status" data-slot="in-heard" className="in-heard">{slash && menu[slash.i] ? menu[slash.i]![1] : ''}</span>

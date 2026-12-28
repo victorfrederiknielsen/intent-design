@@ -74,7 +74,7 @@
   /* what stands in front of a name: an icon, or the time of what works, which is three characters and the room beside them */
   --mark: calc(var(--tiny) * 2.2 + var(--unit) * 2);
   /* shape: from the corner */
-  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-2xl: calc(var(--corner) * 2); --radius-full: 999px;
+  --radius-sm: calc(var(--corner) * .75); --radius-md: var(--corner); --radius-lg: calc(var(--corner) * 1.25); --radius-full: 999px;
   /* height: a shadow is missing light, so it is black in every theme, and always comes with a line or a ground.
      What you type in is sunk, what you press is raised, what is under your pointer is lifted. The rest of the page is flat. */
   /* In a dark theme the lighter ground shows a button by itself, so it has no stroke. */
@@ -127,6 +127,7 @@
     --radius-sm: 0.25rem;
     --radius-md: 0.375rem;
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -137,6 +138,9 @@
   }
   .pointer-events-none {
     pointer-events: none;
+  }
+  .invisible {
+    visibility: hidden;
   }
   .sr-only {
     position: absolute;
@@ -161,8 +165,20 @@
   .sticky {
     position: sticky;
   }
+  .inset-0 {
+    inset: 0px;
+  }
   .inset-auto {
     inset: auto;
+  }
+  .-inset-x-px {
+    inset-inline: -1px;
+  }
+  .inset-x-in-6 {
+    inset-inline: var(--space-6);
+  }
+  .-top-in-2 {
+    top: calc(var(--space-2) * -1);
   }
   .-top-in-3 {
     top: calc(var(--space-3) * -1);
@@ -170,11 +186,17 @@
   .top-\[calc\(var\(--tall\)\+var\(--space-1\)\)\] {
     top: calc(var(--tall) + var(--space-1));
   }
+  .-right-in-2 {
+    right: calc(var(--space-2) * -1);
+  }
   .right-in-2 {
     right: var(--space-2);
   }
   .right-in-3 {
     right: var(--space-3);
+  }
+  .bottom-full {
+    bottom: 100%;
   }
   .left-0 {
     left: 0px;
@@ -184,6 +206,12 @@
   }
   .z-1 {
     z-index: 1;
+  }
+  .z-3 {
+    z-index: 3;
+  }
+  .z-11 {
+    z-index: 11;
   }
   .\[grid-column\:2\/span_calc\(var\(--kinds\)\+1\)\] {
     grid-column: 2/span calc(var(--kinds) + 1);
@@ -209,6 +237,9 @@
   .m-0 {
     margin: 0px;
   }
+  .m-auto {
+    margin: auto;
+  }
   .-mx-in-1 {
     margin-inline: calc(var(--space-1) * -1);
   }
@@ -218,17 +249,29 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .mx-in-1 {
+    margin-inline: var(--space-1);
+  }
+  .my-0 {
+    margin-block: 0px;
+  }
   .my-in-1 {
     margin-block: var(--space-1);
   }
   .-mt-\[\.5lh\] {
     margin-top: calc(.5lh * -1);
   }
+  .-mt-in-1 {
+    margin-top: calc(var(--space-1) * -1);
+  }
   .-mt-px {
     margin-top: -1px;
   }
   .mt-0 {
     margin-top: 0px;
+  }
+  .mt-\[12vh\] {
+    margin-top: 12vh;
   }
   .mt-\[calc\(\(1lh-14px\)\/2\)\] {
     margin-top: calc((1lh - 14px) / 2);
@@ -254,11 +297,20 @@
   .mt-in-6 {
     margin-top: var(--space-6);
   }
+  .-mr-in-2 {
+    margin-right: calc(var(--space-2) * -1);
+  }
+  .mr-0 {
+    margin-right: 0px;
+  }
   .mr-in-1 {
     margin-right: var(--space-1);
   }
   .mr-in-2 {
     margin-right: var(--space-2);
+  }
+  .mb-in-1 {
+    margin-bottom: var(--space-1);
   }
   .mb-in-2 {
     margin-bottom: var(--space-2);
@@ -283,6 +335,9 @@
   }
   .ml-in-2 {
     margin-left: var(--space-2);
+  }
+  .box-content {
+    box-sizing: content-box;
   }
   .block {
     display: block;
@@ -340,6 +395,15 @@
   .h-\[calc\(var\(--tall\)\+2\*var\(--space-1\)\+1lh\)\] {
     height: calc(var(--tall) + 2 * var(--space-1) + 1lh);
   }
+  .h-\[calc\(var\(--unit\)\*19\)\] {
+    height: calc(var(--unit) * 19);
+  }
+  .h-\[calc\(var\(--unit\)\*28\)\] {
+    height: calc(var(--unit) * 28);
+  }
+  .h-\[var\(--bar-height\)\] {
+    height: var(--bar-height);
+  }
   .h-\[var\(--header-height\)\] {
     height: var(--header-height);
   }
@@ -351,6 +415,9 @@
   }
   .h-full {
     height: 100%;
+  }
+  .h-in-0\.5 {
+    height: var(--space-0\.5);
   }
   .h-in-2 {
     height: var(--space-2);
@@ -373,8 +440,17 @@
   .h-px {
     height: 1px;
   }
+  .max-h-\[8lh\] {
+    max-height: 8lh;
+  }
   .max-h-\[40vh\] {
     max-height: 40vh;
+  }
+  .max-h-\[60vh\] {
+    max-height: 60vh;
+  }
+  .max-h-\[calc\(100\%-2\*var\(--space-4\)\)\] {
+    max-height: calc(100% - 2 * var(--space-4));
   }
   .max-h-\[calc\(100vh-2\*var\(--space-1\)\)\] {
     max-height: calc(100vh - 2 * var(--space-1));
@@ -382,11 +458,23 @@
   .max-h-\[calc\(var\(--unit\)\*90\)\] {
     max-height: calc(var(--unit) * 90);
   }
+  .max-h-\[min\(calc\(var\(--unit\)\*72\)\,50vh\)\] {
+    max-height: min(calc(var(--unit) * 72), 50vh);
+  }
+  .max-h-none {
+    max-height: none;
+  }
   .min-h-0 {
     min-height: 0px;
   }
+  .min-h-\[calc\(var\(--unit\)\*24\)\] {
+    min-height: calc(var(--unit) * 24);
+  }
   .min-h-\[var\(--bar-height\)\] {
     min-height: var(--bar-height);
+  }
+  .min-h-\[var\(--head\)\] {
+    min-height: var(--head);
   }
   .min-h-\[var\(--header-height\)\] {
     min-height: var(--header-height);
@@ -421,17 +509,35 @@
   .min-h-screen {
     min-height: 100vh;
   }
+  .w-\[calc\(var\(--unit\)\*5\)\] {
+    width: calc(var(--unit) * 5);
+  }
   .w-\[calc\(var\(--unit\)\*10\)\] {
     width: calc(var(--unit) * 10);
   }
   .w-\[calc\(var\(--unit\)\*16\)\] {
     width: calc(var(--unit) * 16);
   }
+  .w-\[calc\(var\(--unit\)\*28\)\] {
+    width: calc(var(--unit) * 28);
+  }
+  .w-\[calc\(var\(--unit\)\*42\)\] {
+    width: calc(var(--unit) * 42);
+  }
   .w-\[calc\(var\(--unit\)\*54\)\] {
     width: calc(var(--unit) * 54);
   }
+  .w-\[calc\(var\(--unit\)\*56\)\] {
+    width: calc(var(--unit) * 56);
+  }
   .w-\[calc\(var\(--unit\)\*64\)\] {
     width: calc(var(--unit) * 64);
+  }
+  .w-\[calc\(var\(--unit\)\*112\)\] {
+    width: calc(var(--unit) * 112);
+  }
+  .w-\[calc\(var\(--unit\)\*140\)\] {
+    width: calc(var(--unit) * 140);
   }
   .w-\[max\(1px\,min\(62\%\,2px\)\)\] {
     width: max(1px, min(62%, 2px));
@@ -466,6 +572,9 @@
   .w-in-6 {
     width: var(--space-6);
   }
+  .w-max {
+    width: max-content;
+  }
   .w-px {
     width: 1px;
   }
@@ -475,11 +584,26 @@
   .max-w-1\/4 {
     max-width: calc(1 / 4 * 100%);
   }
+  .max-w-\[60vw\] {
+    max-width: 60vw;
+  }
+  .max-w-\[calc\(100\%-2\*var\(--space-4\)\)\] {
+    max-width: calc(100% - 2 * var(--space-4));
+  }
+  .max-w-\[calc\(var\(--prose\)\*35\)\] {
+    max-width: calc(var(--prose) * 35);
+  }
+  .max-w-\[calc\(var\(--unit\)\*140\)\] {
+    max-width: calc(var(--unit) * 140);
+  }
   .max-w-\[var\(--measure\)\] {
     max-width: var(--measure);
   }
   .max-w-full {
     max-width: 100%;
+  }
+  .max-w-none {
+    max-width: none;
   }
   .min-w-0 {
     min-width: 0px;
@@ -489,6 +613,9 @@
   }
   .min-w-\[calc\(var\(--unit\)\*36\)\] {
     min-width: calc(var(--unit) * 36);
+  }
+  .min-w-\[calc\(var\(--unit\)\*40\)\] {
+    min-width: calc(var(--unit) * 40);
   }
   .min-w-\[calc\(var\(--unit\)\*48\)\] {
     min-width: calc(var(--unit) * 48);
@@ -505,11 +632,17 @@
   .flex-\[1_1_calc\(var\(--unit\)\*36\)\] {
     flex: 1 1 calc(var(--unit) * 36);
   }
+  .flex-\[1_1_calc\(var\(--unit\)\*40\)\] {
+    flex: 1 1 calc(var(--unit) * 40);
+  }
   .flex-\[1_1_calc\(var\(--unit\)\*60\)\] {
     flex: 1 1 calc(var(--unit) * 60);
   }
   .shrink-0 {
     flex-shrink: 0;
+  }
+  .grow {
+    flex-grow: 1;
   }
   .border-collapse {
     border-collapse: collapse;
@@ -528,6 +661,9 @@
   .transform-\[rotate\(90deg\)\] {
     transform: rotate(90deg);
   }
+  .transform-\[translate\(-50\%\,-100\%\)\] {
+    transform: translate(-50%,-100%);
+  }
   .transform-\[translateX\(-50\%\)\] {
     transform: translateX(-50%);
   }
@@ -540,12 +676,24 @@
   .cursor-default {
     cursor: default;
   }
+  .cursor-grab {
+    cursor: grab;
+  }
   .cursor-pointer {
     cursor: pointer;
+  }
+  .cursor-text {
+    cursor: text;
   }
   .touch-pan-y {
     --tw-pan-y: pan-y;
     touch-action: var(--tw-pan-x, ) var(--tw-pan-y, ) var(--tw-pinch-zoom, );
+  }
+  .touch-none {
+    touch-action: none;
+  }
+  .resize-none {
+    resize: none;
   }
   .resize-y {
     resize: vertical;
@@ -606,6 +754,9 @@
   }
   .flex-wrap {
     flex-wrap: wrap;
+  }
+  .place-content-center {
+    place-content: center;
   }
   .place-items-center {
     place-items: center;
@@ -676,6 +827,9 @@
   .gap-x-in-6 {
     column-gap: var(--space-6);
   }
+  .gap-y-0 {
+    row-gap: 0px;
+  }
   .gap-y-in-0\.5 {
     row-gap: var(--space-0\.5);
   }
@@ -717,6 +871,9 @@
   .overflow-y-auto {
     overflow-y: auto;
   }
+  .overscroll-contain {
+    overscroll-behavior: contain;
+  }
   .rounded {
     border-radius: 0.25rem;
   }
@@ -732,6 +889,9 @@
   .rounded-in-sm {
     border-radius: var(--radius-sm);
   }
+  .rounded-none {
+    border-radius: 0;
+  }
   .border {
     border-style: var(--tw-border-style);
     border-width: 1px;
@@ -740,9 +900,17 @@
     border-style: var(--tw-border-style);
     border-width: 0px;
   }
+  .border-2 {
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+  }
   .border-y {
     border-block-style: var(--tw-border-style);
     border-block-width: 1px;
+  }
+  .border-y-0 {
+    border-block-style: var(--tw-border-style);
+    border-block-width: 0px;
   }
   .border-t {
     border-top-style: var(--tw-border-style);
@@ -751,6 +919,10 @@
   .border-r {
     border-right-style: var(--tw-border-style);
     border-right-width: 1px;
+  }
+  .border-r-0 {
+    border-right-style: var(--tw-border-style);
+    border-right-width: 0px;
   }
   .border-b {
     border-bottom-style: var(--tw-border-style);
@@ -785,11 +957,17 @@
   .border-in-done-line {
     border-color: var(--done-line);
   }
+  .border-in-edge {
+    border-color: var(--edge);
+  }
   .border-in-failed-line {
     border-color: var(--failed-line);
   }
   .border-in-fill {
     border-color: var(--fill);
+  }
+  .border-in-ground {
+    border-color: var(--ground);
   }
   .border-in-ink-soft {
     border-color: var(--ink-soft);
@@ -866,6 +1044,12 @@
   .bg-in-ground {
     background-color: var(--ground);
   }
+  .bg-in-ground\/70 {
+    background-color: var(--ground);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--ground) 70%, transparent);
+    }
+  }
   .bg-in-hover {
     background-color: var(--hover);
   }
@@ -914,6 +1098,18 @@
   .bg-position-\[100\%_0\] {
     background-position: 100% 0;
   }
+  .fill-current {
+    fill: currentcolor;
+  }
+  .object-cover {
+    object-fit: cover;
+  }
+  .object-top {
+    object-position: top;
+  }
+  .p-0 {
+    padding: 0px;
+  }
   .p-in-0\.5 {
     padding: var(--space-0\.5);
   }
@@ -925,6 +1121,9 @@
   }
   .p-in-4 {
     padding: var(--space-4);
+  }
+  .p-in-6 {
+    padding: var(--space-6);
   }
   .px-\[var\(--gutter\,var\(--space-4\)\)\] {
     padding-inline: var(--gutter,var(--space-4));
@@ -950,6 +1149,9 @@
   .px-in-6 {
     padding-inline: var(--space-6);
   }
+  .py-0 {
+    padding-block: 0px;
+  }
   .py-in-0\.5 {
     padding-block: var(--space-0\.5);
   }
@@ -964,6 +1166,9 @@
   }
   .py-in-4 {
     padding-block: var(--space-4);
+  }
+  .py-in-8 {
+    padding-block: var(--space-8);
   }
   .py-px {
     padding-block: 1px;
@@ -1033,6 +1238,9 @@
   }
   .pl-\[var\(--side\)\] {
     padding-left: var(--side);
+  }
+  .pl-in-1 {
+    padding-left: var(--space-1);
   }
   .pl-in-2 {
     padding-left: var(--space-2);
@@ -1146,6 +1354,9 @@
   .text-in-failed-ink {
     color: var(--failed-ink);
   }
+  .text-in-ground {
+    color: var(--ground);
+  }
   .text-in-ink {
     color: var(--ink);
   }
@@ -1188,6 +1399,10 @@
     --tw-shadow: var(--shadow-well);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
+  .shadow-in-lg {
+    --tw-shadow: var(--shadow-lg);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
   .shadow-in-md {
     --tw-shadow: var(--shadow-md);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -1198,6 +1413,10 @@
   }
   .shadow-in-sink {
     --tw-shadow: var(--shadow-sunk);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .ring {
+    --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .outline {
@@ -1228,6 +1447,11 @@
   }
   .transition-\[background-color\] {
     transition-property: background-color;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-\[border-color\,box-shadow\,transform\] {
+    transition-property: border-color,box-shadow,transform;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
@@ -1290,6 +1514,9 @@
   .\[--tall\:calc\(var\(--unit\)\*40\)\] {
     --tall: calc(var(--unit) * 40);
   }
+  .\[-webkit-user-drag\:none\] {
+    -webkit-user-drag: none;
+  }
   .\[grid-area\:1\/1\] {
     grid-area: 1/1;
   }
@@ -1320,11 +1547,28 @@
   :is(:where(.group\/status):not(part):where(:hover) .group-part-hover\/status\:decoration-2) {
     text-decoration-thickness: 2px;
   }
+  .placeholder\:font-medium::placeholder {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .placeholder\:text-in-ink::placeholder {
+    color: var(--ink);
+  }
   .placeholder\:text-in-ink-faint::placeholder {
     color: var(--ink-faint);
   }
   .placeholder\:opacity-100::placeholder {
     opacity: 100%;
+  }
+  :is(:where(.group\/composer):not(part):where(:focus-within) .group-part-focus-within\/composer\:placeholder\:font-normal)::placeholder {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
+  :is(:where(.group\/composer):not(part):where(:focus-within) .group-part-focus-within\/composer\:placeholder\:text-in-ink-soft)::placeholder {
+    color: var(--ink-soft);
+  }
+  .backdrop\:bg-in-veil::backdrop {
+    background-color: var(--veil);
   }
   .before\:pointer-events-none::before {
     content: var(--tw-content);
@@ -1342,9 +1586,25 @@
     content: var(--tw-content);
     inset-inline: 0px;
   }
+  .before\:-top-\[calc\(var\(--unit\)\+2px\)\]::before {
+    content: var(--tw-content);
+    top: calc(calc(var(--unit) + 2px) * -1);
+  }
   .before\:top-0::before {
     content: var(--tw-content);
     top: 0px;
+  }
+  .before\:-right-\[calc\(var\(--unit\)\+2px\)\]::before {
+    content: var(--tw-content);
+    right: calc(calc(var(--unit) + 2px) * -1);
+  }
+  .before\:-bottom-in-2::before {
+    content: var(--tw-content);
+    bottom: calc(var(--space-2) * -1);
+  }
+  .before\:-left-in-2::before {
+    content: var(--tw-content);
+    left: calc(var(--space-2) * -1);
   }
   .before\:block::before {
     content: var(--tw-content);
@@ -1549,6 +1809,12 @@
     .max-md\:h-\[75vh\] {
       height: 75vh;
     }
+    .max-md\:h-\[calc\(var\(--unit\)\*16\)\] {
+      height: calc(var(--unit) * 16);
+    }
+    .max-md\:w-\[calc\(var\(--unit\)\*23\)\] {
+      width: calc(var(--unit) * 23);
+    }
     .max-md\:w-full {
       width: 100%;
     }
@@ -1557,6 +1823,13 @@
     }
     .max-md\:grid-cols-\[minmax\(0\,1fr\)_auto\] {
       grid-template-columns: minmax(0,1fr) auto;
+    }
+    .max-md\:rounded-none {
+      border-radius: 0;
+    }
+    .max-md\:border-x-0 {
+      border-inline-style: var(--tw-border-style);
+      border-inline-width: 0px;
     }
     .max-md\:border-r-0 {
       border-right-style: var(--tw-border-style);
@@ -1863,6 +2136,12 @@
   .part-disabled\:cursor-default:not(part):where(:disabled) {
     cursor: default;
   }
+  .part-disabled\:bg-in-hover:not(part):where(:disabled) {
+    background-color: var(--hover);
+  }
+  .part-disabled\:text-in-ink-faint:not(part):where(:disabled) {
+    color: var(--ink-faint);
+  }
   .part-disabled\:opacity-50:not(part):where(:disabled) {
     opacity: 50%;
   }
@@ -1876,6 +2155,9 @@
   .part-disabled\:before\:\[box-shadow\:none\]:not(part):where(:disabled)::before {
     content: var(--tw-content);
     box-shadow: none;
+  }
+  .part-open\:flex:not(part):where([open]) {
+    display: flex;
   }
   .part-aria-expanded\:bg-in-hover:not(part):where([aria-expanded="true"]) {
     background-color: var(--hover);
@@ -1921,12 +2203,18 @@
   .part-aria-pressed\:border-in-active:not(part):where([aria-pressed="true"]) {
     border-color: var(--active);
   }
+  .part-aria-pressed\:bg-in-fill:not(part):where([aria-pressed="true"]) {
+    background-color: var(--fill);
+  }
   .part-aria-pressed\:text-in-active-ink:not(part):where([aria-pressed="true"]) {
     color: var(--active-ink);
   }
   .part-aria-pressed\:shadow-\[inset_0_0_0_1px_var\(--active\)\]:not(part):where([aria-pressed="true"]) {
     --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--active));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .part-focus-within\:cursor-text:not(part):where(:focus-within) {
+    cursor: text;
   }
   .part-hover\:bg-in-asks-over:not(part):where(:hover) {
     background-color: var(--asks-over);
@@ -1936,6 +2224,9 @@
   }
   .part-hover\:bg-in-hover:not(part):where(:hover) {
     background-color: var(--hover);
+  }
+  .part-hover\:bg-in-ink-soft:not(part):where(:hover) {
+    background-color: var(--ink-soft);
   }
   .part-hover\:bg-in-raised-over:not(part):where(:hover) {
     background-color: var(--raised-over);
@@ -1955,6 +2246,12 @@
   @media (hover: hover) {
     .part-can-hover\:part-hover\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:not(part):where(:hover) {
       transform: translateY(calc(-1 * var(--lift)));
+    }
+    .part-can-hover\:part-hover\:border-in-ink:not(part):where(:hover) {
+      border-color: var(--ink);
+    }
+    .part-can-hover\:part-hover\:bg-in-raised-over:not(part):where(:hover) {
+      background-color: var(--raised-over);
     }
     .part-can-hover\:part-hover\:shadow-in-lift:not(part):where(:hover) {
       --tw-shadow: var(--shadow-lifted);
@@ -2034,6 +2331,9 @@
   .part-not-disabled\:part-active\:transform-\[translateY\(var\(--lift\)\)\]:where(:not(:disabled)):not(part):where(:active) {
     transform: translateY(var(--lift));
   }
+  .part-not-disabled\:part-active\:bg-in-press:where(:not(:disabled)):not(part):where(:active) {
+    background-color: var(--press);
+  }
   .part-not-disabled\:part-active\:\[box-shadow\:none\]:where(:not(:disabled)):not(part):where(:active) {
     box-shadow: none;
   }
@@ -2043,6 +2343,9 @@
   }
   .\[\&_\:where\(\[data-slot\=in-iconbtn\]\)\]\:text-in-ink-soft :where([data-slot=in-iconbtn]) {
     color: var(--ink-soft);
+  }
+  .\[\&_\:where\(\[data-slot\=in-picture-face\]\)\]\:\[box-shadow\:none\] :where([data-slot=in-picture-face]) {
+    box-shadow: none;
   }
   .\[\&_\:where\(\[data-slot\=in-talk-message\]\)\]\:px-in-3 :where([data-slot=in-talk-message]) {
     padding-inline: var(--space-3);
@@ -2131,6 +2434,21 @@
   .\[\&\:where\(\:has\(\:disabled\)\)\]\:\[box-shadow\:none\]:where(:has(:disabled)) {
     box-shadow: none;
   }
+  @media (hover: hover) {
+    .part-can-hover\:\[\&\:where\(\:not\(\:focus-within\)\)\]\:part-hover\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:where(:not(:focus-within)):not(part):where(:hover) {
+      transform: translateY(calc(-1 * var(--lift)));
+    }
+    .part-can-hover\:\[\&\:where\(\:not\(\:focus-within\)\)\]\:part-hover\:shadow-in-lift:where(:not(:focus-within)):not(part):where(:hover) {
+      --tw-shadow: var(--shadow-lifted);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+  }
+  .\[\&\:where\(\:not\(\:focus-within\)\)\]\:part-active\:transform-\[translateY\(var\(--lift\)\)\]:where(:not(:focus-within)):not(part):where(:active) {
+    transform: translateY(var(--lift));
+  }
+  .\[\&\:where\(\:not\(\:focus-within\)\)\]\:part-active\:\[box-shadow\:none\]:where(:not(:focus-within)):not(part):where(:active) {
+    box-shadow: none;
+  }
   .\[\&\:where\(\:not\(\:has\(\:disabled\)\)\)\]\:part-hover\:bg-\[light-dark\(var\(--raised\)\,var\(--raised-over\)\)\]:where(:not(:has(:disabled))):not(part):where(:hover) {
     background-color: light-dark(var(--raised),var(--raised-over));
   }
@@ -2217,6 +2535,9 @@
   }
   .\[\&\>\:where\(\[data-slot\=in-select\]\)\]\:w-\[calc\(var\(--unit\)\*54\)\] > :where([data-slot=in-select]) {
     width: calc(var(--unit) * 54);
+  }
+  .\[\&\>\:where\(\[data-slot\=in-select\]\)\]\:shrink-0 > :where([data-slot=in-select]) {
+    flex-shrink: 0;
   }
   @media (width < 48rem) {
     .max-md\:\[\&\>\:where\(\[data-slot\=in-select\]\)\]\:w-auto > :where([data-slot=in-select]) {
@@ -2626,34 +2947,13 @@
 /* In a popover it is as wide as that. Here and not in a class, so that a class of an app wins from it. */
 @layer components { .in-popover > .in-command { width: 100%; justify-content: space-between; } }
 
-.in-send { transition: background-color var(--duration-fast); }
-.in-composer textarea::placeholder { color: var(--ink-faint); opacity: 1; }
-/* A place to press that becomes a place to write: raised like a button. Once you are in it, it looks the same: the cursor says so. */
-.in-composer { position: relative; display: block; border: 1px solid var(--raised-edge); border-radius: var(--radius-2xl); background: var(--raised); padding: var(--space-3) var(--space-3) calc(var(--unit) * 2.5); box-shadow: var(--shadow-raised); cursor: pointer; transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { .in-composer:hover { background: var(--raised-over); } .in-composer:hover:not(:focus-within) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-.in-composer:active:not(:focus-within) { box-shadow: none; transform: translateY(var(--lift)); }
-.in-composer:focus-within { cursor: text; }
-.in-composer textarea::placeholder { color: var(--ink-soft); }
-.in-composer textarea { display: block; width: 100%; min-height: calc(var(--unit) * 8); max-height: calc(var(--unit) * 48); padding: 0 var(--space-1); border: 0; outline: 0; resize: none; background: transparent; font-size: var(--strong); line-height: calc(var(--unit) * 6); cursor: inherit; field-sizing: content; }
-.in-composer:not(:focus-within) textarea::placeholder { color: var(--ink); font-weight: 500; }
-.in-composer-choices { position: absolute; z-index: 3; left: -1px; right: -1px; bottom: calc(100% + var(--space-2)); max-height: min(calc(var(--unit) * 72), 50vh); overflow-y: auto; cursor: default; }
-.in-composer-choices .in-menu-item { flex-wrap: wrap; gap: 0 var(--space-3); } .in-composer-choices code { flex: 0 0 auto; min-width: calc(var(--unit) * 40); font: 500 var(--small)/1.5 var(--mono); }
-.in-composer-choices .in-menu-item > span { flex: 1 1 calc(var(--unit) * 40); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--small); color: var(--ink-soft); }
-.in-composer-foot { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--unit) * 8); margin-top: var(--space-2); }
-.in-composer-note { min-width: 0; padding-left: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
-.in-composer-foot > .in-select { flex: none; }
-.in-composer-about { display: flex; align-items: center; gap: var(--space-0\.5); min-width: 0; }
-.in-composer-about .in-iconbtn { width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); color: var(--ink-soft); }
-.in-composer > .in-pictures { margin: var(--space-3) var(--space-1) var(--space-1); }
-.in-composer button.in-picture-face { box-shadow: none; transform: none; }
-.in-send { display: grid; flex-shrink: 0; place-items: center; width: calc(var(--unit) * 8); height: calc(var(--unit) * 8); border-radius: var(--radius-md); background: var(--press); color: var(--press-ink); cursor: pointer; }
-.in-send:hover { background: var(--press-over); }
-.in-send:active { background: var(--press); }
-.in-send.is-quiet { background: var(--hover); color: var(--ink); } .in-send.is-quiet:hover { background: var(--fill); } .in-icon.is-full { fill: currentColor; }
-.in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
-/* As wide as a text you write, where it stands on a page by itself, and higher where something begins with it. */
-.in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
-.in-start > .in-composer { min-width: 0; } .in-start .in-composer textarea { min-height: calc(var(--unit) * 20); }
+/* What it is by where it stands. Here and not in classes, so that a class of an app wins from it. */
+@layer components {
+  .in-composer-text { min-height: calc(var(--unit) * 8); }
+  /* Higher where something begins with it, and as wide as a text you write where it stands on a page by itself. */
+  .in-start .in-composer-text { min-height: calc(var(--unit) * 20); }
+  .in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
+}
 
 /* Which words have room under a bar, and which day the date of a week stands at. Here and not in classes, as each is reckoned from the others.
    A day is 100cqi / --many wide. A box in between is none or whole, as the difference counts 999 times. So it is right before any script runs, and on a server. */
@@ -2671,39 +2971,20 @@
   .in-day-week { max-width: clamp(0px, (100cqi / var(--many) - 7ch) * 999, 5ch); }
 }
 
-.in-dialog { display: flex; flex-direction: column; gap: var(--space-3); width: 28rem; max-width: 100%; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-lg); }
-.in-dialog h2 { font-size: var(--strong); font-weight: 600; }
-.in-dialog-body { display: flex; flex-direction: column; gap: var(--space-3); color: var(--ink-soft); }
-.in-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.in-dialog.is-side { width: calc(var(--unit) * 140); }
-dialog.in-dialog.is-side { height: 100%; max-height: none; margin: 0 0 0 auto; padding: var(--space-3) var(--space-6) var(--space-6); border-width: 0 0 0 1px; border-radius: 0; }
-.is-side .in-dialog-body { gap: var(--space-5); color: var(--ink); } .is-side.in-dialog h2 { font-size: var(--prose-2); line-height: 1.3; }
-.in-dialog-out { display: flex; align-items: center; margin-right: calc(-1 * var(--space-2)); } .in-dialog-out .in-row-meta { margin-left: 0; }
-dialog.in-dialog { max-width: calc(100% - 2 * var(--space-4)); max-height: calc(100% - 2 * var(--space-4)); color: var(--ink); overflow-y: auto; }
-.in-dialog::backdrop { background: var(--veil); }
-
-/* Words that you and others write. */
-.in-doc { flex: 1 0 auto; background: var(--ground); } .in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
-.in-doc-words { box-sizing: content-box; max-width: calc(42 * var(--strong)); margin: 0 auto; padding: var(--space-6) var(--space-6) calc(var(--space-6) * 3); }
-.in-doc-words { position: relative; } .in-doc-md.in-doc-md { max-width: none; outline: 0; }
-/* What a browser gives to words that you can write in. In an installed part it has to be said, as putting back the style of an element takes it away. */
-.in-doc-md[contenteditable="true"] { -webkit-user-modify: read-write; -webkit-line-break: after-white-space; }
-.in-doc.is-live { cursor: text; } .in-doc.is-live .in-doc-md a { cursor: text; }
-/* A line you can write on says so without taking room, so nothing moves when you begin. */
-.in-doc-md [data-hint]::before { content: attr(data-hint); float: left; height: 0; color: var(--ink-faint); pointer-events: none; }
-.in-doc-md pre { white-space: pre-wrap; } .in-doc-md > hr { position: relative; }
-.in-doc.is-picking .in-doc-md > * { cursor: pointer; } .in-doc.is-picking .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1\.5) var(--fill); background: var(--fill); }
-.in-doc-md > [data-on], .in-doc.is-picking .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1\.5); } .in-doc-md > [data-lifted] { opacity: .4; }
-::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
-.in-doc-grip { position: absolute; left: 0; width: var(--space-6); display: flex; align-items: center; justify-content: center; } .in-doc-grip .in-iconbtn { width: calc(var(--unit) * 5); height: calc(var(--unit) * 6); padding: 0; color: var(--ink-faint); cursor: grab; touch-action: none; } .in-doc-grip .in-iconbtn:hover { color: var(--ink); }
-.in-doc-drop { position: absolute; left: var(--space-6); right: var(--space-6); height: 3px; background: var(--active); pointer-events: none; }
-.in-doc-bar { position: fixed; z-index: 11; display: flex; align-items: center; gap: var(--space-0\.5); padding: var(--space-1); border: 1px solid var(--raised-edge); border-radius: var(--radius-md); background: var(--raised); box-shadow: var(--shadow-md); cursor: default; }
-.in-doc-bar { width: max-content; transform: translate(-50%, 0); } .in-doc-bar.is-over { transform: translate(-50%, -100%); }
-.in-doc-bar .in-iconbtn[aria-pressed="true"] { color: var(--active-ink); background: var(--fill); } .in-doc-bar form { display: flex; } .in-doc-bar input { width: calc(var(--unit) * 64); max-width: 60vw; padding: 0 var(--space-2); border: 0; background: transparent; } .in-doc-bar input:focus-visible { outline: 0; }
-.in-doc-slash { position: fixed; z-index: 11; width: calc(var(--unit) * 56); cursor: default; } .in-doc-slash .is-on { background: var(--hover); }
-/* What is said about words while you write them. It lies under them, so that they do not move. */
-.in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
-@media (max-width: 767px) { .in-doc-words { padding-left: var(--space-4); padding-right: var(--space-4); } }
+/* What stands in the words. No part writes these elements, as you or a browser make them, so they have no classes. */
+@layer components {
+  /* What a browser gives to words that you can write in. In an installed part it has to be said, as putting back the style of an element takes it away. */
+  .in-doc-md[contenteditable="true"] { -webkit-user-modify: read-write; -webkit-line-break: after-white-space; }
+  .in-doc-md[contenteditable="true"] a { cursor: text; }
+  /* A line you can write on says so without taking room, so nothing moves when you begin. */
+  .in-doc-md [data-hint]::before { content: attr(data-hint); float: left; height: 0; color: var(--ink-faint); pointer-events: none; }
+  .in-doc-md pre { white-space: pre-wrap; } .in-doc-md > hr { position: relative; }
+  .in-doc[data-picking] .in-doc-md > * { cursor: pointer; } .in-doc[data-picking] .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1) var(--fill); background: var(--fill); }
+  .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1); } .in-doc-md > [data-lifted] { opacity: .4; }
+  ::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
+  /* What an app says about words while you write them. It lies under them, so that they do not move. */
+  .in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
+}
 
 /* What happens while an agent works. Yours are on the ground of a bar; what it does is one line, open when you want to see it. */
 .in-flow { padding-bottom: var(--space-3); }
@@ -2730,17 +3011,13 @@ summary.in-flow-line { cursor: pointer; } summary.in-flow-line:hover { backgroun
   .in-inset > .in-source:not(.is-small) { margin-bottom: var(--space-4); }
 }
 
-/* One picture, large. It fits the window. When it would then be less than half as wide as it can be, as a long page is, it keeps its width and scrolls. */
-.in-large { --beside: var(--space-4); --head: var(--header-height); flex-direction: column; min-width: min(100% - 2 * var(--beside), var(--unit) * 120); max-width: calc(100% - 2 * var(--beside)); max-height: calc(100% - 2 * var(--beside)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-lg); overflow: hidden; }
-.in-large::backdrop { background: var(--veil); }
-.in-large[open] { display: flex; }
-.in-large-head { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--head); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
-.in-large-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } .in-large-name h2 { display: inline; font-size: var(--text); font-weight: 600; } .in-large-name .in-row-meta { margin-left: var(--space-2); white-space: nowrap; }
-.in-large-body { position: relative; flex: 0 1 auto; min-height: calc(var(--unit) * 24); background: var(--band); overflow-y: auto; overscroll-behavior: contain; }
-.in-large-body img { -webkit-user-drag: none; --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); display: block; width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); max-width: 100%; height: auto; margin: 0 auto; }
-.in-large-body img.is-coming { visibility: hidden; } .in-large-wait { position: absolute; inset: 0; display: grid; place-items: center; }
-.in-large-body p { padding: var(--space-8) var(--space-4); text-align: center; color: var(--ink-soft); }
-@media (max-width: 767px) { .in-large { --beside: 0px; width: 100%; border-width: 1px 0; border-radius: 0; } .in-large-body img { width: min(var(--wide), 100%); } }
+/* How large one picture is. It fits the window. When it would then be less than half as wide as it can be, as a long page is, it keeps its width and scrolls.
+   Here and not in classes, as nobody can read these sums in a class, and they share what is beside the box and how high its head is. */
+@layer components {
+  .in-large { --beside: var(--space-4); --head: var(--header-height); min-width: min(100% - 2 * var(--beside), var(--unit) * 120); max-width: calc(100% - 2 * var(--beside)); max-height: calc(100% - 2 * var(--beside)); }
+  .in-large-image { --most: min(var(--wide), 100vw - 2 * var(--beside) - 2px); --fits: min(var(--most), (100dvh - 2 * var(--beside) - var(--head) - 2px) / var(--tall)); width: max(var(--fits), min(var(--most), (var(--most) / 2 - var(--fits)) * 9999)); }
+  @media (max-width: 767px) { .in-large { --beside: 0px; } .in-large-image { width: min(var(--wide), 100%); } }
+}
 
 /* What stands in a text. No part writes these elements, as they come from Markdown, so they have no classes. In a layer, so that a part in the text keeps its own look. */
 @layer components {
@@ -2753,8 +3030,6 @@ summary.in-flow-line { cursor: pointer; } summary.in-flow-line:hover { backgroun
   .in-md > h2:first-child, .in-md > h3:first-child { margin-top: 0; }
   .in-md :is(ul, ol) { padding-left: var(--space-6); list-style: disc; } .in-md ol { list-style: decimal; }
   .in-md li { margin: var(--space-1) 0; } .in-md li::marker { color: var(--ink-faint); }
-  /* Pictures are a list too, but not one of the text. */
-  .in-md .in-pictures { padding-left: 0; list-style: none; } .in-md .in-picture { margin: 0; }
   .in-md a { color: var(--active-ink); } .in-md a:hover { text-decoration: underline; }
   /* A share of the words it stands in, as those can be a title. */
   .in-md :not(pre) > code { font-family: var(--mono); font-size: .86em; padding: 1px var(--space-1); background: var(--hover); color: var(--ink); }
@@ -2782,35 +3057,6 @@ summary.in-flow-line { cursor: pointer; } summary.in-flow-line:hover { backgroun
     .in-header .in-seg { margin-left: 0; }
   }
 }
-
-dialog.in-palette { max-width: calc(100% - 2 * var(--space-4)); max-height: calc(100% - 2 * var(--space-4)); color: var(--ink); overflow-y: auto; }
-.in-palette::backdrop { background: var(--veil); }
-dialog.in-palette { width: calc(var(--unit) * 140); margin-top: 12vh; overflow: hidden; }
-dialog.in-palette .in-palette-list { max-height: 60vh; overflow-y: auto; }
-.in-palette { width: 100%; max-width: calc(var(--unit) * 140); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--ground); box-shadow: var(--shadow-lg); }
-.in-palette-search { position: relative; display: flex; align-items: center; gap: var(--space-2); height: calc(var(--unit) * 10); margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-1); padding: 0 var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink-soft); }
-.in-palette input::placeholder { color: var(--ink-faint); opacity: 1; }
-.in-palette-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--text); color: var(--ink); }
-.in-palette :is(.in-menu-mark, .in-palette-search > .in-icon) { flex: none; width: var(--mark); }
-.in-palette-hit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-palette-list > :first-child:not(:has(.in-menu-label)) { margin-top: 0; }
-.in-palette-none { padding: var(--space-3); font-size: var(--small); color: var(--ink-soft); }
-
-/* Pictures in a row. One that you only look at is square and flat; one that you can open is for your hand. */
-.in-pictures { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.in-picture { position: relative; width: calc(var(--unit) * 28); --high: calc(var(--unit) * 19); }
-.in-picture-face { display: block; position: relative; width: 100%; height: var(--high); border: 1px solid var(--line); background: var(--band); overflow: hidden; }
-.in-picture-face img { -webkit-user-drag: none; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; font-size: var(--tiny); }
-button.in-picture-face { border-color: var(--edge); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); transition: border-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { button.in-picture-face:hover { border-color: var(--ink); box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-button.in-picture-face:active { box-shadow: none; transform: translateY(var(--lift)); }
-.in-picture-wait { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: var(--space-1); background: color-mix(in oklab, var(--ground) 70%, transparent); color: var(--ink); }
-.in-picture-name { display: block; margin-top: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); overflow-wrap: anywhere; }
-/* Its ring keeps it apart from any picture. A finger can press a little beside it, as far as the gap goes: never over the picture or the words next to it. */
-.in-picture-out { position: absolute; top: calc(var(--unit) * -2); right: calc(var(--unit) * -2); display: grid; place-items: center; width: calc(var(--unit) * 6); height: calc(var(--unit) * 6); border: 2px solid var(--ground); border-radius: var(--radius-full); background: var(--ink); color: var(--ground); transition: background-color var(--duration-fast); }
-.in-picture-out::before { content: ''; position: absolute; inset: calc(var(--unit) * -1 - 2px) calc(var(--unit) * -1 - 2px) calc(var(--unit) * -2) calc(var(--unit) * -2); }
-.in-picture-out:hover { background: var(--ink-soft); }
-@media (max-width: 767px) { .in-picture { width: calc(var(--unit) * 23); --high: calc(var(--unit) * 16); } }
-.is-large > .in-picture { width: calc(var(--unit) * 42); --high: calc(var(--unit) * 28); }
 
 .in-plan > li { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); padding: calc(var(--unit) * 2.5) 0; border-top: 1px solid var(--line); font-size: var(--text); }
 .in-plan > li.is-done .in-path-mark { color: var(--done-ink); } .in-plan > li.is-open .in-path-mark { color: var(--asks-ink); }
@@ -2975,6 +3221,8 @@ button.in-picture-face:active { box-shadow: none; transform: translateY(var(--li
 .in-work-main.has-foot { --gutter: max(var(--space-6), calc((100% - 42 * var(--strong)) / 2)); }
 .in-work > .has-foot { display: flex; flex-direction: column; } .in-work-flow { flex: 1 0 auto; }
 .in-work-foot { position: sticky; bottom: 0; z-index: 1; background: var(--ground); } .in-work-foot > .in-ask { border: 0; } .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter) var(--space-4); }
+/* Words that you write fill what is left, so that you can press under the last line. */
+.in-work-main:has(> .in-doc) { display: flex; flex-direction: column; } .in-work-main:has(> .in-doc) > * { flex-shrink: 0; }
 .in-work-main:has(> :is(.in-frame, .in-canvas)) { display: flex; flex-direction: column; overflow: hidden; }
 /* Over everything else: only what you look at, and who you talk to about it. */
 .in-main > .in-work.is-whole { position: fixed; inset: 0; z-index: 10; background: var(--ground); }
