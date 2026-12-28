@@ -74,6 +74,14 @@ Do not load `system.css`. Import `app.css` in the CSS file where you import Tail
 
 It is the same CSS without the ready-made classes. Your Tailwind makes those too, and puts them in order with yours. Two files with classes have no such order: a `flex` of yours would undo the `max-md:hidden` of a part.
 
+With the command line tool, `npx @tailwindcss/cli`, also load the fonts in the HTML, after the file that it writes:
+
+```html
+<link rel="stylesheet" href="out.css"><link rel="stylesheet" href="design/fonts/fonts.css">
+```
+
+Vite and the PostCSS plugin correct the addresses of the fonts, but this tool copies them as they are. The browser then looks for the fonts beside `out.css`, finds none, and shows a font of the system. Of two faces that are the same the later one wins, so after `out.css` the right addresses are used, and the wrong ones are never asked for.
+
 Without preflight, start with the order of the layers, or our `base` wins from every class:
 
 ```css
@@ -125,7 +133,7 @@ For the CSS, import `design/src/css/app.css` [in your Tailwind](#if-your-app-has
 | `fonts/` | IBM Plex Sans, Serif and Mono, under the licence in `fonts/OFL.txt`, so an app works offline |
 | `src/` | The parts, in React. `src/ui` has one TypeScript file for each, with its CSS beside it, `src/lib` what they share, and `src/css` the theme and what belongs to more than one |
 | `src/css/names.css`, `src/lib/names.ts` | What Tailwind calls the values of the theme and the states of a part, and the same for `tailwind-merge` |
-| `src/css/app.css` | The same for an app with Tailwind, without the classes. Built too, so do not change it by hand |
+| `src/css/app.css` | The same as `system.css` for an app with Tailwind, without the classes. Built too, so do not change it by hand |
 | `src/css/tailwind.css` | What Tailwind reads to make the classes in `system.css` |
 | `components.js` | All of them in one file, built from `src/`. Do not change it by hand |
 | `content.js` | The words of the guide: goals, foundations, a page for each part, and the draft screens |
