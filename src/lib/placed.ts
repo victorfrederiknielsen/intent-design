@@ -3,13 +3,13 @@ import { useLayoutEffect, type RefObject } from 'react';
 /** Under its button, or over it when there is no room. `beside` stands to the right of it and grows upwards, for a button at the bottom of a sidebar; without room there it is `start`. */
 export type Align = 'start' | 'end' | 'beside';
 
-export type Placed = { button: HTMLElement; align?: Align; close: () => void };
+export type Placed = { button: HTMLElement; align?: Align; close: () => void; /** It never takes the focus, so it gives none back. */ still?: boolean };
 
 /** Puts it in the top layer. The types of React 18 do not know this one yet. */
 export const TOP: object = { popover: 'manual' };
 
 /** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, close }: Placed, begin: () => void) {
+export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, close, still }: Placed, begin: () => void) {
   useLayoutEffect(() => {
     const el = ref.current!, gap = 4;
     function place() {
@@ -26,6 +26,7 @@ export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, c
     function outside(e: Event) {
       if (el.contains(e.target as Node) || button.contains(e.target as Node)) return;
       close();
+      if (still) return;
       // What you pressed gets the focus. If it takes none, the trigger has it back.
       setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) button.focus(); }, 0);
     }

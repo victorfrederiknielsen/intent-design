@@ -4579,6 +4579,11 @@
 		const [n, word] = seconds < 3600 ? [seconds / 60, "minute"] : seconds < 36e4 ? [seconds / 3600, "hour"] : [seconds / 86400, "day"], whole = Math.floor(n);
 		return `${whole} ${word}${whole === 1 ? "" : "s"}`;
 	}
+	/** The same in hours and minutes: 1 hour 9 minutes. */
+	function inFull(seconds) {
+		const m = Math.floor(seconds / 60), words = (n, word) => n ? [`${n} ${word}${n === 1 ? "" : "s"}`] : [];
+		return m > 0 ? [...words(Math.floor(m / 60), "hour"), ...words(m % 60, "minute")].join(" ") : "less than a minute";
+	}
 	/** How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
 	function duration(ms) {
 		if (typeof ms !== "number" || !isFinite(ms)) return "";
@@ -4624,8 +4629,13 @@
 		return on && late;
 	}
 	// src/ui/working.tsx
-	var LOOK$16 = "in-working inline-block w-[var(--mark)] shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap text-in-active-ink tabular-nums";
-	var MOVES$1 = "bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none";
+	/** The classes of a time in the width of a mark, which Timer has too. */
+	var WORKING = {
+		box: "inline-block shrink-0 text-center text-in-tiny font-semibold leading-in-wide whitespace-nowrap tabular-nums",
+		/** A lighter band goes over its ground. */
+		moves: "text-in-active-ink bg-[linear-gradient(100deg,var(--active-ground)_35%,var(--active-over)_50%,var(--active-ground)_65%)] bg-size-[300%_100%] bg-position-[100%_0] animate-[2.4s_linear_infinite_in-working] motion-reduce:animate-none"
+	};
+	var LOOK$16 = "in-working w-[var(--mark)]";
 	/** Something works at this moment, and for how long. It moves only as long as that is true. It is never wider than three characters, so it stands where an icon would. */
 	function Working({ since, label, spoken: spoken$1, className }) {
 		const from = momentOf(since), known = from !== null, [, draw] = (0, react.useReducer)((n) => n + 1, 0);
@@ -4635,7 +4645,7 @@
 		const took = known ? Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3) : 0, text = known ? brief(took) : "···", name = label && spoken$1 && known ? `${label} for ${spoken(took)}` : label;
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-working",
-			className: cx(LOOK$16, MOVES$1, className),
+			className: cx(LOOK$16, WORKING.box, WORKING.moves, className),
 			role: label ? "img" : void 0,
 			"aria-label": name,
 			"aria-hidden": label ? void 0 : true,
@@ -4644,6 +4654,492 @@
 				"data-slot": "in-working-time",
 				children: text
 			})
+		});
+	}
+	// src/lib/placed.ts
+	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
+	var TOP = { popover: "manual" };
+	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
+	function usePlaced(ref, { button, align, close, still }, begin) {
+		(0, react.useLayoutEffect)(() => {
+			const el = ref.current, gap = 4;
+			function place() {
+				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
+				if (align === "beside" && most >= b.right) {
+					Object.assign(el.style, {
+						left: `${Math.min(b.right + 8, most)}px`,
+						top: "auto",
+						bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 8, window.innerHeight - ht - gap))}px`
+					});
+					return;
+				}
+				el.style.bottom = "auto";
+				const left = align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
+				el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
+				el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
+			}
+			function outside(e) {
+				if (el.contains(e.target) || button.contains(e.target)) return;
+				close();
+				if (still) return;
+				setTimeout(() => {
+					if (!document.activeElement || document.activeElement === document.body) button.focus();
+				}, 0);
+			}
+			if (el.showPopover && !el.matches(":popover-open")) el.showPopover();
+			place();
+			begin();
+			document.addEventListener("pointerdown", outside, true);
+			window.addEventListener("resize", place);
+			window.addEventListener("scroll", place, true);
+			return () => {
+				document.removeEventListener("pointerdown", outside, true);
+				window.removeEventListener("resize", place);
+				window.removeEventListener("scroll", place, true);
+			};
+		}, []);
+	}
+	// src/lib/worked.ts
+	/** The lines of a sum, in text. more: the seconds since the numbers were read, for what still works.
+	From a minute on it has whole minutes, and one rule cuts them: add line by line, first what stands still, then less what was at the same time, then what works. After each line the sum so far is cut to whole minutes, and the line shows how much that sum went up.
+	So the lines always give the total, each is less than a minute off, and what stands still never changes while the rest counts. */
+	function sumsOf({ worked, partly, parts, together }, more) {
+		const all = (parts || []).map((p) => ({
+			...p,
+			is: p.worked === null ? null : Math.max(0, Math.floor(p.worked)) + (p.works ? more : 0)
+		}));
+		const total = worked === null ? null : Math.max(0, Math.floor(worked)) + more, known = all.filter((p) => p.is !== null), busy = known.filter((p) => p.works);
+		const both = Math.max(0, Math.floor(together || 0)) + more * Math.max(0, busy.length - 1), step = Math.max(total || 0, ...known.map((p) => p.is)) < 60 ? 1 : 60;
+		const steps = [
+			...known.filter((p) => !p.works).map((p) => ({
+				p,
+				n: p.is
+			})),
+			...both ? [{
+				p: null,
+				n: -both
+			}] : [],
+			...busy.map((p) => ({
+				p,
+				n: p.is
+			}))
+		];
+		const sum = steps.reduce((n, s) => n + s.n, 0), shown = /* @__PURE__ */ new Map();
+		if (steps.length && total !== null && known.length === all.length && Math.abs(sum - total) < 60) steps[steps.length - 1].n += total - sum;
+		let at = 0;
+		for (const { p, n } of steps) {
+			const was = Math.floor(at / step);
+			at += n;
+			shown.set(p, Math.abs(Math.floor(at / step) - was));
+		}
+		const text = (n, is) => step === 1 ? `${n}s` : n ? duration(n * 6e4) : is ? "<1m" : "0m";
+		const less = shown.get(null);
+		return {
+			lines: all.map((p) => ({
+				name: p.name,
+				text: p.is === null ? "?" : text(shown.get(p), p.is) + (p.partly ? "+" : "")
+			})),
+			together: less === void 0 ? null : `${less ? "−" : ""}${text(less, both)}`,
+			total: total === null ? "?" : text(Math.floor(total / step), total) + (partly ? "+" : "")
+		};
+	}
+	// src/ui/menu.tsx
+	/** The classes of a list that opens, for a part that draws one itself, such as Palette. Each element needs its own data-slot too. */
+	var MENU$1 = {
+		box: "in-menu inline-block rounded-in-md border border-in-line bg-in-ground shadow-in-md",
+		list: "min-w-[calc(var(--unit)*48)] p-in-1",
+		item: "in-menu-item flex min-h-in-control-sm w-full items-center gap-in-2 rounded-in-sm px-in-2 py-in-1 text-in-text part-hover:bg-in-hover part-focus-visible:bg-in-hover part-focus-visible:-outline-offset-2",
+		/** The one that the keys are at. */
+		on: "is-on bg-in-hover",
+		mark: "in-menu-mark grid size-in-4 place-items-center text-in-ink-soft",
+		name: "in-menu-name wrap-anywhere",
+		hint: "ml-auto font-in-mono text-in-tiny font-normal text-in-ink-soft",
+		label: "in-menu-label px-in-2 py-in-1 text-in-tiny font-medium text-in-ink-soft"
+	};
+	/** What lies in the top layer. It is placed by its button, and never higher than the window. */
+	var OVER = "fixed inset-auto m-0 max-h-[calc(100vh-2*var(--space-1))] overflow-y-auto text-in-ink";
+	/** Around the button and what it opens. */
+	var ANCHOR = "in-menu-anchor inline-flex";
+	function grouped(items) {
+		const out = [];
+		let now = null;
+		items.forEach((it, key) => {
+			if (it === "-") {
+				now = null;
+				out.push({
+					key,
+					rule: true,
+					items: []
+				});
+			} else if ("heading" in it && it.heading) out.push(now = {
+				key,
+				heading: it.heading,
+				items: []
+			});
+			else {
+				if (!now) out.push(now = {
+					key,
+					items: []
+				});
+				now.items.push(it);
+			}
+		});
+		return out;
+	}
+	/** The list that a trigger opens. */
+	function MenuList({ id, label, from, className, children, ...placed }) {
+		const ref = (0, react.useRef)(null), typed = (0, react.useRef)({
+			text: "",
+			at: 0
+		}), { button, close } = placed;
+		const items = () => [...ref.current.querySelectorAll("[role^=\"menuitem\"]")];
+		function go(i) {
+			const all = items();
+			all[(i + all.length) % all.length]?.focus();
+		}
+		usePlaced(ref, placed, () => go(from));
+		function find(letter, at) {
+			const t = typed.current, now = Date.now(), all = items();
+			t.text = (now - t.at < 700 ? t.text : "") + letter.toLowerCase();
+			t.at = now;
+			const same = t.text.split("").every((c) => c === t.text[0]), want = same ? t.text.slice(0, 1) : t.text, start = same ? at + 1 : Math.max(at, 0);
+			const n = all.map((_, i) => (start + i) % all.length).find((i) => all[i].querySelector(".in-menu-name").textContent.toLowerCase().startsWith(want));
+			if (n !== void 0) go(n);
+		}
+		function key(e) {
+			const at = items().indexOf(document.activeElement), k = e.key;
+			if (k === "Tab") {
+				button.focus();
+				close();
+				return;
+			}
+			if (k === "ArrowDown") go(at + 1);
+			else if (k === "ArrowUp") go(at < 0 ? -1 : at - 1);
+			else if (k === "Home") go(0);
+			else if (k === "End") go(-1);
+			else if (k === "Escape") {
+				button.focus();
+				close();
+			} else if (k.length === 1 && k !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) find(k, at);
+			else return;
+			e.preventDefault();
+			e.stopPropagation();
+		}
+		return /* @__PURE__ */ jsx("div", {
+			ref,
+			id,
+			role: "menu",
+			"aria-label": label,
+			...TOP,
+			"data-slot": "in-menu",
+			className: cx(MENU$1.box, MENU$1.list, OVER, className),
+			onKeyDown: key,
+			children
+		});
+	}
+	function Menu({ label, items, onSelect, trigger, align, className }) {
+		const [open, set] = (0, react.useState)(null), id = (0, react.useId)(), wrap = (0, react.useRef)(null);
+		const button = () => wrap.current.querySelector("button, a"), close = () => set(null);
+		function choose(it, e) {
+			if (it.disabled) return e.preventDefault();
+			if (trigger) {
+				button().focus();
+				close();
+			}
+			it.onSelect?.(it);
+			onSelect?.(it);
+		}
+		const inside = grouped(items).map((g) => {
+			if (g.rule) return /* @__PURE__ */ jsx("div", {
+				role: "separator",
+				"data-slot": "in-menu-sep",
+				className: "-mx-in-1 my-in-1 h-px bg-in-line"
+			}, g.key);
+			const list = g.items.map((it, i) => /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				role: it.checked === void 0 ? "menuitem" : "menuitemradio",
+				"aria-checked": it.checked,
+				"aria-disabled": it.disabled || void 0,
+				tabIndex: trigger ? -1 : void 0,
+				onClick: (e) => choose(it, e),
+				"data-slot": "in-menu-item",
+				className: cx(MENU$1.item, it.danger ? "text-in-failed-ink" : it.disabled && "text-in-ink-faint", it.disabled && "cursor-default"),
+				children: [
+					/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-menu-mark",
+						className: MENU$1.mark,
+						children: it.checked ? /* @__PURE__ */ jsx(Icon, {
+							name: "check",
+							size: 14
+						}) : it.icon && /* @__PURE__ */ jsx(Icon, {
+							name: it.icon,
+							size: 14
+						})
+					}),
+					/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-menu-name",
+						className: MENU$1.name,
+						children: it.label
+					}),
+					it.hint && /* @__PURE__ */ jsx("kbd", {
+						"data-slot": "in-menu-hint",
+						className: MENU$1.hint,
+						children: it.hint
+					})
+				]
+			}, i));
+			return g.heading ? /* @__PURE__ */ jsxs("div", {
+				role: "group",
+				"aria-label": g.heading,
+				"data-slot": "in-menu-group",
+				children: [/* @__PURE__ */ jsx("div", {
+					"aria-hidden": true,
+					"data-slot": "in-menu-label",
+					className: MENU$1.label,
+					children: g.heading
+				}), list]
+			}, g.key) : /* @__PURE__ */ jsx(react.Fragment, { children: list }, g.key);
+		});
+		if (!trigger) return /* @__PURE__ */ jsx("div", {
+			role: "menu",
+			"aria-label": label,
+			"data-slot": "in-menu",
+			className: cx(MENU$1.box, MENU$1.list, className),
+			children: inside
+		});
+		return /* @__PURE__ */ jsxs("span", {
+			ref: wrap,
+			"data-slot": "in-menu-anchor",
+			className: ANCHOR,
+			children: [(0, react.cloneElement)(trigger, {
+				"aria-haspopup": "menu",
+				"aria-expanded": open !== null,
+				"aria-controls": open !== null ? id : void 0,
+				onClick: (e) => {
+					trigger.props.onClick?.(e);
+					if (open !== null) e.currentTarget.focus();
+					set(open === null ? 0 : null);
+				},
+				onKeyDown: (e) => {
+					trigger.props.onKeyDown?.(e);
+					if (open === null && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+						e.preventDefault();
+						set(e.key === "ArrowDown" ? 0 : -1);
+					}
+				}
+			}), open !== null && /* @__PURE__ */ jsx(MenuList, {
+				id,
+				label,
+				align,
+				from: open,
+				className,
+				button: button(),
+				close,
+				children: inside
+			})]
+		});
+	}
+	// src/ui/timer.tsx
+	var STATE = {
+		works: {
+			look: WORKING.moves,
+			words: "works now"
+		},
+		rests: {
+			look: "bg-[var(--resting,var(--fill))] text-in-ink-soft",
+			words: "nobody works on it now"
+		},
+		waits: {
+			look: "bg-in-asks-fill text-in-asks-ink",
+			words: "waits for you"
+		},
+		done: {
+			look: "bg-in-done-ground text-in-done-ink",
+			words: "done"
+		}
+	};
+	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
+	var BRIEF = "w-[var(--mark)]";
+	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
+	var CARD$1 = "in-timer-card block w-max max-w-[calc(var(--unit)*54)] cursor-default px-in-2 py-in-1 text-left text-in-tiny font-normal leading-in-normal whitespace-nowrap tabular-nums";
+	var LINE$5 = "flex justify-between gap-in-3";
+	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
+	var OPENS$2 = 300, CLOSES = 150;
+	var shut = null;
+	function Card({ id, button, close, sums }) {
+		const ref = (0, react.useRef)(null);
+		usePlaced(ref, {
+			button: button.current,
+			close,
+			still: true
+		}, () => {});
+		(0, react.useEffect)(() => {
+			function key(e) {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					e.stopPropagation();
+					close();
+				}
+			}
+			document.addEventListener("keydown", key, true);
+			return () => document.removeEventListener("keydown", key, true);
+		}, []);
+		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-timer-line",
+			className: LINE$5,
+			children: [/* @__PURE__ */ jsx("span", {
+				"data-slot": "in-timer-name",
+				className: "min-w-0 truncate",
+				title: name,
+				children: name
+			}), /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-timer-sum",
+				className: "shrink-0",
+				children: text
+			})]
+		}, key);
+		return /* @__PURE__ */ jsxs("span", {
+			ref,
+			id,
+			"aria-hidden": true,
+			...TOP,
+			"data-slot": "in-timer-card",
+			className: cx(MENU$1.box, OVER, CARD$1),
+			children: [
+				sums.lines.map((l, i) => line(l.name, l.text, i)),
+				sums.together && /* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-timer-together",
+					className: cx(LINE$5, "text-in-ink-soft"),
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-timer-name",
+						children: "At the same time"
+					}), /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-timer-sum",
+						children: sums.together
+					})]
+				}),
+				/* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-timer-total",
+					className: cx(LINE$5, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-timer-name",
+						children: "Worked"
+					}), /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-timer-sum",
+						children: sums.total
+					})]
+				})
+			]
+		});
+	}
+	/** How long agents worked on something, and how it stands. It counts on only while one works. A small card shows what the time is made of. */
+	function Timer({ state, worked, partly, at, parts, together, whole, label, onPress, className }) {
+		const me = (0, react.useRef)(null), id = (0, react.useId)(), [, draw] = (0, react.useReducer)((n) => n + 1, 0);
+		const [open, set] = (0, react.useState)(false), [host, setHost] = (0, react.useState)(void 0);
+		const wait = (0, react.useRef)(void 0), pressed = (0, react.useRef)(false);
+		const close = (0, react.useRef)(() => {
+			clearTimeout(wait.current);
+			pressed.current = false;
+			if (shut === close) shut = null;
+			set(false);
+		}).current;
+		function show() {
+			clearTimeout(wait.current);
+			if (shut !== close) shut?.();
+			shut = close;
+			set(true);
+		}
+		const from = momentOf(at), runs = state === "works" && from !== null;
+		(0, react.useEffect)(() => {
+			if (runs) return count(draw);
+		}, [runs]);
+		(0, react.useEffect)(() => close, []);
+		(0, react.useEffect)(() => {
+			const el = me.current, link = el.parentElement.closest(HOST);
+			setHost(link);
+			if (!link) return;
+			function focus() {
+				if (link.matches(":focus-visible") && link.querySelector("[data-slot=in-timer]") === el) show();
+			}
+			link.addEventListener("focus", focus);
+			link.addEventListener("blur", close);
+			return () => {
+				link.removeEventListener("focus", focus);
+				link.removeEventListener("blur", close);
+			};
+		}, []);
+		(0, react.useEffect)(() => {
+			if (!open || !host || host.hasAttribute("aria-describedby")) return;
+			host.setAttribute("aria-describedby", id);
+			return () => host.removeAttribute("aria-describedby");
+		}, [open, host]);
+		const more = runs ? Math.max(0, Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : 0;
+		const took = worked === null ? null : Math.max(0, Math.floor(worked)) + more, full = took === null ? "?" : duration(took * 1e3), text = took === null ? "?" : whole ? full : brief(took);
+		const stop = host === null && !!(onPress || parts?.length || partly || text !== full);
+		const { look, words } = STATE[state], time = took === null ? "time not known" : `${partly ? "at least " : ""}${inFull(took)} worked`;
+		function press(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			if (e.target.closest("[data-slot=in-timer-card]")) return;
+			if (onPress) {
+				close();
+				onPress();
+			} else if (open && pressed.current) close();
+			else {
+				show();
+				pressed.current = true;
+			}
+		}
+		function key(e) {
+			if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && !e.repeat) press(e);
+		}
+		function enter(e) {
+			if (e.pointerType === "touch") return;
+			clearTimeout(wait.current);
+			if (!open) wait.current = setTimeout(show, OPENS$2);
+		}
+		function leave(e) {
+			if (e.pointerType === "touch") return;
+			clearTimeout(wait.current);
+			if (open) wait.current = setTimeout(close, CLOSES);
+		}
+		return /* @__PURE__ */ jsxs("span", {
+			ref: me,
+			"data-slot": "in-timer",
+			"data-state": state,
+			role: stop ? "button" : "img",
+			tabIndex: stop ? 0 : void 0,
+			"aria-label": [
+				label,
+				time,
+				words
+			].filter(Boolean).join(", "),
+			"aria-expanded": stop && !onPress ? open : void 0,
+			"aria-describedby": open && stop ? id : void 0,
+			onClick: press,
+			onKeyDown: key,
+			onPointerEnter: enter,
+			onPointerLeave: leave,
+			onFocus: (e) => {
+				if (e.currentTarget.matches(":focus-visible")) show();
+			},
+			onBlur: close,
+			className: cx("in-timer", WORKING.box, HIT, whole ? WHOLE$1 : BRIEF, onPress ? "cursor-pointer" : "cursor-default", look, className),
+			children: [/* @__PURE__ */ jsx("span", {
+				"aria-hidden": true,
+				"data-slot": "in-timer-time",
+				children: text
+			}), open && /* @__PURE__ */ jsx(Card, {
+				id,
+				button: me,
+				close,
+				sums: sumsOf({
+					worked,
+					partly,
+					parts,
+					together
+				}, more)
+			})]
 		});
 	}
 	// src/ui/loading.tsx
@@ -4898,244 +5394,6 @@
 		});
 		flush();
 		return marks;
-	}
-	// src/lib/placed.ts
-	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
-	var TOP = { popover: "manual" };
-	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-	function usePlaced(ref, { button, align, close }, begin) {
-		(0, react.useLayoutEffect)(() => {
-			const el = ref.current, gap = 4;
-			function place() {
-				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
-				if (align === "beside" && most >= b.right) {
-					Object.assign(el.style, {
-						left: `${Math.min(b.right + 8, most)}px`,
-						top: "auto",
-						bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 8, window.innerHeight - ht - gap))}px`
-					});
-					return;
-				}
-				el.style.bottom = "auto";
-				const left = align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-				el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
-				el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
-			}
-			function outside(e) {
-				if (el.contains(e.target) || button.contains(e.target)) return;
-				close();
-				setTimeout(() => {
-					if (!document.activeElement || document.activeElement === document.body) button.focus();
-				}, 0);
-			}
-			if (el.showPopover && !el.matches(":popover-open")) el.showPopover();
-			place();
-			begin();
-			document.addEventListener("pointerdown", outside, true);
-			window.addEventListener("resize", place);
-			window.addEventListener("scroll", place, true);
-			return () => {
-				document.removeEventListener("pointerdown", outside, true);
-				window.removeEventListener("resize", place);
-				window.removeEventListener("scroll", place, true);
-			};
-		}, []);
-	}
-	// src/ui/menu.tsx
-	/** The classes of a list that opens, for a part that draws one itself, such as Palette. Each element needs its own data-slot too. */
-	var MENU$1 = {
-		box: "in-menu inline-block rounded-in-md border border-in-line bg-in-ground shadow-in-md",
-		list: "min-w-[calc(var(--unit)*48)] p-in-1",
-		item: "in-menu-item flex min-h-in-control-sm w-full items-center gap-in-2 rounded-in-sm px-in-2 py-in-1 text-in-text part-hover:bg-in-hover part-focus-visible:bg-in-hover part-focus-visible:-outline-offset-2",
-		/** The one that the keys are at. */
-		on: "is-on bg-in-hover",
-		mark: "in-menu-mark grid size-in-4 place-items-center text-in-ink-soft",
-		name: "in-menu-name wrap-anywhere",
-		hint: "ml-auto font-in-mono text-in-tiny font-normal text-in-ink-soft",
-		label: "in-menu-label px-in-2 py-in-1 text-in-tiny font-medium text-in-ink-soft"
-	};
-	/** What lies in the top layer. It is placed by its button, and never higher than the window. */
-	var OVER = "fixed inset-auto m-0 max-h-[calc(100vh-2*var(--space-1))] overflow-y-auto text-in-ink";
-	/** Around the button and what it opens. */
-	var ANCHOR = "in-menu-anchor inline-flex";
-	function grouped(items) {
-		const out = [];
-		let now = null;
-		items.forEach((it, key) => {
-			if (it === "-") {
-				now = null;
-				out.push({
-					key,
-					rule: true,
-					items: []
-				});
-			} else if ("heading" in it && it.heading) out.push(now = {
-				key,
-				heading: it.heading,
-				items: []
-			});
-			else {
-				if (!now) out.push(now = {
-					key,
-					items: []
-				});
-				now.items.push(it);
-			}
-		});
-		return out;
-	}
-	/** The list that a trigger opens. */
-	function MenuList({ id, label, from, className, children, ...placed }) {
-		const ref = (0, react.useRef)(null), typed = (0, react.useRef)({
-			text: "",
-			at: 0
-		}), { button, close } = placed;
-		const items = () => [...ref.current.querySelectorAll("[role^=\"menuitem\"]")];
-		function go(i) {
-			const all = items();
-			all[(i + all.length) % all.length]?.focus();
-		}
-		usePlaced(ref, placed, () => go(from));
-		function find(letter, at) {
-			const t = typed.current, now = Date.now(), all = items();
-			t.text = (now - t.at < 700 ? t.text : "") + letter.toLowerCase();
-			t.at = now;
-			const same = t.text.split("").every((c) => c === t.text[0]), want = same ? t.text.slice(0, 1) : t.text, start = same ? at + 1 : Math.max(at, 0);
-			const n = all.map((_, i) => (start + i) % all.length).find((i) => all[i].querySelector(".in-menu-name").textContent.toLowerCase().startsWith(want));
-			if (n !== void 0) go(n);
-		}
-		function key(e) {
-			const at = items().indexOf(document.activeElement), k = e.key;
-			if (k === "Tab") {
-				button.focus();
-				close();
-				return;
-			}
-			if (k === "ArrowDown") go(at + 1);
-			else if (k === "ArrowUp") go(at < 0 ? -1 : at - 1);
-			else if (k === "Home") go(0);
-			else if (k === "End") go(-1);
-			else if (k === "Escape") {
-				button.focus();
-				close();
-			} else if (k.length === 1 && k !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) find(k, at);
-			else return;
-			e.preventDefault();
-			e.stopPropagation();
-		}
-		return /* @__PURE__ */ jsx("div", {
-			ref,
-			id,
-			role: "menu",
-			"aria-label": label,
-			...TOP,
-			"data-slot": "in-menu",
-			className: cx(MENU$1.box, MENU$1.list, OVER, className),
-			onKeyDown: key,
-			children
-		});
-	}
-	function Menu({ label, items, onSelect, trigger, align, className }) {
-		const [open, set] = (0, react.useState)(null), id = (0, react.useId)(), wrap = (0, react.useRef)(null);
-		const button = () => wrap.current.querySelector("button, a"), close = () => set(null);
-		function choose(it, e) {
-			if (it.disabled) return e.preventDefault();
-			if (trigger) {
-				button().focus();
-				close();
-			}
-			it.onSelect?.(it);
-			onSelect?.(it);
-		}
-		const inside = grouped(items).map((g) => {
-			if (g.rule) return /* @__PURE__ */ jsx("div", {
-				role: "separator",
-				"data-slot": "in-menu-sep",
-				className: "-mx-in-1 my-in-1 h-px bg-in-line"
-			}, g.key);
-			const list = g.items.map((it, i) => /* @__PURE__ */ jsxs("button", {
-				type: "button",
-				role: it.checked === void 0 ? "menuitem" : "menuitemradio",
-				"aria-checked": it.checked,
-				"aria-disabled": it.disabled || void 0,
-				tabIndex: trigger ? -1 : void 0,
-				onClick: (e) => choose(it, e),
-				"data-slot": "in-menu-item",
-				className: cx(MENU$1.item, it.danger ? "text-in-failed-ink" : it.disabled && "text-in-ink-faint", it.disabled && "cursor-default"),
-				children: [
-					/* @__PURE__ */ jsx("span", {
-						"data-slot": "in-menu-mark",
-						className: MENU$1.mark,
-						children: it.checked ? /* @__PURE__ */ jsx(Icon, {
-							name: "check",
-							size: 14
-						}) : it.icon && /* @__PURE__ */ jsx(Icon, {
-							name: it.icon,
-							size: 14
-						})
-					}),
-					/* @__PURE__ */ jsx("span", {
-						"data-slot": "in-menu-name",
-						className: MENU$1.name,
-						children: it.label
-					}),
-					it.hint && /* @__PURE__ */ jsx("kbd", {
-						"data-slot": "in-menu-hint",
-						className: MENU$1.hint,
-						children: it.hint
-					})
-				]
-			}, i));
-			return g.heading ? /* @__PURE__ */ jsxs("div", {
-				role: "group",
-				"aria-label": g.heading,
-				"data-slot": "in-menu-group",
-				children: [/* @__PURE__ */ jsx("div", {
-					"aria-hidden": true,
-					"data-slot": "in-menu-label",
-					className: MENU$1.label,
-					children: g.heading
-				}), list]
-			}, g.key) : /* @__PURE__ */ jsx(react.Fragment, { children: list }, g.key);
-		});
-		if (!trigger) return /* @__PURE__ */ jsx("div", {
-			role: "menu",
-			"aria-label": label,
-			"data-slot": "in-menu",
-			className: cx(MENU$1.box, MENU$1.list, className),
-			children: inside
-		});
-		return /* @__PURE__ */ jsxs("span", {
-			ref: wrap,
-			"data-slot": "in-menu-anchor",
-			className: ANCHOR,
-			children: [(0, react.cloneElement)(trigger, {
-				"aria-haspopup": "menu",
-				"aria-expanded": open !== null,
-				"aria-controls": open !== null ? id : void 0,
-				onClick: (e) => {
-					trigger.props.onClick?.(e);
-					if (open !== null) e.currentTarget.focus();
-					set(open === null ? 0 : null);
-				},
-				onKeyDown: (e) => {
-					trigger.props.onKeyDown?.(e);
-					if (open === null && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-						e.preventDefault();
-						set(e.key === "ArrowDown" ? 0 : -1);
-					}
-				}
-			}), open !== null && /* @__PURE__ */ jsx(MenuList, {
-				id,
-				label,
-				align,
-				from: open,
-				className,
-				button: button(),
-				close,
-				children: inside
-			})]
-		});
 	}
 	// src/ui/popover.tsx
 	var BOX$4 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
@@ -8424,6 +8682,8 @@
 		wait: "bg-in-fill shadow-[inset_0_0_0_1px_var(--edge)]",
 		you: "border-y-2 border-in-asks-ink bg-in-asks",
 		nothing: "bg-[repeating-linear-gradient(135deg,var(--edge)_0_1px,var(--ground)_1px_5px)] shadow-[inset_0_0_0_1px_var(--edge)]",
+		orchestrator: "bg-[repeating-linear-gradient(45deg,var(--active)_0_3px,var(--active-line)_3px_7px)]",
+		other: "bg-[repeating-conic-gradient(var(--edge)_0_25%,var(--ground)_0_50%)] bg-size-[10px_10px]",
 		unknown: "border border-dashed border-in-edge bg-in-ground"
 	};
 	var NAMED = "grid-cols-[fit-content(calc(var(--unit)*24))_minmax(0,1fr)] gap-x-in-3 max-md:grid-cols-[minmax(0,1fr)]";
@@ -11962,8 +12222,10 @@
 		Team: () => Team,
 		TextButton: () => TextButton,
 		Timeline: () => Timeline,
+		Timer: () => Timer,
 		Trend: () => Trend,
 		Unread: () => Unread,
+		WORKING: () => WORKING,
 		WithAside: () => WithAside,
 		Working: () => Working,
 		Workspace: () => Workspace,

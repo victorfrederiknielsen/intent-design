@@ -23,6 +23,12 @@ export function spoken(seconds: number): string {
   return `${whole} ${word}${whole === 1 ? '' : 's'}`;
 }
 
+/** The same in hours and minutes: 1 hour 9 minutes. */
+export function inFull(seconds: number): string {
+  const m = Math.floor(seconds / 60), words = (n: number, word: string) => n ? [`${n} ${word}${n === 1 ? '' : 's'}`] : [];
+  return m > 0 ? [...words(Math.floor(m / 60), 'hour'), ...words(m % 60, 'minute')].join(' ') : 'less than a minute';
+}
+
 /** How long something took that is finished, or a sum, from milliseconds: 42s, 51m, 6h 24m, 3h. */
 export function duration(ms: number | null | undefined): string {
   if (typeof ms !== 'number' || !isFinite(ms)) return '';
