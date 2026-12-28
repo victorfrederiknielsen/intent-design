@@ -1,0 +1,19 @@
+/* The names, the values and the words of all of them stand on the same three lines. A number has a line at its left and on top, and those of the first column and row fall outside the band. */
+.in-numbers { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; overflow: clip; border-bottom: 1px solid var(--line); }
+.in-number { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: var(--space-1); margin: -1px 0 0 -1px; padding: var(--space-4) var(--side); border: solid var(--line); border-width: 1px 0 0 1px; font-size: var(--tiny); color: var(--ink-soft); }
+.in-number-name { align-self: end; font-size: var(--small); overflow-wrap: anywhere; }
+.in-number-value { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-1) var(--space-3); min-width: 0; margin: 0; color: var(--ink); }
+.in-number-is { min-width: 0; font-size: var(--prose-2); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .in-number-unknown { color: var(--ink-soft); }
+.in-number-about { display: flex; flex-wrap: wrap; align-content: start; gap: 0 var(--space-3); min-width: 0; margin: 0; font-variant-numeric: tabular-nums; } .in-number-word { min-width: 0; overflow-wrap: anywhere; }
+@container (width > 34em) {
+  .in-numbers:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The last of an odd number has the row to itself, so there is no hole. */
+  .in-number:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container (width > 54em) { .in-numbers:has(> :nth-child(3)):not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .in-number:last-child:nth-child(3) { grid-column: auto; } }
+@container (width > 72em) { .in-numbers:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .in-number:last-child:nth-child(n + 4) { grid-column: auto; } }
+/* On a phone it is a list: the name with its value at the end, and the words under both. */
+@container (width <= 34em) {
+  .in-number { grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(0, 1fr) fit-content(70%); align-items: center; column-gap: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .in-number-name { align-self: center; color: var(--ink); } .in-number-value { flex-direction: row-reverse; justify-content: flex-start; } .in-number-is { text-align: right; } .in-number-about { grid-column: 1 / -1; }
+}

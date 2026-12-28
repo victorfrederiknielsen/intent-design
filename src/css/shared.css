@@ -35,3 +35,12 @@
 .is-asking.is-asking:focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
 .is-asking.is-asking:is(.in-nav-item, .in-team-line, .in-path-step) > :is(.in-icon, .in-nav-dot, .in-path-mark) { color: var(--asks-icon); }
 .in-nav-asks { flex-shrink: 0; max-width: 50%; font-weight: 500; overflow-wrap: anywhere; text-align: right; color: var(--asks-ink); }
+
+/* A part that asks how wide it is itself, and not the window. It stands in two boxes: .in-room, and in it .in-room-in, which is the container.
+   A container has no width of its own, so a parent that sizes itself to its content would make it nothing. The two points ask for the room of the wide form, and the space between them breaks where there is less. */
+.in-room::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 75em; }
+.in-room-in { container-type: inline-size; white-space: normal; }
+/* Its sides are those of the bands around it. */
+.in-room-in > * { --side: var(--space-6); }
+@media (max-width: 767px) { .in-room-in > * { --side: var(--space-4); } }
+@container (width <= 34em) { .in-room-in > * { --side: var(--space-4); } }

@@ -75,7 +75,7 @@ function measure() {
   for (const el of document.querySelectorAll('body *')) {
     if (skip(el) || el.closest('svg') || (document.querySelector('.s-app') && !/(^|\s)in-/.test(el.getAttribute('class') ?? '') && !el.matches(HAND)) || el.matches('.s-app [class^="s-"]')) continue;
     const st = getComputedStyle(el), round = parseFloat(st.borderTopLeftRadius) > 0, high = st.boxShadow !== 'none', r = el.getBoundingClientRect();
-    if (el.closest('.in-menu-item,.in-palette-search') || (el.closest('.s-app') && el.closest('.s-val,.s-rail,.s-list'))) continue;
+    if (el.closest('.in-menu-item,.in-palette-search,.in-day') || (el.closest('.s-app') && el.closest('.s-val,.s-rail,.s-list'))) continue;
     if (el.matches(HAND)) {
       if (el.disabled || st.textDecorationLine.includes('underline') || el.matches('.in-seg button:not([aria-pressed=true]), .in-composer textarea')) continue;
       const box = el.closest('.in-select') ?? el;

@@ -1,0 +1,4 @@
+/* A bar for each day, the last one in the ink. A day with nothing keeps a line, and one that is not known is a gap. */
+.in-trend { --wide: calc(var(--unit) * 1.25); position: relative; display: inline-flex; align-items: flex-end; gap: calc(var(--unit) * .5); height: var(--space-6); } .in-trend.is-many { --wide: calc(var(--unit) * .75); gap: 1px; } .in-trend.is-most { --wide: 1px; }
+.in-trend-bar { display: block; flex: none; width: var(--wide); min-height: 1px; background: var(--second); print-color-adjust: exact; } .in-trend-bar:last-child { background: var(--ink); } .in-trend-bar.is-unknown { background: none; }
+@media (forced-colors: active) { .in-trend-bar:not(.is-unknown) { forced-color-adjust: none; background: CanvasText; } }

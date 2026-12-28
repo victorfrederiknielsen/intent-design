@@ -1,0 +1,53 @@
+/* The bars, and beside them the figures of one day. */
+.in-days { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--unit) * 75); border-bottom: 1px solid var(--line); font-size: var(--tiny); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.in-days-chart { --tall: calc(var(--unit) * 40); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-3); min-width: 0; padding: var(--space-5) var(--side) var(--space-3); }
+/* Each number of the scale stands at its line. */
+.in-days-scale { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--tall) + 1lh); margin-top: -.5lh; text-align: right; white-space: nowrap; } .in-days-tick { min-height: 1lh; }
+.in-days-plot { position: relative; display: flex; container-type: inline-size; touch-action: pan-y; }
+.in-days-plot::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--tall) / 2); border: solid var(--line); border-width: 1px 0; pointer-events: none; }
+/* What you press here is a place to go to, as a row is: it stays flat, and its ground changes. */
+.in-day { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex: 1 1 0; min-width: 0; max-width: 25%; height: calc(var(--tall) + var(--space-1) + 1lh + var(--space-1)); color: inherit; }
+.in-day:hover { background: var(--hover); } .in-day[aria-checked=true] { background: var(--fill); color: var(--ink); font-weight: 600; } .in-day:focus-visible { z-index: 1; outline-offset: -2px; }
+/* The floor is drawn by each day, so a day that is not known has none. */
+.in-day-bar { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--tall); } .in-day-bar:not(.is-unknown) { border-bottom: 1px solid var(--line); }
+/* However small, an amount keeps 2 pixels. The second one has 2 more, which are the room between them. */
+.in-day-part, .in-day-zero { --tone: var(--ink); display: block; flex: none; width: max(1px, min(62%, var(--unit) * 8)); min-height: 2px; background: var(--tone) padding-box; print-color-adjust: exact; }
+.in-day-part.is-second, .in-day-zero { --tone: var(--second); } .in-day-part.is-second:not(:last-child) { min-height: 4px; border-bottom: 2px solid transparent; }
+/* Above the scale, where no amount comes: a line that stands over each day that is not fully known, however narrow. Under the chart it stands before the words that say so. */
+.in-day-lost { --tone: var(--ink); position: absolute; top: calc(var(--space-3) * -1); width: max(1px, min(62%, 2px)); height: var(--space-2); background: var(--tone); print-color-adjust: exact; }
+.in-days-known { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); } .in-days-known .in-day-lost { position: static; flex: none; width: 2px; }
+/* The question mark shows where a day is as wide as it. */
+.in-day-unknown { max-width: clamp(0px, (100cqi / var(--many) - 1.2ch) * 999, 2ch); overflow: hidden; font-size: var(--small); font-weight: 600; }
+
+/* A date shows only where it has room: a day is 100cqi / --many wide. A box in between is none or whole, as the difference counts 999 times. So it is right before any script runs, and on a server. */
+.in-day-date { --words: 2ch; --alone: clamp(0px, (100cqi / var(--many) - var(--words) - .6ch) * 999, 1lh); --second-day: clamp(0px, (100cqi * 2 / var(--many) - var(--words) * 1.5 - .6ch) * 999, 1lh); --week: clamp(0px, (100cqi * var(--every, 1) / var(--many) - var(--words) * 1.5 - .6ch) * 999, 1lh);
+  position: absolute; top: calc(var(--tall) + var(--space-1)); left: 50%; display: flex; max-height: var(--alone); overflow: hidden; white-space: nowrap; transform: translateX(-50%); }
+.has-months .in-day-date { --words: 5.2ch; }
+.in-day-date.is-second-day { max-height: max(var(--alone), var(--second-day)); } .in-day-date.is-week { max-height: max(var(--alone), var(--week)); }
+/* The seventh day back is not a second one. So it waits until every second day has no room. */
+.in-day-date.is-odd-week { max-height: max(var(--alone), min(var(--week), 1lh - var(--second-day))); }
+/* The last one stays inside the chart. */
+.in-day-date.is-last { left: min(50%, 100% - var(--words) / 2); }
+.in-day-week { max-width: clamp(0px, (100cqi / var(--many) - 7ch) * 999, 5ch); overflow: hidden; } .in-day-week::after { content: '\a0'; }
+
+.in-days-figures { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--side); border-left: 1px solid var(--line); color: var(--ink); }
+.in-days-title { display: grid; font-size: var(--small); } .in-days-said, .in-days-title::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; } .in-days-title::before { content: attr(data-longest); content: attr(data-longest) / ''; visibility: hidden; font-weight: 600; }
+.in-days-when { font-weight: 600; } .in-days-note { margin-left: var(--space-1); font-size: var(--tiny); color: var(--ink-soft); }
+/* The figures go on top, side by side, so that a finger does not cover them. */
+@container (width <= 50em) {
+  .in-days { grid-template-columns: minmax(0, 1fr); } .in-days-chart { gap: 0 var(--space-2); padding-top: var(--space-4); padding-bottom: var(--space-2); }
+  .in-days-figures { order: -1; gap: var(--space-2); padding-top: var(--space-3); padding-bottom: var(--space-3); border-left: 0; border-bottom: 1px solid var(--line); }
+  .in-days-figures .in-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--unit) * 24), 1fr)); gap: var(--space-2) var(--space-3); } .in-days-figures .in-facts > div { display: block; }
+}
+@container (width <= 34em) { .in-days-figures .in-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1\.5) var(--space-3); } .in-days-figures .in-facts > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); } }
+
+/* The same as a table. */
+.in-days.is-table { display: block; border-bottom: 0; color: var(--ink); } .is-table .in-days-when { font-weight: 400; white-space: nowrap; }
+.is-table .in-table tr > :first-child { padding-left: var(--side); } .is-table .in-table tr > :last-child { padding-right: var(--side); } .is-table .in-table tr > :not(:first-child) { text-align: right; }
+.is-table .in-table td:not(:first-child) { white-space: nowrap; }
+@container (width <= 34em) { .is-table .in-days-note { display: block; margin: 0; } .is-table .in-table :is(th, td) { padding-left: var(--space-1\.5); padding-right: var(--space-1\.5); } }
+/* Where the browser chooses the colours the first amount is full and the second is a frame. */
+@media (forced-colors: active) {
+  .in-day-part, .in-day-zero, .in-day-lost { forced-color-adjust: none; --tone: CanvasText; } .in-day-part.is-second { background: Canvas padding-box; outline: 1px solid CanvasText; outline-offset: -1px; } .in-day-part.is-second:not(:last-child) { border-bottom: 0; margin-bottom: 1px; }
+  .in-day[aria-checked=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

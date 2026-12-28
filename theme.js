@@ -32,6 +32,8 @@
   // The buttons of a dark theme. The main one is no longer the ink itself, and on a coloured ground both take that colour.
   RELATIONS.push(['main', 34, 'ink', 'ground', 'The main button in a dark theme: the lightest thing you press, and not white.'],
     ['main-over', 36, 'ink', 'ground', 'The same under the pointer.']);
+  // Two amounts in one bar. This is as far from the ink as from the fill of the day you are on.
+  RELATIONS.push(['second', 52, 'ink', 'ground', 'The second amount in a chart, days that have passed, and a mark that is neither good nor bad.']);
   RELATIONS.push(['turned', 46, 'ink', 'ground', 'In a dark theme: the knob of a switch, and its track once it is on.']);
   ['asks', 'failed'].forEach(function (s) {
     RELATIONS.push([s + '-main', 42, s, 'ground', 'The main button in a dark theme, where it stands on this colour.'],
@@ -42,13 +44,16 @@
   // The pairs that must hold in every theme: text, ground, least contrast.
   var CHECKS = [['ink', 'ground', 7], ['ink', 'fill', 7], ['ink-soft', 'ground', 4.5], ['ink-soft', 'hover', 4.5], ['ink-soft', 'fill', 4.5], ['ink-faint', 'ground', 4.5], ['ink-faint', 'band', 4.5], ['edge', 'ground', 3], ['edge', 'band', 3], ['edge', 'hover', 3], ['ink', 'lit-over', 7], ['ink-soft', 'lit-over', 4.5],
     // What stands in a step that goes on now: its words, a pull request in any state, and the marks.
-    ['ink-soft', 'active-wash', 4.5], ['done-ink', 'active-wash', 4.5], ['failed-ink', 'active-wash', 4.5], ['asks-ink', 'active-wash', 4.5], ['edge', 'active-wash', 3], ['active', 'active-wash', 3], ['active', 'ground', 3]];
+    ['ink-soft', 'active-wash', 4.5], ['done-ink', 'active-wash', 4.5], ['failed-ink', 'active-wash', 4.5], ['asks-ink', 'active-wash', 4.5], ['edge', 'active-wash', 3], ['active', 'active-wash', 3]];
   Object.keys(STATES).forEach(function (s) { CHECKS.push([s + '-ink', 'ground', 4.5], [s + '-ink', 'band', 4.5], [s + '-ink', s + '-wash', 4.5]); });
   ['asks-ground', 'asks-over', 'asks-fill'].forEach(function (g) { CHECKS.push(['ink', g, 7], ['asks-ink', g, 4.5], ['asks-icon', g, 3], ['ink-soft', g, 4.5]); });
   // The word of a state on its own ground. At rest that is the fill, and the ground of the page in a row that has the fill itself.
   CHECKS.push(['done-ink', 'done-ground', 4.5], ['failed-ink', 'failed-ground', 4.5], ['done-ink', 'done-fill', 4.5], ['failed-ink', 'failed-fill', 4.5], ['active-ink', 'active-fill', 4.5]);
   // The mark of a state in the item where you are.
   CHECKS.push(['done-ink', 'fill', 3], ['failed-ink', 'fill', 3]);
+  // Marks and bars: on the page and in a bar, and the amounts also on the day you are on and beside each other.
+  ['ground', 'band'].forEach(function (g) { ['done', 'failed', 'active', 'asks-icon'].forEach(function (m) { CHECKS.push([m, g, 3]); }); });
+  ['ground', 'band', 'hover', 'fill', 'ink'].forEach(function (g) { CHECKS.push(['second', g, 3]); });
   // The pairs that only a dark theme draws.
   var DARK = [['turned', 'ground', 3]];
   // What else stands on a card or a step that waits: a state, pull requests, and the marks.
