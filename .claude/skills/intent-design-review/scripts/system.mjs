@@ -22,5 +22,12 @@ export const tokens = new Set([...css.replace(/\\/g, '').matchAll(/(--[\w.-]+)\s
 const button = read('src/ui/button.tsx'), forms = (name, part = button) => new Set([...part.match(new RegExp(`\\n  ${name}\\?: ([^;]+);`))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
 export const sizes = forms('size');
 export const variants = forms('variant');
+// The tones that each part takes, as `Status` has others than `LineNote`. Read from the types in its file, also of what it is given in a list.
 const tone = read('src/lib/tone.ts').match(/type Tone = ([^;]+);/)[1];
-export const tones = new Set([...[...tone.matchAll(/'(\w+)'/g)].map((m) => m[1]), ...forms('tone', read('src/ui/line-note.tsx'))]);
+const words = (type) => [...type.matchAll(/'(\w+)'/g)].map((m) => m[1]), typed = (source) => [...source.matchAll(/\btone\?: ([^;}]+)/g)].map((m) => m[1]);
+const note = typed(read('src/ui/line-note.tsx')).flatMap(words);
+export const tonesOf = new Map(fs.readdirSync(path.join(ROOT, 'src/ui')).filter((f) => f.endsWith('.tsx')).flatMap((f) => {
+  const source = read(`src/ui/${f}`), types = typed(source), all = new Set(types.flatMap((t) => /\bTone\b/.test(t) ? words(tone) : /LineNoteProps/.test(t) ? note : words(t)));
+  return types.length ? [...source.matchAll(/^export function ([A-Z]\w*)/gm)].map((m) => [m[1], all]) : [];
+}));
+export const tones = new Set([...tonesOf.values()].flatMap((l) => [...l]));

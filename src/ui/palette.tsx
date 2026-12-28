@@ -93,7 +93,7 @@ function PaletteBox<Item extends PaletteItem>({ groups: given, label, placeholde
       {g.items.map((it) => {
         const i = n++;
         return <button key={i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setOn(i); }} onClick={() => choose(it)} data-slot="in-menu-item" className={cx(MENU.item, i === on && MENU.on)}>
-          {it.state ? mark(STEP[it.state] || STEP.ready) : <span data-slot="in-menu-mark" className={cx(MENU.mark, FRONT)}>{it.icon && <Icon name={it.icon} />}</span>}<span data-slot="in-palette-hit" className="min-w-0 flex-1 truncate">{it.label}{it.meta && ' '}{it.meta && <span data-slot="in-row-meta" className="in-row-meta">{it.meta}</span>}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
+          {it.state ? mark(STEP[it.state] || STEP.ready) : <span data-slot="in-menu-mark" className={cx(MENU.mark, FRONT)}>{it.icon && <Icon name={it.icon} />}</span>}<span data-slot="in-palette-hit" className="min-w-0 flex-1 truncate">{it.label}{it.meta && ' '}{it.meta && <span data-slot="in-row-meta" className="in-row-meta ml-in-2">{it.meta}</span>}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
         </button>;
       })}
     </div>)}</div>

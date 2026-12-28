@@ -9,6 +9,4 @@
   .in-doc[data-picking] .in-doc-md > * { cursor: pointer; } .in-doc[data-picking] .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1) var(--fill); background: var(--fill); }
   .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1); } .in-doc-md > [data-lifted] { opacity: .4; }
   ::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
-  /* What an app says about words while you write them. It lies under them, so that they do not move. */
-  .in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
 }

@@ -24,6 +24,39 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     { id: 'none', title: 'Second', items: [] }, { id: 'two', title: 'Third', items: [{ id: 'c', card: true, ${go('c')}, title: 'C' }] }] })`;
   const tests = [
     async () => {
+      // What cannot be used fades once, also when a fieldset around it says so, whatever the page says of every select. And it does not answer to the pointer.
+      const [postcss, tailwind] = (await Promise.all([import('postcss'), import('@tailwindcss/postcss')])).map((m) => m.default), src = path.join(__dirname, 'src');
+      const S = `Intent.Select, { label: 'a', options: ['a'],`, off = [`${S} disabled: true }`, `${S} quiet: true, disabled: true }`, `${S} size: 'sm', disabled: true }`, `Intent.Input, { 'aria-label': 'a', disabled: true }`, `Intent.Button, { disabled: true }, 'a'`, `Intent.IconButton, { icon: 'copy', label: 'a', disabled: true }`, `Intent.TextButton, { disabled: true }, 'a'`].map((x) => `h(${x})`);
+      const within = [`${S} }`, `Intent.Segmented, { label: 'a', options: ['a', 'b'] }`].map((x) => `h('fieldset', { disabled: true, style: { border: 0, padding: 0, margin: 0 } }, h(${x}))`), draw = `h('div', { style: { padding: 40, display: 'grid', gap: 20, justifyItems: 'start' } }, ${[...off, ...within, `h(${S} className: 'mine' })`, `h(${S} disabled: true, className: 'has-disabled:opacity-90' })`].join()})`;
+      for (const [way, head] of [['system.css', ''], ['with preflight', `@import 'tailwindcss' source(none);`], ['without preflight', `@layer theme, base, components, utilities;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/utilities.css' layer(utilities) source(none);`]]) {
+        const p = await open(draw), css = head && (await postcss([tailwind({ base: src, optimize: false })]).process(`${head}\n@import './app.css';\n@source inline("has-disabled:opacity-90");`, { from: path.join(src, 'css/of-an-app.css') })).css;
+        if (css) await p.evaluate((css) => { for (const e of document.querySelectorAll('link[rel=stylesheet][href*="system.css"]')) e.disabled = true; document.head.appendChild(document.createElement('style')).textContent = css; }, css);
+        // How much is left of its words, with all that is around them. The class of the app takes the place of ours, and system.css has none of an app.
+        const seen = await p.$$eval('#t > div > *', (l) => l.map((x) => { let o = 1; for (let e = x.querySelector('select, button') || x; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }));
+        is(`${way}: what is disabled fades once, and only that`, seen, [...[...off, ...within].map(() => .5), 1, way === 'system.css' ? 1 : .9]);
+        const look = (e) => e.evaluate((x) => { const c = getComputedStyle(x); return [c.backgroundColor, c.borderTopColor, c.boxShadow, c.transform].join(); });
+        for (const s of ['.in-select >> nth=0', '.in-select >> nth=1', '.in-iconbtn', '.in-seg [aria-pressed=false]']) { const e = p.locator(s), before = await look(e); await e.hover({ force: true }); await p.still(); is(`${way}: ${s}, disabled, looks the same under the pointer`, await look(e), before); await p.mouse.move(0, 0); }
+        await p.context().close();
+      }
+    },
+    async () => {
+      // A box that scrolls or hides what is outside it cuts off a ring that is drawn around what stands at its edge.
+      const p = await open(`h('div', { style: { height: 300, display: 'flex' } }, h(Intent.Segmented, { label: 'a', options: ['a', 'b', 'c'] }), h(Intent.Shell, { brand: 'X', groups: [{ label: 'Now', items: [{ label: 'a', href: '#a' }, { label: 'b', href: '#b', tone: 'you' }] }] }, 'page'))`);
+      for (const [s, box] of [['.in-seg button', '.in-seg'], ['.in-nav-item', '.in-sidebar']]) {
+        const cut = []; for (const e of await p.locator(s).all()) { await e.focus(); await p.keyboard.press('Shift'); cut.push(await e.evaluate((x, box) => { const c = getComputedStyle(x), out = parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset), r = x.getBoundingClientRect(), b = x.closest(box).getBoundingClientRect(); return [c.outlineStyle, r.left - out >= b.left - .1 && r.right + out <= b.right + .1 && r.top - out >= b.top - .1 && r.bottom + out <= b.bottom + .1].join(); }, box)); }
+        is(`The whole ring of ${s} is there`, [...new Set(cut)], ['solid,true']);
+      }
+    },
+    async () => {
+      // The look of a part on an element of an app is what the part has itself.
+      const p = await open(`h('div', null, h(Intent.TextButton, null, 'a'), h('a', { className: Intent.TEXT_BUTTON }, 'a'), h(Intent.Row, { title: 'a' }), h(Intent.Row, { title: 'a', current: true }), h(Intent.Segmented, { label: 'a', options: ['a', 'b'] }), h('p', null, h(Intent.Hint, { inline: true }, 'a')), h(Intent.Hint, null, 'a'))`);
+      is('The classes that a part hands out are its own', await p.evaluate(() => {
+        const has = (s, look) => { const c = document.querySelector(s).classList; return look.split(' ').filter((x) => !c.contains(x)); }, { rowLook, SEGMENTED: S, TEXT_BUTTON } = Intent;
+        return [has('.in-textbtn', TEXT_BUTTON), has('.in-row', rowLook()), has('.in-row[aria-current]', rowLook({ current: true })), has('.in-seg', S.box), has('.in-seg [aria-pressed=true]', `${S.item} ${S.on}`), has('.in-seg [aria-pressed=false]', `${S.item} ${S.off}`)].flat();
+      }), []);
+      is('A hint is a paragraph, or stands within one', await p.$$eval('.in-hint', (l) => l.map((e) => `${e.parentElement.tagName} ${e.tagName}`)), ['P SPAN', 'DIV P']);
+    },
+    async () => {
       const p = await open(board()), at = () => p.evaluate(() => document.activeElement.dataset.card ?? null), after = async (k) => { await p.keyboard.press(k); return at(); }, opened = () => p.evaluate(() => window.OPENED ?? null);
       is('Work in progress comes first', await p.$$eval('[data-card]', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.textContent)), ['A', 'B', 'C']);
       await p.focus('[data-card]'); is('Arrows go through a lane, past an empty one, and stop at the ends', [await after('ArrowUp'), await after('ArrowDown'), await after('ArrowDown'), await after('ArrowRight'), await after('ArrowRight'), await after('ArrowLeft')], ['a', 'b', 'b', 'c', 'c', 'a']);

@@ -5,8 +5,8 @@ import { Room } from './room';
 
 export type RowProps = { title: ReactNode; /** Beside the title. */ meta?: ReactNode; /** A Source with words of its own: where it is kept, such as its pull request. The title is then the link to the row, and this is a second one. */ source?: ReactNode; /** A Status. */ status?: ReactNode; /** What it asks or says. */ reason?: ReactNode; /** The reason is what went wrong. */ failed?: boolean; age?: ReactNode; /** It is the one you look at. */ current?: boolean; /** The name goes on in the next line. Without it a name that is too long is cut. In Rows every name does. */ wrap?: boolean; href?: string; onClick?: Follow; className?: string };
 
-/** Quiet words beside a name. */
-export const ROW_META = 'in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft';
+/** Quiet words beside a name. The place says how much room is between them, as ml-in-2 in a line. */
+export const ROW_META = 'in-row-meta text-in-tiny font-normal text-in-ink-soft';
 
 // Rows says to each Row that it stands in a list. So the row chooses its columns in the code, and a class of an app wins from them in both places.
 const Listed = createContext(false);
@@ -19,6 +19,12 @@ const IN_LIST = 'col-span-full grid-cols-subgrid px-[var(--side)]';
 // The word of a state stands on something here too: at rest on the ground of the page, and else on more of its colour, as the fill takes most of it away in a dark theme.
 const CURRENT = 'bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)]';
 const OTHER = 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)]';
+
+/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
+export function rowLook({ current }: { current?: boolean } = {}): string {
+  return cx(ROW, current ? CURRENT : OTHER);
+}
+
 // With a source the title is the link, and its area is the whole row. What else you can press lies above it.
 const SOURCED = 'has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1';
 const LINK = 'in-row-link outline-none after:absolute after:inset-0 after:content-[""] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2';
@@ -35,8 +41,8 @@ const AGE_AT = '[grid-area:1/5] @max-in-wide:[grid-area:1/4] @max-in-narrow:[gri
 const SOURCE_AT = 'contents [&>:where(:not([data-slot=in-row-name]))]:min-w-0 [&>:where(:not([data-slot=in-row-name]))]:justify-self-start [&>:where(:not([data-slot=in-row-name]))]:[grid-area:1/3] @max-in-wide:[&>:where(:not([data-slot=in-row-name]))]:[grid-area:2/1] @max-in-narrow:[&>:where(:not([data-slot=in-row-name]))]:[grid-area:2/1/auto/3]';
 
 export function Row({ title, meta, source, status, reason, failed, age, current, wrap, href, onClick, className }: RowProps) {
-  const listed = useContext(Listed), way = { ...follow({ href }, onClick), 'aria-current': current ? 'true' as const : undefined }, look = cx(ROW, listed ? IN_LIST : ALONE, current ? CURRENT : OTHER);
-  const beside = meta && <span data-slot="in-row-meta" className={ROW_META}>{meta}</span>, name = listed ? NAME_AT : wrap ? 'wrap-anywhere' : 'truncate';
+  const listed = useContext(Listed), way = { ...follow({ href }, onClick), 'aria-current': current ? 'true' as const : undefined }, look = cx(rowLook({ current }), listed ? IN_LIST : ALONE);
+  const beside = meta && <span data-slot="in-row-meta" className={cx(ROW_META, 'ml-in-2')}>{meta}</span>, name = listed ? NAME_AT : wrap ? 'wrap-anywhere' : 'truncate';
   const rest = <>{status && <span data-slot="in-row-status" className={cx('in-row-status', listed && STATUS_AT)}>{status}</span>}
     {/* The reason is what an agent asks or says: it wraps, it is never cut. */}
     {reason && <span data-slot="in-row-reason" className={cx('in-row-reason min-w-0 wrap-anywhere', failed ? 'text-in-failed-ink' : 'text-in-ink-soft', !listed ? 'max-md:col-start-1' : source ? REASON_BESIDE : REASON_AT)}>{reason}</span>}
