@@ -111,6 +111,16 @@
 			"rx": "2"
 		}], ["path", { "d": "M10 4v4M2 8h20M6 4v4" }]],
 		"select": [["path", { "d": "M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" }], ["path", { "d": "M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h2M14 3h1M3 9v1M21 9v2M3 14v1" }]],
+		"circle-dot": [["circle", {
+			"cx": "12",
+			"cy": "12",
+			"r": "10"
+		}], ["circle", {
+			"cx": "12",
+			"cy": "12",
+			"r": "4",
+			"fill": "currentColor"
+		}]],
 		"circle-half": [["circle", {
 			"cx": "12",
 			"cy": "12",
@@ -5630,7 +5640,7 @@
 	var FILL = {
 		done: "border-in-ink-soft bg-in-ink-soft",
 		open: "border-in-ink-soft",
-		doing: "border-in-active bg-[linear-gradient(90deg,var(--active)_50%,transparent_50%)]",
+		doing: "border-in-active bg-in-active-fill",
 		todo: "border-transparent bg-in-lit-over [&:where(.is-asking_*)]:bg-[color-mix(in_oklab,var(--ink)_28%,var(--asks-ground))]"
 	};
 	/** One block for each pull request. Its name says in words what the fills say. */
@@ -6045,7 +6055,7 @@
 	var STEP$1 = {
 		done: ["check", "Done"],
 		working: [WORKS, "An agent works on it"],
-		running: ["circle-half", "In progress"],
+		running: ["circle-dot", "In progress"],
 		ready: ["circle", "Ready"],
 		proposed: ["circle", "Planned"],
 		blocked: ["ban", "Waits"],
@@ -6063,6 +6073,7 @@
 	/** The states of a timer that say what the sign said. */
 	var SAYS$2 = {
 		[WORKS]: ANY,
+		"circle-dot": ANY,
 		"circle-half": ANY,
 		circle: ANY,
 		check: ["done"],
@@ -6091,7 +6102,7 @@
 	function mark([icon, label], since, className, timer, quiet) {
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-path-mark",
-			className: cx("in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint", timer ? FIRST_LINE : "mt-in-0.5 h-in-4", className),
+			className: cx("in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start", icon === "circle-dot" ? "text-in-ink" : "text-in-ink-faint", timer ? FIRST_LINE : "mt-in-0.5 h-in-4", className),
 			children: timer ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Timer, {
 				...timer,
 				className: cx(icon === "x" && "line-through", timer.className)
@@ -7777,7 +7788,7 @@
 	}
 	// src/ui/stages.tsx
 	var STAGE = {
-		now: ["circle-half", "Now"],
+		now: ["circle-dot", "Now"],
 		past: ["check", "Been"]
 	};
 	/** The stages that a piece of work goes through, on one line. */
@@ -7874,6 +7885,7 @@
 		waits: WORD$2.you,
 		done: WORD$2.done
 	};
+	var STILL$1 = "text-in-ink";
 	var MARK$1 = "in-process-mark relative grid shrink-0 place-items-center";
 	var WIDE$1 = "w-[var(--mark)]";
 	var TO_COME = "before:size-in-3 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[\"\"]";
@@ -7900,9 +7912,9 @@
 				"minus",
 				String(s.state)
 			] : MOMENT$1[k];
-			const at = now || k === "stopped" || k === "you", on = here >= 0, wash = now && (!timer || timer.state === "works");
+			const at = now || k === "stopped" || k === "you", on = here >= 0, still = now && !timer && !!within, wash = now && !still && (!timer || timer.state === "works");
 			const said = !!timer && (now || k === "next" || !!icon && says(icon, timer)), beside = timer && !said && k !== "done" && icon;
-			const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR.wash]);
+			const look = flat ? cx(ON_LINE, at ? [still ? STILL$1 : now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR.wash]);
 			return /* @__PURE__ */ jsxs("li", {
 				"aria-current": i === here ? "step" : void 0,
 				"data-slot": "in-process-step",
@@ -7911,11 +7923,11 @@
 				children: [
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-mark",
-						className: cx(MARK$1, WORD$2[tone], !flat || now || timer ? WIDE$1 : "w-in-4", flat ? timer ? FIRST_LINE : "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
-						children: [timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : now ? within ? /* @__PURE__ */ jsx(Icon, {
-							name: "circle-half",
+						className: cx(MARK$1, still ? STILL$1 : WORD$2[tone], !flat || now && !still || timer ? WIDE$1 : "w-in-4", flat ? timer ? FIRST_LINE : "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
+						children: [timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : still ? /* @__PURE__ */ jsx(Icon, {
+							name: "circle-dot",
 							size: 14
-						}) : /* @__PURE__ */ jsx(Working, { since: s.since }) : icon && /* @__PURE__ */ jsx(Icon, {
+						}) : now ? /* @__PURE__ */ jsx(Working, { since: s.since }) : icon && /* @__PURE__ */ jsx(Icon, {
 							name: icon,
 							size: 14
 						}), !said && /* @__PURE__ */ jsx("span", {
@@ -8172,7 +8184,7 @@
 	var TICKET = {
 		todo: ["circle", "To do"],
 		working: [WORKS, "An agent works on it"],
-		doing: ["circle-half", "In progress"],
+		doing: ["circle-dot", "In progress"],
 		open: ["git-pull-request", "PR open"],
 		done: ["check", "Done"],
 		dropped: ["x", "Left out"]

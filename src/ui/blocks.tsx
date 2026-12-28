@@ -5,11 +5,11 @@ export type BlockState = 'done' | 'open' | 'doing' | 'working' | 'todo';
 export type BlocksProps = { /** One for each pull request, in the order of the plan. */ items: readonly { state: BlockState }[]; className?: string };
 
 const SAID = [['done', 'merged'], ['open', 'open'], ['doing', 'in progress'], ['todo', 'planned']] as const;
-// Its fill says how far it is: full, a frame, half full, or only a shade, which is darker on the ground of what waits for you.
+// Its fill says how far it is: full, a frame, a light blue with a blue edge, or only a shade, which is darker on the ground of what waits for you.
 const FILL = {
   done: 'border-in-ink-soft bg-in-ink-soft',
   open: 'border-in-ink-soft',
-  doing: 'border-in-active bg-[linear-gradient(90deg,var(--active)_50%,transparent_50%)]',
+  doing: 'border-in-active bg-in-active-fill',
   todo: 'border-transparent bg-in-lit-over [&:where(.is-asking_*)]:bg-[color-mix(in_oklab,var(--ink)_28%,var(--asks-ground))]',
 };
 
