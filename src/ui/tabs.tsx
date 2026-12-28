@@ -42,18 +42,19 @@ const LABEL = 'grid after:invisible after:h-0 after:overflow-hidden after:font-s
 export function Tabs<V extends string>({ label, tabs, value, defaultValue, onChange, className }: TabsProps<V>) {
   const id = useId(), row = useRef<HTMLDivElement>(null), [own, setOwn] = useState(defaultValue), wanted = value === undefined ? own : value;
   // One is always chosen, also when the one that was is gone. Otherwise no key would reach the row.
-  const at = Math.max(0, tabs.findIndex((t) => t.value === wanted)), now = tabs[at]?.value;
+  const at = Math.max(0, tabs.findIndex((t) => t.value === wanted)), now = tabs[at]?.value, all = JSON.stringify(tabs.map((t) => t.value));
 
   // The chosen tab is in view, in the middle where it can, so you see that there is more on both sides. Only the row moves, never the page.
+  // It is put there again when the row or a tab gets another size, as from a number that comes or a font that loads late, and not when you scroll.
   useLayoutEffect(() => {
     const box = row.current, tab = box?.querySelector<HTMLElement>('[aria-selected=true]');
     if (!box || !tab) return;
     if (box.contains(document.activeElement)) tab.focus({ preventScroll: true });
     const show = () => { box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2; };
     show();
-    const sizes = new ResizeObserver(show); sizes.observe(box);
+    const sizes = new ResizeObserver(show); for (const e of [box, ...box.children]) sizes.observe(e, { box: 'border-box' });
     return () => sizes.disconnect();
-  }, [now, at, tabs.length]);
+  }, [now, at, all]);
 
   function choose(v: V) { if (v !== now) { setOwn(v); onChange?.(v); } }
   function press(e: KeyboardEvent) {

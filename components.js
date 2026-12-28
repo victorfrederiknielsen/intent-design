@@ -4621,7 +4621,7 @@
 	/** One group at a time, with its name and those of the others in a row above it. */
 	function Tabs({ label, tabs, value, defaultValue, onChange, className }) {
 		const id = (0, react.useId)(), row = (0, react.useRef)(null), [own, setOwn] = (0, react.useState)(defaultValue), wanted = value === void 0 ? own : value;
-		const at = Math.max(0, tabs.findIndex((t) => t.value === wanted)), now = tabs[at]?.value;
+		const at = Math.max(0, tabs.findIndex((t) => t.value === wanted)), now = tabs[at]?.value, all = JSON.stringify(tabs.map((t) => t.value));
 		(0, react.useLayoutEffect)(() => {
 			const box = row.current, tab = box?.querySelector("[aria-selected=true]");
 			if (!box || !tab) return;
@@ -4631,12 +4631,12 @@
 			};
 			show();
 			const sizes = new ResizeObserver(show);
-			sizes.observe(box);
+			for (const e of [box, ...box.children]) sizes.observe(e, { box: "border-box" });
 			return () => sizes.disconnect();
 		}, [
 			now,
 			at,
-			tabs.length
+			all
 		]);
 		function choose(v) {
 			if (v !== now) {
