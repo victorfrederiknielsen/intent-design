@@ -9,8 +9,7 @@ import { build } from 'vite';
 const at = (f) => new URL(f, import.meta.url), read = (f) => fs.readFileSync(at(f), 'utf8');
 // Our CSS, in its order. Both files below come from this list, so a new part is in both. The helpers for a page can change how a part stands in it, so they come last.
 const first = ['src/css/theme.css', 'src/css/base.css'], parts = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).sort().map((f) => `src/ui/${f}`), then = ['src/css/shared.css', ...parts, 'src/css/page.css'];
-// The order of the layers comes first, so a layer keeps its place wherever it is filled. What stands in no layer wins from all of them: the values of the theme, and the CSS of the parts that have no classes yet.
-// That CSS won from what a page says of every element before, and it still does.
+// The order of the layers comes first, so a layer keeps its place wherever it is filled. What stands in no layer wins from all of them: only the values of the theme.
 const top = (more) => `/* Built from src/ with \`npm run build\`. Do not change it here.${more} */\n@layer properties, theme, base, components, utilities;\n`;
 // Tailwind sees only its own file, and no CSS of ours: that stays as it is written.
 const wind = read('src/css/tailwind.css'), from = fileURLToPath(at('src/css/tailwind.css')), classes = (await postcss([tailwind({ base: fileURLToPath(at('src')), optimize: false })]).process(wind, { from })).css;

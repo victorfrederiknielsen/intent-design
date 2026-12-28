@@ -14,7 +14,7 @@ body { overflow-x: clip; }
 .s-list { padding: calc(var(--unit) * 4) 0; }
 .s-list h2 { padding: calc(var(--unit) * 4) calc(var(--unit) * 5) calc(var(--unit) * 1.5); font-size: var(--tiny); font-weight: 500; color: var(--ink-soft); }
 .s-list h2:first-child { padding-top: 0; }
-.s-list a { display: block; padding: calc(var(--unit) * 1.75) calc(var(--unit) * 5); font-size: var(--strong); color: var(--ink-soft); }
+.s-list a { display: block; padding: calc(var(--unit) * 1.75) calc(var(--unit) * 5); font-size: calc(var(--text) * 1.07); color: var(--ink-soft); }
 .s-list a:hover { background: var(--hover); color: var(--ink); }
 .s-list a[aria-current] { background: var(--fill); color: var(--ink); font-weight: 600; }
 .s-main { min-width: 0; overflow-x: clip; }
