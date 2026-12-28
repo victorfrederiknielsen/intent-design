@@ -2,6 +2,7 @@
 type Shape = readonly [tag: string, attributes: Readonly<Record<string, string>>];
 
 export const ICONS = {
+  "bot": [["path", {"d": "M12 8V4H8"}], ["rect", {"width": "16", "height": "12", "x": "4", "y": "8", "rx": "2"}], ["path", {"d": "M2 14h2"}], ["path", {"d": "M20 14h2"}], ["path", {"d": "M15 13v2"}], ["path", {"d": "M9 13v2"}]],
   "git-pull-request-draft": [["circle", {"cx": "18", "cy": "18", "r": "3"}], ["circle", {"cx": "6", "cy": "6", "r": "3"}], ["path", {"d": "M18 6V5"}], ["path", {"d": "M18 11v-1"}], ["path", {"d": "M6 9v12"}]],
   "git-pull-request-closed": [["circle", {"cx": "6", "cy": "6", "r": "3"}], ["path", {"d": "M6 9v12"}], ["path", {"d": "m21 3-6 6"}], ["path", {"d": "m21 9-6-6"}], ["path", {"d": "M18 11.5V15"}], ["circle", {"cx": "18", "cy": "18", "r": "3"}]],
   "rotate-ccw": [["path", {"d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}], ["path", {"d": "M3 3v5h5"}]],

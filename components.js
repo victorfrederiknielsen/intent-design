@@ -13,6 +13,20 @@
 	};
 	// src/lib/icons.ts
 	var ICONS$1 = {
+		"bot": [
+			["path", { "d": "M12 8V4H8" }],
+			["rect", {
+				"width": "16",
+				"height": "12",
+				"x": "4",
+				"y": "8",
+				"rx": "2"
+			}],
+			["path", { "d": "M2 14h2" }],
+			["path", { "d": "M20 14h2" }],
+			["path", { "d": "M15 13v2" }],
+			["path", { "d": "M9 13v2" }]
+		],
 		"git-pull-request-draft": [
 			["circle", {
 				"cx": "18",
@@ -4833,6 +4847,63 @@
 			};
 		}, []);
 	}
+	// src/lib/card.ts
+	var OPENS$2 = 300, CLOSES = 150;
+	var shut = null;
+	/** When a small card with a few more words is open: under the pointer, and as long as whoever uses this says so for the focus or a press. */
+	function useCard(closed) {
+		const [open, set] = (0, react.useState)(false), wait = (0, react.useRef)(void 0);
+		const close = (0, react.useRef)(() => {
+			clearTimeout(wait.current);
+			closed?.();
+			if (shut === close) shut = null;
+			set(false);
+		}).current;
+		function show() {
+			clearTimeout(wait.current);
+			if (shut !== close) shut?.();
+			shut = close;
+			set(true);
+		}
+		(0, react.useEffect)(() => close, []);
+		function enter(e) {
+			if (e.pointerType === "touch") return;
+			clearTimeout(wait.current);
+			if (!open) wait.current = setTimeout(show, OPENS$2);
+		}
+		function leave(e) {
+			if (e.pointerType === "touch") return;
+			clearTimeout(wait.current);
+			if (open) wait.current = setTimeout(close, CLOSES);
+		}
+		return {
+			open,
+			show,
+			close,
+			enter,
+			leave
+		};
+	}
+	/** Puts the card under what it is about. Escape closes it. */
+	function useCardPlaced(card, button, close) {
+		usePlaced(card, {
+			button: button.current,
+			close,
+			still: true,
+			grows: true
+		}, () => {});
+		(0, react.useEffect)(() => {
+			function key(e) {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					e.stopPropagation();
+					close();
+				}
+			}
+			document.addEventListener("keydown", key, true);
+			return () => document.removeEventListener("keydown", key, true);
+		}, []);
+	}
 	// src/lib/worked.ts
 	/** The lines of a sum, in text. more: the seconds since the numbers were read, for what still works.
 	From a minute on it has whole minutes, and one rule cuts them: add line by line, first what stands still, then less what was at the same time, then what works. After each line the sum so far is cut to whole minutes, and the line shows how much that sum went up.
@@ -4892,6 +4963,8 @@
 	};
 	/** What lies in the top layer. It is placed by its button, and never higher than the window. */
 	var OVER = "fixed inset-auto m-0 max-h-[calc(100vh-2*var(--space-1))] overflow-y-auto text-in-ink";
+	/** A small card with a few more words, for Timer and AgentLink. It takes no focus. */
+	var CARD$1 = "block w-max max-w-[calc(var(--unit)*54)] cursor-default px-in-2 py-in-1 text-left text-in-tiny font-normal leading-in-normal";
 	/** Around the button and what it opens. */
 	var ANCHOR = "in-menu-anchor inline-flex";
 	function grouped(items) {
@@ -5095,30 +5168,11 @@
 	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
 	var BRIEF = "w-[var(--mark)]";
 	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
-	var CARD$1 = "in-timer-card block w-max max-w-[calc(var(--unit)*54)] cursor-default px-in-2 py-in-1 text-left text-in-tiny font-normal leading-in-normal whitespace-nowrap tabular-nums";
 	var LINE$5 = "flex justify-between gap-in-3";
 	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
-	var OPENS$2 = 300, CLOSES = 150;
-	var shut = null;
-	function Card({ id, button, close, sums }) {
+	function Card$1({ id, button, close, sums }) {
 		const ref = (0, react.useRef)(null);
-		usePlaced(ref, {
-			button: button.current,
-			close,
-			still: true,
-			grows: true
-		}, () => {});
-		(0, react.useEffect)(() => {
-			function key(e) {
-				if (e.key === "Escape") {
-					e.preventDefault();
-					e.stopPropagation();
-					close();
-				}
-			}
-			document.addEventListener("keydown", key, true);
-			return () => document.removeEventListener("keydown", key, true);
-		}, []);
+		useCardPlaced(ref, button, close);
 		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-timer-line",
 			className: LINE$5,
@@ -5139,7 +5193,7 @@
 			"aria-hidden": true,
 			...TOP,
 			"data-slot": "in-timer-card",
-			className: cx(MENU$1.box, OVER, CARD$1),
+			className: cx(MENU$1.box, OVER, CARD$1, "in-timer-card whitespace-nowrap tabular-nums"),
 			children: [
 				sums.lines.map((l, i) => line(l.name, l.text, i)),
 				sums.together && /* @__PURE__ */ jsxs("span", {
@@ -5170,25 +5224,14 @@
 	/** How long agents worked on something, and how it stands. It counts on only while one works. A small card shows what the time is made of. */
 	function Timer({ state, worked, partly, at, parts, together, whole, label, onPress, className }) {
 		const me = (0, react.useRef)(null), id = (0, react.useId)(), [, draw] = (0, react.useReducer)((n) => n + 1, 0);
-		const [open, set] = (0, react.useState)(false), [host, setHost] = (0, react.useState)(void 0);
-		const wait = (0, react.useRef)(void 0), pressed = (0, react.useRef)(false);
-		const close = (0, react.useRef)(() => {
-			clearTimeout(wait.current);
+		const [host, setHost] = (0, react.useState)(void 0);
+		const pressed = (0, react.useRef)(false), { open, show, close, enter, leave } = useCard(() => {
 			pressed.current = false;
-			if (shut === close) shut = null;
-			set(false);
-		}).current;
-		function show() {
-			clearTimeout(wait.current);
-			if (shut !== close) shut?.();
-			shut = close;
-			set(true);
-		}
+		});
 		const from = momentOf(at), runs = state === "works" && from !== null;
 		(0, react.useEffect)(() => {
 			if (runs) return count(draw);
 		}, [runs]);
-		(0, react.useEffect)(() => close, []);
 		(0, react.useEffect)(() => {
 			const el = me.current, link = el.parentElement.closest(HOST);
 			setHost(link);
@@ -5234,16 +5277,6 @@
 		function key(e) {
 			if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && !e.repeat) press(e);
 		}
-		function enter(e) {
-			if (e.pointerType === "touch") return;
-			clearTimeout(wait.current);
-			if (!open) wait.current = setTimeout(show, OPENS$2);
-		}
-		function leave(e) {
-			if (e.pointerType === "touch") return;
-			clearTimeout(wait.current);
-			if (open) wait.current = setTimeout(close, CLOSES);
-		}
 		return /* @__PURE__ */ jsxs("span", {
 			ref: me,
 			"data-slot": "in-timer",
@@ -5270,7 +5303,7 @@
 				"aria-hidden": true,
 				"data-slot": "in-timer-time",
 				children: text
-			}), open && /* @__PURE__ */ jsx(Card, {
+			}), open && /* @__PURE__ */ jsx(Card$1, {
 				id,
 				button: me,
 				close,
@@ -6421,45 +6454,173 @@
 			mark: known ? known.d : null
 		};
 	}
-	function placeMark(at, size, name) {
+	/** A mark, or an icon for what has none. label: its name, when no word beside it says the same. */
+	function markOf(at, { size = 16, label, slot, icon, className }) {
 		if (!at.mark) return /* @__PURE__ */ jsx(Icon, {
-			name: "link-2",
+			name: icon,
 			size,
-			label: name
+			label,
+			className
 		});
 		return /* @__PURE__ */ jsxs("svg", {
 			viewBox: "0 0 24 24",
-			width: size || 16,
-			height: size || 16,
+			width: size,
+			height: size,
 			fill: "currentColor",
-			"data-slot": "in-place",
-			className: "in-icon in-place block shrink-0",
-			"aria-hidden": name ? void 0 : true,
-			role: name ? "img" : void 0,
-			"aria-label": name,
-			children: [name && /* @__PURE__ */ jsx("title", { children: name }), /* @__PURE__ */ jsx("path", { d: at.mark })]
+			"data-slot": slot,
+			className: cx("in-icon block shrink-0", slot, className),
+			"aria-hidden": label ? void 0 : true,
+			role: label ? "img" : void 0,
+			"aria-label": label,
+			children: [label && /* @__PURE__ */ jsx("title", { children: label }), /* @__PURE__ */ jsx("path", { d: at.mark })]
 		});
 	}
+	var placeMark = (at, size, label, className) => markOf(at, {
+		size,
+		label,
+		slot: "in-place",
+		icon: "link-2",
+		className
+	});
 	/** Only the mark of where something is kept. */
 	function Place({ url, size }) {
 		const at = placeOf(url);
 		return at && placeMark(at, size, `Kept in ${at.name}`);
 	}
+	/** The classes of a link with a mark of 14 in front, for Source and AgentLink. The link has data-slot="in-source" and its words "in-source-word". The words stand on the line of the sentence that the link is in, and the mark in their middle. */
+	var SOURCE = {
+		small: "in-source group/source inline-flex items-baseline is-small gap-in-1 whitespace-nowrap text-in-small font-normal text-in-ink [&:where(strong>*)]:font-semibold",
+		mark: "self-center",
+		word: "underline underline-offset-3 group-part-hover/source:decoration-2"
+	};
 	/** The way to where something is kept. */
 	function Source({ url, title, className, children }) {
 		const at = placeOf(url);
 		return at && /* @__PURE__ */ jsxs("a", {
 			"data-slot": "in-source",
-			className: cx("in-source group/source inline-flex items-center", children ? "is-small gap-in-1 whitespace-nowrap text-in-small font-normal text-in-ink [&:where(strong>*)]:font-semibold" : "gap-in-2 font-medium", className),
+			className: cx(children ? SOURCE.small : "in-source group/source inline-flex items-center gap-in-2 font-medium", className),
 			href: url,
 			title,
 			target: "_blank",
 			rel: "noopener noreferrer",
-			children: [placeMark(at, children ? 14 : 16), /* @__PURE__ */ jsx("span", {
+			children: [children ? placeMark(at, 14, void 0, SOURCE.mark) : placeMark(at), /* @__PURE__ */ jsx("span", {
 				"data-slot": "in-source-word",
-				className: "underline underline-offset-3 group-part-hover/source:decoration-2",
+				className: SOURCE.word,
 				children: children || `Open in ${at.name}`
 			})]
+		});
+	}
+	// src/ui/maker.tsx
+	var MAKERS = {
+		claude: {
+			name: "Claude",
+			mark: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+		},
+		openai: {
+			name: "OpenAI",
+			mark: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"
+		},
+		gemini: {
+			name: "Gemini",
+			mark: "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"
+		},
+		glm: {
+			name: "GLM",
+			mark: "M12.606 1.806l-1.677 2.388c-0.258 0.374-0.697 0.606-1.161 0.606h-9.162V1.794C0.594 1.806 12.606 1.806 12.606 1.806zM24 1.806L9.6 22.206 0 22.206 14.4 1.806zM11.394 22.206l1.69-2.4c0.258-0.374 0.697-0.606 1.161-0.606h9.149v3.006H11.394z"
+		},
+		deepseek: {
+			name: "DeepSeek",
+			mark: "M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"
+		},
+		openrouter: {
+			name: "OpenRouter",
+			mark: "M18.654 3.87a5.087 5.087 0 110 10.174L23.7 19.09c.64.641.187 1.737-.72 1.737H8.48a8.479 8.479 0 010-16.958h10.175zM8.479 7.26a5.087 5.087 0 100 10.176 5.087 5.087 0 000-10.175z"
+		}
+	};
+	/** The name and mark of a maker. One that is not known has the word you gave as its name, and no mark. */
+	var makerOf = (key) => key && Object.hasOwn(MAKERS, key) ? MAKERS[key] : {
+		name: key || "",
+		mark: null
+	};
+	/** The mark of who made a model. */
+	function Maker({ of, size, quiet, className }) {
+		const at = makerOf(of);
+		return markOf(at, {
+			size,
+			label: quiet ? void 0 : at.name || void 0,
+			slot: "in-maker",
+			icon: "bot",
+			className
+		});
+	}
+	// src/ui/agent-link.tsx
+	/** The same in words, each a piece of its own. */
+	var runsOn = ({ maker, model, account }) => [model || makerOf(maker).name, account && `account ${account}`].filter(Boolean);
+	function Card({ link, close, name, words }) {
+		const ref = (0, react.useRef)(null);
+		useCardPlaced(ref, link, close);
+		return /* @__PURE__ */ jsxs("span", {
+			ref,
+			"aria-hidden": true,
+			...TOP,
+			"data-slot": "in-agent-card",
+			className: cx(MENU$1.box, OVER, CARD$1, "in-agent-card whitespace-normal wrap-anywhere"),
+			onClick: (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+			},
+			children: [/* @__PURE__ */ jsx("span", {
+				"data-slot": "in-agent-name",
+				className: "block font-semibold",
+				children: name
+			}), /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-agent-runs",
+				className: "block text-in-ink-soft",
+				children: words.join(" · ")
+			})]
+		});
+	}
+	/** The way to an agent, with the mark of who made its model. It looks as a Source does, and stays in the app. A small card says the model and the account. */
+	function AgentLink({ maker, model, account, href, onClick, children, className }) {
+		const link = (0, react.useRef)(null), { open, show, close, enter, leave } = useCard(), words = runsOn({
+			maker,
+			model,
+			account
+		}), says = words.length > 0;
+		return /* @__PURE__ */ jsxs("a", {
+			ref: link,
+			...follow({ href }, (e) => {
+				close();
+				onClick?.(e);
+			}),
+			"aria-description": words.join(", ") || void 0,
+			"data-slot": "in-source",
+			className: cx(SOURCE.small, "in-agent max-w-full min-w-0", className),
+			onPointerEnter: says ? enter : void 0,
+			onPointerLeave: leave,
+			onFocus: (e) => {
+				if (says && e.currentTarget.matches(":focus-visible")) show();
+			},
+			onBlur: close,
+			children: [
+				/* @__PURE__ */ jsx(Maker, {
+					of: maker,
+					size: 14,
+					quiet: true,
+					className: SOURCE.mark
+				}),
+				/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-source-word",
+					className: cx(SOURCE.word, "min-w-0 truncate"),
+					children
+				}),
+				open && says && /* @__PURE__ */ jsx(Card, {
+					link,
+					close,
+					name: children,
+					words
+				})
+			]
 		});
 	}
 	// src/ui/page-header.tsx
@@ -8502,6 +8663,7 @@
 	function one(x, within) {
 		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || "idle", icon = TEAM[state] || "circle";
 		const works = x.timer ? x.timer.state === "works" : x.works, held = !!x.timer && !works && (state === "stopped" || state === "failed");
+		const runs = x.maker ? runsOn(x).join(", ") : "", title = [typeof x.title === "string" && x.title, runs].filter(Boolean).join(": ");
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-team-item",
 			children: [/* @__PURE__ */ jsxs("a", {
@@ -8521,12 +8683,26 @@
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-team-title",
 						className: cx("in-team-title min-w-0 flex-1 truncate", x.lead && "font-semibold text-in-ink"),
-						title: typeof x.title === "string" ? x.title : void 0,
-						children: [held && /* @__PURE__ */ jsx(Icon, {
-							name: icon,
-							size: 14,
-							className: cx("mr-in-1 inline align-middle", state === "failed" ? "text-in-failed-ink" : "text-in-ink-soft")
-						}), x.title]
+						title: title || void 0,
+						children: [
+							held && /* @__PURE__ */ jsx(Icon, {
+								name: icon,
+								size: 14,
+								className: cx("mr-in-1 inline align-middle", state === "failed" ? "text-in-failed-ink" : "text-in-ink-soft")
+							}),
+							x.maker && /* @__PURE__ */ jsx(Maker, {
+								of: x.maker,
+								size: 14,
+								quiet: true,
+								className: "mr-in-1 inline align-middle"
+							}),
+							x.title,
+							runs && /* @__PURE__ */ jsx("span", {
+								"data-slot": "in-heard",
+								className: "in-heard sr-only",
+								children: `, ${runs}`
+							})
+						]
 					}),
 					x.asks ? /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-nav-asks",
@@ -8675,12 +8851,16 @@
 			}),
 			/* @__PURE__ */ jsxs("span", {
 				"data-slot": "in-flow-title",
-				className: "in-flow-title min-w-0 flex-1 truncate",
+				className: cx("in-flow-title min-w-0 flex-1", a.who ? "flex items-baseline gap-in-1 whitespace-nowrap" : "truncate"),
 				children: [held && /* @__PURE__ */ jsx(Icon, {
 					name: a.icon || held[0],
 					size: 14,
-					className: "mr-in-1 inline align-middle"
-				}), a.title]
+					className: cx("mr-in-1 inline align-middle", a.who && "shrink-0 self-center")
+				}), a.who ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-flow-word",
+					className: "shrink-0",
+					children: a.title
+				}), a.who] }) : a.title]
 			}),
 			a.meta && /* @__PURE__ */ jsx("span", {
 				"data-slot": "in-row-meta",
@@ -12391,6 +12571,7 @@
 	// src/index.ts
 	var src_exports = /* @__PURE__ */ __exportAll({
 		ANCHOR: () => ANCHOR,
+		AgentLink: () => AgentLink,
 		AsideSection: () => AsideSection,
 		Ask: () => Ask,
 		BAR: () => BAR$3,
@@ -12402,6 +12583,7 @@
 		Board: () => Board,
 		Breakdown: () => Breakdown,
 		Button: () => Button,
+		CARD: () => CARD$1,
 		Canvas: () => Canvas,
 		Choices: () => Choices,
 		Command: () => Command,
@@ -12433,6 +12615,7 @@
 		Loading: () => Loading,
 		MD: () => MD,
 		MENU: () => MENU$1,
+		Maker: () => Maker,
 		Markdown: () => Markdown,
 		Menu: () => Menu,
 		Numbers: () => Numbers,
@@ -12453,6 +12636,7 @@
 		Row: () => Row,
 		Rows: () => Rows,
 		SEGMENTED: () => SEGMENTED,
+		SOURCE: () => SOURCE,
 		SectionBar: () => SectionBar,
 		Segmented: () => Segmented,
 		Select: () => Select,
@@ -12485,8 +12669,11 @@
 		buttonLook: () => buttonLook,
 		duration: () => duration,
 		iconNames: () => iconNames,
+		makerOf: () => makerOf,
+		markOf: () => markOf,
 		placeOf: () => placeOf,
 		rowLook: () => rowLook,
+		runsOn: () => runsOn,
 		stepLook: () => stepLook
 	});
 	var iconNames = Object.keys(ICONS$1);

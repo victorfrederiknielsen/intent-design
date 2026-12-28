@@ -32,6 +32,8 @@ export * from './ui/several';
 export * from './ui/menu';
 export * from './ui/palette';
 export * from './ui/source';
+export * from './ui/maker';
+export * from './ui/agent-link';
 export * from './ui/page-header';
 export * from './ui/section-bar';
 export * from './ui/bar-details';

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
+import type { IconName } from '../lib/icons';
 import { Icon } from './icon';
 
 // Tools where a text may be kept. The address alone says which: nothing is asked of them. The marks are from Simple Icons.
@@ -19,10 +20,12 @@ export function placeOf(url: string | null | undefined): PlaceFound | null {
   return { name: known ? known.name : host, mark: known ? known.d : null };
 }
 
-function placeMark(at: PlaceFound, size?: number, name?: string) {
-  if (!at.mark) return <Icon name="link-2" size={size} label={name} />;
-  return <svg viewBox="0 0 24 24" width={size || 16} height={size || 16} fill="currentColor" data-slot="in-place" className="in-icon in-place block shrink-0" aria-hidden={name ? undefined : true} role={name ? 'img' : undefined} aria-label={name}>{name && <title>{name}</title>}<path d={at.mark} /></svg>;
+/** A mark, or an icon for what has none. label: its name, when no word beside it says the same. */
+export function markOf(at: PlaceFound, { size = 16, label, slot, icon, className }: { size?: number; label?: string; slot: string; icon: IconName; className?: string }) {
+  if (!at.mark) return <Icon name={icon} size={size} label={label} className={className} />;
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" data-slot={slot} className={cx('in-icon block shrink-0', slot, className)} aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>{label && <title>{label}</title>}<path d={at.mark} /></svg>;
 }
+const placeMark = (at: PlaceFound, size?: number, label?: string, className?: string) => markOf(at, { size, label, slot: 'in-place', icon: 'link-2', className });
 
 export type PlaceProps = { url: string | null | undefined; size?: number };
 
@@ -32,10 +35,17 @@ export function Place({ url, size }: PlaceProps) {
   return at && placeMark(at, size, `Kept in ${at.name}`);
 }
 
+/** The classes of a link with a mark of 14 in front, for Source and AgentLink. The link has data-slot="in-source" and its words "in-source-word". The words stand on the line of the sentence that the link is in, and the mark in their middle. */
+export const SOURCE = {
+  small: 'in-source group/source inline-flex items-baseline is-small gap-in-1 whitespace-nowrap text-in-small font-normal text-in-ink [&:where(strong>*)]:font-semibold',
+  mark: 'self-center',
+  word: 'underline underline-offset-3 group-part-hover/source:decoration-2',
+};
+
 export type SourceProps = { url: string | null | undefined; title?: string; /** Words instead of “Open in GitHub”, such as web#412. Then it is small enough for the end of a line. */ className?: string; children?: ReactNode };
 
 /** The way to where something is kept. */
 export function Source({ url, title, className, children }: SourceProps) {
   const at = placeOf(url);
-  return at && <a data-slot="in-source" className={cx('in-source group/source inline-flex items-center', children ? 'is-small gap-in-1 whitespace-nowrap text-in-small font-normal text-in-ink [&:where(strong>*)]:font-semibold' : 'gap-in-2 font-medium', className)} href={url!} title={title} target="_blank" rel="noopener noreferrer">{placeMark(at, children ? 14 : 16)}<span data-slot="in-source-word" className="underline underline-offset-3 group-part-hover/source:decoration-2">{children || `Open in ${at.name}`}</span></a>;
+  return at && <a data-slot="in-source" className={cx(children ? SOURCE.small : 'in-source group/source inline-flex items-center gap-in-2 font-medium', className)} href={url!} title={title} target="_blank" rel="noopener noreferrer">{children ? placeMark(at, 14, undefined, SOURCE.mark) : placeMark(at)}<span data-slot="in-source-word" className={SOURCE.word}>{children || `Open in ${at.name}`}</span></a>;
 }

@@ -19,6 +19,8 @@ export type FlowNote = Id & { note: ReactNode; tone?: LineNoteProps['tone']; act
 export type FlowAct = Id & {
   icon?: IconName;
   title?: ReactNode;
+  /** Whom the title is about, right after it: an AgentLink. In the title itself a long name would go as a whole, mark and all. Here it is cut. */
+  who?: ReactNode;
   /** Stands at the end. With `timer` it is something else than how long it worked, such as when it was finished. */
   meta?: ReactNode;
   /** `stopped` is for a helper that has a `timer`. */
@@ -87,6 +89,6 @@ function item(x: FlowItem, within: boolean, first: boolean) {
   // The timer knows whether it works now. What it cannot say keeps its sign.
   const now = timer ? timer.state === 'works' : a.now, held = timer && !now && a.tone ? HELD[a.tone] : undefined;
   const look = cx(LINE, LEFT, !within && RIGHT, fail ? 'text-in-failed-ink' : now ? 'text-in-ink' : 'text-in-ink-soft', now && 'font-medium', inner && [OPENS, timer && NEAR.over]);
-  const line = <>{timer ? mark(held || [WORKS, 'Now'], null, 'self-center', timer) : now ? mark([WORKS, 'Now'], a.since, 'mt-0 self-center') : <Icon name={a.icon!} size={14} className={ICON} />}<span data-slot="in-flow-title" className="in-flow-title min-w-0 flex-1 truncate">{held && <Icon name={a.icon || held[0] as IconName} size={14} className="mr-in-1 inline align-middle" />}{a.title}</span>{a.meta && <span data-slot="in-row-meta" className={cx('in-row-meta shrink-0', fail && 'text-in-failed-ink')}>{a.meta}</span>}</>;
+  const line = <>{timer ? mark(held || [WORKS, 'Now'], null, 'self-center', timer) : now ? mark([WORKS, 'Now'], a.since, 'mt-0 self-center') : <Icon name={a.icon!} size={14} className={ICON} />}<span data-slot="in-flow-title" className={cx('in-flow-title min-w-0 flex-1', a.who ? 'flex items-baseline gap-in-1 whitespace-nowrap' : 'truncate')}>{held && <Icon name={a.icon || held[0] as IconName} size={14} className={cx('mr-in-1 inline align-middle', a.who && 'shrink-0 self-center')} />}{a.who ? <><span data-slot="in-flow-word" className="shrink-0">{a.title}</span>{a.who}</> : a.title}</span>{a.meta && <span data-slot="in-row-meta" className={cx('in-row-meta shrink-0', fail && 'text-in-failed-ink')}>{a.meta}</span>}</>;
   return inner ? <details open={a.open || undefined} data-slot="in-flow-act" className={cx('in-flow-act text-in-small', TURNS)}><summary data-slot="in-flow-line" className={look}>{line}<Icon name="chevron-right" size={12} className="-ml-in-1 text-in-ink-soft transition-[transform] duration-in-fast ease-[ease]" /></summary>{inner}</details> : <div data-slot="in-flow-act" className="in-flow-act text-in-small"><div data-slot="in-flow-line" className={look}>{line}</div></div>;
 }
