@@ -28,6 +28,8 @@ export type ShellProps = {
   brand: ReactNode;
   groups: readonly { label?: string; items: readonly ShellItem[] }[];
   children?: ReactNode;
+  /** At the bottom of the sidebar, and in sight on a long page. A function gets whether the sidebar is folded. When it draws nothing, nothing is there. */
+  foot?: ReactNode | ((folded: boolean) => ReactNode);
   folded?: boolean;
   onFold?: (folded: boolean) => void;
   /** A name to keep under whether it is folded. */
@@ -48,11 +50,17 @@ const SIDE = 'in-sidebar flex shrink-0 flex-col overflow-hidden border-r border-
 const OPEN = 'w-[var(--sidebar)] max-md:w-full max-md:border-r-0';
 // own measure w-[var(--rail)]: an icon with room around it to press.
 const FOLDED = 'w-[var(--rail)]';
+// With a foot the sidebar is as high as the window and stays there, and the items scroll between the brand and the foot. In a window too low even for that, all of it scrolls. A shell that is lower than the window keeps it inside.
+const STAYS = 'sticky top-0 h-dvh max-h-full self-start overflow-y-auto';
+const ITEMS = 'min-h-in-12 flex-1 overflow-y-auto [scrollbar-width:thin]';
+const FOOT = 'in-shell-foot shrink-0 border-t border-in-line [&:where(:empty)]:hidden';
+// own measure min-w-[calc(var(--sidebar)-1px)]: as wide as the open menu inside its line from the start, so no words wrap while it slides open.
+const FOOT_OPEN = 'min-w-[calc(var(--sidebar)-1px)]';
 // own measure h-[var(--header-height)]: as high as the header of a page, so the lines under both meet.
 const BRAND = 'in-brand flex h-[var(--header-height)] shrink-0 items-center border-b border-in-line';
 
 /** The menu of an app beside its page. */
-export function Shell({ brand, groups, children, folded: start, onFold, remember, onNavigate, className }: ShellProps) {
+export function Shell({ brand, groups, children, foot, folded: start, onFold, remember, onNavigate, className }: ShellProps) {
   // On a phone the sidebar starts folded, and open it takes the whole width until you choose.
   const phone = usePhone(), [kept, keep] = useKept(remember, !!start), [open, setOpen] = useState(false), folded = phone ? !open : kept;
   function fold(v: boolean) { if (phone) setOpen(!v); else keep(v); onFold?.(v); }
@@ -70,9 +78,10 @@ export function Shell({ brand, groups, children, folded: start, onFold, remember
     return it.onSelect ? <button key={key} type="button" {...all}>{inside}</button> : <a key={key} href={it.href || '#'} {...all}>{inside}</a>;
   }
   return <div data-slot="in-shell" data-folded={folded || undefined} className={cx('in-shell flex min-h-screen', className)}>
-    <aside aria-label="Sidebar" data-slot="in-sidebar" className={cx(SIDE, folded ? FOLDED : OPEN)}>
+    <aside aria-label="Sidebar" data-slot="in-sidebar" className={cx(SIDE, folded ? FOLDED : OPEN, foot && STAYS)}>
       <div data-slot="in-brand" className={cx(BRAND, folded ? 'justify-center' : 'justify-between pr-in-2 pl-in-4')}>{!folded && <span data-slot="in-brand-name" className="text-in-text font-semibold text-in-ink">{brand}</span>}<IconButton icon={folded ? 'panel-left-open' : 'panel-left-close'} label={folded ? 'Show the sidebar' : 'Hide the sidebar'} aria-expanded={!folded} onClick={() => fold(!folded)} /></div>
-      <nav aria-label="Main" data-slot="in-nav" className="in-nav flex flex-col gap-in-3 py-in-2">{groups.map((g, i) => <div key={i} role="group" aria-label={g.label} data-slot="in-nav-group" className="flex flex-col gap-in-0.5">{g.label && !folded && <span aria-hidden data-slot="in-nav-title" className={NAV.title}>{g.label}</span>}{g.items.map(item)}</div>)}</nav>
+      <nav aria-label="Main" data-slot="in-nav" className={cx('in-nav flex flex-col gap-in-3 py-in-2', foot && ITEMS)}>{groups.map((g, i) => <div key={i} role="group" aria-label={g.label} data-slot="in-nav-group" className="flex flex-col gap-in-0.5">{g.label && !folded && <span aria-hidden data-slot="in-nav-title" className={NAV.title}>{g.label}</span>}{g.items.map(item)}</div>)}</nav>
+      {foot && <div data-slot="in-shell-foot" className={cx(FOOT, !folded && FOOT_OPEN)}>{typeof foot === 'function' ? foot(folded) : foot}</div>}
     </aside>
     <main data-slot="in-main" className={cx('in-main flex min-w-0 flex-1 flex-col outline-none', !folded && 'max-md:hidden')} tabIndex={-1}>{children}</main>
   </div>;

@@ -21,6 +21,7 @@ export * from './ui/loading';
 export * from './ui/badge';
 export * from './ui/status';
 export * from './ui/progress';
+export * from './ui/limits';
 export * from './ui/blocks';
 export * from './ui/dialog';
 export * from './ui/large-picture';

@@ -132,6 +132,8 @@ body { overflow-x: clip; }
 .x-raw { margin: var(--space-6); padding: calc(var(--unit) * 3); border: 1px solid var(--line); font: 400 var(--tiny)/1.4 var(--mono); }
 .x-guide { position: relative; } .x-guide::after { content: ''; position: absolute; inset: 0 auto 0 var(--space-6); border-left: 1px dashed var(--active); }
 .x-float { display: grid; place-items: center; padding: calc(var(--unit) * 10); } .x-shell .in-shell, .x-screen .in-shell { min-height: 0; background: var(--ground); }
+.x-foot .in-shell { height: calc(var(--unit) * 100); }
+.x-sides { flex-wrap: nowrap; align-items: flex-end; } .x-sides > * { width: var(--sidebar); border: 1px solid var(--line); background: var(--band); } .x-sides > .is-folded { flex: none; width: var(--rail); }
 
 @media (max-width: 1180px) { .s-app { grid-template-columns: calc(var(--unit) * 23) minmax(0, 1fr); } .s-list { display: none; } }
 @media (max-width: 860px) {
