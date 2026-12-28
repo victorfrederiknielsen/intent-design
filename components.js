@@ -4085,14 +4085,15 @@
 	};
 	var extendTailwindMerge = (configExtension, ...createConfig) => typeof configExtension === "function" ? createTailwindMerge(getDefaultConfig, configExtension, ...createConfig) : createTailwindMerge(() => mergeConfigs(getDefaultConfig(), configExtension), ...createConfig);
 	// src/lib/names.ts
-	var CONDITION = /^(?:(?:group|peer)-)?part-(?:can-hover|not-disabled)(?:\/|$)/;
+	var CONDITION = /^(?:(?:group|peer|has)-)?part-(?:can-hover|not-disabled)(?:\/|$)/;
+	var theirs = (state) => state.replace(/^((?:group|peer|has)-)?part-(aria-current(?=\/|$))?/, (_, of = "", current) => of + (current ? "aria-[current]" : ""));
 	// src/lib/cx.ts
 	var merge = extendTailwindMerge({
 		experimentalParseClassName({ className, parseClassName }) {
 			const parsed = parseClassName(className);
 			return {
 				...parsed,
-				modifiers: parsed.modifiers.filter((m) => !CONDITION.test(m)).map((m) => m.replace(/^((?:group|peer)-)?part-/, "$1"))
+				modifiers: parsed.modifiers.filter((m) => !CONDITION.test(m)).map(theirs)
 			};
 		},
 		extend: {
@@ -4101,11 +4102,14 @@
 					"in-tiny",
 					"in-small",
 					"in-text",
-					"in-strong",
-					"in-prose-in",
 					"in-prose",
 					"in-prose-2",
 					"in-prose-1"
+				],
+				leading: [
+					"in-tight",
+					"in-normal",
+					"in-wide"
 				],
 				font: [
 					"in-face",
@@ -4115,32 +4119,24 @@
 				spacing: [
 					"in-0.5",
 					"in-1",
-					"in-1.5",
 					"in-2",
 					"in-3",
 					"in-4",
-					"in-5",
 					"in-6",
 					"in-8",
 					"in-12",
-					"in-16",
 					"in-control",
 					"in-control-sm",
-					"in-control-xs",
-					"in-header-height",
-					"in-bar-height",
-					"in-sidebar",
-					"in-rail",
-					"in-aside",
-					"in-mark",
-					"in-lift"
+					"in-control-xs"
 				],
-				container: ["in-measure"],
+				container: [
+					"in-narrow",
+					"in-middle",
+					"in-wide"
+				],
 				radius: [
 					"in-sm",
 					"in-md",
-					"in-lg",
-					"in-2xl",
 					"in-full"
 				],
 				shadow: [
@@ -4202,9 +4198,9 @@
 		ghost: "in-btn-ghost border-[color:light-dark(var(--line),transparent)] bg-in-hover part-not-disabled:part-hover:bg-in-fill"
 	};
 	var SIZES = {
-		md: "h-in-control gap-in-2 px-[calc(var(--unit)*3.5)] text-in-text",
+		md: "h-in-control gap-in-2 px-in-4 text-in-text",
 		sm: "in-btn-sm h-in-control-sm gap-in-2 px-in-3 text-in-small",
-		xs: "in-btn-xs h-in-control-xs gap-in-1.5 px-[calc(var(--unit)*2.5)] text-in-tiny"
+		xs: "in-btn-xs h-in-control-xs gap-in-1 px-in-2 text-in-tiny"
 	};
 	/** The classes of a Button, for an element that cannot be one, such as the link of a router. Give that element data-slot="in-btn" too. */
 	function buttonLook({ variant, size } = {}) {
@@ -4583,7 +4579,7 @@
 	function Badge({ tone, works, since, className, children }) {
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-badge",
-			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-[1.35] font-medium", TONES[tone || "idle"], className),
+			className: cx("in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium", TONES[tone || "idle"], className),
 			children: [works && /* @__PURE__ */ jsx(Working, { since }), children]
 		});
 	}
@@ -5282,7 +5278,7 @@
 	function mark([icon, label], since) {
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-path-mark",
-			className: "in-path-mark mt-[2px] grid h-in-4 w-in-mark place-items-center self-start text-in-ink-faint",
+			className: "in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] place-items-center self-start text-in-ink-faint",
 			children: icon === "works" ? /* @__PURE__ */ jsx(Working, {
 				label,
 				since

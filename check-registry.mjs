@@ -26,10 +26,11 @@ function reached(name, seen = new Set()) {
 }
 // The names go to an app in two ways, and Tailwind needs a value for each one that a copied class uses.
 const system = items.find((i) => i.name === 'system'), theme = files.get('theme.css'), named = system.cssVars?.theme || {};
-if (Object.keys(named).length < 100) bad.push('the names of Tailwind do not come along');
+if (Object.keys(named).length < 90) bad.push('the names of Tailwind do not come along');
 for (const [k, v] of Object.entries(named)) {
   if (!files.get('names.css').includes(`--${k}: ${v};`)) bad.push(`--${k} is not in names.css`);
-  if (!theme.includes(`${v.slice(4, -1)}:`)) bad.push(`--${k} is ${v}, and theme.css has no such value`);
+  // A width is a number, as a container query cannot read a value of the theme.
+  if (!(k.startsWith('container-') ? /^\d+em$/.test(v) : theme.includes(`${v.slice(4, -1)}:`))) bad.push(`--${k} is ${v}, and theme.css has no such value`);
 }
 const states = files.get('names.css').match(/^@custom-variant [^;]+(?=;)/gm) || [];
 if (!states.length || JSON.stringify(Object.keys(system.css || {})) !== JSON.stringify(states)) bad.push('the states of a part, such as part-hover, do not come along, or not in their order');

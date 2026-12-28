@@ -1,7 +1,7 @@
 /* What an element is before a part styles it. In a layer, as what stands in none wins from every class of Tailwind. */
 @layer base {
   :root, [data-scope] { background: var(--ground); color: var(--ink); }
-  body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
+  body { margin: 0; font: 400 var(--text)/var(--line-height-normal) var(--face); }
 
   *, *::before, *::after { box-sizing: border-box; }
   :where(h1, h2, h3, p, ol, ul) { margin: 0; }

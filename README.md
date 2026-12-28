@@ -61,6 +61,14 @@ Load `system.css` before the CSS of your app:
 
 If your app has Tailwind, its classes and those of the parts are in the same layer, and there the later file wins. With `system.css` last, a class such as `max-sm:bg-red-500`, `dark:bg-red-500` or `border-t-4` does nothing on a `Button`.
 
+If your app has a layer of its own that must lose, such as a reset, write the whole order before `system.css`, with your layer first. A layer that is named later wins from all of these.
+
+```css
+@layer reset, properties, theme, base, components, utilities;
+```
+
+A state in the class that you give wins from the one of the part. So `hover:bg-red-600` changes the ground of a `Button` under the pointer, and `hover:transform-none` keeps it from rising.
+
 ### Build it from the source
 
 An app with a build of its own can import the parts from `design/src/index.ts`. The submodule has no `node_modules`, so the app brings what the parts import: React, `clsx` and `tailwind-merge`. Say so in three places, or the build and the types do not find them.
@@ -146,13 +154,38 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 - After a change in `registry.mjs` or the CSS of a part, run `npm run check:install`. It installs every part in two new apps, with and without preflight, and compares them with the guide. A new part goes in `check-install.jsx`. It needs a network. With `-- --copy` it needs only npm, and copies the files without the shadcn command.
 - After a change that nobody should see, such as another way to write the CSS, run `npm run build` and then `npm run check:pictures`. It takes about ten minutes, so it is not a part of `npm run check`. It compares every page with the version where your branch left `origin/main`, light and dark, wide and on a phone, also under the pointer, pressed, with the focus, disabled and opened. It looks only at 1440 and 390 pixels wide, so a change at a width between them is not found. What differs goes to `shots/differs/`. For a few pages add `-- --only=button,menu`, and for two commits `-- <before> <after>`.
 - If you change a relation in `theme.js`, change the same line in `src/css/theme.css`. The check fails when they differ.
-- A new value in `theme.css` gets a name in `names.css`, and in `names.ts` if it is not a colour. The check fails when one is missing.
+- A new value in `theme.css` gets a name in `names.css`, and in `names.ts` if it is not a colour. A size does not: there are only [a few](#the-few-sizes). What is the measure of one thing goes in the list `OWN` of `check-classes.mjs`. The check fails when one is missing.
+
+### The few sizes
+
+Tailwind has names for these and no others, so the parts look alike. The pixels are those of the standard theme. A theme with another text, unit or corner changes them all.
+
+| What | Names | Pixels |
+| --- | --- | --- |
+| Text | `text-in-tiny`, `-small`, `-text`, `-prose`, `-prose-2`, `-prose-1` | 12, 13, 14, 18, 22.6, 28.2 |
+| Line height | `leading-in-tight` for a label or a title, `-normal` for the app, `-wide` for reading | 1.3, 1.45, 1.65 times the text |
+| Space | `p-in-0.5`, `-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`, also with `gap-`, `m-`, `w-` and so on | 2, 4, 8, 12, 16, 24, 32, 48 |
+| Corner | `rounded-in-sm`, `-md`, `-full` | 6, 8, round |
+| What you press | `h-in-control-xs`, `-sm`, `h-in-control` | 28, 32, 36 |
+| Width of the container | `@max-in-narrow:`, `-middle`, `-wide` below it, `@in-narrow:` and so on from it | 476, 700, 854 for text of 14 |
+| Width of the screen | `max-md:` for a phone, `md:` for the rest | 768 |
+
+A size in between goes to the nearest one that fits. What has no scale stays as Tailwind says it: `p-0`, `w-full`, `w-1/2`, `m-auto`, `p-px`, `border-2`.
+
+What is really a measure of its own, such as the width of a menu, stands between brackets, with the reason in a comment on the same line or right above it: `own measure`, the class, a colon, and why.
+
+```tsx
+// own measure w-[var(--sidebar)]: the menu of the app is as wide on every page, whatever is in it.
+return <nav data-slot="in-side" className="w-[var(--sidebar)] p-in-2">
+```
+
+The check fails on every other size, such as `p-3`, `text-sm` or `p-[7px]`, and on a reason without its class.
 
 ### Which CSS wins
 
 The layers are `properties, theme, base, components, utilities`, and a later one wins. `system.css` and each CSS file of an installed part say so first, so a layer keeps its place whichever file fills it.
 
-Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep: there the Tailwind of the app makes all the classes, and puts them in order itself.
+Within one layer the order of the files does matter: of two classes that weigh the same, the later one wins. So `system.css` loads before the CSS of an app. An installed copy has no such order to keep for its classes: the Tailwind of the app makes them all, and puts them in order itself. A part that still has plain CSS can depend on the order of the files there too, as that CSS stands in no layer.
 
 | Where | What |
 | --- | --- |
@@ -165,21 +198,32 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
 
 ### Convert a part to classes
 
-1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A relation without a name goes between brackets: `h-[calc(var(--unit)*5)]`. Never a fixed colour.
+1. Write the look as classes, and delete the old CSS in the same change. Use our names: `gap-in-2`, not `gap-2`. A size without a name goes to the nearest of [the few](#the-few-sizes), and a small shift is fine. Never a fixed colour.
 2. Write each class whole. Tailwind reads the source as text, so it does not find `bg-in-${tone}`. Use an object with a string for each tone, as `badge.tsx` does.
-3. Join with `cx`, and put `className` last.
+3. Join with `cx`, and put `className` last. `cx` keeps the last of two classes that say the same, so the check fails when a part writes both itself. Choose one in the code: `on ? 'p-in-2' : 'p-in-3'`.
 4. Give each element that the part draws a `data-slot` with its old class name: `data-slot="in-badge"`. It stays the same, as apps select it, and an installed copy needs it to put the element back first.
 5. Keep the old class name too, as long as something looks for it. Search `src`, `site.css`, `site.js`, `content.js`, the checks, `.claude/skills` and the Intent app.
 6. Look for CSS of other parts that names yours. In no layer it now also wins where it lost before, such as from a `:hover`. A rule in your CSS for a part that is not converted has to go to the CSS of that part, as `.in-badge > .in-working` did.
 7. Keep each state exactly:
-   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-active:`, `part-focus-visible:`, `part-disabled:`, `part-aria-pressed:`. Then the `hover:` of an app wins from it. The check fails on a bare `hover:` and on `[&:hover]:` in a part.
+   - Write a state as Tailwind does, with `part-` in front: `part-hover:`, `part-disabled:`, `part-open:`, `part-aria-expanded:`. Then the `hover:` of an app wins from it. The check fails on a bare one in a part: `hover:`, `aria-pressed:`, `data-on:`, `has-checked:`, `first:`, `[&:hover]:`.
+   - `part-aria-current:` is every kind of current item: a page, a step or true. An app that wants to change it writes `aria-[current]:`, as the `aria-current:` of Tailwind is only `true`.
    - `part-hover:` is a plain `:hover`, also after a tap. What moves asks for a pointer: `part-can-hover:part-hover:`. What a disabled one does not do: `part-not-disabled:part-hover:`. These two only narrow a state, and `cx` does not see them, so give a property one class for each state.
-   - `group-hover:` and `peer-hover:` ask for a pointer too. The plain ones are `group-part-hover:` and `peer-part-hover:`, also with a name: `group-part-hover/row:`.
-   - Another state is one more line in `names.css`, `part-` and the word of Tailwind for it.
-   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: `disabled`, `aria-pressed`, `hover`, `focus-visible`, `active`. So the hover wins from what is on. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
+   - Give a `group` or a `peer` a name, or the `group` of an app reaches into the part: `group/row` on the parent, `group-part-hover/row:` on what is in it. `group-hover/row:` would ask for a pointer, and win from the app.
+   - What is inside: `has-part-checked:`. What no state says weighs nothing: `[&:where(:has([data-slot=in-seg]))]:` or `[&:where([data-lifted])]:`. So every state wins from it.
+   - A state that more than one part needs is a line in `names.css`, `part-` and the word of Tailwind for it. In an app that installed before it comes last, so it wins there from the hover.
+   - The order in `className` means nothing. When two states meet, the later one in `names.css` wins: where it stands, what it is, and then what your hand does. So the hover wins from what is on or current. Where it should not, choose the class in the code: `on ? 'bg-in-raised' : 'part-hover:bg-in-fill'`.
    - A transition needs `ease-[ease]`, as Tailwind has another curve. To move, use `transform-[...]`: `translate-y-*` is another property, and the transition has to name it.
    - To end without a shadow, write `[box-shadow:none]`. `shadow-none` is a shadow that cannot be seen, and it jumps halfway through the transition. Between two shadows it is the other way round: both have to be a `shadow-...`, as Tailwind puts four empty ones in front.
-8. What a class cannot do, such as `@keyframes`, a container query or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
+   A row with a current item, a data attribute and a group:
+
+   ```tsx
+   <a data-slot="in-item" data-on={picked || undefined} aria-current={here ? 'page' : undefined}
+     className="group/item flex gap-in-2 p-in-2 part-data-on:bg-in-hover part-aria-current:bg-in-fill part-aria-current:font-medium">
+     <Icon name="target" className="text-in-ink-faint group-part-hover/item:text-in-ink group-part-aria-current/item:text-in-ink" />{title}
+   </a>
+   ```
+
+8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
    There it loses from the classes of a part inside yours: `.in-bar .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 

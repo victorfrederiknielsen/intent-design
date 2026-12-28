@@ -16,5 +16,6 @@ export const STEP: Record<StepState, Sign> = {
 };
 
 export function mark([icon, label]: Sign, since?: Moment | null) {
-  return <span data-slot="in-path-mark" className="in-path-mark mt-[2px] grid h-in-4 w-in-mark place-items-center self-start text-in-ink-faint">{icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
+  // own measure w-[var(--mark)]: an icon and the time of what works take the same room, so the names behind them stand in one line.
+  return <span data-slot="in-path-mark" className="in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] place-items-center self-start text-in-ink-faint">{icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
 }
