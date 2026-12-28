@@ -20,6 +20,8 @@ const files = [];
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 const text = new Map(files.map((f) => {
   let s = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank).replace(/(^|\s)\/\/.*$/gm, blank);
+  // What Tailwind says its own values begin with, such as a shadow that is not there. No part draws those.
+  if (f.endsWith('.css')) s = s.replace(/@property [^{]*\{[^}]*\}|@layer properties \{[\s\S]*?\n\}/g, blank);
   // The guide shows mistakes on purpose.
   if (path.resolve(f) === path.join(ROOT, 'content.js')) s = s.replace(/\bno: \[.*?(?=, rules: \[|\] \},?$|$)/gm, blank);
   return [f, s];
@@ -51,7 +53,7 @@ for (const [f, s] of text) {
   }
   for (const m of s.matchAll(/(font-size|fontSize)['"]?\s*:\s*['"]?([^;,}'"]+(?:\([^;}'"]*\))?[^;,}'"]*)/g)) if (/\d(px|rem)\b/.test(m[2]) || /^\d+$/.test(m[2].trim())) add(own ? 'BREAK' : 'LOOK', m.index, 'type', `font size ${m[2].trim()} is not counted from --text`);
   for (const m of s.matchAll(/(border-radius|borderRadius)['"]?\s*:\s*['"]?([^;,}'"]+)/g)) if (/\d(px|rem)\b/.test(m[2])) add('LOOK', m.index, 'shape', `corner ${m[2].trim()} is not counted from --corner`);
-  for (const m of s.matchAll(/(box-shadow|boxShadow)['"]?\s*:\s*['"]?([^;}'"]+)/g)) if (!/var\(--shadow|none/.test(m[2])) add('BREAK', m.index, 'edge-to-edge', `shadow ${m[2].trim()}`);
+  for (const m of s.matchAll(/(box-shadow|boxShadow)['"]?\s*:\s*['"]?([^;}'"]+)/g)) if (!/var\(--(shadow|tw-)|none/.test(m[2])) add('BREAK', m.index, 'edge-to-edge', `shadow ${m[2].trim()}`);
   for (const m of s.matchAll(/(?<![\w-])((?:padding|margin|gap|row-gap|column-gap|width|height|min-width|min-height|max-width|max-height|grid-template-columns|line-height|minHeight|minWidth|maxWidth|marginTop|marginLeft|marginBottom)(?:-[a-z]+)*)['"]?\s*:\s*['"]?([^;}'"]+)/g)) {
     if (/@media[^{]*$/.test(before(m.index, 80))) continue;
     const off = [...m[2].matchAll(LENGTH)].filter((x) => !(x[2] === 'px' && +x[1] <= 3)).map((x) => x[0]);

@@ -1,4 +1,5 @@
 /* Built from src/ with `npm run build`. Do not change it here. */
+@layer properties, theme, base, components, utilities;
 /* The Intent system. Nothing here is a fixed colour or size: a theme gives a few values, the rest is a relation.
    The relations are written in theme.js; check.mjs tests that this block matches it, and that every theme can be read. */
 @import url('fonts/fonts.css');
@@ -97,20 +98,526 @@
 :is(.in-ask, .is-asking, .in-linenote-you) { --press: light-dark(var(--ink), var(--asks-main)); --press-over: light-dark(var(--ink-soft), var(--asks-main-over)); --raised: light-dark(var(--ground), var(--asks-lit)); --raised-over: light-dark(var(--hover), var(--asks-lit-over)); }
 .in-linenote-fail { --press: light-dark(var(--ink), var(--failed-main)); --press-over: light-dark(var(--ink-soft), var(--failed-main-over)); --raised: light-dark(var(--ground), var(--failed-lit)); --raised-over: light-dark(var(--hover), var(--failed-lit-over)); }
 
-:root, [data-scope] { background: var(--ground); color: var(--ink); }
-body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
+/* What an element is before a part styles it. In a layer, as what stands in none wins from every class of Tailwind. */
+@layer base {
+  :root, [data-scope] { background: var(--ground); color: var(--ink); }
+  body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 
-*, *::before, *::after { box-sizing: border-box; }
-:where(h1, h2, h3, p, ol, ul) { margin: 0; }
-:where(ol, ul) { padding: 0; list-style: none; }
-:where(a) { color: inherit; text-decoration: none; }
-:where(button, input, select, textarea) { font: inherit; color: inherit; }
-:where(button) { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } * { transition: none !important; } }
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(h1, h2, h3, p, ol, ul) { margin: 0; }
+  :where(ol, ul) { padding: 0; list-style: none; }
+  :where(a) { color: inherit; text-decoration: none; }
+  :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  :where(button) { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+}
+/* A value of the theme, and those stand in no layer. */
+@media (prefers-reduced-motion: reduce) { :root, [data-scope] { --lift: 0px; } }
+
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme {
+  :root, :host {
+    --font-weight-medium: 500;
+    --radius-md: 0.375rem;
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+@layer utilities {
+  .mt-\[2px\] {
+    margin-top: 2px;
+  }
+  .block {
+    display: block;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .hidden {
+    display: none;
+  }
+  .inline {
+    display: inline;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .table {
+    display: table;
+  }
+  .size-in-control-sm {
+    width: var(--control-sm);
+    height: var(--control-sm);
+  }
+  .h-in-4 {
+    height: var(--space-4);
+  }
+  .h-in-control {
+    height: var(--control);
+  }
+  .h-in-control-sm {
+    height: var(--control-sm);
+  }
+  .h-in-control-xs {
+    height: var(--control-xs);
+  }
+  .w-in-mark {
+    width: var(--mark);
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .transform {
+    transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
+  }
+  .place-items-center {
+    place-items: center;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .gap-in-1 {
+    gap: var(--space-1);
+  }
+  .gap-in-1\.5 {
+    gap: var(--space-1\.5);
+  }
+  .gap-in-2 {
+    gap: var(--space-2);
+  }
+  .self-start {
+    align-self: flex-start;
+  }
+  .rounded {
+    border-radius: 0.25rem;
+  }
+  .rounded-in-md {
+    border-radius: var(--radius-md);
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-\[color\:light-dark\(var\(--line\)\,transparent\)\] {
+    border-color: light-dark(var(--line),transparent);
+  }
+  .border-in-active-line {
+    border-color: var(--active-line);
+  }
+  .border-in-asks-line {
+    border-color: var(--asks-line);
+  }
+  .border-in-done-line {
+    border-color: var(--done-line);
+  }
+  .border-in-failed-line {
+    border-color: var(--failed-line);
+  }
+  .border-in-fill {
+    border-color: var(--fill);
+  }
+  .border-in-raised-edge {
+    border-color: var(--raised-edge);
+  }
+  .border-transparent {
+    border-color: transparent;
+  }
+  .bg-in-active-wash {
+    background-color: var(--active-wash);
+  }
+  .bg-in-asks-wash {
+    background-color: var(--asks-wash);
+  }
+  .bg-in-done-wash {
+    background-color: var(--done-wash);
+  }
+  .bg-in-failed-wash {
+    background-color: var(--failed-wash);
+  }
+  .bg-in-hover {
+    background-color: var(--hover);
+  }
+  .bg-in-press {
+    background-color: var(--press);
+  }
+  .bg-in-raised {
+    background-color: var(--raised);
+  }
+  .px-\[calc\(var\(--unit\)\*2\.5\)\] {
+    padding-inline: calc(var(--unit) * 2.5);
+  }
+  .px-\[calc\(var\(--unit\)\*3\.5\)\] {
+    padding-inline: calc(var(--unit) * 3.5);
+  }
+  .px-in-2 {
+    padding-inline: var(--space-2);
+  }
+  .px-in-3 {
+    padding-inline: var(--space-3);
+  }
+  .py-px {
+    padding-block: 1px;
+  }
+  .text-in-small {
+    font-size: var(--small);
+  }
+  .text-in-text {
+    font-size: var(--text);
+  }
+  .text-in-tiny {
+    font-size: var(--tiny);
+  }
+  .leading-\[1\.35\] {
+    --tw-leading: 1.35;
+    line-height: 1.35;
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .whitespace-nowrap {
+    white-space: nowrap;
+  }
+  .text-in-active-ink {
+    color: var(--active-ink);
+  }
+  .text-in-asks-ink {
+    color: var(--asks-ink);
+  }
+  .text-in-done-ink {
+    color: var(--done-ink);
+  }
+  .text-in-failed-ink {
+    color: var(--failed-ink);
+  }
+  .text-in-ink {
+    color: var(--ink);
+  }
+  .text-in-ink-faint {
+    color: var(--ink-faint);
+  }
+  .text-in-ink-soft {
+    color: var(--ink-soft);
+  }
+  .text-in-press-ink {
+    color: var(--press-ink);
+  }
+  .italic {
+    font-style: italic;
+  }
+  .underline {
+    text-decoration-line: underline;
+  }
+  .underline-offset-3 {
+    text-underline-offset: 3px;
+  }
+  .shadow-in-raise {
+    --tw-shadow: var(--shadow-raised);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .outline {
+    outline-style: var(--tw-outline-style);
+    outline-width: 1px;
+  }
+  .blur {
+    --tw-blur: blur(8px);
+    filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+  }
+  .filter {
+    filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
+  }
+  .transition-\[background-color\,box-shadow\,transform\] {
+    transition-property: background-color,box-shadow,transform;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-\[background-color\] {
+    transition-property: background-color;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .duration-in-fast {
+    --tw-duration: var(--duration-fast);
+    transition-duration: var(--duration-fast);
+  }
+  .ease-\[ease\] {
+    --tw-ease: ease;
+    transition-timing-function: ease;
+  }
+  @media (hover: hover) {
+    .hover\:not-disabled\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:hover:not(:disabled) {
+      transform: translateY(calc(-1 * var(--lift)));
+    }
+    .hover\:not-disabled\:shadow-in-lift:hover:not(:disabled) {
+      --tw-shadow: var(--shadow-lifted);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+  }
+  .active\:bg-in-lit-over:active {
+    background-color: var(--lit-over);
+  }
+  .active\:not-disabled\:transform-\[translateY\(var\(--lift\)\)\]:active:not(:disabled) {
+    transform: translateY(var(--lift));
+  }
+  .active\:not-disabled\:\[box-shadow\:none\]:active:not(:disabled) {
+    box-shadow: none;
+  }
+  .disabled\:cursor-default:disabled {
+    cursor: default;
+  }
+  .disabled\:opacity-50:disabled {
+    opacity: 50%;
+  }
+  .disabled\:\[box-shadow\:none\]:disabled {
+    box-shadow: none;
+  }
+  .aria-pressed\:border-in-active[aria-pressed="true"] {
+    border-color: var(--active);
+  }
+  .aria-pressed\:text-in-active-ink[aria-pressed="true"] {
+    color: var(--active-ink);
+  }
+  .aria-pressed\:shadow-\[inset_0_0_0_1px_var\(--active\)\][aria-pressed="true"] {
+    --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--active));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .\[\&\:hover\]\:text-in-ink:hover {
+    color: var(--ink);
+  }
+  .\[\&\:hover\]\:decoration-2:hover {
+    text-decoration-thickness: 2px;
+  }
+  .\[\&\:hover\:not\(\:active\)\]\:bg-in-fill:hover:not(:active) {
+    background-color: var(--fill);
+  }
+  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-fill:hover:not(:disabled) {
+    background-color: var(--fill);
+  }
+  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-press-over:hover:not(:disabled) {
+    background-color: var(--press-over);
+  }
+  .\[\&\:hover\:not\(\:disabled\)\]\:bg-in-raised-over:hover:not(:disabled) {
+    background-color: var(--raised-over);
+  }
+}
+@property --tw-rotate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-z {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-duration {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ease {
+  syntax: "*";
+  inherits: false;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-rotate-x: initial;
+      --tw-rotate-y: initial;
+      --tw-rotate-z: initial;
+      --tw-skew-x: initial;
+      --tw-skew-y: initial;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-outline-style: solid;
+      --tw-blur: initial;
+      --tw-brightness: initial;
+      --tw-contrast: initial;
+      --tw-grayscale: initial;
+      --tw-hue-rotate: initial;
+      --tw-invert: initial;
+      --tw-opacity: initial;
+      --tw-saturate: initial;
+      --tw-sepia: initial;
+      --tw-drop-shadow: initial;
+      --tw-drop-shadow-color: initial;
+      --tw-drop-shadow-alpha: 100%;
+      --tw-drop-shadow-size: initial;
+      --tw-duration: initial;
+      --tw-ease: initial;
+    }
+  }
+}
 
 .in-spacer { flex: 1; }
-.in-icon { flex-shrink: 0; display: block; }
 /* Heard by a screen reader, not drawn. */
 .in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -129,11 +636,11 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 /* The sign of work with its word. */
 .in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
 
-/* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. */
-.in-btn, .in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { :is(.in-btn, .in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-:is(.in-btn, .in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
-.in-btn:disabled, .in-select:has(:disabled) { box-shadow: none; }
+/* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. Button says the same in classes. */
+.in-select, .in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
+@media (hover: hover) { :is(.in-select, .in-command):hover:not(:disabled, :has(:disabled)) { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
+:is(.in-select, .in-command):active:not(:disabled, :has(:disabled)) { box-shadow: none; transform: translateY(var(--lift)); }
+.in-select:has(:disabled) { box-shadow: none; }
 
 .in-chevron { color: var(--ink-soft); transition: transform var(--duration-fast); }
 :is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
@@ -164,14 +671,6 @@ body { margin: 0; font: 400 var(--text)/1.45 var(--face); }
 .in-ask-answers { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .in-ask > * + * { margin-top: var(--space-3); }
 @media (max-width: 767px) { .in-ask { padding-left: var(--space-4); padding-right: var(--space-4); } }
-
-.in-badge { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; padding: 1px var(--space-2); font-size: var(--tiny); line-height: 1.35; font-weight: 500; white-space: nowrap; }
-.in-badge-idle { border-color: var(--fill); background: var(--hover); color: var(--ink-soft); }
-.in-badge-running { border-color: var(--active-line); background: var(--active-wash); color: var(--active-ink); }
-.in-badge-done { border-color: var(--done-line); background: var(--done-wash); color: var(--done-ink); }
-.in-badge-you { border-color: var(--asks-line); background: var(--asks-wash); color: var(--asks-ink); }
-.in-badge-fail { border-color: var(--failed-line); background: var(--failed-wash); color: var(--failed-ink); }
-.in-badge > .in-working { line-height: inherit; }
 
 .in-details > summary { cursor: pointer; list-style: none; transition: background-color var(--duration-fast); }
 .in-details > summary:hover { --resting: var(--ground); background: var(--hover); }
@@ -248,27 +747,6 @@ button.in-breakdown-title::after { content: ''; position: absolute; inset: 0; } 
 .in-breakdown-unknown { position: relative; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; } .in-breakdown-unknown::after { content: ''; position: absolute; inset: calc(var(--unit) * -1) calc(var(--unit) * -2.5); } .in-breakdown-unknown:is(:hover, [aria-expanded=true]) { color: var(--ink); }
 .in-breakdown .in-popover { font-size: var(--small); font-weight: 400; text-align: left; white-space: normal; }
 @container (max-width: 40em) { .in-breakdown table { --first: calc(var(--unit) * 46); --step: var(--space-2); --side: var(--space-4); } .in-breakdown tr > .is-first { padding-right: var(--space-2); border-right: 1px solid var(--line); } .in-breakdown thead .is-first::before { width: calc(var(--first) - var(--side) - var(--space-2) - 1px); } }
-
-.in-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--text); font-weight: 500; }
-.in-btn:disabled { opacity: .5; cursor: default; }
-.in-btn-md { height: var(--control); padding: 0 calc(var(--unit) * 3.5); }
-.in-btn-sm { height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--small); }
-.in-btn-xs { height: var(--control-xs); padding: 0 calc(var(--unit) * 2.5); font-size: var(--tiny); gap: calc(var(--unit) * 1.5); }
-.in-btn-default { background: var(--press); color: var(--press-ink); }
-.in-btn-default:hover:not(:disabled) { background: var(--press-over); }
-.in-btn-outline { background: var(--raised); border-color: var(--raised-edge); }
-.in-btn-ghost { background: var(--hover); border-color: light-dark(var(--line), transparent); }
-.in-btn-outline:hover:not(:disabled) { background: var(--raised-over); }
-.in-btn[aria-pressed="true"] { border-color: var(--active); color: var(--active-ink); box-shadow: inset 0 0 0 1px var(--active); }
-.in-btn-ghost:hover:not(:disabled) { background: var(--fill); }
-.in-textbtn { font-size: var(--small); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
-.in-textbtn:hover { color: var(--ink); text-decoration-thickness: 2px; }
-.in-textbtn:disabled { opacity: .5; cursor: default; }
-.in-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: var(--control-sm); height: var(--control-sm); border-radius: var(--radius-md); color: var(--ink); }
-.in-iconbtn:hover { background: var(--fill); }
-.in-iconbtn:active { background: var(--lit-over); }
-/* An icon alone is a small mark: only the icon, in the ink, the same in every theme. A ground comes under the pointer. */
-.in-iconbtn { transition: background-color var(--duration-fast); }
 
 .in-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--fill); cursor: grab; touch-action: none; user-select: none; }
 .in-canvas:active { cursor: grabbing; }
@@ -541,10 +1019,6 @@ details[open] > summary.in-flow-line .in-chevron { transform: rotate(90deg); }
 .in-linenote-info { background: var(--band); color: var(--ink); }
 .in-linenote .in-textbtn { color: inherit; font-weight: 500; }
 @media (max-width: 767px) { .in-linenote { padding-left: var(--space-4); padding-right: var(--space-4); } }
-
-.in-loading { display: flex; align-items: center; gap: var(--space-2); font-size: var(--small); color: var(--ink-soft); }
-
-.in-path-mark { display: grid; place-items: center; width: var(--mark); height: calc(var(--unit) * 4); align-self: start; margin-top: 2px; color: var(--ink-faint); }
 
 .in-md { max-width: var(--measure); font-family: var(--face-read); font-size: var(--prose); line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
 .in-md-block { font-size: var(--prose-in); line-height: 1.65; }
@@ -1002,6 +1476,7 @@ a.in-status:hover .in-status-word { text-decoration-thickness: 2px; }
   background: linear-gradient(100deg, var(--active-ground) 35%, var(--active-over) 50%, var(--active-ground) 65%) 100% 0 / 300% 100%; animation: in-working 2.4s linear infinite; }
 @keyframes in-working { to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .in-working { animation: none; } }
+.in-badge > .in-working { line-height: inherit; }
 
 .in-work { display: flex; flex: 1; min-width: 0; min-height: 0; }
 /* What scrolls also holds the words that only a screen reader hears. Else they make the page itself longer. */

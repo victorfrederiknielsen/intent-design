@@ -1,1 +1,0 @@
-.in-path-mark { display: grid; place-items: center; width: var(--mark); height: calc(var(--unit) * 4); align-self: start; margin-top: 2px; color: var(--ink-faint); }

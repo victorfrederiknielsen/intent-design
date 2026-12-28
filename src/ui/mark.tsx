@@ -16,5 +16,5 @@ export const STEP: Record<StepState, Sign> = {
 };
 
 export function mark([icon, label]: Sign, since?: Moment | null) {
-  return <span className="in-path-mark">{icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
+  return <span data-slot="in-path-mark" className="in-path-mark mt-[2px] grid h-in-4 w-in-mark place-items-center self-start text-in-ink-faint">{icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
 }

@@ -87,14 +87,14 @@ function Faces(p) {
         h('span', { className: 's-face-note' }, f[4], h('br'), f.slice(1, 4).filter(function (n, i, l) { return l.indexOf(n) === i; }).join(', ')));
     })),
     one(0, 'Interface', text.filter(function (n) { return !isSerif(n); })), one(1, 'Reading', text), one(2, 'Code and times', all.filter(isMono)),
-    h('div', { className: 's-val' }, h('span', null, 'Compare them: every page in another set'), null, h('a', { className: 'in-btn in-btn-md in-btn-outline', style: { gridColumn: 3 }, href: '?try#screen-project' }, 'Start the trial')));
+    h('div', { className: 's-val' }, h('span', null, 'Compare them: every page in another set'), null, h(Intent.Button, { variant: 'outline', style: { gridColumn: 3 }, href: '?try#screen-project' }, 'Start the trial')));
 }
 /* ---- a trial: with ?try in the address every page wears a set of its own, and you can change it there */
 var TRY = /[?&]try\b/.test(location.search), TRIED = 'intent-faces', SETS = ['Plex family', 'Inter and a book', 'Atkinson', 'Friendly book'];
 function tried() { try { return JSON.parse(localStorage.getItem(TRIED)) || {}; } catch (e) { return {}; } }
 function setFor(page, mine) { var own = PAGES.filter(function (x) { return x.kind === page.kind; }); return FACES.filter(function (f) { return f[0] === mine[page.h]; })[0] || FACES.filter(function (f) { return f[0] === SETS[own.indexOf(page) % SETS.length]; })[0]; }
 function Trial(p) {
-  return h('div', { className: 's-try' }, h('strong', null, 'Typefaces on this page'), E('Select', { label: 'Typefaces on this page', options: FACES.map(function (f) { return f[0]; }), value: p.now[0], onChange: function (e) { p.pick(e.target.value); } }), h('span', null, p.now.slice(1, 4).filter(function (n, i, l) { return l.indexOf(n) === i; }).join(', ')), h('a', { className: 'in-btn in-btn-sm in-btn-ghost', href: location.pathname + location.hash }, 'Stop the trial'));
+  return h('div', { className: 's-try' }, h('strong', null, 'Typefaces on this page'), E('Select', { label: 'Typefaces on this page', options: FACES.map(function (f) { return f[0]; }), value: p.now[0], onChange: function (e) { p.pick(e.target.value); } }), h('span', null, p.now.slice(1, 4).filter(function (n, i, l) { return l.indexOf(n) === i; }).join(', ')), h(Intent.Button, { variant: 'ghost', size: 'sm', href: location.pathname + location.hash }, 'Stop the trial'));
 }
 
 function scope(v) { var s = {}; Object.keys(v).forEach(function (k) { s['--' + k] = v[k]; }); return s; }

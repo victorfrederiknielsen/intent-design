@@ -1,0 +1,6 @@
+/* What Tailwind makes of the classes in src/ui, for system.css. build.mjs reads it. An app with Tailwind of its own does not need it: it reads the classes in its copy.
+   No preflight, as base.css says what an element is before a part styles it. It looks only at the parts, so no word in the guide becomes a class. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './names.css';
+@source '../ui/*.tsx';

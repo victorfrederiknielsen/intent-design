@@ -1,0 +1,25 @@
+/* The names that Tailwind has for the values in theme.css, so that a class can say them: bg-in-fill, text-in-small, p-in-2.
+   Each is only a name: the value stays in the theme, so a theme, a data-scope and light or dark work in a class as they do in CSS.
+   All have `in-` in front, so none meets a name of the app. A name that is not a colour is also in src/lib/names.ts. The check fails when they differ. */
+@theme inline {
+  /* colours: bg-in-fill, text-in-ink-soft, border-in-line */
+  --color-in-ground: var(--ground); --color-in-ink: var(--ink); --color-in-active: var(--active); --color-in-asks: var(--asks); --color-in-done: var(--done); --color-in-failed: var(--failed);
+  --color-in-band: var(--band); --color-in-hover: var(--hover); --color-in-fill: var(--fill); --color-in-lit: var(--lit); --color-in-lit-over: var(--lit-over); --color-in-line: var(--line); --color-in-edge: var(--edge); --color-in-ink-faint: var(--ink-faint); --color-in-ink-soft: var(--ink-soft);
+  --color-in-active-ink: var(--active-ink); --color-in-active-line: var(--active-line); --color-in-active-wash: var(--active-wash); --color-in-asks-ink: var(--asks-ink); --color-in-asks-line: var(--asks-line); --color-in-asks-wash: var(--asks-wash); --color-in-done-ink: var(--done-ink); --color-in-done-line: var(--done-line); --color-in-done-wash: var(--done-wash); --color-in-failed-ink: var(--failed-ink); --color-in-failed-line: var(--failed-line); --color-in-failed-wash: var(--failed-wash);
+  --color-in-asks-ground: var(--asks-ground); --color-in-asks-over: var(--asks-over); --color-in-asks-fill: var(--asks-fill); --color-in-asks-icon: var(--asks-icon); --color-in-done-ground: var(--done-ground); --color-in-done-fill: var(--done-fill); --color-in-failed-ground: var(--failed-ground); --color-in-failed-fill: var(--failed-fill); --color-in-active-ground: var(--active-ground); --color-in-active-over: var(--active-over); --color-in-active-fill: var(--active-fill);
+  --color-in-main: var(--main); --color-in-main-over: var(--main-over); --color-in-second: var(--second); --color-in-turned: var(--turned); --color-in-asks-main: var(--asks-main); --color-in-asks-main-over: var(--asks-main-over); --color-in-asks-lit: var(--asks-lit); --color-in-asks-lit-over: var(--asks-lit-over); --color-in-failed-main: var(--failed-main); --color-in-failed-main-over: var(--failed-main-over); --color-in-failed-lit: var(--failed-lit); --color-in-failed-lit-over: var(--failed-lit-over);
+  --color-in-press: var(--press); --color-in-press-over: var(--press-over); --color-in-press-ink: var(--press-ink); --color-in-raised: var(--raised); --color-in-raised-over: var(--raised-over); --color-in-raised-edge: var(--raised-edge); --color-in-sunk: var(--sunk); --color-in-sunk-edge: var(--sunk-edge); --color-in-sunk-edge-over: var(--sunk-edge-over); --color-in-veil: var(--veil);
+  /* type: text-in-small, font-in-mono */
+  --text-in-tiny: var(--tiny); --text-in-small: var(--small); --text-in-text: var(--text); --text-in-strong: var(--strong); --text-in-prose-in: var(--prose-in); --text-in-prose: var(--prose); --text-in-prose-2: var(--prose-2); --text-in-prose-1: var(--prose-1);
+  --font-in-face: var(--face); --font-in-read: var(--face-read); --font-in-mono: var(--mono);
+  /* space and measures: p-in-2, gap-in-1.5, h-in-control, w-in-sidebar, max-w-in-measure */
+  --spacing-in-0\.5: var(--space-0\.5); --spacing-in-1: var(--space-1); --spacing-in-1\.5: var(--space-1\.5); --spacing-in-2: var(--space-2); --spacing-in-3: var(--space-3); --spacing-in-4: var(--space-4); --spacing-in-5: var(--space-5); --spacing-in-6: var(--space-6); --spacing-in-8: var(--space-8); --spacing-in-12: var(--space-12); --spacing-in-16: var(--space-16);
+  --spacing-in-control: var(--control); --spacing-in-control-sm: var(--control-sm); --spacing-in-control-xs: var(--control-xs); --spacing-in-header-height: var(--header-height); --spacing-in-bar-height: var(--bar-height); --spacing-in-sidebar: var(--sidebar); --spacing-in-rail: var(--rail); --spacing-in-aside: var(--aside); --spacing-in-mark: var(--mark); --spacing-in-lift: var(--lift);
+  --container-in-measure: var(--measure);
+  /* shape and height: rounded-in-md, shadow-in-raise. A shadow has a name that no colour has, as shadow-in-raised would be a shadow in the colour raised. */
+  --radius-in-sm: var(--radius-sm); --radius-in-md: var(--radius-md); --radius-in-lg: var(--radius-lg); --radius-in-2xl: var(--radius-2xl); --radius-in-full: var(--radius-full);
+  --shadow-in-raise: var(--shadow-raised); --shadow-in-lift: var(--shadow-lifted); --shadow-in-sink: var(--shadow-sunk); --shadow-in-md: var(--shadow-md); --shadow-in-lg: var(--shadow-lg);
+  /* motion: duration-in-fast, ease-in-slide */
+  --transition-duration-in-fast: var(--duration-fast); --transition-duration-in-slide: var(--duration-slide);
+  --ease-in-slide: var(--ease-slide);
+}
