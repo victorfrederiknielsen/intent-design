@@ -4227,11 +4227,13 @@
 			}), children]
 		});
 	}
+	/** The classes of a TextButton, for an element that cannot be one, such as the link of a router. Give that element data-slot="in-textbtn" too. */
+	var TEXT_BUTTON = "in-textbtn text-in-small text-in-ink-soft underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2 part-disabled:cursor-default part-disabled:opacity-50";
 	function TextButton({ className, ...rest }) {
 		return /* @__PURE__ */ jsx(Press, {
 			...rest,
 			"data-slot": "in-textbtn",
-			className: cx("in-textbtn text-in-small text-in-ink-soft underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2 part-disabled:cursor-default part-disabled:opacity-50", className)
+			className: cx(TEXT_BUTTON, className)
 		});
 	}
 	function IconButton({ label, icon, className, ...rest }) {
@@ -4240,7 +4242,7 @@
 			"data-slot": "in-iconbtn",
 			"aria-label": label,
 			title: label,
-			className: cx("in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-fill part-active:bg-in-lit-over [&:where([data-slot=in-bar]_*)]:part-aria-pressed:bg-in-fill [&:where([data-slot=in-bar]_*)]:part-aria-pressed:text-in-active-ink [&:where([data-slot=in-bar]_.is-due)]:text-in-active-ink", className),
+			className: cx("in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] part-not-disabled:part-hover:bg-in-fill part-not-disabled:part-active:bg-in-lit-over part-disabled:cursor-default part-disabled:opacity-50 [&:where([data-slot=in-bar]_*)]:part-aria-pressed:bg-in-fill [&:where([data-slot=in-bar]_*)]:part-aria-pressed:text-in-active-ink [&:where([data-slot=in-bar]_.is-due)]:text-in-active-ink", className),
 			children: /* @__PURE__ */ jsx(Icon, { name: icon })
 		});
 	}
@@ -4263,11 +4265,16 @@
 		});
 	}
 	/** Quiet words under a field or a button, or what went wrong there. */
-	function Hint({ error, className, ...rest }) {
-		return /* @__PURE__ */ jsx("p", {
+	function Hint({ error, inline, className, ...rest }) {
+		const look = cx("in-hint text-in-small", error ? "text-in-failed-ink" : "text-in-ink-soft", className);
+		return inline ? /* @__PURE__ */ jsx("span", {
 			...rest,
 			"data-slot": "in-hint",
-			className: cx("in-hint text-in-small", error ? "text-in-failed-ink" : "text-in-ink-soft", className)
+			className: look
+		}) : /* @__PURE__ */ jsx("p", {
+			...rest,
+			"data-slot": "in-hint",
+			className: look
 		});
 	}
 	function Field({ label, hint, error, ...rest }) {
@@ -4353,19 +4360,19 @@
 	}
 	// src/ui/select.tsx
 	var RAISED = "border-in-raised-edge bg-in-raised shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] [&:where(:has(:disabled))]:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-hover:bg-[light-dark(var(--raised),var(--raised-over))] part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:shadow-in-lift part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:transform-[translateY(calc(-1*var(--lift)))] [&:where(:not(:has(:disabled)))]:part-active:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-active:transform-[translateY(var(--lift))]";
-	var QUIET$1 = "border-transparent bg-transparent part-hover:bg-in-hover";
+	var QUIET$1 = "border-transparent bg-transparent [&:where(:not(:has(:disabled)))]:part-hover:bg-in-hover";
 	var WIDE$2 = "min-w-[calc(var(--unit)*36)]";
 	function Select({ options, label, size, quiet, className, ...rest }) {
 		const small = size === "sm" || quiet;
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-select",
 			"data-size": size === "sm" ? "sm" : void 0,
-			className: cx("in-select relative inline-flex items-center rounded-in-md border", small ? "h-in-control-sm min-w-0" : cx("h-in-control", WIDE$2), size === "sm" && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
+			className: cx("in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50", small ? "h-in-control-sm min-w-0" : cx("h-in-control", WIDE$2), size === "sm" && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
 			children: [/* @__PURE__ */ jsx("select", {
 				...rest,
 				"data-slot": "in-select-box",
 				"aria-label": label,
-				className: cx("size-full appearance-none rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink", small ? "text-in-small" : "text-in-text", quiet ? "field-sizing-content pr-in-6 pl-in-2" : "pr-in-8 pl-in-3"),
+				className: cx("size-full appearance-none opacity-100 rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink", small ? "text-in-small" : "text-in-text", quiet ? "field-sizing-content pr-in-6 pl-in-2" : "pr-in-8 pl-in-3"),
 				children: options.map((option) => {
 					const o = choice(option);
 					return /* @__PURE__ */ jsx("option", {
@@ -4439,8 +4446,16 @@
 		});
 	}
 	// src/ui/segmented.tsx
-	var LOOK$16 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink";
-	var ITEM$2 = "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 [&:where([data-slot=in-bar]_*)]:text-in-tiny";
+	/** The classes of a Segmented, for elements that cannot be one, such as links to the views of a page. Each needs its own data-slot too: in-seg for the box, and in-seg-item for one in it. */
+	var SEGMENTED = {
+		box: "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink has-part-disabled:opacity-50",
+		/** One of them, with `on` or `off` beside it. In a bar its words are smaller. */
+		item: "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny",
+		/** The one that is chosen. */
+		on: "border-in-raised-edge bg-in-raised text-in-ink shadow-in-raise",
+		/** One that you can press. */
+		off: "border-transparent text-in-ink-soft part-not-disabled:part-hover:bg-in-fill part-not-disabled:part-hover:text-in-ink"
+	};
 	function Segmented({ label, options, value, defaultValue, onChange, className }) {
 		const [own, setOwn] = (0, react.useState)(() => defaultValue || options[0] && choice(options[0]).value);
 		const now = value === void 0 ? own : value;
@@ -4448,13 +4463,13 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-seg",
-			className: cx(LOOK$16, className),
+			className: cx(SEGMENTED.box, className),
 			children: options.map((option) => {
 				const o = choice(option);
 				return /* @__PURE__ */ jsx("button", {
 					type: "button",
 					"data-slot": "in-seg-item",
-					className: cx(ITEM$2, now === o.value ? "border-in-raised-edge bg-in-raised text-in-ink shadow-in-raise" : "border-transparent text-in-ink-soft part-hover:bg-in-fill part-hover:text-in-ink"),
+					className: cx(SEGMENTED.item, now === o.value ? SEGMENTED.on : SEGMENTED.off),
 					"aria-pressed": now === o.value,
 					onClick: () => {
 						setOwn(o.value);
@@ -4853,7 +4868,7 @@
 				children: [
 					over && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: "in-row-meta ml-0",
+						className: "in-row-meta",
 						children: over
 					}),
 					/* @__PURE__ */ jsx("span", {
@@ -5047,7 +5062,7 @@
 							count && " ",
 							count && /* @__PURE__ */ jsx("span", {
 								"data-slot": "in-row-meta",
-								className: "in-row-meta whitespace-nowrap",
+								className: "in-row-meta ml-in-2 whitespace-nowrap",
 								children: count
 							})
 						]
@@ -5588,7 +5603,7 @@
 										it.meta && " ",
 										it.meta && /* @__PURE__ */ jsx("span", {
 											"data-slot": "in-row-meta",
-											className: "in-row-meta",
+											className: "in-row-meta ml-in-2",
 											children: it.meta
 										})
 									]
@@ -5962,14 +5977,18 @@
 		});
 	}
 	// src/ui/row.tsx
-	/** Quiet words beside a name. */
-	var ROW_META = "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft";
+	/** Quiet words beside a name. The place says how much room is between them, as ml-in-2 in a line. */
+	var ROW_META = "in-row-meta text-in-tiny font-normal text-in-ink-soft";
 	var Listed = (0, react.createContext)(false);
 	var ROW$3 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
 	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)]";
 	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]";
+	/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
+	function rowLook({ current } = {}) {
+		return cx(ROW$3, current ? CURRENT : OTHER$1);
+	}
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
 	var LINK$1 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
 	var NAME_AT = "[grid-area:1/1] wrap-anywhere @max-in-wide:[grid-area:1/1/auto/3] @max-in-narrow:[grid-area:1/1]";
@@ -5982,10 +6001,10 @@
 		const listed = (0, react.useContext)(Listed), way = {
 			...follow({ href }, onClick),
 			"aria-current": current ? "true" : void 0
-		}, look = cx(ROW$3, listed ? IN_LIST : ALONE, current ? CURRENT : OTHER$1);
+		}, look = cx(rowLook({ current }), listed ? IN_LIST : ALONE);
 		const beside = meta && /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-row-meta",
-			className: "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft",
+			className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "ml-in-2"),
 			children: meta
 		}), name = listed ? NAME_AT : wrap ? "wrap-anywhere" : "truncate";
 		const rest = /* @__PURE__ */ jsxs(react.Fragment, { children: [
@@ -6965,7 +6984,7 @@
 						children: "Decided"
 					}), /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: cx("in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft", "ml-0"),
+						className: "in-row-meta text-in-tiny font-normal text-in-ink-soft",
 						children: when
 					})]
 				}),
@@ -7549,7 +7568,7 @@
 										t.title,
 										t.note && /* @__PURE__ */ jsx("span", {
 											"data-slot": "in-row-meta",
-											className: "in-row-meta",
+											className: "in-row-meta ml-in-2",
 											children: t.note
 										})
 									]
@@ -7569,7 +7588,7 @@
 						}),
 						t.end && /* @__PURE__ */ jsx("span", {
 							"data-slot": "in-row-meta",
-							className: "in-row-meta ml-0",
+							className: "in-row-meta",
 							children: t.end
 						}),
 						!small && t.action && /* @__PURE__ */ jsx("div", {
@@ -7591,7 +7610,7 @@
 					" ",
 					/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: "in-row-meta",
+						className: "in-row-meta ml-in-2",
 						children: when
 					})
 				]
@@ -7603,7 +7622,7 @@
 	var TALK = {
 		head: "in-talk-head flex items-baseline gap-in-2 text-in-small",
 		who: "font-semibold",
-		when: "in-row-meta ml-0 text-in-tiny font-normal text-in-ink-soft",
+		when: "in-row-meta text-in-tiny font-normal text-in-ink-soft",
 		about: "in-talk-about text-in-small text-in-ink-soft"
 	};
 	var MESSAGE = "flex flex-col gap-in-1 border-b border-in-line px-[var(--gutter,var(--space-6))] py-in-3";
@@ -7711,7 +7730,7 @@
 						children: x.asks
 					}) : !(x.works && momentOf(x.since) !== null) && x.end && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
-						className: cx("in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft", "ml-0 shrink-0"),
+						className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "shrink-0"),
 						children: x.end
 					})
 				]
@@ -7850,7 +7869,7 @@
 			}),
 			a.meta && /* @__PURE__ */ jsx("span", {
 				"data-slot": "in-row-meta",
-				className: cx("in-row-meta ml-0 shrink-0", fail && "text-in-failed-ink"),
+				className: cx("in-row-meta shrink-0", fail && "text-in-failed-ink"),
 				children: a.meta
 			})
 		] });
@@ -8011,7 +8030,7 @@
 							}),
 							r.meta && /* @__PURE__ */ jsx("span", {
 								"data-slot": "in-row-meta",
-								className: "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft",
+								className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "ml-in-2"),
 								children: r.meta
 							}),
 							level > 0 && /* @__PURE__ */ jsx("span", {
@@ -11735,6 +11754,7 @@
 		ROW_META: () => ROW_META,
 		Row: () => Row,
 		Rows: () => Rows,
+		SEGMENTED: () => SEGMENTED,
 		SectionBar: () => SectionBar,
 		Segmented: () => Segmented,
 		Select: () => Select,
@@ -11748,6 +11768,7 @@
 		Status: () => Status,
 		Switch: () => Switch,
 		TALK: () => TALK,
+		TEXT_BUTTON: () => TEXT_BUTTON,
 		Table: () => Table,
 		Talk: () => Talk,
 		Tally: () => Tally,
@@ -11763,6 +11784,7 @@
 		duration: () => duration,
 		iconNames: () => iconNames,
 		placeOf: () => placeOf,
+		rowLook: () => rowLook,
 		stepLook: () => stepLook
 	});
 	var iconNames = Object.keys(ICONS$1);

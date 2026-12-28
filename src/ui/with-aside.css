@@ -4,7 +4,6 @@
      A percentage in a padding is a share of the room for both. So 1px of padding is at the left when they fit and on top when they do not, and the line shows only there. A parent that asks for the width of the content gets 100% as nothing: that counts as beside. */
   .in-aside { padding: clamp(0px, min(var(--unit) * 205 - 100%, 100%) * 99, 1px) 0 0 clamp(0px, 1px - min(var(--unit) * 205 - 100%, 100%) * 99, 1px); background: linear-gradient(var(--line), var(--line)) 0 -1px / 100% 1px, linear-gradient(var(--line), var(--line)) -1px 0 / 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-clip: padding-box; }
   .in-aside-section p { font-size: var(--small); color: var(--ink-soft); }
-  .in-aside-section .in-row-meta { margin-left: 0; }
   /* What is in it has the sides of the page, also in a column that is narrower, and in a Room, where a narrow one has less. */
   .in-aside { --gutter: var(--space-6); }
   .in-aside .in-room-in > * { --side: var(--space-6); }

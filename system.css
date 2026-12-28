@@ -373,9 +373,6 @@
   .-ml-px {
     margin-left: -1px;
   }
-  .ml-0 {
-    margin-left: 0px;
-  }
   .ml-\[calc\(var\(--gutter\,var\(--space-4\)\)\+var\(--mark\)\/2\)\] {
     margin-left: calc(var(--gutter,var(--space-4)) + var(--mark) / 2);
   }
@@ -1613,6 +1610,9 @@
   .scheme-light {
     color-scheme: light;
   }
+  .opacity-100 {
+    opacity: 100%;
+  }
   .shadow-\[inset_0_0_0_1px_var\(--edge\)\] {
     --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--edge));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -2136,6 +2136,9 @@
   .after\:content-\[\'\\00a0\'\]::after {
     --tw-content: '\00a0';
     content: var(--tw-content);
+  }
+  .has-part-disabled\:opacity-50:has(:not(part):where(:disabled)) {
+    opacity: 50%;
   }
   .has-part-focus-visible\:outline-2:has(:not(part):where(:focus-visible)) {
     outline-style: var(--tw-outline-style);
@@ -2664,9 +2667,6 @@
   .part-hover\:bg-in-asks-over:not(part):where(:hover) {
     background-color: var(--asks-over);
   }
-  .part-hover\:bg-in-fill:not(part):where(:hover) {
-    background-color: var(--fill);
-  }
   .part-hover\:bg-in-hover:not(part):where(:hover) {
     background-color: var(--hover);
   }
@@ -2714,6 +2714,9 @@
   }
   .part-not-disabled\:part-hover\:bg-in-raised-over:where(:not(:disabled)):not(part):where(:hover) {
     background-color: var(--raised-over);
+  }
+  .part-not-disabled\:part-hover\:text-in-ink:where(:not(:disabled)):not(part):where(:hover) {
+    color: var(--ink);
   }
   .part-not-disabled\:part-hover\:shadow-\[shadow\:var\(--shadow-well-over\)\,var\(--shadow-sunk\)\]:where(:not(:disabled)):not(part):where(:hover) {
     --tw-shadow: var(--shadow-well-over), var(--shadow-sunk);
@@ -2774,14 +2777,14 @@
   .part-active\:cursor-grabbing:not(part):where(:active) {
     cursor: grabbing;
   }
-  .part-active\:bg-in-lit-over:not(part):where(:active) {
-    background-color: var(--lit-over);
-  }
   .part-active\:\[box-shadow\:none\]:not(part):where(:active) {
     box-shadow: none;
   }
   .part-not-disabled\:part-active\:transform-\[translateY\(var\(--lift\)\)\]:where(:not(:disabled)):not(part):where(:active) {
     transform: translateY(var(--lift));
+  }
+  .part-not-disabled\:part-active\:bg-in-lit-over:where(:not(:disabled)):not(part):where(:active) {
+    background-color: var(--lit-over);
   }
   .part-not-disabled\:part-active\:bg-in-press:where(:not(:disabled)):not(part):where(:active) {
     background-color: var(--press);
@@ -2984,6 +2987,9 @@
   }
   .\[\&\:where\(\:not\(\:has\(\:disabled\)\)\)\]\:part-hover\:bg-\[light-dark\(var\(--raised\)\,var\(--raised-over\)\)\]:where(:not(:has(:disabled))):not(part):where(:hover) {
     background-color: light-dark(var(--raised),var(--raised-over));
+  }
+  .\[\&\:where\(\:not\(\:has\(\:disabled\)\)\)\]\:part-hover\:bg-in-hover:where(:not(:has(:disabled))):not(part):where(:hover) {
+    background-color: var(--hover);
   }
   @media (hover: hover) {
     .part-can-hover\:\[\&\:where\(\:not\(\:has\(\:disabled\)\)\)\]\:part-hover\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:where(:not(:has(:disabled))):not(part):where(:hover) {
@@ -3401,8 +3407,8 @@
 
 /* What says the same for more than one part, or for words that an app puts in one. In a layer, so that a class wins from it. */
 @layer components {
-  /* Quiet words beside a name. Row has the same in classes. */
-  .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
+  /* Quiet words beside a name. Row has the same in classes. The place says how much room is between them. */
+  .in-row-meta { font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
   /* A link in the words of an app. A link that is a part says itself how it looks. */
   :is(.in-facts, .in-linenote, .in-talk, .in-log, .in-plan-links, .in-board-text, .in-aside-section) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
   /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, and what you can press has a ring in its ink. */
@@ -3459,8 +3465,6 @@
   .in-doc[data-picking] .in-doc-md > * { cursor: pointer; } .in-doc[data-picking] .in-doc-md > :hover { box-shadow: 0 0 0 var(--space-1) var(--fill); background: var(--fill); }
   .in-doc-md > [data-on] { outline: 2px solid var(--active); outline-offset: var(--space-1); } .in-doc-md > [data-lifted] { opacity: .4; }
   ::highlight(in-chosen) { background-color: color-mix(in oklab, var(--active) 30%, transparent); }
-  /* What an app says about words while you write them. It lies under them, so that they do not move. */
-  .in-doc-note { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--line); background: var(--ground); }
 }
 
 /* Code in the words of a line. The app writes it, so it has no classes. */
@@ -3578,7 +3582,6 @@
      A percentage in a padding is a share of the room for both. So 1px of padding is at the left when they fit and on top when they do not, and the line shows only there. A parent that asks for the width of the content gets 100% as nothing: that counts as beside. */
   .in-aside { padding: clamp(0px, min(var(--unit) * 205 - 100%, 100%) * 99, 1px) 0 0 clamp(0px, 1px - min(var(--unit) * 205 - 100%, 100%) * 99, 1px); background: linear-gradient(var(--line), var(--line)) 0 -1px / 100% 1px, linear-gradient(var(--line), var(--line)) -1px 0 / 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-clip: padding-box; }
   .in-aside-section p { font-size: var(--small); color: var(--ink-soft); }
-  .in-aside-section .in-row-meta { margin-left: 0; }
   /* What is in it has the sides of the page, also in a column that is narrower, and in a Room, where a narrow one has less. */
   .in-aside { --gutter: var(--space-6); }
   .in-aside .in-room-in > * { --side: var(--space-6); }
@@ -3612,11 +3615,4 @@
   .in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
   /* Heard by a screen reader, not drawn. */
   .in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .in-marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-  .in-mark-line { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--small); overflow-wrap: anywhere; } .in-mark-line > .in-icon { flex: none; align-self: center; } .in-mark-line .in-row-meta { min-width: 0; }
-  .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); white-space: nowrap; }
-  .in-trail { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; } .in-trail a { flex: none; font-weight: 400; color: var(--ink-soft); } .in-trail a:hover { text-decoration: underline; } .in-trail > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .in-onit { display: flex; flex: 1 0 100%; align-items: center; gap: var(--space-2); min-width: 0; color: var(--ink); } .in-onit:hover > span:not(.in-onit-does) { text-decoration: underline; } .in-plan-links .in-onit { text-decoration: none; } .in-onit > span:not(.in-onit-does) { flex: 0 1 auto; } .in-onit-does { flex: 1 1 0; color: var(--ink-soft); } .in-onit > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .in-plan[data-wide] .in-plan-action:has(> .in-actions) { grid-column: 2; }
-  @media (max-width: 767px) { .in-bar .in-actions { gap: var(--space-2); } } .in-bar.is-one .in-actions { flex-wrap: nowrap; gap: var(--space-1); }
 }

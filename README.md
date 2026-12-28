@@ -21,6 +21,20 @@ The page of each part in the guide has its command. Output, Diff and Icon have n
 - **Where it goes:** `components/intent`, so it is never in the way of a button that you have already.
 - **Tailwind** is needed: the parts get their look from its classes. The command writes the names for our values in your page styles, in `@theme inline`, and the states of our parts, as `@custom-variant`. Each name has `in-` in front, such as `bg-in-fill` or `p-in-2`, and each state `part-`, so none meets one of yours. If you copy the files yourself, add `clsx` and `tailwind-merge`, and import `names.css` after Tailwind, without `layer(...)`, as Tailwind allows no `@custom-variant` in a layer.
 - **Your own class wins** from one of the part that says the same: `<Button className="px-6">`. If you join classes with your own `cn()`, give it our names, and all of `NAMES`: `extendTailwindMerge(NAMES)`, from `lib/names.ts`. What a part still says in a `.css` stands in a layer, so your class wins from that too.
+- **The look for an element of your own**, such as the link of a router or a tab. Take the classes that the part uses itself, from its own file or from `window.Intent`, and give the element the `data-slot` of the part too:
+
+  | Part | Classes | `data-slot` |
+  | --- | --- | --- |
+  | `Button` | `buttonLook({ variant, size })` | `in-btn` |
+  | `TextButton` | `TEXT_BUTTON` | `in-textbtn` |
+  | `Row` | `rowLook({ current })`: one you can press, or the one you look at. You add its sides and columns | `in-row` |
+  | `Segmented` | `SEGMENTED.box`, and in it `SEGMENTED.item` with `SEGMENTED.on` or `SEGMENTED.off` | `in-seg`, `in-seg-item` |
+  | `Menu` | `MENU.box` with `MENU.list`, and in it `MENU.item` | `in-menu`, `in-menu-item` |
+  | Quiet words beside a name | `ROW_META`. You add the room, such as `ml-in-2` | `in-row-meta` |
+
+  ```tsx
+  <Link to="/labs" data-slot="in-row" className={cn(rowLook({ current }), 'grid-cols-[1fr_auto] px-in-6')}>Labs</Link>
+  ```
 - **Your own state wins too:** `hover:`, `active:`, `focus-visible:`, `disabled:` and `aria-pressed:` win from everything that the part says of the same property in any state. So `hover:bg-red-600` also holds while it is pressed, until you give `active:` too, and on a disabled button, unless you write `enabled:hover:`.
 - **A class without a state is for rest.** With only `bg-red-500` the part's own hover still comes under the pointer. Give both: `bg-red-500 hover:bg-red-600`. On a touch screen `hover:` does nothing, so after a tap it stays `bg-red-500`. A `dark:` that goes by a class, as shadcn writes it, weighs as much as a state and does hold under the pointer, so there give `dark:hover:` too.
 - **Page styles:** put what you say of every `button` or `a` in `@layer base`, as Tailwind does. CSS in no layer wins from every class. Preflight may be on or off.
@@ -251,7 +265,7 @@ CSS in no layer wins from every class, also from those of an app. So no rule of 
 8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
    There it loses from the classes of a part inside yours, so `.in-composer-about .in-iconbtn` would do nothing. Give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
    What depends on where a part stands or on what is in it, such as the padding of a bar with a small button, goes there too. As a class with a condition it would win from the `py-6` of an app, and `cx` does not see that they say the same.
-   An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. A name that is no `data-slot` is put back in no layer in an installed copy, and that wins from the classes. Only when all CSS of the part is in a layer, as that of `Markdown`, it is put back in that layer.
+   An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. Only what has no `data-slot`, as the words in a `Markdown`, is named in a comment after `registry:`, and an installed copy puts that back too.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 
 ```sh
