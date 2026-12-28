@@ -1,4 +1,0 @@
-.in-seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid light-dark(var(--line), transparent); border-radius: var(--radius-lg); background: light-dark(var(--hover), var(--sunk)); box-shadow: var(--shadow-sunk); }
-.in-seg :is(button, a) { display: inline-flex; align-items: center; height: var(--control-xs); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--small); font-weight: 500; color: var(--ink-soft); white-space: nowrap; transition: background-color var(--duration-fast), box-shadow var(--duration-fast); }
-.in-seg :is(button, a):hover { background: var(--fill); color: var(--ink); }
-.in-seg :is([aria-pressed="true"], [aria-current]) { border-color: var(--raised-edge); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-raised); }

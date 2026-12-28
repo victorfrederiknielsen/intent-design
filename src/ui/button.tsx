@@ -55,6 +55,7 @@ export function TextButton({ className, ...rest }: TextButtonProps) {
 export type IconButtonProps = { icon: IconName; /** Read out, and shown under the pointer. */ label: string } & (Omit<AsButton, 'children'> | Omit<AsLink, 'children'>);
 
 // An icon alone is a small mark: only the icon, in the ink, the same in every theme. A ground comes under the pointer.
+// In a bar one that is on has a colour, and one that waits for you, which has the class is-due.
 export function IconButton({ label, icon, className, ...rest }: IconButtonProps) {
-  return <Press {...rest} data-slot="in-iconbtn" aria-label={label} title={label} className={cx('in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-fill part-active:bg-in-lit-over', className)}><Icon name={icon} /></Press>;
+  return <Press {...rest} data-slot="in-iconbtn" aria-label={label} title={label} className={cx('in-iconbtn grid size-in-control-sm shrink-0 place-items-center rounded-in-md text-in-ink transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-fill part-active:bg-in-lit-over [&:where([data-slot=in-bar]_*)]:part-aria-pressed:bg-in-fill [&:where([data-slot=in-bar]_*)]:part-aria-pressed:text-in-active-ink [&:where([data-slot=in-bar]_.is-due)]:text-in-active-ink', className)}><Icon name={icon} /></Press>;
 }

@@ -17,4 +17,11 @@
 .in-md hr { height: 1px; border: 0; background: var(--line); }
 .in-md blockquote > * + *, .in-md li > * + p { margin-top: calc(var(--unit) * 2); }
 .in-md blockquote { padding: 2px 0 2px calc(var(--unit) * 3.5); border-left: 3px solid var(--line); color: var(--ink-soft); }
+/* A table that comes from text. It looks as the part Table does, but no code writes its cells, so they have no classes. */
+.in-md .in-table-wrap { width: 100%; overflow-x: auto; }
+.in-md .in-table { width: 100%; border-collapse: collapse; font-size: var(--text); }
+.in-md .in-table :is(th, td) { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: top; }
+.in-md .in-table th { background: var(--band); text-align: left; font-size: var(--tiny); font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+.in-md .in-table tr > :last-child { padding-right: var(--space-6); }
+@media (max-width: 767px) { .in-md .in-table tr > :last-child { padding-right: var(--space-4); } }
 .in-md .in-table tr > :first-child { padding-left: 0; }

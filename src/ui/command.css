@@ -5,3 +5,5 @@
 .in-command-do { display: flex; flex-shrink: 0; align-items: center; gap: calc(var(--unit) * 1.5); padding-right: var(--space-3); font-size: var(--small); font-weight: 500; white-space: nowrap; color: var(--ink-soft); }
 .in-command.is-xs { min-height: var(--control-xs); } .in-command.is-xs code { padding: var(--space-0\.5) var(--space-2); font-size: var(--tiny); } .in-command.is-xs .in-command-do { padding-right: var(--space-2); font-size: var(--tiny); }
 .in-command:hover .in-command-do { color: var(--ink); }
+/* In a popover it is as wide as that. */
+.in-popover > .in-command { width: 100%; justify-content: space-between; }

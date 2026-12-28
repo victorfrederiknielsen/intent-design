@@ -13,7 +13,7 @@ export function Command({ children, size }: CommandProps) {
     Promise.resolve().then(() => navigator.clipboard.writeText(children)).then(() => say('Copied'), () => { if (code.current) getSelection()?.selectAllChildren(code.current); say('Not copied'); });
   }
   return <>
-    <button type="button" className={cx('in-command', size === 'xs' && 'is-xs')} aria-label={`Copy ${children}`} title={said === 'Not copied' ? 'It is selected: copy it with your keyboard' : said || 'Copy'} onClick={copy}><code ref={code}>{children}</code><span className="in-command-do"><Icon name={said === 'Copied' ? 'check' : said ? 'x' : 'copy'} size={size === 'xs' ? 14 : 16} />{said === 'Not copied' && said}</span></button>
+    <button type="button" data-size={size === 'xs' ? 'xs' : undefined} className={cx('in-command', size === 'xs' && 'is-xs')} aria-label={`Copy ${children}`} title={said === 'Not copied' ? 'It is selected: copy it with your keyboard' : said || 'Copy'} onClick={copy}><code ref={code}>{children}</code><span className="in-command-do"><Icon name={said === 'Copied' ? 'check' : said ? 'x' : 'copy'} size={size === 'xs' ? 14 : 16} />{said === 'Not copied' && said}</span></button>
     <span role="status" className="in-heard">{said === 'Not copied' ? 'Not copied. It is selected: copy it with your keyboard.' : said}</span>
   </>;
 }

@@ -4,7 +4,7 @@ import { editor, kids, type Editor, type Form, type Turn } from '../lib/editor';
 import type { IconName } from '../lib/icons';
 import { IconButton } from './button';
 import { Icon } from './icon';
-import { Menu, type MenuProps } from './menu';
+import { MENU, Menu, type MenuProps } from './menu';
 
 /** One part of the words: a paragraph, a title, a list. */
 export type DocumentBlock = { text: string; /** How it is read, with a key. */ view: ReactNode };
@@ -305,8 +305,8 @@ export function Document(p: DocumentProps) {
       {url !== null ? <form onSubmit={(x) => { x.preventDefault(); answer(true); }}><input aria-label="Address" autoFocus placeholder="Address of the page" value={url} onChange={(x) => setUrl(x.target.value)} onKeyDown={(x) => { if (x.key === 'Escape') { x.preventDefault(); answer(false); } }} /><IconButton icon="check" label="Set the link" type="submit" /></form>
         : <>{live && !bar.code && FORMS.map((f, i) => <IconButton key={f[0]} icon={f[2]} label={f[1]} aria-pressed={!!bar.has[i]} onMouseDown={hold} onClick={() => { if (f[0] === 'a') ask(); else { ed.current.form(f[0]); look(); } }} />)}{p.onPiece && <IconButton icon="message-square" label="Write to the agent" onMouseDown={hold} onClick={about} />}</>}
     </div>}
-    {slash && menu.length > 0 && <div role="listbox" id={id} aria-label="What comes here" className="in-menu in-doc-slash" style={{ left: Math.min(slash.x, wide - 240), ...(window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }) }} onMouseDown={hold} onPointerDown={quiet}>
-      {menu.map((t, i) => <div key={t[0]} role="option" aria-selected={i === slash.i} className={cx('in-menu-item', i === slash.i && 'is-on')} onClick={() => take(t[0])}><span className="in-menu-mark"><Icon name={t[2]} size={14} /></span><span className="in-menu-name">{t[1]}</span></div>)}
+    {slash && menu.length > 0 && <div role="listbox" id={id} aria-label="What comes here" data-slot="in-doc-slash" className={cx(MENU.box, MENU.list, 'in-doc-slash')} style={{ left: Math.min(slash.x, wide - 240), ...(window.innerHeight - slash.y > 340 ? { top: slash.y + 4 } : { bottom: window.innerHeight - slash.over + 4 }) }} onMouseDown={hold} onPointerDown={quiet}>
+      {menu.map((t, i) => <div key={t[0]} role="option" aria-selected={i === slash.i} data-slot="in-menu-item" className={cx(MENU.item, i === slash.i && MENU.on)} onClick={() => take(t[0])}><span data-slot="in-menu-mark" className={MENU.mark}><Icon name={t[2]} size={14} /></span><span data-slot="in-menu-name" className={MENU.name}>{t[1]}</span></div>)}
     </div>}
     <span role="status" className="in-heard">{slash && menu[slash.i] ? menu[slash.i]![1] : ''}</span>
   </div>;

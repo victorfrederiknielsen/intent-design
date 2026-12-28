@@ -219,7 +219,7 @@ Within one layer, of two classes that weigh the same, the later one wins. One Ta
 | `components` | What a class cannot do. In an installed copy also what puts an element back, before its classes |
 | `base` | `base.css`: what an element is before a part styles it |
 
-CSS in no layer wins from every class. While old CSS is there, that is what we want: `.in-bar .in-iconbtn` still changes the button in a bar. It is safe because `base.css` is in a layer, and every other rule in no layer names a part. The check fails on one that does not.
+CSS in no layer wins from every class. While old CSS is there, that is what we want: `.in-composer-about .in-iconbtn` still makes the button there smaller. It is safe because `base.css` is in a layer, and every other rule in no layer names a part. The check fails on one that does not.
 
 ### Convert a part to classes
 
@@ -249,7 +249,9 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
    ```
 
 8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
-   There it loses from the classes of a part inside yours: `.in-bar .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
+   There it loses from the classes of a part inside yours: `.in-composer-about .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
+   What depends on where a part stands or on what is in it, such as the padding of a bar with a small button, goes there too. As a class with a condition it would win from the `py-6` of an app, and `cx` does not see that they say the same.
+   An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. A name that is no `data-slot` is put back in no layer in an installed copy, and that wins from the classes.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 
 ```sh

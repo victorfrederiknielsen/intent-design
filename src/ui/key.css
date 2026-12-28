@@ -1,9 +1,0 @@
-.in-key { display: inline-flex; align-items: baseline; gap: var(--space-1\.5); max-width: 100%; font-size: var(--tiny); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.in-key-word { min-width: 0; overflow-wrap: anywhere; }
-/* In a bar the room between two is more than between a mark and its word. */
-.in-bar > .in-key { margin-left: var(--space-2); }
-/* Flat and square, as it is for reading. Each colour stands off the page and off a bar: theme.js has the pairs. What waits for you takes the darker tone of its icon, as asks itself is too light for a mark this small. */
-.in-key-mark { --tone: var(--ink); flex: none; display: block; width: var(--space-3); height: var(--space-3); background: var(--tone); print-color-adjust: exact; } .in-key > .in-key-mark { align-self: flex-start; margin-top: calc((1lh - var(--space-3)) / 2); }
-.in-key-mark.is-idle { --tone: var(--second); } .in-key-mark.is-done { --tone: var(--done); } .in-key-mark.is-fail { --tone: var(--failed); } .in-key-mark.is-running { --tone: var(--active); } .in-key-mark.is-you { --tone: var(--asks-icon); }
-/* Where the browser chooses the colours a mark has the colour of text, and the shape tells apart what is neutral and what is wrong. */
-@media (forced-colors: active) { .in-key-mark { forced-color-adjust: none; background: CanvasText; border: 0 solid CanvasText; } .in-key-mark.is-idle { background: Canvas; border-width: 1px; } .in-key-mark.is-fail { background: Canvas; border-width: 4px; } }

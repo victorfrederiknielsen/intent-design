@@ -25,7 +25,28 @@ export type MenuProps<Item extends MenuItem = MenuItem> = {
   /** A Button, TextButton or IconButton. Without one it is drawn in place, as a sample. */
   trigger?: Trigger;
   align?: 'start' | 'end';
+  /** Of the list. */
+  className?: string;
 };
+
+/** The classes of a list that opens, for a part that draws one itself, such as Palette. Each element needs its own data-slot too. */
+export const MENU = {
+  box: 'in-menu inline-block rounded-in-md border border-in-line bg-in-ground shadow-in-md',
+  // own measure min-w-[calc(var(--unit)*48)]: short words still make a list that is easy to hit.
+  list: 'min-w-[calc(var(--unit)*48)] p-in-1',
+  item: 'in-menu-item flex min-h-in-control-sm w-full items-center gap-in-2 rounded-in-sm px-in-2 py-in-1 text-in-text part-hover:bg-in-hover part-focus-visible:bg-in-hover part-focus-visible:-outline-offset-2',
+  /** The one that the keys are at. */
+  on: 'is-on bg-in-hover',
+  mark: 'in-menu-mark grid size-in-4 place-items-center text-in-ink-soft',
+  name: 'in-menu-name wrap-anywhere',
+  hint: 'ml-auto font-in-mono text-in-tiny font-normal text-in-ink-soft',
+  label: 'in-menu-label px-in-2 py-in-1 text-in-tiny font-medium text-in-ink-soft',
+};
+/** What lies in the top layer. It is placed by its button, and never higher than the window. */
+// own measure max-h-[calc(100vh-2*var(--space-1))]: the window, with the gap that usePlaced leaves above and below.
+export const OVER = 'fixed inset-auto m-0 max-h-[calc(100vh-2*var(--space-1))] overflow-y-auto text-in-ink';
+/** Around the button and what it opens. */
+export const ANCHOR = 'in-menu-anchor inline-flex';
 
 type Group<Item> = { key: number; rule?: boolean; heading?: string; items: Item[] };
 
@@ -41,7 +62,7 @@ function grouped<Item extends MenuItem>(items: MenuProps<Item>['items']): Group<
 }
 
 /** The list that a trigger opens. */
-function MenuList({ id, label, from, children, ...placed }: Placed & { id: string; label: string; from: number; children?: ReactNode }) {
+function MenuList({ id, label, from, className, children, ...placed }: Placed & { id: string; label: string; from: number; className?: string; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), typed = useRef({ text: '', at: 0 }), { button, close } = placed;
   const items = () => [...ref.current!.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
   function go(i: number) { const all = items(); all[(i + all.length) % all.length]?.focus(); }
@@ -66,10 +87,10 @@ function MenuList({ id, label, from, children, ...placed }: Placed & { id: strin
     else return;
     e.preventDefault(); e.stopPropagation();
   }
-  return <div ref={ref} id={id} role="menu" aria-label={label} {...TOP} className="in-menu" onKeyDown={key}>{children}</div>;
+  return <div ref={ref} id={id} role="menu" aria-label={label} {...TOP} data-slot="in-menu" className={cx(MENU.box, MENU.list, OVER, className)} onKeyDown={key}>{children}</div>;
 }
 
-export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect, trigger, align }: MenuProps<Item>) {
+export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect, trigger, align, className }: MenuProps<Item>) {
   // Which one has the focus when it opens: the first, or -1 for the last.
   const [open, set] = useState<number | null>(null), id = useId(), wrap = useRef<HTMLSpanElement>(null);
   const button = () => wrap.current!.querySelector<HTMLElement>('button, a')!, close = () => set(null);
@@ -80,19 +101,19 @@ export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect,
     it.onSelect?.(it); onSelect?.(it);
   }
   const inside = grouped<Item>(items).map((g) => {
-    if (g.rule) return <div key={g.key} role="separator" className="in-menu-sep" />;
-    const list = g.items.map((it, i) => <button key={i} type="button" role={it.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={it.checked} aria-disabled={it.disabled || undefined} tabIndex={trigger ? -1 : undefined} onClick={(e) => choose(it, e)} className={cx('in-menu-item', it.danger && 'is-danger')}>
-      <span className="in-menu-mark">{it.checked ? <Icon name="check" size={14} /> : it.icon && <Icon name={it.icon} size={14} />}</span><span className="in-menu-name">{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
+    if (g.rule) return <div key={g.key} role="separator" data-slot="in-menu-sep" className="-mx-in-1 my-in-1 h-px bg-in-line" />;
+    const list = g.items.map((it, i) => <button key={i} type="button" role={it.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={it.checked} aria-disabled={it.disabled || undefined} tabIndex={trigger ? -1 : undefined} onClick={(e) => choose(it, e)} data-slot="in-menu-item" className={cx(MENU.item, it.danger ? 'text-in-failed-ink' : it.disabled && 'text-in-ink-faint', it.disabled && 'cursor-default')}>
+      <span data-slot="in-menu-mark" className={MENU.mark}>{it.checked ? <Icon name="check" size={14} /> : it.icon && <Icon name={it.icon} size={14} />}</span><span data-slot="in-menu-name" className={MENU.name}>{it.label}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
     </button>);
-    return g.heading ? <div key={g.key} role="group" aria-label={g.heading}><div aria-hidden className="in-menu-label">{g.heading}</div>{list}</div> : <Fragment key={g.key}>{list}</Fragment>;
+    return g.heading ? <div key={g.key} role="group" aria-label={g.heading}><div aria-hidden data-slot="in-menu-label" className={MENU.label}>{g.heading}</div>{list}</div> : <Fragment key={g.key}>{list}</Fragment>;
   });
-  if (!trigger) return <div role="menu" aria-label={label} className="in-menu">{inside}</div>;
-  return <span ref={wrap} className="in-menu-anchor">
+  if (!trigger) return <div role="menu" aria-label={label} data-slot="in-menu" className={cx(MENU.box, MENU.list, className)}>{inside}</div>;
+  return <span ref={wrap} data-slot="in-menu-anchor" className={ANCHOR}>
     {cloneElement(trigger, {
       'aria-haspopup': 'menu', 'aria-expanded': open !== null, 'aria-controls': open !== null ? id : undefined,
       onClick: (e: MouseEvent<HTMLButtonElement>) => { trigger.props.onClick?.(e); if (open !== null) e.currentTarget.focus(); set(open === null ? 0 : null); },
       onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => { trigger.props.onKeyDown?.(e); if (open === null && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); set(e.key === 'ArrowDown' ? 0 : -1); } },
     })}
-    {open !== null && <MenuList id={id} label={label} align={align} from={open} button={button()} close={close}>{inside}</MenuList>}
+    {open !== null && <MenuList id={id} label={label} align={align} from={open} className={className} button={button()} close={close}>{inside}</MenuList>}
   </span>;
 }

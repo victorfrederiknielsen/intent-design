@@ -1,8 +1,0 @@
-.in-table-wrap { width: 100%; overflow-x: auto; }
-.in-table { width: 100%; border-collapse: collapse; font-size: var(--text); }
-.in-table th { padding: calc(var(--unit) * 2.5) var(--space-4); border-bottom: 1px solid var(--line); background: var(--band); text-align: left; font-size: var(--tiny); font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
-.in-table td { padding: calc(var(--unit) * 2.5) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: top; }
-.in-table tr > :first-child { padding-left: var(--space-6); }
-.in-table tr > :last-child { padding-right: var(--space-6); }
-@media (max-width: 767px) { .in-table tr > :first-child { padding-left: var(--space-4); } }
-@media (max-width: 767px) { .in-table tr > :last-child { padding-right: var(--space-4); } }

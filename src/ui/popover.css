@@ -1,2 +1,0 @@
-.in-popover { width: calc(var(--unit) * 64); max-width: 100%; padding: var(--space-3); }
-.in-popover > .in-command { width: 100%; justify-content: space-between; } .in-popover > * + * { margin-top: var(--space-2); }

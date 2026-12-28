@@ -231,7 +231,7 @@ export function editor(root: HTMLElement, tell: () => void) {
         return;
       } else if (tag === 'table') {
         const row = (c: string) => make('tr', [0, 1, 2].map(() => fill(make(c)))), table = make('table', [make('thead', [row('th')]), make('tbody', [row('td'), row('td')])]), it = make('div', [table]);
-        it.className = 'in-table-wrap'; table.className = 'in-table';
+        it.className = it.dataset.slot = 'in-table-wrap'; table.className = table.dataset.slot = 'in-table';
         if (blank) p.before(it); else p.after(it);
         if (blank && p.nextSibling) p.remove();
         put(it.querySelector('th')!, 0); return;

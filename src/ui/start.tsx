@@ -24,5 +24,5 @@ export type UnreadProps = { url?: string | null; title: string; text?: ReactNode
 
 /** A page that cannot be read from here. Its words can still come along. */
 export function Unread({ url, title, text, action, children }: UnreadProps) {
-  return <section className="in-unread" aria-label={title}><div className="in-unread-head"><Place url={url} /><strong>{title}</strong><span className="in-spacer" />{action}</div>{text && <p>{text}</p>}{children}</section>;
+  return <section className="in-unread" aria-label={title}><div className="in-unread-head"><Place url={url} /><strong>{title}</strong><span data-slot="in-spacer" className="in-spacer" />{action}</div>{text && <p>{text}</p>}{children}</section>;
 }
