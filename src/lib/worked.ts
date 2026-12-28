@@ -2,7 +2,7 @@ import { duration } from './time';
 
 /** One of the things that a time is made of. */
 export type WorkedPart = { name: string; /** In seconds, or null when it is not known. */ worked: number | null; /** It goes on now. */ works?: boolean; /** Some of it is not known. */ partly?: boolean };
-export type Worked = { worked: number | null; partly?: boolean; parts?: readonly WorkedPart[] | null; /** Seconds in which more than one of them worked. */ together?: number | null };
+export type Worked = { worked: number | null; partly?: boolean; parts?: readonly WorkedPart[] | null; /** The sum of the parts less the total, in seconds. */ together?: number | null };
 export type Sums = { lines: { name: string; text: string }[]; together: string | null; total: string };
 
 /** The lines of a sum, in text. more: the seconds since the numbers were read, for what still works.

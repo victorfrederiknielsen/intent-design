@@ -20,7 +20,7 @@ export type TimerProps = {
   at: Moment;
   /** What it is made of. */
   parts?: readonly TimerPart[] | null;
-  /** Seconds in which more than one part worked. They count once in `worked`. */
+  /** The sum of the parts less `worked`, in seconds. */
   together?: number | null;
   /** Two units, such as 1h 9m, for the head of a project. */
   whole?: boolean;

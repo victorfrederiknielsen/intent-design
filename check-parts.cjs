@@ -861,6 +861,27 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const h = await open(`h('div', { style: { padding: 60 } }, h('button', null, 'before'), ${T("whole: true, onPress: () => { window.PRESSED = (window.PRESSED || 0) + 1; }")})`); await h.hover('.in-timer'); await h.waitForSelector('.in-timer-card'); await h.click('.in-timer'); is('With onPress a press does that, and the card goes', [await h.evaluate(() => PRESSED), await h.locator('.in-timer-card').count()], [1, 0]);
       await h.mouse.move(900, 700); await h.keyboard.press('Tab'); await h.focus('button'); await h.keyboard.press('Tab'); is('The focus still opens it', await h.locator('.in-timer-card').count(), 1); await h.keyboard.press('Enter'); is('and Enter does what a press does', await h.evaluate(() => PRESSED), 2);
     },
+    // What opens in a zoom, also in one within another, still stands beside its button.
+    async () => {
+      const at = (style, x) => `h('div', { style: { position: 'fixed', ${style} } }, ${x})`, button = `trigger: h(Intent.Button, null, 'a'), label: 'a'`;
+      const draw = (outer, inner) => `h('div', { style: { zoom: ${outer} } }, h('div', { style: { zoom: ${inner} } },
+        ${at("left: '25vw', top: 60", "h(Intent.Timer, { state: 'waits', worked: 2460, at: 1, parts: [{ name: 'Build', worked: 2100 }, { name: 'Review', worked: 360 }] })")}, ${at("left: '25vw', top: 100", `h(Intent.Menu, { ${button}, items: [{ label: 'b' }] })`)},
+        ${at("right: '2vw', top: 60", `h(Intent.Menu, { ${button}, align: 'end', items: [{ label: 'b' }] })`)}, ${at("left: 10, bottom: 10", `h(Intent.Popover, { ${button}, align: 'beside' }, 'b')`)}, ${at("left: '25vw', bottom: 10", `h(Intent.Popover, { ${button} }, 'b')`)}))`;
+      for (const [outer, inner] of [[1, 1], [1.7, 1], [1.7, 1.2]]) {
+        const p = await open(draw(outer, inner), 1200, null, { hasTouch: true }), how = `in a zoom of ${outer} and ${inner}`;
+        // How far each edge is from the same edge of the button, and what stands between them, in pixels of the window.
+        const beside = async (b, box) => { await p.waitForSelector(box); return p.evaluate(([b, box]) => { const x = [...document.querySelectorAll(b)].find((e) => e.parentElement.querySelector(box) || e.querySelector(box)).getBoundingClientRect(), y = document.querySelector(box).getBoundingClientRect(), n = (v) => Math.round(v) + 0; return { left: n(y.left - x.left), right: n(y.right - x.right), after: n(y.left - x.right), under: n(y.top - x.bottom), over: n(x.top - y.bottom), foot: n(y.bottom - x.bottom) }; }, [b, box]); };
+        const timer = async () => { const { left, under } = await beside('.in-timer', '.in-timer-card'); return [left, under]; }, shut = async () => { await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.in-timer-card, [role=menu], [role=dialog]')); };
+        await p.hover('.in-timer'); is(`Hover opens the card under its timer, ${how}`, await timer(), [0, 4]); await shut(); await p.mouse.move(600, 5);
+        await p.tap('.in-timer'); is(`A finger too, ${how}`, await timer(), [0, 4]); await shut();
+        await p.keyboard.press('Tab'); await p.evaluate(() => document.activeElement.blur()); await p.focus('.in-timer'); is(`and the focus, ${how}`, await timer(), [0, 4]); await shut();
+        // Its own height is known in whole zoomed pixels, so over the button it can be a pixel off.
+        const press = async (i, box) => { await p.locator('.in-btn').nth(i).click(); const r = await beside('.in-btn', box); await shut(); return r; };
+        const menu = await press(0, '[role=menu]'), end = await press(1, '[role=menu]'), foot = await press(2, '[role=dialog]'), over = await press(3, '[role=dialog]');
+        is(`So does a menu, ${how}`, [menu.left, menu.under, end.right, end.under], [0, 4, 0, 4]); is(`and a popover, beside its button or over it, ${how}`, [foot.after, foot.foot, over.left, Math.abs(over.over - 4) <= 1], [8, -8, 0, true]);
+        await p.context().close();
+      }
+    },
     // A timer in a row that is one link, in a list that scrolls, with a mouse, a finger and the keyboard.
     async () => {
       const draw = `h('div', { style: { height: 120, width: 300, overflow: 'auto', position: 'fixed', right: 0, bottom: 0 } }, h(Intent.Contents, { groups: [Array.from({ length: 12 }, (_, i) => ({ label: 'Step ' + i, href: '#step' + i, onClick: (e) => { e.preventDefault(); window.WENT = i; }, end: h(Intent.Timer, { state: 'waits', worked: 2460, at: 1, parts: [{ name: 'Build', worked: 2100 }, { name: 'Review', worked: 360 }] }) }))] }))`;

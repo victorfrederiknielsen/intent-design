@@ -13,15 +13,17 @@ export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, c
   useLayoutEffect(() => {
     const el = ref.current!, gap = 4;
     function place() {
-      const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
+      // In a CSS zoom its own sizes and places are in zoomed pixels, and what is measured of the button is in those of the window. We count in those of the window.
+      const zoom = el.currentCSSZoom || 1, px = (n: number) => `${n / zoom}px`;
+      const b = button.getBoundingClientRect(), w = el.offsetWidth * zoom, ht = el.offsetHeight * zoom, most = document.documentElement.clientWidth - w - gap;
       if (align === 'beside' && most >= b.right) {
-        Object.assign(el.style, { left: `${Math.min(b.right + 2 * gap, most)}px`, top: 'auto', bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 2 * gap, window.innerHeight - ht - gap))}px` });
+        Object.assign(el.style, { left: px(Math.min(b.right + 2 * gap, most)), top: 'auto', bottom: px(Math.max(gap, Math.min(window.innerHeight - b.bottom + 2 * gap, window.innerHeight - ht - gap))) });
         return;
       }
       el.style.bottom = 'auto';
       const left = align === 'end' ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-      el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
-      el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
+      el.style.left = px(Math.max(gap, Math.min(left, most)));
+      el.style.top = px(under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap)));
     }
     function outside(e: Event) {
       if (el.contains(e.target as Node) || button.contains(e.target as Node)) return;

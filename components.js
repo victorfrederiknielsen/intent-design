@@ -4664,19 +4664,20 @@
 		(0, react.useLayoutEffect)(() => {
 			const el = ref.current, gap = 4;
 			function place() {
-				const b = button.getBoundingClientRect(), w = el.offsetWidth, ht = el.offsetHeight, most = document.documentElement.clientWidth - w - gap;
+				const zoom = el.currentCSSZoom || 1, px = (n) => `${n / zoom}px`;
+				const b = button.getBoundingClientRect(), w = el.offsetWidth * zoom, ht = el.offsetHeight * zoom, most = document.documentElement.clientWidth - w - gap;
 				if (align === "beside" && most >= b.right) {
 					Object.assign(el.style, {
-						left: `${Math.min(b.right + 8, most)}px`,
+						left: px(Math.min(b.right + 8, most)),
 						top: "auto",
-						bottom: `${Math.max(gap, Math.min(window.innerHeight - b.bottom + 8, window.innerHeight - ht - gap))}px`
+						bottom: px(Math.max(gap, Math.min(window.innerHeight - b.bottom + 8, window.innerHeight - ht - gap)))
 					});
 					return;
 				}
 				el.style.bottom = "auto";
 				const left = align === "end" ? b.right - w : b.left, under = b.bottom + gap, over = b.top - gap - ht;
-				el.style.left = `${Math.max(gap, Math.min(left, most))}px`;
-				el.style.top = `${under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap))}px`;
+				el.style.left = px(Math.max(gap, Math.min(left, most)));
+				el.style.top = px(under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap)));
 			}
 			function outside(e) {
 				if (el.contains(e.target) || button.contains(e.target)) return;
