@@ -2,14 +2,17 @@ import { Fragment, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import type { Moment } from '../lib/time';
-import { mark, STEP, type StepState } from './mark';
+import { mark, says as saysIt, stateWith, STEP, type StepState } from './mark';
+import type { TimerProps } from './timer';
 
 export type PathStep = {
   id?: string | number;
   title: ReactNode;
   /** One in the state `you` takes the colour of asks. */
   state?: StepState;
-  /** When the work on it began, for the state `working`. */
+  /** How long agents worked on it, in the place of its mark and its number. Leave it out as long as it has not begun. */
+  timer?: TimerProps | null;
+  /** When the work on it began, for the state `working`. Of no use with `timer`. */
   since?: Moment | null;
   /** Its place, for a plan of which nothing has begun. */
   number?: ReactNode;
@@ -56,15 +59,17 @@ const DETAIL = 'in-path-detail flex flex-col gap-in-3 py-in-2 [&_:where([data-sl
 export function Path({ steps, label, className }: PathProps) {
   return <ol aria-label={label || 'Path'} data-slot="in-path" className={cx('in-path', className)}>{steps.map((s, i) => {
     if (s.milestone) return <li key={i} data-slot="in-path-milestone" className={MILESTONE}><span data-slot="in-path-name">{s.milestone}</span>{'note' in s && s.note && <span data-slot="in-bar-note" className="text-in-small font-normal text-in-ink-soft">{s.note}</span>}</li>;
-    const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, k = STEP[state || 'ready'] || STEP.ready, you = state === 'you';
+    const { id, title, state: given, timer, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s as PathStep, state = stateWith(given, timer), k = STEP[state || 'ready'] || STEP.ready, you = state === 'you';
+    // The word of its state at the end is for the eye when the timer says it too.
+    const asked = you && !question && !says, ends = asked || !(proof || number || state === 'done' || waits || question || says), word = timer && saysIt(k[0], timer) ? <span aria-hidden data-slot="in-path-word">{k[1]}</span> : k[1];
     return <li key={id || i} aria-current={current ? 'true' : undefined} data-slot="in-path-step" data-state={state} className={stepLook({ state, current, asks: you })}>
-      {number ? <span aria-hidden data-slot="in-path-number" className="in-path-number text-in-small text-in-ink-soft tabular-nums">{number}</span> : mark(k, since, PATH.mark(state, you))}
+      {number && !timer ? <span aria-hidden data-slot="in-path-number" className="in-path-number text-in-small text-in-ink-soft tabular-nums">{number}</span> : mark(k, since, PATH.mark(state, you), timer, ends)}
       <span data-slot="in-path-main" className={PATH.main}>
         {href || onClick ? <a data-slot="in-path-title" className={PATH.title(state, true)} {...follow({ href }, onClick)}>{title}</a> : <span data-slot="in-path-title" className={PATH.title(state)}>{title}</span>}
         {says && <span data-slot="in-path-question" className={QUESTION}>{says}</span>}{text && <span data-slot="in-path-waits" className={PATH.waits}>{text}</span>}{waits && <span data-slot="in-path-waits" className={PATH.waits}>Waits for {waits}</span>}
         {question && <span data-slot="in-path-question" className={QUESTION}>{question}</span>}{actions && <span data-slot="in-path-actions" className="in-path-actions mt-in-1 flex flex-wrap gap-in-2">{actions}</span>}{detail && <div data-slot="in-path-detail" className={DETAIL}>{detail}</div>}
       </span>
-      <span data-slot="in-path-proof" className={cx(PROOF, you ? 'text-in-asks-ink' : state === 'working' ? 'text-in-active-ink' : 'text-in-ink-soft')}>{you && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => <Fragment key={n}>{n > 0 && ', '}{x}</Fragment>) : proof || (number || state === 'done' || waits || question || says ? null : k[1])}</span>
+      <span data-slot="in-path-proof" className={cx(PROOF, you ? 'text-in-asks-ink' : state === 'working' ? 'text-in-active-ink' : 'text-in-ink-soft')}>{asked ? [word, proof].filter(Boolean).map((x, n) => <Fragment key={n}>{n > 0 && ', '}{x}</Fragment>) : proof || (ends ? word : null)}</span>
     </li>;
   })}</ol>;
 }
