@@ -12,7 +12,7 @@
 		return flags & 2 ? target : Object.preventExtensions(target);
 	};
 	// src/lib/icons.ts
-	var ICONS = {
+	var ICONS$1 = {
 		"git-pull-request-draft": [
 			["circle", {
 				"cx": "18",
@@ -4184,7 +4184,7 @@
 			"aria-hidden": label ? void 0 : true,
 			role: label ? "img" : void 0,
 			"aria-label": label,
-			children: (ICONS[name] || []).map(([tag, attributes], i) => (0, react.createElement)(tag, {
+			children: (ICONS$1[name] || []).map(([tag, attributes], i) => (0, react.createElement)(tag, {
 				key: i,
 				...attributes
 			}))
@@ -6814,7 +6814,7 @@
 			children: lines.map((l, i) => {
 				const [ground, ink, sign, word] = DIFF[l.charAt(0)] || [
 					"",
-					"",
+					"text-in-ink-soft",
 					"",
 					""
 				];
@@ -8603,6 +8603,7 @@
 	}
 	// src/ui/contents.tsx
 	var HEAD = "in-contents-head flex items-center justify-between pr-in-2 [&_:where([data-slot=in-iconbtn])]:size-in-6 [&_:where([data-slot=in-iconbtn])]:text-in-ink-soft";
+	var ICONS = "[&>:where(svg)]:mt-in-0.5";
 	/** What a project has, and where each part stands. */
 	function Contents({ groups, label, className }) {
 		const all = groups.map((g) => "items" in g ? g : { items: g }).filter((g) => g.items.length || g.right);
@@ -8628,16 +8629,16 @@
 					...follow(it, it.onClick),
 					"aria-current": it.current ? "page" : void 0,
 					"data-slot": "in-nav-item",
-					className: navLook({
+					className: cx(navLook({
 						current: it.current,
 						asks: !!it.asks,
 						wraps: true
-					}),
+					}), ICONS, it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,
 							size: 14,
-							className: cx(NAV.icon, "mt-in-0.5", it.asks ? "text-in-asks-icon" : "text-in-ink-soft")
+							className: NAV.icon
 						}) : mark(it.state && STEP[it.state] || STEP.ready, it.since, it.asks ? "text-in-asks-icon" : void 0),
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-nav-label",
@@ -11334,7 +11335,7 @@
 		placeOf: () => placeOf,
 		stepLook: () => stepLook
 	});
-	var iconNames = Object.keys(ICONS);
+	var iconNames = Object.keys(ICONS$1);
 	// src/global.ts
 	window.Intent = { ...src_exports };
 })(React, ReactDOM, ReactDOM);

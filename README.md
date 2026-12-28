@@ -251,7 +251,7 @@ CSS in no layer wins from every class. While old CSS is there, that is what we w
 8. What a class cannot do, such as `@keyframes` or what the part says of an element inside it, stays in the `.css`, in `@layer components { ... }`. Do not use `@apply`, as an app reads that file alone.
    There it loses from the classes of a part inside yours: `.in-composer-about .in-iconbtn` works only as long as it is in no layer. So give the part inside a class with `className`, or say it from yours: `[&_[data-slot=in-iconbtn]]:w-in-6`.
    What depends on where a part stands or on what is in it, such as the padding of a bar with a small button, goes there too. As a class with a condition it would win from the `py-6` of an app, and `cx` does not see that they say the same.
-   An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. A name that is no `data-slot` is put back in no layer in an installed copy, and that wins from the classes.
+   An element with classes takes its own name as `data-slot`, also when it has two, as `in-menu in-popover` does: then it is `in-popover`. A name that is no `data-slot` is put back in no layer in an installed copy, and that wins from the classes. Only when all CSS of the part is in a layer, as that of `Markdown`, it is put back in that layer.
 9. Run `npm run build`, `npm run check`, the pictures, and `npm run check:install`.
 
 ```sh

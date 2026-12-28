@@ -2229,6 +2229,15 @@
       flex: 1 1 calc(var(--unit) * 36);
     }
   }
+  .\[\&\>\:where\(svg\)\]\:mt-in-0\.5 > :where(svg) {
+    margin-top: var(--space-0\.5);
+  }
+  .\[\&\>\:where\(svg\)\]\:text-in-asks-icon > :where(svg) {
+    color: var(--asks-icon);
+  }
+  .\[\&\>\:where\(svg\)\]\:text-in-ink-soft > :where(svg) {
+    color: var(--ink-soft);
+  }
 }
 @property --tw-border-spacing-x {
   syntax: "<length>";
@@ -2644,7 +2653,7 @@
 .in-send:disabled { background: var(--hover); color: var(--ink-faint); cursor: default; }
 /* As wide as a text you write, where it stands on a page by itself, and higher where something begins with it. */
 .in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
-.in-start .in-composer textarea { min-height: calc(var(--unit) * 20); }
+.in-start > .in-composer { min-width: 0; } .in-start .in-composer textarea { min-height: calc(var(--unit) * 20); }
 
 /* Which words have room under a bar, and which day the date of a week stands at. Here and not in classes, as each is reckoned from the others.
    A day is 100cqi / --many wide. A box in between is none or whole, as the difference counts 999 times. So it is right before any script runs, and on a server. */
