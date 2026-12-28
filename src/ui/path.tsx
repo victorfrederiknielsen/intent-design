@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import type { Moment } from '../lib/time';
-import { mark, says as saysIt, stateWith, STEP, type StepState } from './mark';
+import { mark, NEAR, says as saysIt, stateWith, STEP, type StepState } from './mark';
 import type { TimerProps } from './timer';
 
 export type PathStep = {
@@ -48,7 +48,7 @@ const STEP_LOOK = 'in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] 
 
 /** The step itself. What waits for you takes the colour itself, and where you are more of it. */
 export function stepLook({ state, current, asks }: { state?: StepState; current?: boolean; asks?: boolean }): string {
-  return cx(STEP_LOOK, asks ? ['is-asking text-in-ink', current ? 'bg-in-asks-fill' : 'bg-in-asks-ground'] : current ? 'bg-in-band' : state === 'working' && 'bg-in-active-wash');
+  return cx(STEP_LOOK, asks ? ['is-asking text-in-ink', current ? ['bg-in-asks-fill', NEAR.on] : 'bg-in-asks-ground'] : current ? ['bg-in-band', NEAR.band] : state === 'working' && ['bg-in-active-wash', NEAR.wash]);
 }
 const MILESTONE = 'in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4';
 const QUESTION = 'in-path-question text-in-small text-in-asks-ink';

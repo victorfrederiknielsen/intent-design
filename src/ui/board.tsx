@@ -6,7 +6,7 @@ import type { Moment } from '../lib/time';
 import { BarDetails } from './bar-details';
 import { Blocks, type BlockState } from './blocks';
 import { IconButton } from './button';
-import { mark, stateWith, STEP, type Sign, type StepState } from './mark';
+import { mark, NEAR, stateWith, STEP, type Sign, type StepState } from './mark';
 import { PATH, stepLook } from './path';
 import { Plan, type Ticket } from './plan';
 import { SectionBar } from './section-bar';
@@ -53,8 +53,10 @@ export type BoardLane = {
   onClick?: Follow;
   /** A word about its state. */
   right?: ReactNode;
-  /** How long it ran in all, as text. As soon as one lane has it, `right` and `took` of every lane stand on a line of their own under the title. */
+  /** How long it ran in all, as text. As soon as one lane has it or a `timer`, `right` and `took` of every lane stand on a line of their own under the title. Of no use with `timer`. */
   took?: ReactNode;
+  /** How long agents worked on all of it, at the end of that line, in the place of `took`. */
+  timer?: TimerProps | null;
   items?: readonly BoardItem[];
   /** In a closed bar that says how much is in it. */
   done?: readonly BoardItem[];
@@ -100,7 +102,7 @@ function boardTime(word: string, text: ReactNode, end?: boolean) { return text ?
 function Item({ item: c, prs, tile }: { item: BoardItem; prs?: boolean; tile?: boolean }) {
   const ask = c.ask && <span data-slot="in-board-ask" className="in-board-ask flex max-w-full flex-wrap items-center gap-x-in-3"><Status tone="you" href={c.ask.href} onClick={c.ask.onClick} card={c.title ? undefined : c.id} label={c.ask.label + (c.title ? `: ${c.title}` : '')}>{c.ask.label}</Status>{boardTime('waits', c.ask.waited)}</span>;
   const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
-  if (c.card) return <li data-slot="in-board-card" className={cx(CARD, ABOVE, HOLDS, ask ? ['is-asking bg-in-asks-ground text-in-ink', c.title && 'part-hover:bg-in-asks-over'] : c.title && 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)]', tile ? '-mb-px gap-in-2 border-r' : 'gap-in-1')}>
+  if (c.card) return <li data-slot="in-board-card" className={cx(CARD, ABOVE, HOLDS, ask ? ['is-asking bg-in-asks-ground text-in-ink', c.title && ['part-hover:bg-in-asks-over', NEAR.asksOver]] : c.title && ['part-hover:bg-in-hover', NEAR.over], tile ? '-mb-px gap-in-2 border-r' : 'gap-in-1')}>
     {(c.over || c.mark) && <div data-slot="in-board-over" className={cx('in-board-over flex min-h-in-6 w-full flex-wrap items-center gap-x-in-2 text-in-tiny text-in-ink-soft', tile && '[&_:where([data-slot=in-status])]:ml-auto')}>{c.over && <span data-slot="in-board-place">{c.over}</span>}{c.mark}</div>}
     {c.title && <a {...follow(c, c.onClick)} data-slot="in-board-link" className={cx(LINK, tile ? 'font-semibold' : 'font-medium', ask ? 'part-focus-visible:after:outline-in-asks-ink' : 'part-focus-visible:after:outline-in-edge')} data-card={c.id}>{c.title}</a>}
     {(c.timer || c.works || c.text) && <div data-slot="in-board-text" className="in-board-text w-full text-in-ink-soft wrap-anywhere">{c.timer ? <span data-slot="in-works" className="flex min-w-0 items-start gap-in-2"><Timer {...c.timer} />{c.timer.state === 'works' ? <span aria-hidden data-slot="in-board-says">Works</span> : c.text && <span data-slot="in-board-says" className="min-w-0">{c.text}</span>}</span> : c.works ? <span data-slot="in-works" className="flex min-w-0 items-center gap-in-2"><Working since={c.since} />Works</span> : c.text}</div>}
@@ -120,8 +122,8 @@ function List({ items, prs }: { items: readonly BoardItem[]; prs?: boolean }) {
 export function Board({ lanes, tiles: given, prs, chosen, onChoose, pick, className }: BoardProps) {
   const phone = usePhone(), [own, setOwn] = useState<string | null>(null), box = useRef<HTMLDivElement>(null), held = useRef<string | null>(null), tiles = given && given.items.length ? given : null;
   const all: BoardLane[] = [...(phone && tiles ? [{ id: 'tiles', ...tiles }] : []), ...lanes], want = chosen === undefined ? own : chosen;
-  const one = phone ? all.find((l) => l.id === want) || all[0] : undefined, shown = one ? [one] : lanes, timed = all.some((l) => l.took);
-  const under = (l: BoardLane, look: string) => timed && (l.right || l.took) && <div data-slot="in-board-under" className={cx(UNDER, look)}>{l.right}{boardTime('ran for', l.took, true)}</div>;
+  const one = phone ? all.find((l) => l.id === want) || all[0] : undefined, shown = one ? [one] : lanes, timed = all.some((l) => l.took || l.timer);
+  const under = (l: BoardLane, look: string) => timed && (l.right || l.took || l.timer) && <div data-slot="in-board-under" className={cx(UNDER, look)}>{l.right}{l.timer ? <Timer {...l.timer} className={cx('ml-auto', l.timer.className)} /> : boardTime('ran for', l.took, true)}</div>;
   function name(l: BoardLane) {
     const goes = l.href || l.onClick, all = { className: cx(timed && 'in-board-name line-clamp-2 w-fit', goes && 'part-hover:underline'), title: timed ? l.title : undefined };
     return goes ? <a {...follow(l, l.onClick)} {...all} data-slot="in-board-name">{l.title}</a> : timed ? <span {...all} data-slot="in-board-name">{l.title}</span> : l.title;
@@ -149,12 +151,12 @@ export function Board({ lanes, tiles: given, prs, chosen, onChoose, pick, classN
     if (to) { to.focus({ preventScroll: true }); to.closest('li')!.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
   return <div ref={box} data-slot="in-board" className={cx(LOOK, className)} onKeyDown={key} onFocus={(e: FocusEvent<HTMLElement>) => { held.current = (e.target as HTMLElement).dataset.card || null; }} onBlur={(e) => { if (e.target.isConnected) held.current = null; }}>
-    {one && <div data-slot="in-board-pick" className={cx('in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4', timed && 'flex-wrap')}><Select className="min-w-0 flex-1" label={pick || 'Show'} value={one.id} onChange={(e) => { setOwn(e.target.value); onChoose?.(e.target.value); }} options={all.map((l) => ({ value: l.id, label: l.title + (l.asks ? ', needs you' : '') }))} />
+    {one && <div data-slot="in-board-pick" className={cx('in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4', NEAR.band, timed && 'flex-wrap')}><Select className="min-w-0 flex-1" label={pick || 'Show'} value={one.id} onChange={(e) => { setOwn(e.target.value); onChoose?.(e.target.value); }} options={all.map((l) => ({ value: l.id, label: l.title + (l.asks ? ', needs you' : '') }))} />
       {!timed && one.right}{(one.href || one.onClick) && <IconButton {...follow(one, one.onClick)} icon="arrow-right" label={`Open ${one.title}`} />}{under(one, 'basis-full pr-in-2')}</div>}
     {/* own measure grid-cols-[repeat(auto-fill,var(--lane))]: a tile is as wide as a lane under it. */}
     {!phone && tiles && <section aria-label={tiles.title} data-lane="tiles" data-slot="in-board-above"><SectionBar title={tiles.title} /><ol data-slot="in-board-tiles" className="in-board-tiles grid grid-cols-[repeat(auto-fill,var(--lane))] border-b border-in-line">{tiles.items.map((i, n) => <Item key={i.id || n} tile item={i} prs={prs} />)}</ol></section>}
     <div data-slot="in-board-wide" className="in-board-wide flex min-w-min flex-[1_0_auto] flex-col">
-      {!phone && <div data-slot="in-board-heads" className="in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band" style={grid}>{shown.map((l) => <div key={l.id} data-slot="in-board-head" className={head}><h2 data-slot="in-board-title" className={title}>{name(l)}</h2>{timed ? under(l, 'mt-auto') : l.right}</div>)}</div>}
+      {!phone && <div data-slot="in-board-heads" className={cx('in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band', NEAR.band)} style={grid}>{shown.map((l) => <div key={l.id} data-slot="in-board-head" className={head}><h2 data-slot="in-board-title" className={title}>{name(l)}</h2>{timed ? under(l, 'mt-auto') : l.right}</div>)}</div>}
       <div data-slot="in-board-cells" className="in-board-cells grid flex-1" style={grid}>{shown.map((l) => <section key={l.id} data-lane={l.id} aria-label={l.title} data-slot="in-board-col" className="in-board-col min-w-0 border-r border-in-line"><List items={l.items || []} prs={prs} />
         {l.done && l.done.length > 0 && <BarDetails title="Done" count={l.done.length}><List items={l.done} /></BarDetails>}</section>)}</div>
     </div>

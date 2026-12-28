@@ -1202,6 +1202,12 @@
   .bg-\[var\(--resting\,var\(--fill\)\)\] {
     background-color: var(--resting,var(--fill));
   }
+  .bg-\[var\(--timer-done\,var\(--done-ground\)\)\] {
+    background-color: var(--timer-done,var(--done-ground));
+  }
+  .bg-\[var\(--timer-waits\,var\(--asks-fill\)\)\] {
+    background-color: var(--timer-waits,var(--asks-fill));
+  }
   .bg-in-active {
     background-color: var(--active);
   }
@@ -1294,6 +1300,9 @@
   }
   .bg-\[linear-gradient\(100deg\,var\(--active-ground\)_35\%\,var\(--active-over\)_50\%\,var\(--active-ground\)_65\%\)\] {
     background-image: linear-gradient(100deg,var(--active-ground) 35%,var(--active-over) 50%,var(--active-ground) 65%);
+  }
+  .bg-\[linear-gradient\(100deg\,var\(--timer-works\,var\(--active-ground\)\)_35\%\,var\(--active-over\)_50\%\,var\(--timer-works\,var\(--active-ground\)\)_65\%\)\] {
+    background-image: linear-gradient(100deg,var(--timer-works,var(--active-ground)) 35%,var(--active-over) 50%,var(--timer-works,var(--active-ground)) 65%);
   }
   .bg-\[linear-gradient\(to_top\,var\(--edge\)_50\%\,var\(--fill\)_50\%\)\] {
     background-image: linear-gradient(to top,var(--edge) 50%,var(--fill) 50%);
@@ -1813,6 +1822,15 @@
   }
   .\[--tall\:calc\(var\(--unit\)\*40\)\] {
     --tall: calc(var(--unit) * 40);
+  }
+  .\[--timer-done\:var\(--done-fill\)\] {
+    --timer-done: var(--done-fill);
+  }
+  .\[--timer-waits\:var\(--ground\)\] {
+    --timer-waits: var(--ground);
+  }
+  .\[--timer-works\:var\(--active-fill\)\] {
+    --timer-works: var(--active-fill);
   }
   .\[-webkit-user-drag\:none\] {
     -webkit-user-drag: none;
@@ -2737,6 +2755,15 @@
   .part-hover\:\[--resting\:var\(--ground\)\]:not(part):where(:hover) {
     --resting: var(--ground);
   }
+  .part-hover\:\[--timer-done\:var\(--done-fill\)\]:not(part):where(:hover) {
+    --timer-done: var(--done-fill);
+  }
+  .part-hover\:\[--timer-waits\:var\(--ground\)\]:not(part):where(:hover) {
+    --timer-waits: var(--ground);
+  }
+  .part-hover\:\[--timer-works\:var\(--active-fill\)\]:not(part):where(:hover) {
+    --timer-works: var(--active-fill);
+  }
   @media (hover: hover) {
     .part-can-hover\:part-hover\:transform-\[translateY\(calc\(-1\*var\(--lift\)\)\)\]:not(part):where(:hover) {
       transform: translateY(calc(-1 * var(--lift)));
@@ -3463,8 +3490,8 @@
   .in-row-meta { font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
   /* A link in the words of an app. A link that is a part says itself how it looks. */
   :is(.in-facts, .in-linenote, .in-talk, .in-log, .in-plan-links, .in-board-text, .in-aside-section) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
-  /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, and what you can press has a ring in its ink. */
-  .is-asking { --resting: var(--ground); }
+  /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, a timer that is done on more of its colour, and what you can press has a ring in its ink. */
+  .is-asking { --resting: var(--ground); --timer-done: var(--done-fill); }
   .is-asking :is(a, button):focus-visible { outline-color: var(--asks-ink); }
 }
 

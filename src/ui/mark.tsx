@@ -28,6 +28,20 @@ export const says = (icon: Sign[0], timer: TimerProps) => !!SAYS[icon]?.includes
 /** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
 export const FIRST_LINE = 'relative h-[1lh] grid-rows-[1lh]';
 
+/** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
+export const NEAR = {
+  /** Where you are, also on what waits for you. */
+  on: '[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-waits:var(--ground)]',
+  /** Under the pointer. */
+  over: 'part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]',
+  /** Under the pointer, on what waits for you. */
+  asksOver: 'part-hover:[--timer-waits:var(--ground)]',
+  /** Where an agent works. */
+  wash: '[--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)]',
+  /** On a band. */
+  band: '[--timer-done:var(--done-fill)]',
+};
+
 /** With a timer, that one knows whether an agent is on it now. */
 export const stateWith = (state?: StepState, timer?: TimerProps | null) => timer && (state === 'working' || state === 'running') ? timer.state === 'works' ? 'working' : 'running' : state;
 

@@ -3,13 +3,13 @@ import { useLayoutEffect, type RefObject } from 'react';
 /** Under its button, or over it when there is no room. `beside` stands to the right of it and grows upwards, for a button at the bottom of a sidebar; without room there it is `start`. */
 export type Align = 'start' | 'end' | 'beside';
 
-export type Placed = { button: HTMLElement; align?: Align; close: () => void; /** It never takes the focus, so it gives none back. */ still?: boolean };
+export type Placed = { button: HTMLElement; align?: Align; close: () => void; /** It never takes the focus, so it gives none back. */ still?: boolean; /** What is in it changes while it is open, so it is placed again when it gets another size. */ grows?: boolean };
 
 /** Puts it in the top layer. The types of React 18 do not know this one yet. */
 export const TOP: object = { popover: 'manual' };
 
 /** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, close, still }: Placed, begin: () => void) {
+export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, close, still, grows }: Placed, begin: () => void) {
   useLayoutEffect(() => {
     const el = ref.current!, gap = 4;
     function place() {
@@ -35,7 +35,8 @@ export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, c
     // An app in strict mode comes here twice.
     if (el.showPopover && !el.matches(':popover-open')) el.showPopover();
     place(); begin();
+    const sizes = grows ? new ResizeObserver(place) : null; sizes?.observe(el);
     document.addEventListener('pointerdown', outside, true); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
-    return () => { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    return () => { sizes?.disconnect(); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, []);
 }
