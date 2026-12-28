@@ -23,11 +23,16 @@ const SAYS: Partial<Record<Sign[0], readonly TimerState[]>> = { [WORKS]: ANY, 'c
 /** The timer says it by itself, so its word would be said twice. */
 export const says = (icon: Sign[0], timer: TimerProps) => !!SAYS[icon]?.includes(timer.state);
 
+// own measure h-[1lh]: as high as the first line of the words behind it, so the middle of the timer is on the middle of that line.
+// own measure grid-rows-[1lh]: the same for the row in it, as the box of a timer is a little higher than a line.
+/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
+export const FIRST_LINE = 'relative h-[1lh] grid-rows-[1lh]';
+
 /** With a timer, that one knows whether an agent is on it now. */
 export const stateWith = (state?: StepState, timer?: TimerProps | null) => timer && (state === 'working' || state === 'running') ? timer.state === 'works' ? 'working' : 'running' : state;
 
 /** What stands in front of a step or a pull request. A timer takes the place of the sign, and the word of the sign is still read out when the timer does not say it. quiet: the word stands elsewhere. */
 export function mark([icon, label]: Sign, since?: Moment | null, className?: string, timer?: TimerProps | null, quiet?: boolean) {
   // own measure w-[var(--mark)]: an icon and the time of what works take the same room, so the names behind them stand in one line.
-  return <span data-slot="in-path-mark" className={cx('in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint', timer && 'relative', className)}>{timer ? <><Timer {...timer} className={cx(icon === 'x' && 'line-through', timer.className)} />{!quiet && !says(icon, timer) && <span data-slot="in-heard" className="in-heard sr-only">{`, ${label}: `}</span>}</> : icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
+  return <span data-slot="in-path-mark" className={cx('in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint', timer ? FIRST_LINE : 'mt-in-0.5 h-in-4', className)}>{timer ? <><Timer {...timer} className={cx(icon === 'x' && 'line-through', timer.className)} />{!quiet && !says(icon, timer) && <span data-slot="in-heard" className="in-heard sr-only">{`, ${label}: `}</span>}</> : icon === WORKS ? <Working label={label} since={since} /> : <Icon name={icon} size={14} label={label} />}</span>;
 }
