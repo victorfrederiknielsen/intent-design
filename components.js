@@ -4466,7 +4466,7 @@
 	}
 	// src/ui/choices.tsx
 	var ROW = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
-	var MARK$1 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
+	var MARK = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
 	var WORDS = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$1 = {
 		ArrowUp: -1,
@@ -4514,7 +4514,7 @@
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
-					className: MARK$1,
+					className: MARK,
 					"aria-posinset": i + 1,
 					"aria-setsize": all.length,
 					value: o.value,
@@ -5903,7 +5903,9 @@
 		});
 	}
 	// src/ui/key.tsx
-	var MARK = {
+	/** The classes of a mark, for a part that draws one itself, such as Tally: these, and those of its tone. Each element needs its own data-slot too. */
+	var KEY_MARK = "in-key-mark block size-in-3 shrink-0 border-[color:CanvasText] forced-color-adjust-none [print-color-adjust:exact]";
+	var KEY_TONES = {
 		first: "bg-in-ink forced-colors:bg-[CanvasText]",
 		running: "bg-in-active forced-colors:bg-[CanvasText]",
 		you: "bg-in-asks-icon forced-colors:bg-[CanvasText]",
@@ -5911,7 +5913,7 @@
 		idle: "bg-in-second forced-colors:border forced-colors:bg-[Canvas]",
 		fail: "bg-in-failed forced-colors:border-4 forced-colors:bg-[Canvas]"
 	};
-	var SQUARE = "in-key-mark mt-[calc((1lh-var(--space-3))/2)] block size-in-3 shrink-0 self-start border-[color:CanvasText] forced-color-adjust-none [print-color-adjust:exact]";
+	var BESIDE = "mt-[calc((1lh-var(--space-3))/2)] self-start";
 	/** A mark and its word, so that a colour never speaks alone. */
 	function Key({ tone, className, children }) {
 		return /* @__PURE__ */ jsxs("span", {
@@ -5920,7 +5922,7 @@
 			children: [/* @__PURE__ */ jsx("i", {
 				"aria-hidden": true,
 				"data-slot": "in-key-mark",
-				className: cx(SQUARE, MARK[tone || "first"])
+				className: cx(KEY_MARK, BESIDE, KEY_TONES[tone || "first"])
 			}), /* @__PURE__ */ jsx("span", {
 				"data-slot": "in-key-word",
 				className: "min-w-0 wrap-anywhere",
@@ -6373,7 +6375,10 @@
 								}) : /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
 									className: "in-tally-squares",
 									"aria-hidden": true,
-									children: squares(r, each) ? kinds.flatMap((k, i) => Array.from({ length: Math.ceil(whole(r.counts[i]) / each) }, (_, n) => /* @__PURE__ */ jsx("i", { className: `in-key-mark is-${k.tone || "first"}` }, `${k.word} ${n}`))) : "None"
+									children: squares(r, each) ? kinds.flatMap((k, i) => Array.from({ length: Math.ceil(whole(r.counts[i]) / each) }, (_, n) => /* @__PURE__ */ jsx("i", {
+										"data-slot": "in-key-mark",
+										className: cx(KEY_MARK, KEY_TONES[k.tone || "first"], `is-${k.tone || "first"}`)
+									}, `${k.word} ${n}`))) : "None"
 								}), /* @__PURE__ */ jsx("span", {
 									className: "in-tally-said",
 									children: kinds.map((k, i) => /* @__PURE__ */ jsx(Key, {
@@ -10663,6 +10668,8 @@
 		IconButton: () => IconButton,
 		Input: () => Input,
 		Inset: () => Inset,
+		KEY_MARK: () => KEY_MARK,
+		KEY_TONES: () => KEY_TONES,
 		Key: () => Key,
 		LargePicture: () => LargePicture,
 		LineNote: () => LineNote,

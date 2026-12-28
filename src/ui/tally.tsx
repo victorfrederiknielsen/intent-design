@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import type { Tone } from '../lib/tone';
-import { Key } from './key';
+import { Key, KEY_MARK, KEY_TONES } from './key';
 
 /** More squares than this in one row are hard to look at, and nobody counts them. */
 const LIMIT = 120;
@@ -30,7 +30,7 @@ export function Tally({ label, kinds, rows }: TallyProps) {
     <ul aria-label={label} className={cx('in-tally-list', rows.some((r) => r.end) && 'has-end')}>{rows.map((r) => <li key={r.name} className="in-tally-row">
       <span className="in-tally-name">{r.name}</span>
       {!r.counts ? <span className="in-tally-unknown">Not known</span> : <>
-        <span className="in-tally-squares" aria-hidden>{squares(r, each) ? kinds.flatMap((k, i) => Array.from({ length: Math.ceil(whole(r.counts![i]) / each) }, (_, n) => <i key={`${k.word} ${n}`} className={`in-key-mark is-${k.tone || 'first'}`} />)) : 'None'}</span>
+        <span className="in-tally-squares" aria-hidden>{squares(r, each) ? kinds.flatMap((k, i) => Array.from({ length: Math.ceil(whole(r.counts![i]) / each) }, (_, n) => <i key={`${k.word} ${n}`} data-slot="in-key-mark" className={cx(KEY_MARK, KEY_TONES[k.tone || 'first'], `is-${k.tone || 'first'}`)} />)) : 'None'}</span>
         <span className="in-tally-said">{kinds.map((k, i) => <Key key={k.word} tone={k.tone}>{`${(r.counts![i] || 0).toLocaleString('en')} ${k.word}`}</Key>)}</span>
       </>}
       {r.end && <span className="in-tally-end">{r.end}</span>}
