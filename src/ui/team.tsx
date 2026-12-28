@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import type { IconName } from '../lib/icons';
+import { thousands } from '../lib/thousands';
 import { momentOf, type Moment } from '../lib/time';
 import { Icon } from './icon';
 import { NAV } from './nav';
@@ -21,6 +22,8 @@ export type TeamItem = {
   end?: ReactNode;
   /** What it waits for from you, in words. It stands instead of `end`. */
   asks?: ReactNode;
+  /** How many tokens are in its context. It stands last, also while it works. */
+  size?: number | null;
   href?: string;
   onClick?: Follow;
   current?: boolean;
@@ -32,6 +35,15 @@ export type TeamItem = {
 };
 
 export type TeamProps = { groups: readonly { title?: string; items: readonly TeamItem[] }[]; label?: string; className?: string };
+
+export type ContextSizeProps = { /** Nothing is drawn when it is not known. */ tokens?: number | null; className?: string };
+
+/** How much is in the context of an agent, such as 57k: at the end of its line in a Team, and in the bar above its conversation. */
+export function ContextSize({ tokens, className }: ContextSizeProps) {
+  const size = thousands(tokens), said = `${size.replace('<', 'less than ')} tokens in its context`;
+  // own measure min-w-[4ch]: the longest one that is common, such as 142k, so what stands before it lines up too.
+  return size ? <span role="img" aria-label={said} title={said} data-slot="in-context-size" className={cx('min-w-[4ch] shrink-0 text-right text-in-tiny font-normal whitespace-nowrap text-in-ink-soft tabular-nums', className)}>{size}</span> : null;
+}
 
 const TEAM: Record<string, IconName> = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
 
@@ -60,6 +72,7 @@ function one(x: TeamItem, within: boolean) {
     <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x))}>
       {x.works ? <Working label="Works" since={x.since} /> : <Icon name={TEAM[x.state || 'idle'] || 'circle'} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}<span data-slot="in-team-title" className={cx('in-team-title min-w-0 flex-1 truncate', x.lead && 'font-semibold text-in-ink')} title={typeof x.title === 'string' ? x.title : undefined}>{x.title}</span>
       {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(x.works && momentOf(x.since) !== null) && x.end && <span data-slot="in-row-meta" className={cx(ROW_META, 'ml-0 shrink-0')}>{x.end}</span>}
+      <ContextSize tokens={x.size} />
     </a>
     {(under || x.past) && <div data-slot="in-team-under" className={UNDER}>
       {under && <ul aria-label={`Works for ${x.title}`} data-slot="in-team-list">{x.items!.map((y) => one(y, true))}</ul>}

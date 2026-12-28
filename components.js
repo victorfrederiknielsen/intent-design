@@ -7646,6 +7646,13 @@
 			}, m.id || i))
 		});
 	}
+	// src/lib/thousands.ts
+	/** A large count in at most four characters: <1k, 57k, 142k, 1.2M. Empty when it is not known. */
+	function thousands(n) {
+		if (typeof n !== "number" || !isFinite(n)) return "";
+		const k = Math.round(n / 1e3);
+		return n < 1e3 ? "<1k" : k < 1e3 ? `${k}k` : `${Math.round(n / 1e5) / 10}M`;
+	}
 	// src/ui/nav.tsx
 	/** The classes of a row in a menu, for the menu of the app and for Contents. Each element needs its own data-slot too. */
 	var NAV = {
@@ -7664,6 +7671,18 @@
 		return cx(ITEM, wraps ? WRAPS : LINE$3, folded ? "justify-center" : "gap-in-2 px-in-4", current && "font-medium", asks ? ["is-asking text-in-ink part-focus-visible:outline-in-asks-ink", current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over"] : current ? "bg-in-fill text-in-ink" : ["part-hover:bg-in-hover", wraps ? "text-in-ink" : "text-in-ink-soft part-hover:text-in-ink"]);
 	}
 	// src/ui/team.tsx
+	/** How much is in the context of an agent, such as 57k: at the end of its line in a Team, and in the bar above its conversation. */
+	function ContextSize({ tokens, className }) {
+		const size = thousands(tokens), said = `${size.replace("<", "less than ")} tokens in its context`;
+		return size ? /* @__PURE__ */ jsx("span", {
+			role: "img",
+			"aria-label": said,
+			title: said,
+			"data-slot": "in-context-size",
+			className: cx("min-w-[4ch] shrink-0 text-right text-in-tiny font-normal whitespace-nowrap text-in-ink-soft tabular-nums", className),
+			children: size
+		}) : null;
+	}
 	var TEAM = {
 		idle: "circle",
 		talk: "message-square",
@@ -7713,7 +7732,8 @@
 						"data-slot": "in-row-meta",
 						className: cx("in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft", "ml-0 shrink-0"),
 						children: x.end
-					})
+					}),
+					/* @__PURE__ */ jsx(ContextSize, { tokens: x.size })
 				]
 			}), (under || x.past) && /* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-team-under",
@@ -11692,6 +11712,7 @@
 		Command: () => Command,
 		Composer: () => Composer,
 		Contents: () => Contents,
+		ContextSize: () => ContextSize,
 		Days: () => Days,
 		Decision: () => Decision,
 		Dialog: () => Dialog,
