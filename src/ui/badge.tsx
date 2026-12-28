@@ -15,5 +15,5 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Badge({ tone, works, since, className, children }: BadgeProps) {
-  return <span data-slot="in-badge" className={cx('in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium', TONES[tone || 'idle'], className)}>{works && <Working since={since} />}{children}</span>;
+  return <span data-slot="in-badge" className={cx('in-badge inline-flex items-center gap-in-1 whitespace-nowrap border px-in-2 py-px text-in-tiny leading-in-tight font-medium', TONES[tone || 'idle'], className)}>{works && <Working since={since} className="leading-[inherit]" />}{children}</span>;
 }

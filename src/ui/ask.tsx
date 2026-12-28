@@ -1,11 +1,19 @@
 import type { ReactNode } from 'react';
+import { cx } from '../lib/cx';
 
-export type AskProps = { /** The claim or the question, or a list of them, with a line for each. */ title: ReactNode | readonly ReactNode[]; /** What helps you answer. */ text?: ReactNode; /** The answers. */ actions?: ReactNode; /** Read out. */ label?: string; /** More to fill in, in the same place. */ children?: ReactNode };
+export type AskProps = { /** The claim or the question, or a list of them, with a line for each. */ title: ReactNode | readonly ReactNode[]; /** What helps you answer. */ text?: ReactNode; /** The answers. */ actions?: ReactNode; /** Read out. */ label?: string; className?: string; /** More to fill in, in the same place. */ children?: ReactNode };
+
+const LOOK = 'in-ask border-b border-in-asks-line bg-in-asks-wash px-in-6 py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3';
+// The answers are level with the first line. Without room beside the words they come under them.
+// own measure flex-[1_1_calc(var(--unit)*60)]: a question still reads well at this width, so with less room the answers go under it.
+const WORDS = 'in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere';
+// own measure max-w-[var(--measure)]: how long a line may be to read well.
+const TEXT = 'mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft';
 
 /** Something only you can answer. */
-export function Ask({ title, text, actions, label, children }: AskProps) {
-  return <section className="in-ask" aria-label={label || 'Needs you'}>
-    <div className="in-ask-line"><div className="in-ask-words">{Array.isArray(title) ? <ul className="in-ask-title">{title.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className="in-ask-title">{title as ReactNode}</p>}{text && <p>{text}</p>}</div>{actions && <div className="in-ask-answers">{actions}</div>}</div>
+export function Ask({ title, text, actions, label, className, children }: AskProps) {
+  return <section aria-label={label || 'Needs you'} data-slot="in-ask" className={cx(LOOK, className)}>
+    <div data-slot="in-ask-line" className="in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2"><div data-slot="in-ask-words" className={WORDS}>{Array.isArray(title) ? <ul data-slot="in-ask-title" className="in-ask-title list-disc pl-in-4 font-medium">{title.map((t, i) => <li key={i} data-slot="in-ask-item" className={i > 0 ? 'mt-in-1' : undefined}>{t}</li>)}</ul> : <p data-slot="in-ask-title" className="in-ask-title font-medium">{title as ReactNode}</p>}{text && <p data-slot="in-ask-text" className={TEXT}>{text}</p>}</div>{actions && <div data-slot="in-ask-answers" className="in-ask-answers flex flex-wrap gap-in-2">{actions}</div>}</div>
     {children}
   </section>;
 }

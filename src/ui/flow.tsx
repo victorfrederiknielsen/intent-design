@@ -5,6 +5,7 @@ import type { Moment } from '../lib/time';
 import { Icon } from './icon';
 import { LineNote, type LineNoteProps } from './line-note';
 import { mark, WORKS } from './mark';
+import { TALK } from './talk';
 
 type Id = { id?: string | number };
 /** What you said. */
@@ -40,7 +41,7 @@ export function Flow({ items, label }: FlowProps) {
 }
 
 function item(x: FlowItem) {
-  if ('mine' in x && x.mine) return <div className="in-flow-mine"><div className="in-talk-head"><strong>You</strong><span data-slot="in-row-meta" className="in-row-meta">{x.when}</span></div>{x.about && <div className="in-talk-about">{x.about}</div>}<p>{x.text}</p></div>;
+  if ('mine' in x && x.mine) return <div className="in-flow-mine"><div data-slot="in-talk-head" className={TALK.head}><strong data-slot="in-talk-who" className={TALK.who}>You</strong><span data-slot="in-row-meta" className={TALK.when}>{x.when}</span></div>{x.about && <div data-slot="in-talk-about" className={TALK.about}>{x.about}</div>}<p>{x.text}</p></div>;
   if ('says' in x && x.says) return <div className="in-flow-says">{x.says}</div>;
   if ('note' in x && x.note) return <LineNote tone={x.tone || 'info'} action={x.action}>{x.note}</LineNote>;
   const a = x as FlowAct, inner = a.items && a.items.length ? <Flow label={a.label || 'What the helper does'} items={a.items} /> : a.body, look = cx('in-flow-line', a.now && 'is-now', a.tone === 'fail' && 'is-fail');

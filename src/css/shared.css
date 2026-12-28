@@ -9,23 +9,23 @@
 /* Heard by a screen reader, not drawn. */
 .in-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
+/* What says the same for more than one part, or for words that an app puts in one. In a layer, so that a class wins from it. */
+@layer components {
+  /* Quiet words beside a name. Row has the same in classes. */
+  .in-row-meta { margin-left: var(--space-2); font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
+  /* A link in the words of an app. A link that is a part says itself how it looks. */
+  :is(.in-facts, .in-linenote, .in-talk, .in-log) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
+  /* What you can press in something that waits for you has a ring in its ink. */
+  .is-asking :is(a, button):focus-visible { outline-color: var(--asks-ink); }
+}
 
 /* The sign of work with its word. */
 .in-works { display: flex; align-items: center; gap: var(--space-2); min-width: 0; } .in-works > :last-child { min-width: 0; }
 
-/* For your hand: what you press is rounded and raised, has a clear edge, rises to the pointer and sinks when pressed. Button and Select say the same in classes. */
-.in-command { box-shadow: var(--shadow-raised); transition: background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); }
-@media (hover: hover) { .in-command:hover { box-shadow: var(--shadow-lifted); transform: translateY(calc(-1 * var(--lift))); } }
-.in-command:active { box-shadow: none; transform: translateY(var(--lift)); }
-
-.in-chevron { color: var(--ink-soft); transition: transform var(--duration-fast); }
-:is(.in-plan-links, .in-board-text, .in-linenote, .in-talk, .in-log, .in-aside-section) a:not(.in-source) { text-decoration: underline; text-underline-offset: 3px; }
+:is(.in-plan-links, .in-board-text, .in-aside-section) a:not(.in-source, .in-pr-link) { text-decoration: underline; text-underline-offset: 3px; }
 /* What waits for you takes the colour itself: its ground and its icon, whatever the icon is. A word says for what.
-   It is named twice to weigh more than the parts it colours, wherever their CSS comes. A row of a menu says the same in classes, see nav.tsx. */
-.is-asking.is-asking:is(.in-team-line, .in-board-card, .in-path-step, .in-decision) { background: var(--asks-ground); color: var(--ink); }
+   A card is named twice to weigh more than its own CSS, wherever that comes. A row of a menu, a step, a decision and an agent say the same in classes. */
+.is-asking.is-asking.in-board-card { background: var(--asks-ground); color: var(--ink); }
 .is-asking { --resting: var(--ground); }
-.is-asking.is-asking:is(a, button, .in-board-card:has(.in-board-link)):not([aria-current], .in-nav-item):hover { background: var(--asks-over); }
-.is-asking.is-asking[aria-current]:not(.in-nav-item) { background: var(--asks-fill); }
-.is-asking.is-asking:not(.in-nav-item):focus-visible, .is-asking.is-asking :is(a, button):focus-visible, .is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }
-.is-asking.is-asking:is(.in-team-line, .in-path-step) > :is(.in-icon, .in-path-mark) { color: var(--asks-icon); }
+.is-asking.is-asking.in-board-card:has(.in-board-link):hover { background: var(--asks-over); }
+.is-asking.is-asking .in-board-link:focus-visible::after { outline-color: var(--asks-ink); }

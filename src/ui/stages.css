@@ -1,3 +1,0 @@
-.in-stages { display: flex; flex-wrap: wrap; gap: var(--space-0\.5) var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--small); color: var(--ink-soft); }
-.in-stages > .in-stage { display: flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; font-size: inherit; } .in-stage.is-now { color: var(--ink); font-weight: 600; } .in-stage > .in-icon { flex: none; }
-.in-stage-way { margin-right: var(--space-1); font-weight: 400; } .in-stage-times { color: var(--ink-soft); font-weight: 400; } .in-stage.is-past > .in-icon { color: var(--done-ink); }

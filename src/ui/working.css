@@ -1,5 +1,1 @@
-.in-working { display: inline-block; flex: none; width: var(--mark); font-size: var(--tiny); font-weight: 600; line-height: calc(var(--unit) * 5); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: var(--active-ink);
-  background: linear-gradient(100deg, var(--active-ground) 35%, var(--active-over) 50%, var(--active-ground) 65%) 100% 0 / 300% 100%; animation: in-working 2.4s linear infinite; }
 @keyframes in-working { to { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .in-working { animation: none; } }
-.in-badge > .in-working { line-height: inherit; }

@@ -5,6 +5,7 @@ import type { IconName } from '../lib/icons';
 import { momentOf, type Moment } from '../lib/time';
 import { Icon } from './icon';
 import { NAV } from './nav';
+import { ROW_META } from './row';
 import { Working } from './working';
 
 export type TeamItem = {
@@ -30,26 +31,44 @@ export type TeamItem = {
   past?: { label: string; items: readonly TeamItem[] };
 };
 
-export type TeamProps = { groups: readonly { title?: string; items: readonly TeamItem[] }[]; label?: string };
+export type TeamProps = { groups: readonly { title?: string; items: readonly TeamItem[] }[]; label?: string; className?: string };
 
 const TEAM: Record<string, IconName> = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
 
-// registry: .in-team :where(li, h3)
-function one(x: TeamItem) {
-  const under = x.items && x.items.length > 0;
-  return <li key={x.id}>
-    <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} className={cx('in-team-line', x.lead && 'is-lead', !!x.asks && 'is-asking')}>
-      {x.works ? <Working label="Works" since={x.since} /> : <Icon name={TEAM[x.state || 'idle'] || 'circle'} size={14} />}<span className="in-team-title" title={typeof x.title === 'string' ? x.title : undefined}>{x.title}</span>
-      {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(x.works && momentOf(x.since) !== null) && x.end && <span data-slot="in-row-meta" className="in-row-meta">{x.end}</span>}
+const LINE = 'in-team-line flex min-h-in-control-sm cursor-pointer list-none items-center gap-in-2 py-in-1 text-in-small part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden';
+const OTHER = 'text-in-ink-soft part-hover:bg-in-hover';
+// It stands on the sides of what it is in, which gives them as --gutter, or else on those of a menu.
+// own measure px-[var(--gutter,var(--space-4))]: the sides of what it is in.
+const SIDES = 'px-[var(--gutter,var(--space-4))]';
+// own measure pr-[var(--gutter,var(--space-4))]: the same side, for one that works for another.
+const SIDES_UNDER = 'pl-in-4 pr-[var(--gutter,var(--space-4))]';
+// A line joins the ones below to the one above.
+// own measure ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)]: the line stands under the middle of the mark above it.
+const UNDER = 'in-team-under ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)] border-l border-in-line';
+// The sign turns only for its own list, and not for one inside it that is closed.
+const TURNS = '[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]';
+
+// Where you are keeps its ground under the pointer. What waits for you takes the colour itself: its ground, its icon and its ring.
+function look(x: TeamItem) {
+  if (x.asks) return ['is-asking text-in-ink part-focus-visible:outline-in-asks-ink', x.current ? 'bg-in-asks-fill' : 'bg-in-asks-ground part-hover:bg-in-asks-over'];
+  return x.current ? 'bg-in-fill text-in-ink' : OTHER;
+}
+
+function one(x: TeamItem, within: boolean) {
+  const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES;
+  return <li key={x.id} data-slot="in-team-item">
+    <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x))}>
+      {x.works ? <Working label="Works" since={x.since} /> : <Icon name={TEAM[x.state || 'idle'] || 'circle'} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}<span data-slot="in-team-title" className={cx('in-team-title min-w-0 flex-1 truncate', x.lead && 'font-semibold text-in-ink')} title={typeof x.title === 'string' ? x.title : undefined}>{x.title}</span>
+      {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(x.works && momentOf(x.since) !== null) && x.end && <span data-slot="in-row-meta" className={cx(ROW_META, 'ml-0 shrink-0')}>{x.end}</span>}
     </a>
-    {(under || x.past) && <div className="in-team-under">
-      {under && <ul aria-label={`Works for ${x.title}`}>{x.items!.map(one)}</ul>}
-      {x.past && <details open={x.past.items.some((y) => y.current) || undefined}><summary className="in-team-line"><Icon name="chevron-right" size={12} className="in-chevron" />{x.past.label}</summary><ul aria-label={x.past.label}>{x.past.items.map(one)}</ul></details>}
+    {(under || x.past) && <div data-slot="in-team-under" className={UNDER}>
+      {under && <ul aria-label={`Works for ${x.title}`} data-slot="in-team-list">{x.items!.map((y) => one(y, true))}</ul>}
+      {x.past && <details open={x.past.items.some((y) => y.current) || undefined} data-slot="in-team-past" className={TURNS}><summary data-slot="in-team-line" className={cx(LINE, SIDES_UNDER, OTHER)}><Icon name="chevron-right" size={12} className={cx(NAV.icon, 'transition-[transform] duration-in-fast ease-[ease]')} />{x.past.label}</summary><ul aria-label={x.past.label} data-slot="in-team-list">{x.past.items.map((y) => one(y, true))}</ul></details>}
     </div>}
   </li>;
 }
 
 /** Who works here, and who works for whom. */
-export function Team({ groups, label }: TeamProps) {
-  return <nav className="in-team" aria-label={label || 'Agents'}>{groups.filter((g) => g.items.length).map((g, i) => <Fragment key={i}>{g.title && <h3>{g.title}</h3>}<ul aria-label={g.title}>{g.items.map(one)}</ul></Fragment>)}</nav>;
+export function Team({ groups, label, className }: TeamProps) {
+  return <nav aria-label={label || 'Agents'} data-slot="in-team" className={cx('in-team pt-in-1 pb-in-2', className)}>{groups.filter((g) => g.items.length).map((g, i) => <Fragment key={i}>{g.title && <h3 data-slot="in-team-name" className={cx(SIDES, 'pt-in-3 pb-in-1 text-in-small font-semibold')}>{g.title}</h3>}<ul aria-label={g.title} data-slot="in-team-list">{g.items.map((x) => one(x, false))}</ul></Fragment>)}</nav>;
 }

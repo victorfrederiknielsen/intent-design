@@ -1,6 +1,8 @@
-.in-inset:has(+ .in-linenote) { padding-bottom: var(--space-3); border-bottom: 0; }
-.in-inset { padding: var(--space-6); border-bottom: 1px solid var(--line); }
-.in-inset > .in-composer { max-width: calc(var(--unit) * 160); }
-.in-inset > .in-source:not(.is-small) { margin-bottom: var(--space-4); }
-@media (max-width: 767px) { .in-inset { padding-left: var(--space-4); padding-right: var(--space-4); } }
-@media (max-width: 767px) { .in-inset { padding-top: var(--space-4); padding-bottom: var(--space-4); } }
+/* What it says by what is in it or after it. Here and not in classes, so that a class of an app wins from it. */
+@layer components {
+  .in-inset { padding-bottom: var(--space-6); border-bottom: 1px solid var(--line); }
+  @media (max-width: 767px) { .in-inset { padding-bottom: var(--space-4); } }
+  /* A note under it says something about it, so nothing is drawn between them. */
+  .in-inset:has(+ .in-linenote) { padding-bottom: var(--space-3); border-bottom: 0; }
+  .in-inset > .in-source:not(.is-small) { margin-bottom: var(--space-4); }
+}

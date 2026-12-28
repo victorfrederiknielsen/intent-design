@@ -70,6 +70,9 @@ const DATE = 'in-day-date absolute top-[calc(var(--tall)+var(--space-1))] flex o
 // own measure px-[var(--side)]: as in the chart.
 const FIGURES = 'in-days-figures flex min-w-0 flex-col gap-in-3 border-l border-in-line px-[var(--side)] py-in-4 text-in-ink @max-in-middle:-order-1 @max-in-middle:gap-in-2 @max-in-middle:border-b @max-in-middle:border-l-0 @max-in-middle:py-in-3';
 const TITLE = 'in-days-title grid text-in-small before:invisible before:min-w-0 before:font-semibold before:wrap-anywhere before:content-[attr(data-longest)] before:[grid-area:1/1]';
+// With less room the names stand above their values, side by side, and in a narrow place two beside each other.
+// own measure @max-in-middle:grid-cols-[repeat(auto-fit,minmax(calc(var(--unit)*24),1fr))]: as wide as the names of Facts, so as many as fit stand beside each other.
+const FACTS = '@max-in-middle:grid @max-in-middle:grid-cols-[repeat(auto-fit,minmax(calc(var(--unit)*24),1fr))] @max-in-middle:gap-x-in-3 @max-in-middle:[&>*]:block @max-in-narrow:grid-cols-2 @max-in-narrow:gap-y-in-1 @max-in-narrow:[&>*]:flex @max-in-narrow:[&>*]:flex-wrap @max-in-narrow:[&>*]:gap-y-0';
 const NOTE = 'in-days-note text-in-tiny text-in-ink-soft';
 // The same as a table. It starts where the bars would, and on a phone its columns stand closer.
 // own measure [&_tr>:first-child]:pl-[var(--side)]: the sides of the bands around it, which are others in an aside.
@@ -160,6 +163,6 @@ export function Days({ label, kinds, days: given, format = plain, table, classNa
     </div>
     {/* The longest words hold the room, so nothing moves when you go to another day. */}
     <div data-slot="in-days-figures" className={FIGURES}><p data-slot="in-days-title" className={TITLE} data-longest={longest}><span data-slot="in-days-said" className="in-days-said min-w-0 wrap-anywhere [grid-area:1/1]"><strong data-slot="in-days-when" className="in-days-when font-semibold">{shown.title}</strong>{shown.note && <> <span data-slot="in-days-note" className={cx(NOTE, 'ml-in-1')}>{shown.note}</span></>}</span></p>
-      <Facts label={shown.title} items={shown.figures.map(([n, v]) => [n, v ?? 'Not known'] as const)} /></div>
+      <Facts className={FACTS} label={shown.title} items={shown.figures.map(([n, v]) => [n, v ?? 'Not known'] as const)} /></div>
   </div></Room>;
 }

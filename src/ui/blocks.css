@@ -1,6 +1,0 @@
-/* One block for each pull request. Its fill says how far it is, and its name says it in words. */
-.in-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--unit) * .75); min-height: calc(var(--unit) * 4); }
-.in-blocks i { width: calc(var(--unit) * 4.5); height: calc(var(--unit) * 2); border: 1.5px solid var(--ink-soft); }
-.in-blocks .is-done { background: var(--ink-soft); }
-.in-blocks .is-doing { border-color: var(--active); background: linear-gradient(90deg, var(--active) 50%, transparent 50%); }
-.in-blocks .is-todo { border-color: transparent; background: var(--lit-over); } .is-asking .in-blocks .is-todo { background: color-mix(in oklab, var(--ink) 28%, var(--asks-ground)); }

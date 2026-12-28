@@ -4,6 +4,7 @@ import { editor, kids, type Editor, type Form, type Turn } from '../lib/editor';
 import type { IconName } from '../lib/icons';
 import { IconButton } from './button';
 import { Icon } from './icon';
+import { MD } from './markdown';
 import { MENU, Menu, type MenuProps } from './menu';
 
 /** One part of the words: a paragraph, a title, a list. */
@@ -52,7 +53,7 @@ const EMPTY = createElement('p', null, createElement('br'));
 /** React draws the words once and then leaves them to you. */
 const Sheet = memo(function Sheet({ at, blocks }: { at: Ref<HTMLDivElement>; blocks: readonly DocumentBlock[] }) {
   // registry: .in-doc-md :where(s)
-  return <div ref={at} className="in-md in-doc-md">{blocks.length ? blocks.map((b) => b.view) : EMPTY}</div>;
+  return <div ref={at} data-slot="in-doc-md" className={cx(MD, 'in-doc-md')}>{blocks.length ? blocks.map((b) => b.view) : EMPTY}</div>;
 }, () => true);
 
 /** Words that you read and write in the same place: what you type looks at once as it will be read, and nothing moves because you began. */

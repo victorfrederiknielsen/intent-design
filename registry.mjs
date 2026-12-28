@@ -2,6 +2,7 @@
 // Everything comes from src/. What a part needs is read from its imports, so nothing here can fall behind it.
 import fs from 'node:fs';
 import path from 'node:path';
+import postcss from 'postcss';
 import { parseSync } from 'vite';
 
 const [folder = 'r', home = 'https://victorfrederiknielsen.github.io/intent-design/r'] = process.argv.slice(2);
@@ -119,7 +120,9 @@ for (const [name, { source, css, classes, styles, looks, needs }] of parts) {
   const beside = guests(source, new Set([...theirs, ...shared])), mine = classes.filter((c) => !theirs.has(c) && !beside.has(c) && !slotted(c)).sort();
   // Two parts that put back the same class, and do not know of each other, would undo each other's CSS.
   for (const [other, o] of parts) if (other !== name && !below.includes(other) && !under(other).has(name)) for (const c of mine) if (o.classes.includes(c) && o.styles.has(c)) throw new Error(`${name} and ${other} both write .${c}: put its CSS in shared.css, or let one use the other`);
-  const look = css || mine.length ? own(reset(mine, nameless(source, css, new Set([...mine, ...written(source)].filter((c) => shared.has(c) || !theirs.has(c)))).sort()) + css) : '', layered = /@layer/.test(bare(css)) ? LAYERS + look : look;
+  // When the CSS of a part is in a layer, what puts its elements back goes there too, or it would win from that CSS.
+  const first = reset(mine, nameless(source, css, new Set([...mine, ...written(source)].filter((c) => shared.has(c) || !theirs.has(c)))).sort()), inLayer = first && css && postcss.parse(css).nodes.every((x) => x.type === 'comment' || x.type === 'atrule' && /^(layer|keyframes)$/.test(x.name));
+  const look = css || mine.length ? own((inLayer ? `@layer components {\n${first}}\n` : first) + css) : '', layered = /@layer/.test(bare(css)) ? LAYERS + look : look;
   const code = `'use client';\n\n${['theme', ...looks, ...(look ? [name] : [])].map((f) => `import './${f}.css';\n`).join('')}${own(source).replaceAll("'../lib/", "'./lib/")}`;
   items.push({
     name, type: 'registry:component', title: name[0].toUpperCase() + name.slice(1), description: `${name[0].toUpperCase() + name.slice(1)} of the Intent design system.`,

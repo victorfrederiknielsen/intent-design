@@ -58,7 +58,7 @@
   --failed-lit-over: color-mix(in oklab, var(--failed) 27%, var(--ground));
   /* type: from the text size and one ratio */
   --tiny: calc(var(--text) * .86); --small: calc(var(--text) * .93); --strong: calc(var(--text) * 1.07);
-  --prose-in: calc(var(--text) * 1.22); --prose: calc(var(--text) * 1.29);
+  --prose: calc(var(--text) * 1.29);
   --prose-2: calc(var(--prose) * var(--ratio)); --prose-1: calc(var(--prose-2) * var(--ratio));
   /* the height of a line: a label or a title, the app, and what you read */
   --line-height-tight: 1.3; --line-height-normal: 1.45; --line-height-wide: 1.65;
