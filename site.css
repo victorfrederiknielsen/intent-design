@@ -98,7 +98,9 @@ body { overflow-x: clip; }
 .s-themes { display: flex; flex-wrap: wrap; } .s-themes > * { flex: 1 1 min(100%, 320px); }
 .s-theme { display: block; padding-block: calc(var(--unit) * 7) 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .s-theme-name { display: flex; justify-content: space-between; padding: 0 calc(var(--unit) * 6) calc(var(--unit) * 5); font-size: 26px; letter-spacing: -.02em; font-weight: 600; } .s-theme-name small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink-soft); align-self: center; }
-.s-theme .in-row { grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid var(--line); border-bottom: 0; } .s-theme .in-row-reason, .s-theme .in-row-age { display: none; }
+/* As a Row looks. A Row is a link, and cannot stand in this button. */
+.s-theme-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-6); border-top: 1px solid var(--line); font-size: var(--small); } .s-theme-row:hover { --resting: var(--ground); background: var(--hover); } .s-theme-row strong { font-weight: 500; }
+@media (max-width: 767px) { .s-theme-row { padding-left: var(--space-4); padding-right: var(--space-4); } }
 .s-theme:focus-visible { outline-offset: -4px; }
 /* A typeface to try, drawn in itself. */
 .s-face { display: flex; flex-direction: column; gap: calc(var(--unit) * 4); padding: calc(var(--unit) * 7) calc(var(--unit) * 6); }
