@@ -113,9 +113,15 @@ const neat = (s) => s.split(/\s+/).filter(Boolean).join(' ');
 const dropped = (s) => { const left = cx(s).split(' '); return neat(s).split(' ').filter((c) => { const i = left.lastIndexOf(c); if (i < 0) return true; left.splice(i, 1); return false; }); };
 
 /* ---- The classes in the parts */
+/** What the parts say to each other: the strings of classes that they share, and which names registry.mjs puts back by a data-slot, as `slotted` there says. */
+function between(sources, css = '') {
+  const strings = new Map(), slots = new Set(sources.flatMap((s) => [...s.matchAll(/\sdata-slot="(in-[\w-]+)"/g)].map((m) => m[1]))), looks = new Set([...css.matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
+  for (const s of sources) for (const x of parseSync('a.tsx', s).program.body) if (x.type === 'ExportNamedDeclaration') for (const d of x.declaration?.declarations || []) strings.set(d.id.name, d.init);
+  return { strings, slotted: (c) => slots.has(c) || !looks.has(c) && [...slots].some((x) => c.startsWith(`${x}-`)) };
+}
 /** What is wrong with the classes in the code of a part, and how many there are. */
-function lookAt(f, source, have) {
-  const bad = new Set(), { program } = parseSync(f, source), drawn = [], file = new Map(), calls = []; let classes = 0;
+function lookAt(f, source, have, { strings, slotted } = between([source])) {
+  const bad = new Set(), { program } = parseSync(f, source), drawn = [], bare = [], file = new Map(), calls = []; let classes = 0;
   // The reason for a measure of its own: `own measure <class>: why`, in a comment on the same line or right above it.
   const lines = source.split('\n'), reasons = lines.flatMap((l, i) => [...l.matchAll(/(?:\/\/|\/\*)\s*own measure (\S+): (?=\S+ \S+ \S+)/g)].map((m) => ({ c: m[1], i, used: false })));
   const reasoned = (c, at) => { const line = source.slice(0, at).split('\n').length - 1; let top = line; while (top && /^\s*\{?(\/\/|\/\*)/.test(lines[top - 1])) top--; const l = reasons.filter((r) => r.c === c && r.i >= top && r.i <= line); for (const r of l) r.used = true; return l.length > 0; };
@@ -138,8 +144,14 @@ function lookAt(f, source, have) {
     if (x.type !== 'JSXElement') return;
     const { name, attributes } = x.openingElement, own = (l) => l.some((y) => y.name?.name === 'data-slot'); drawn.length = 0;
     for (const y of attributes) walk(y, y.name?.name === 'className');
-    if (/^[a-z]/.test(name.name || '') && drawn.length && !own(attributes)) bad.add(`${f}: <${name.name}> with ${drawn.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
+    if (!/^[a-z]/.test(name.name || '') || own(attributes)) return;
+    if (!drawn.length) bare.push([name.name, attributes.find((y) => y.name?.name === 'className')?.value]); else bad.add(`${f}: <${name.name}> with ${drawn.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
   })(program, false);
+  // The same for a class that comes from a variable, and for a name of ours that only a data-slot puts back. One with CSS of its own is put back by its name.
+  for (const [tag, value] of bare) {
+    const all = joined(value, new Map([...strings, ...file]), source).flatMap(([s]) => neat(s).split(' ')), ours = all.filter((c) => c.startsWith('in-'));
+    if (all.some((c) => have.has(c)) || ours.length && ours.every(slotted)) bad.add(`${f}: <${tag}> with ${all.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
+  }
   for (const call of calls) {
     const all = joined(call, file, source);
     // Two by two: a class goes because of one other.
@@ -149,8 +161,9 @@ function lookAt(f, source, have) {
   return { bad: [...bad], classes };
 }
 const have = known(await compile(read('src/css/tailwind.css'))), files = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.tsx'));
-let classes = 0;
-for (const f of files) { const l = lookAt(f, read(`src/ui/${f}`), have); classes += l.classes; bad.push(...l.bad); }
+const styles = ['css/shared.css', ...fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).map((f) => `ui/${f}`)].map((f) => plain(read(`src/${f}`)).replace(/:has\((?:[^()]|\([^()]*\))*\)/g, '')).join('\n');
+const all = between(files.map((f) => read(`src/ui/${f}`)), styles); let classes = 0;
+for (const f of files) { const l = lookAt(f, read(`src/ui/${f}`), have, all); classes += l.classes; bad.push(...l.bad); }
 if (classes < 40) bad.push(`only ${classes} classes found`);
 
 /* ---- What it has to find, and what it has to leave alone, each in a part of one line */
@@ -171,6 +184,11 @@ for (const c of FINE) is(`${c} is fine`, found(span(c)), []);
 for (const c of OLDER) is(`${c} is no name any more`, found(span(c)).map((x) => x.startsWith(`Tailwind makes nothing of ${c}.`)), [true]);
 for (const [what, code, drops] of JOINED) is(`cx, ${what}`, found(code).map((x) => x.split(',')[0]), drops ? [`cx drops ${drops}`] : []);
 for (const c of ['group', 'peer', 'group-part-hover:underline']) is(`${c} has no name`, found(span(`flex ${c}`)).some((x) => x.startsWith(`${c} needs a name`)), true);
+const META = between(['export const META = "in-a-meta p-in-2"; const A = () => <b data-slot="in-a" />;'], '.in-a-old { color: red }');
+for (const [what, tag, lost] of [
+  ['a shared string', '<span className={META} />', true], ['a shared string in cx', '<span className={cx(a && META)} />', true], ['only a name of ours', '<span className="in-a-lost" />', true],
+  ['a shared string and a data-slot', '<span data-slot="in-a-meta" className={META} />', false], ['a name with CSS of its own', '<span className="in-a-old" />', false], ['a name of a part that has no data-slot yet', '<span className="in-b" />', false], ['a part', '<Part className={META} />', false], ['the class of an app', '<span className={className} />', false],
+]) is(`A data-slot, ${what}`, lookAt('a.tsx', `const A = ({ a, className }) => ${tag};`, sample, META).bad.map((x) => / needs a data-slot/.test(x)), lost ? [true] : []);
 is('A reason that is too short, or for another class, is none', [found(why('p-3').replace('as wide as its longest word', 'fits')).length, found(why('p-3').replace('measure p-3', 'measure p-4')).length], [1, 2]);
 
 /* ---- What stands in no layer wins from every class. So it may only be a value of the theme, or name a part */

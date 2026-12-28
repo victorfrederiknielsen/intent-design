@@ -6222,6 +6222,7 @@
 		}
 		const unknown = /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("span", {
 			"aria-hidden": true,
+			"data-slot": "in-days-lost",
 			className: "in-days-lost",
 			children: "?"
 		}), /* @__PURE__ */ jsx("span", {
@@ -7514,6 +7515,7 @@
 								children: title
 							}),
 							r.meta && /* @__PURE__ */ jsx("span", {
+								"data-slot": "in-row-meta",
 								className: "in-row-meta ml-in-2 text-in-tiny font-normal text-in-ink-soft",
 								children: r.meta
 							}),

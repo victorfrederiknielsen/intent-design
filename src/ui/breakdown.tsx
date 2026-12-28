@@ -104,7 +104,7 @@ export function Breakdown({ label, columns: given, rows, defaultOpen, className 
         {/* A title that is a link keeps its own press, so the icon alone opens the row. */}
         {opens && goes && <button {...press} data-slot="in-breakdown-turn" className={TURN} aria-labelledby={name}>{icon}</button>}
         {opens && !goes ? <button {...press} data-slot="in-breakdown-title" className={cx(strong, PRESS)}>{icon}{r.title}</button> : <span data-slot="in-breakdown-title" className={strong}>{title}</span>}
-        {r.meta && <span className={ROW_META}>{r.meta}</span>}{level > 0 && <span data-slot="in-heard" className="in-heard sr-only">{`level ${level + 1}`}</span>}
+        {r.meta && <span data-slot="in-row-meta" className={ROW_META}>{r.meta}</span>}{level > 0 && <span data-slot="in-heard" className="in-heard sr-only">{`level ${level + 1}`}</span>}
       </div></th>
       {columns.slice(1).map((_, i) => <td key={i} data-slot="in-breakdown-cell" className={cx(look(i + 1), 'pt-in-2 align-top', columns[i + 1]!.strong ? 'font-semibold' : 'font-normal')}>{cell(r.cells?.[i])}</td>)}
     </tr>);

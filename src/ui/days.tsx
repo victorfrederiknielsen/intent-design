@@ -103,7 +103,7 @@ export function Days({ label, kinds, days: given, format = plain, table, classNa
   const now = days.find((d) => d.day === chosen) || last, shown = days.find((d) => d.day === over) || now;
   function choose(day: string) { setOver(null); setChosen(day); }
 
-  const unknown = <><span aria-hidden className="in-days-lost">?</span><span data-slot="in-heard" className="in-heard sr-only">not known</span></>;
+  const unknown = <><span aria-hidden data-slot="in-days-lost" className="in-days-lost">?</span><span data-slot="in-heard" className="in-heard sr-only">not known</span></>;
   if (table) return <Room><div role="group" aria-label={label} data-slot="in-days" className={cx(LOOK, 'is-table text-in-ink', className)}>
     <Table className={TABLE} columns={['Day', ...now.figures.map(([n]) => n)]} rows={[...days].reverse().map((d): ReactNode[] => [<><span data-slot="in-days-when" className="in-days-when whitespace-nowrap">{[d.weekday.slice(0, 3), d.date, d.month.slice(0, 3)].filter(Boolean).join(' ')}</span>{d.note && <> <span data-slot="in-days-note" className={cx(NOTE, 'ml-in-1 @max-in-narrow:ml-0 @max-in-narrow:block')}>{d.note}</span></>}</>, ...d.figures.map(([, v]) => v ?? unknown)])} />
   </div></Room>;
