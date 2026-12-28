@@ -590,8 +590,8 @@
   .max-w-\[calc\(100\%-2\*var\(--space-4\)\)\] {
     max-width: calc(100% - 2 * var(--space-4));
   }
-  .max-w-\[calc\(var\(--prose\)\*42\)\] {
-    max-width: calc(var(--prose) * 42);
+  .max-w-\[calc\(var\(--prose\)\*35\)\] {
+    max-width: calc(var(--prose) * 35);
   }
   .max-w-\[calc\(var\(--unit\)\*140\)\] {
     max-width: calc(var(--unit) * 140);

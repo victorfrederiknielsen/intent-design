@@ -10526,7 +10526,7 @@
 		")": [[/\[([^\[\]]+)\]\((https?:\/\/[^\s()]+)\)$/, "a"]]
 	};
 	// src/ui/document.tsx
-	var WORDS = "in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*42)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4";
+	var WORDS = "in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*35)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4";
 	var HANDLE = "h-in-6 w-[calc(var(--unit)*5)] cursor-grab touch-none text-in-ink-faint part-hover:text-in-ink";
 	var BAR = "in-doc-bar fixed z-11 flex w-max cursor-default items-center gap-in-0.5 rounded-in-md border border-in-raised-edge bg-in-raised p-in-1 shadow-in-md";
 	var MARKED = "part-aria-pressed:bg-in-fill part-aria-pressed:text-in-active-ink";

@@ -37,8 +37,8 @@ export type DocumentProps = {
 };
 
 // The words stand in the middle, with room under the last line to go on. The column is as wide as Markdown has it.
-// own measure max-w-[calc(var(--prose)*42)]: how long a line may be to read well.
-const WORDS = 'in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*42)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4';
+// own measure max-w-[calc(var(--prose)*35)]: how long a line may be to write and read well, with room for the handles beside it.
+const WORDS = 'in-doc-words relative mx-auto box-content max-w-[calc(var(--prose)*35)] px-in-6 pt-in-6 pb-in-12 max-md:px-in-4';
 // own measure w-[calc(var(--unit)*5)]: a little less than the margin it stands in, so that its ground does not touch the words.
 const HANDLE = 'h-in-6 w-[calc(var(--unit)*5)] cursor-grab touch-none text-in-ink-faint part-hover:text-in-ink';
 const BAR = 'in-doc-bar fixed z-11 flex w-max cursor-default items-center gap-in-0.5 rounded-in-md border border-in-raised-edge bg-in-raised p-in-1 shadow-in-md';
