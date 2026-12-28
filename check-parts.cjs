@@ -49,10 +49,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     },
     async () => {
       // The look of a part on an element of an app is what the part has itself.
-      const p = await open(`h('div', null, h(Intent.TextButton, null, 'a'), h('a', { className: Intent.TEXT_BUTTON }, 'a'), h(Intent.Row, { title: 'a' }), h(Intent.Row, { title: 'a', current: true }), h(Intent.Segmented, { label: 'a', options: ['a', 'b'] }), h('p', null, h(Intent.Hint, { inline: true }, 'a')), h(Intent.Hint, null, 'a'))`);
+      const p = await open(`h('div', null, h(Intent.TextButton, null, 'a'), h('a', { className: Intent.TEXT_BUTTON }, 'a'), h(Intent.Row, { title: 'a' }), h(Intent.Row, { title: 'a', current: true }), h(Intent.Segmented, { label: 'a', options: ['a', 'b'] }), h(Intent.Tabs, { label: 'a', tabs: [{ value: 'a', label: 'a' }, { value: 'b', label: 'b' }] }), h('p', null, h(Intent.Hint, { inline: true }, 'a')), h(Intent.Hint, null, 'a'))`);
       is('The classes that a part hands out are its own', await p.evaluate(() => {
-        const has = (s, look) => { const c = document.querySelector(s).classList; return look.split(' ').filter((x) => !c.contains(x)); }, { rowLook, SEGMENTED: S, TEXT_BUTTON } = Intent;
-        return [has('.in-textbtn', TEXT_BUTTON), has('.in-row', rowLook()), has('.in-row[aria-current]', rowLook({ current: true })), has('.in-seg', S.box), has('.in-seg [aria-pressed=true]', `${S.item} ${S.on}`), has('.in-seg [aria-pressed=false]', `${S.item} ${S.off}`)].flat();
+        const has = (s, look) => { const c = document.querySelector(s).classList; return look.split(' ').filter((x) => !c.contains(x)); }, { rowLook, SEGMENTED: S, TABS: T, TEXT_BUTTON } = Intent;
+        return [has('.in-textbtn', TEXT_BUTTON), has('.in-row', rowLook()), has('.in-row[aria-current]', rowLook({ current: true })), has('.in-seg', S.box), has('.in-seg [aria-pressed=true]', `${S.item} ${S.on}`), has('.in-seg [aria-pressed=false]', `${S.item} ${S.off}`), has('[role=tablist]', T.box), has('[role=tab][aria-selected=true]', `${T.item} ${T.on}`), has('[role=tab][aria-selected=false]', `${T.item} ${T.off}`)].flat();
       }), []);
       is('A hint is a paragraph, or stands within one', await p.$$eval('.in-hint', (l) => l.map((e) => `${e.parentElement.tagName} ${e.tagName}`)), ['P SPAN', 'DIV P']);
     },
@@ -1397,6 +1397,34 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       }
       const p = await open(foot(3, 'folded: true,'), 390); await p.click('.in-limits-button'); const b = await p.locator('[role=dialog]').boundingBox(); is('The details stand beside the sidebar, inside the window', [b.x >= 56, b.x + b.width <= 390, b.y + b.height <= 800], [true, true, true]);
       const none = await open(`h(Intent.Shell, { brand: 'X', groups: [], foot: h(Intent.Limits, { limits: [] }) }, 'page')`); is('Without limits there is nothing, also no line', await none.isVisible('.in-shell-foot'), false);
+    },
+    async () => {
+      // One group at a time. The second group has a field, so there is something to keep.
+      const tab = (v, more = '') => `{ value: '${v}', label: '${v} of it', panel: h(Intent.Input, { 'aria-label': 'In ${v}' }) ${more} }`, five = `[${[tab('One'), tab('Two', `, count: { value: 1, label: '1 different' }`), tab('Three', `, count: { value: 0, label: '0 different' }`), tab('Four'), tab('Five')].join()}]`;
+      const draw = (more = '') => `h('div', null, h('button', null, 'before'), h(Intent.Tabs, { label: 'Settings', tabs: ${five}, onChange: (v) => (window.SAID ||= []).push(v) ${more} }))`;
+      const p = await open(draw()), chosen = () => p.$$eval('[role=tab]', (l) => l.flatMap((e, i) => e.getAttribute('aria-selected') === 'true' ? [i] : [])), after = async (k) => { await p.keyboard.press(k); return [...await chosen(), await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].indexOf(document.activeElement))]; };
+      is('Tabs: each tab and its panel name each other, and only the panel of the chosen one is there', await p.$$eval('[role=tab]', (l) => l.map((e) => { const x = document.getElementById(e.getAttribute('aria-controls')); return [x.getAttribute('role'), x.getAttribute('aria-labelledby') === e.id, x.checkVisibility(), e.tabIndex]; })), [0, 1, 2, 3, 4].map((i) => ['tabpanel', true, i === 0, i ? -1 : 0]));
+      is('Tabs: the number has words, and 0 has no tag', [await p.getByRole('tablist', { name: 'Settings', exact: true }).count(), await p.getByRole('tab', { name: 'Two of it 1 different', exact: true }).count(), await p.getByRole('tab', { name: 'Three of it', exact: true }).count(), await p.$$eval('[role=tab] .in-badge', (l) => l.map((e) => e.firstChild.textContent))], [1, 1, 1, ['1']]);
+      const wide = () => p.$$eval('[role=tab]', (l) => l.map((e) => e.getBoundingClientRect().x)), was = await wide();
+      await p.focus('button'); await p.keyboard.press('Tab'); is('Tabs: the arrows go round, Home and End go to the ends', [await after('ArrowRight'), await after('ArrowLeft'), await after('ArrowLeft'), await after('ArrowRight'), await after('End'), await after('Home')], [[1, 1], [0, 0], [4, 4], [0, 0], [4, 4], [0, 0]]);
+      is('Tabs: it says each choice once', await p.evaluate(() => window.SAID), ['Two', 'One', 'Five', 'One', 'Five', 'One']); is('Tabs: a key with another one held is not for the row', await after('Shift+ArrowRight'), [0, 0]);
+      await p.keyboard.press('ArrowRight'); is('Tabs: the others keep their place', await wide(), was); await p.keyboard.press('Tab'); is('Tabs: it is one stop, and then comes the panel', await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'In Two');
+      await p.keyboard.type('kept'); await p.click('[role=tab] >> nth=3'); const away = await p.getByLabel('In Two').isVisible(); await p.click('[role=tab] >> nth=1'); is('Tabs: a panel keeps what you did in it', [away, await p.getByLabel('In Two').inputValue()], [false, 'kept']);
+      for (const colorScheme of ['light', 'dark']) {
+        const on = p.locator('[aria-selected=true]'); await p.evaluate((c) => { document.documentElement.style.colorScheme = c; }, colorScheme); await p.focus('button'); await p.keyboard.press('Tab');
+        is(`Tabs: the ring is inside, in the edge tone, ${colorScheme}`, [await p.look(on, 'outlineStyle'), parseFloat(await p.look(on, 'outlineOffset')) + parseFloat(await p.look(on, 'outlineWidth')), await p.look(on, 'outlineColor')], ['solid', 0, await p.token('edge')]);
+        is(`Tabs: the chosen one is filled and heavier, ${colorScheme}`, [await p.look(on), await p.look(on, 'fontWeight'), await p.look(p.locator('[role=tab]').last(), 'fontWeight')], [await p.token('fill'), '600', '400']);
+      }
+      await p.emulateMedia({ forcedColors: 'active' }); await p.focus('button'); await p.keyboard.press('Tab');
+      is('Tabs: in forced colours the chosen one has a line, and the ring is seen', await p.$$eval('[role=tab]', (l) => l.slice(0, 2).map((e) => { const c = getComputedStyle(e), g = getComputedStyle(document.body).backgroundColor; return [c.textDecorationLine, c.outlineStyle === 'solid' && c.outlineColor !== g]; })), [['none', false], ['underline', true]]); await p.context().close();
+      // On a phone the row is wider than its place. The chosen tab is in view, and nothing else moves.
+      const seen = (q) => q.evaluate(() => { const r = document.querySelector('[role=tablist]'), b = r.getBoundingClientRect(), t = r.querySelector('[aria-selected=true]').getBoundingClientRect(); return [t.left >= b.left - 1 && t.right <= b.right + 1, r.scrollWidth > r.clientWidth, document.documentElement.scrollWidth === innerWidth, scrollX, new Set([...r.children].map((e) => e.offsetHeight)).size]; }), GOOD = [true, true, true, 0, 1];
+      const n = await open(draw(`, defaultValue: 'Four'`), 300); is('Tabs: the chosen one is in view from the start', await seen(n), GOOD); await n.focus('[aria-selected=true]');
+      for (const k of ['ArrowRight', 'Home', 'End']) { await n.keyboard.press(k); is(`Tabs: and after ${k}`, await seen(n), GOOD); }
+      await n.click('[role=tab] >> nth=3'); await n.setViewportSize({ width: 1200, height: 800 }); await n.setViewportSize({ width: 300, height: 800 }); await n.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); is('Tabs: and after the window was wide and gets narrow', await seen(n), GOOD); await n.context().close();
+      // An app that holds the value decides. When its tab goes, the first one takes its place, so the keys still reach the row.
+      const c = await open(`h(() => { const [v, put] = React.useState('Two'); window.PUT = put; return ${draw(', value: v')}; })`); await c.click('[role=tab] >> nth=3'); is('Tabs: with a value the app decides', [await c.$$eval('[aria-selected=true]', (l) => l.map((e) => e.dataset.slot && e.firstChild.textContent)), await c.evaluate(() => window.SAID)], [['Two of it'], ['Four']]);
+      await c.evaluate(() => window.PUT('Gone')); await c.waitForFunction(() => document.querySelector('[role=tab]').tabIndex === 0); is('Tabs: one is always chosen', await c.$$eval('[role=tab]', (l) => l.map((e) => e.tabIndex)), [0, -1, -1, -1, -1]); await c.context().close();
     },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
