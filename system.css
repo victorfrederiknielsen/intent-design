@@ -455,6 +455,9 @@
     width: var(--control-xs);
     height: var(--control-xs);
   }
+  .h-\[1lh\] {
+    height: 1lh;
+  }
   .h-\[calc\(var\(--tall\)\+1lh\)\] {
     height: calc(var(--tall) + 1lh);
   }
@@ -916,6 +919,9 @@
   }
   .grid-cols-subgrid {
     grid-template-columns: subgrid;
+  }
+  .grid-rows-\[1lh\] {
+    grid-template-rows: 1lh;
   }
   .grid-rows-subgrid {
     grid-template-rows: subgrid;
@@ -1510,6 +1516,9 @@
   }
   .align-bottom {
     vertical-align: bottom;
+  }
+  .align-middle {
+    vertical-align: middle;
   }
   .align-top {
     vertical-align: top;

@@ -6042,11 +6042,39 @@
 		confirm: ["git-pull-request", "Finished"],
 		dropped: ["x", "Dropped"]
 	};
-	function mark([icon, label], since, className) {
+	var ANY = [
+		"works",
+		"rests",
+		"waits",
+		"done"
+	];
+	/** The states of a timer that say what the sign said. */
+	var SAYS$2 = {
+		[WORKS]: ANY,
+		"circle-half": ANY,
+		circle: ANY,
+		check: ["done"],
+		"circle-help": ["waits"]
+	};
+	/** The timer says it by itself, so its word would be said twice. */
+	var says = (icon, timer) => !!SAYS$2[icon]?.includes(timer.state);
+	/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
+	var FIRST_LINE = "relative h-[1lh] grid-rows-[1lh]";
+	/** With a timer, that one knows whether an agent is on it now. */
+	var stateWith = (state, timer) => timer && (state === "working" || state === "running") ? timer.state === "works" ? "working" : "running" : state;
+	/** What stands in front of a step or a pull request. A timer takes the place of the sign, and the word of the sign is still read out when the timer does not say it. quiet: the word stands elsewhere. */
+	function mark([icon, label], since, className, timer, quiet) {
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-path-mark",
-			className: cx("in-path-mark mt-in-0.5 grid h-in-4 w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint", className),
-			children: icon === "works" ? /* @__PURE__ */ jsx(Working, {
+			className: cx("in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start text-in-ink-faint", timer ? FIRST_LINE : "mt-in-0.5 h-in-4", className),
+			children: timer ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Timer, {
+				...timer,
+				className: cx(icon === "x" && "line-through", timer.className)
+			}), !quiet && !says(icon, timer) && /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-heard",
+				className: "in-heard sr-only",
+				children: `, ${label}: `
+			})] }) : icon === "works" ? /* @__PURE__ */ jsx(Working, {
 				label,
 				since
 			}) : /* @__PURE__ */ jsx(Icon, {
@@ -6060,7 +6088,7 @@
 	var OPEN$1 = "w-[calc(var(--unit)*140)] mt-[12vh] overflow-hidden";
 	var IN_PLACE = "w-full max-w-[calc(var(--unit)*140)]";
 	var SEARCH = "in-palette-search relative -mx-in-1 -mt-in-1 mb-in-1 flex h-[var(--bar-height)] items-center gap-in-2 border-b border-in-line px-in-3 text-in-ink-soft";
-	var FRONT = "w-[var(--mark)] shrink-0";
+	var FRONT$1 = "w-[var(--mark)] shrink-0";
 	function PaletteBox({ groups: given, label, placeholder, onSelect, onClose, onQuery, filter, busy, since, note, over }) {
 		const [words, setWords] = (0, react.useState)(""), [want, setOn] = (0, react.useState)(0), id = (0, react.useId)(), list = (0, react.useRef)(null), moved = (0, react.useRef)(false), q = words.trim().toLowerCase();
 		const timed = !!busy && momentOf(since) !== null, late = useLate(timed);
@@ -6097,7 +6125,7 @@
 				className: SEARCH,
 				children: [late ? /* @__PURE__ */ jsx(Working, { since }) : /* @__PURE__ */ jsx(Icon, {
 					name: "search",
-					className: FRONT
+					className: FRONT$1
 				}), /* @__PURE__ */ jsx("input", {
 					role: "combobox",
 					"aria-label": label || "Search",
@@ -6150,9 +6178,9 @@
 							"data-slot": "in-menu-item",
 							className: cx(MENU$1.item, i === on && MENU$1.on),
 							children: [
-								it.state ? mark(STEP$1[it.state] || STEP$1.ready) : /* @__PURE__ */ jsx("span", {
+								it.state || it.timer ? mark(it.state && STEP$1[it.state] || STEP$1.ready, void 0, it.timer ? "self-center" : void 0, it.timer) : /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-menu-mark",
-									className: cx(MENU$1.mark, FRONT),
+									className: cx(MENU$1.mark, FRONT$1),
 									children: it.icon && /* @__PURE__ */ jsx(Icon, { name: it.icon })
 								}),
 								/* @__PURE__ */ jsxs("span", {
@@ -7347,8 +7375,9 @@
 		})] });
 	}
 	// src/ui/event-log.tsx
-	var ROW$1 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] items-center gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
+	var ROW$1 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
 	var DIVIDER = "in-log-divider flex items-center gap-in-3 px-in-6 py-in-2 text-in-tiny text-in-ink-soft before:h-px before:flex-1 before:bg-in-line before:content-[\"\"] after:h-px after:flex-1 after:bg-in-line after:content-[\"\"] max-md:px-in-4";
+	var FRONT = "w-[var(--mark)]";
 	/** The ink of the time, of the icon and of what stands at the end. */
 	var TONES = {
 		none: {
@@ -7373,6 +7402,7 @@
 		}
 	};
 	function EventLog({ events, label, className }) {
+		const timed = events.some((e) => !e.divider && e.timer);
 		return /* @__PURE__ */ jsx("ol", {
 			"aria-label": label || "Events",
 			"data-slot": "in-log",
@@ -7384,34 +7414,47 @@
 					"data-slot": "in-log-day",
 					children: e.divider
 				})
-			}, i) : row(e, i))
+			}, i) : row(e, i, timed))
 		});
 	}
-	function row(e, i) {
-		const ink = TONES[e.tone || "none"];
+	function row(e, i, timed) {
+		const { timer } = e, works = timer ? timer.state === "works" : e.tone === "running", ink = TONES[works ? "running" : e.tone === "running" ? "none" : e.tone || "none"];
+		const icon = /* @__PURE__ */ jsx(Icon, {
+			name: e.icon || "circle",
+			size: 14,
+			className: ink.icon
+		});
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$1, e.tone === "running" && "bg-in-active-wash"),
+			className: cx(ROW$1, timed ? "items-baseline" : "items-center", works && "bg-in-active-wash"),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
 					className: cx("font-in-mono text-in-tiny", ink.time),
 					children: e.at
 				}),
-				/* @__PURE__ */ jsx(Icon, {
-					name: e.icon || "circle",
-					size: 14,
-					className: ink.icon
-				}),
+				timed ? /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-log-mark",
+					className: cx(FIRST_LINE, FRONT, "grid place-items-center self-start"),
+					children: timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : icon
+				}) : icon,
 				/* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-log-text",
 					className: "in-log-text",
-					children: [e.text, e.code && /* @__PURE__ */ jsx("code", {
-						"data-slot": "in-log-code",
-						className: "ml-in-1 bg-in-hover px-in-1 py-px font-in-mono text-in-tiny text-in-ink",
-						children: e.code
-					})]
+					children: [
+						timer && e.tone === "fail" && e.icon && /* @__PURE__ */ jsx(Icon, {
+							name: e.icon,
+							size: 14,
+							className: cx("mr-in-1 inline align-middle", ink.icon)
+						}),
+						e.text,
+						e.code && /* @__PURE__ */ jsx("code", {
+							"data-slot": "in-log-code",
+							className: "ml-in-1 bg-in-hover px-in-1 py-px font-in-mono text-in-tiny text-in-ink",
+							children: e.code
+						})
+					]
 				}),
 				/* @__PURE__ */ jsx("span", {
 					"data-slot": "in-log-end",
@@ -7628,7 +7671,12 @@
 						children: s.note
 					})]
 				}, i);
-				const { id, title, state, since, number, current, href, onClick, says, text, waits, question, actions, detail, proof } = s, k = STEP$1[state || "ready"] || STEP$1.ready, you = state === "you";
+				const { id, title, state: given, timer, since, number, current, href, onClick, says: says$1, text, waits, question, actions, detail, proof } = s, state = stateWith(given, timer), k = STEP$1[state || "ready"] || STEP$1.ready, you = state === "you";
+				const asked = you && !question && !says$1, ends = asked || !(proof || number || state === "done" || waits || question || says$1), word = timer && says(k[0], timer) ? /* @__PURE__ */ jsx("span", {
+					"aria-hidden": true,
+					"data-slot": "in-path-word",
+					children: k[1]
+				}) : k[1];
 				return /* @__PURE__ */ jsxs("li", {
 					"aria-current": current ? "true" : void 0,
 					"data-slot": "in-path-step",
@@ -7639,12 +7687,12 @@
 						asks: you
 					}),
 					children: [
-						number ? /* @__PURE__ */ jsx("span", {
+						number && !timer ? /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
 							"data-slot": "in-path-number",
 							className: "in-path-number text-in-small text-in-ink-soft tabular-nums",
 							children: number
-						}) : mark(k, since, PATH.mark(state, you)),
+						}) : mark(k, since, PATH.mark(state, you), timer, ends),
 						/* @__PURE__ */ jsxs("span", {
 							"data-slot": "in-path-main",
 							className: PATH.main,
@@ -7659,10 +7707,10 @@
 									className: PATH.title(state),
 									children: title
 								}),
-								says && /* @__PURE__ */ jsx("span", {
+								says$1 && /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-path-question",
 									className: QUESTION,
-									children: says
+									children: says$1
 								}),
 								text && /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-path-waits",
@@ -7694,7 +7742,7 @@
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-path-proof",
 							className: cx(PROOF, you ? "text-in-asks-ink" : state === "working" ? "text-in-active-ink" : "text-in-ink-soft"),
-							children: you && !question && !says ? [k[1], proof].filter(Boolean).map((x, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [n > 0 && ", ", x] }, n)) : proof || (number || state === "done" || waits || question || says ? null : k[1])
+							children: asked ? [word, proof].filter(Boolean).map((x, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [n > 0 && ", ", x] }, n)) : proof || (ends ? word : null)
 						})
 					]
 				}, id || i);
@@ -7708,7 +7756,7 @@
 	};
 	/** The stages that a piece of work goes through, on one line. */
 	function Stages({ stages, label, className }) {
-		const live = stages.some((s) => s.state);
+		const live = stages.some((s) => s.state || s.timer);
 		return /* @__PURE__ */ jsx("ol", {
 			"aria-label": label || "Stages",
 			"data-slot": "in-stages",
@@ -7719,7 +7767,7 @@
 					"aria-current": s.state === "now" ? "step" : void 0,
 					"data-slot": "in-stage",
 					"data-state": s.state || void 0,
-					className: cx("in-stage flex items-center gap-in-1", s.state === "now" && "font-semibold text-in-ink"),
+					className: cx("in-stage flex items-center gap-in-1", s.timer && "relative", s.state === "now" && "font-semibold text-in-ink"),
 					children: [
 						i > 0 && /* @__PURE__ */ jsx("span", {
 							"aria-hidden": true,
@@ -7727,7 +7775,11 @@
 							className: "in-stage-way mr-in-1 font-normal",
 							children: s.aside ? "⇄" : "→"
 						}),
-						live && /* @__PURE__ */ jsx(Icon, {
+						s.timer ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Timer, { ...s.timer }), !says(icon, s.timer) && /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-heard",
+							className: "in-heard sr-only",
+							children: `, ${word}: `
+						})] }) : live && /* @__PURE__ */ jsx(Icon, {
 							name: icon,
 							size: 12,
 							label: word,
@@ -7790,7 +7842,13 @@
 		you: "text-in-asks-ink",
 		fail: "text-in-failed-ink"
 	};
-	var MARK$1 = "in-process-mark relative grid h-in-4 shrink-0 place-items-center";
+	var NOW = {
+		works: WORD$2.running,
+		rests: "text-in-ink",
+		waits: WORD$2.you,
+		done: WORD$2.done
+	};
+	var MARK$1 = "in-process-mark relative grid shrink-0 place-items-center";
 	var WIDE$1 = "w-[var(--mark)]";
 	var TO_COME = "before:size-in-3 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[\"\"]";
 	var NAME$2 = "in-process-name min-w-0 wrap-anywhere";
@@ -7809,15 +7867,16 @@
 	function Process({ steps, label, line: flat, timed: room, within, again, className }) {
 		const given = steps || [], all = given.map((s) => !s.state ? "next" : Object.hasOwn(MOMENT$1, s.state) ? s.state : "other");
 		if (!given.length) return null;
-		const here = all.includes("now") ? all.indexOf("now") : all.findIndex((k) => k === "stopped" || k === "you"), end = given.length - 1;
+		const here = all.includes("now") ? all.indexOf("now") : all.findIndex((k) => k === "stopped" || k === "you"), end = given.length - 1, timers = given.some((s) => s.timer);
 		const items = given.map((s, i) => {
-			const k = all[i], now = k === "now", timed = !!flat && !!(room || s.end), [tone, icon, word] = k === "other" ? [
+			const k = all[i], now = k === "now", timer = s.timer, timed = !!flat && !timer && !!(room && !timers || s.end), [tone, icon, word] = k === "other" ? [
 				"idle",
 				"minus",
 				String(s.state)
 			] : MOMENT$1[k];
-			const at = now || k === "stopped" || k === "you", on = here >= 0;
-			const look = flat ? cx(ON_LINE, at ? [WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), now && "bg-in-active-wash");
+			const at = now || k === "stopped" || k === "you", on = here >= 0, wash = now && (!timer || timer.state === "works");
+			const said = !!timer && (now || k === "next" || !!icon && says(icon, timer)), beside = timer && !said && k !== "done" && icon;
+			const look = flat ? cx(ON_LINE, at ? [now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && "bg-in-active-wash");
 			return /* @__PURE__ */ jsxs("li", {
 				"aria-current": i === here ? "step" : void 0,
 				"data-slot": "in-process-step",
@@ -7826,23 +7885,28 @@
 				children: [
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-mark",
-						className: cx(MARK$1, WORD$2[tone], !flat || now ? WIDE$1 : "w-in-4", !flat && ["mt-in-0.5", now ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && TO_COME),
-						children: [now ? within ? /* @__PURE__ */ jsx(Icon, {
+						className: cx(MARK$1, WORD$2[tone], !flat || now || timer ? WIDE$1 : "w-in-4", flat ? "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
+						children: [timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : now ? within ? /* @__PURE__ */ jsx(Icon, {
 							name: "circle-half",
 							size: 14
 						}) : /* @__PURE__ */ jsx(Working, { since: s.since }) : icon && /* @__PURE__ */ jsx(Icon, {
 							name: icon,
 							size: 14
-						}), /* @__PURE__ */ jsx("span", {
+						}), !said && /* @__PURE__ */ jsx("span", {
 							"data-slot": "in-heard",
 							className: "in-heard sr-only",
-							children: `${word}: `
+							children: `${timer ? ", " : ""}${word}: `
 						})]
 					}),
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-name",
-						className: cx(NAME$2, !flat && (k === "done" ? "font-normal text-in-ink-soft" : "font-medium"), flat && on && !at && !timed && "@max-in-narrow:sr-only"),
+						className: cx(NAME$2, !flat && (k === "done" ? "font-normal text-in-ink-soft" : "font-medium"), flat && on && !at && !timed && !timer && "@max-in-narrow:sr-only"),
 						children: [
+							beside && /* @__PURE__ */ jsx(Icon, {
+								name: beside,
+								size: 14,
+								className: cx("mr-in-1 inline align-middle", WORD$2[tone])
+							}),
 							s.name,
 							s.round && /* @__PURE__ */ jsxs(react.Fragment, { children: [", round ", s.round] }),
 							!flat && s.by && /* @__PURE__ */ jsxs("span", {
@@ -7910,7 +7974,7 @@
 				className: cx(STEP, line(false, true)),
 				children: [/* @__PURE__ */ jsx("span", {
 					"data-slot": "in-process-mark",
-					className: cx(MARK$1, WIDE$1, "mt-in-0.5 bg-in-ground"),
+					className: cx(MARK$1, WIDE$1, "mt-in-0.5 h-in-4 bg-in-ground"),
 					children: /* @__PURE__ */ jsx(Icon, {
 						name: "undo-2",
 						size: 14
@@ -8105,13 +8169,14 @@
 			"aria-label": label || "Plan",
 			children: tickets.map((t, i) => {
 				const on = !small && t.on && i > 0, under = !small && tickets[i + 1]?.on, past = t.state === "done" || t.state === "dropped";
+				const open = !!t.timer && t.state === "open" && !t.links;
 				return /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-plan-item",
 					"data-state": t.state,
 					"data-on": on || void 0,
 					className: cx(ITEM$1, small ? "gap-y-in-0.5 py-in-1 text-in-small" : "gap-y-in-1 py-in-2 text-in-text", !small && !(wide && !i) && ["border-t", wide && on ? "border-transparent" : "border-in-line"], wide && [SIDES$1, under && TO_NEXT]),
 					children: [
-						mark(TICKET[t.state] || TICKET.todo, t.since, MARK[t.state]),
+						mark(TICKET[t.state] || TICKET.todo, t.since, MARK[t.state], t.timer, open),
 						/* @__PURE__ */ jsxs("div", {
 							"data-slot": "in-plan-main",
 							className: "in-plan-main flex min-w-0 flex-col gap-in-1 wrap-anywhere",
@@ -8126,6 +8191,12 @@
 											children: "Builds on the one before it: "
 										}),
 										t.title,
+										open && /* @__PURE__ */ jsx(Icon, {
+											name: "git-pull-request",
+											size: 14,
+											label: "PR open",
+											className: "ml-in-2 inline align-middle text-in-asks-ink"
+										}),
 										t.note && /* @__PURE__ */ jsx("span", {
 											"data-slot": "in-row-meta",
 											className: "in-row-meta ml-in-2",
@@ -9127,7 +9198,7 @@
 				children: c.ask.label
 			}), boardTime("waits", c.ask.waited)]
 		});
-		const blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
+		const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
 		if (c.card) return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-board-card",
 			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && "part-hover:bg-in-asks-over"] : c.title && "part-hover:bg-in-hover part-hover:[--resting:var(--ground)]", tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
@@ -9147,10 +9218,22 @@
 					"data-card": c.id,
 					children: c.title
 				}),
-				(c.works || c.text) && /* @__PURE__ */ jsx("div", {
+				(c.timer || c.works || c.text) && /* @__PURE__ */ jsx("div", {
 					"data-slot": "in-board-text",
 					className: "in-board-text w-full text-in-ink-soft wrap-anywhere",
-					children: c.works ? /* @__PURE__ */ jsxs("span", {
+					children: c.timer ? /* @__PURE__ */ jsxs("span", {
+						"data-slot": "in-works",
+						className: "flex min-w-0 items-start gap-in-2",
+						children: [/* @__PURE__ */ jsx(Timer, { ...c.timer }), c.timer.state === "works" ? /* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							"data-slot": "in-board-says",
+							children: "Works"
+						}) : c.text && /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-board-says",
+							className: "min-w-0",
+							children: c.text
+						})]
+					}) : c.works ? /* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-works",
 						className: "flex min-w-0 items-center gap-in-2",
 						children: [/* @__PURE__ */ jsx(Working, { since: c.since }), "Works"]
@@ -9170,10 +9253,10 @@
 			"data-slot": "in-path-step",
 			"data-state": c.state || "ready",
 			className: cx(stepLook({
-				state: c.state,
+				state,
 				asks: !!ask
 			}), "px-in-4"),
-			children: [mark(c.icon || c.state && STEP$1[c.state] || STEP$1.ready, void 0, PATH.mark(c.state, !!ask)), /* @__PURE__ */ jsxs("span", {
+			children: [mark(c.icon || c.state && STEP$1[c.state] || STEP$1.ready, void 0, PATH.mark(c.state, !!ask), c.timer), /* @__PURE__ */ jsxs("span", {
 				"data-slot": "in-path-main",
 				className: PATH.main,
 				children: [
@@ -9372,6 +9455,10 @@
 	}
 	// src/ui/contents.tsx
 	var HEAD$1 = "in-contents-head flex items-center justify-between pr-in-2 [&_:where([data-slot=in-iconbtn])]:size-in-6 [&_:where([data-slot=in-iconbtn])]:text-in-ink-soft";
+	var RESTS = {
+		on: "[--resting:var(--ground)]",
+		off: "part-hover:[--resting:var(--ground)]"
+	};
 	var ICONS = "[&>:where(svg)]:mt-in-0.5";
 	/** What a project has, and where each part stands. */
 	function Contents({ groups, label, className }) {
@@ -9402,13 +9489,13 @@
 						current: it.current,
 						asks: !!it.asks,
 						wraps: true
-					}), ICONS, it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
+					}), ICONS, it.timer && !it.asks && RESTS[it.current ? "on" : "off"], it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,
 							size: 14,
 							className: NAV.icon
-						}) : mark(it.state && STEP$1[it.state] || STEP$1.ready, it.since, it.asks ? "text-in-asks-icon" : void 0),
+						}) : mark(it.state && STEP$1[it.state] || STEP$1.ready, it.since, it.asks ? "text-in-asks-icon" : void 0, it.timer),
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-nav-label",
 							className: NAV.wraps,

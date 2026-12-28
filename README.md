@@ -186,6 +186,7 @@ mkdir -p .claude/skills && ln -s ../../design/.claude/skills/intent-design-revie
 
 - Start from the goal a change serves. If no goal fits, talk about the goal first.
 - Say how a value relates to the theme or to the thing beside it. Never write a fixed colour in a part.
+- A step, a pull request or a stage that has begun shows how long agents worked on it, in the place of its mark: give it a `timer`, with what `Timer` takes. Its colour says how it stands, so it needs no half circle and no check mark. What has not begun gets none, and keeps its empty circle.
 - What people read is square, flat and still. Only what their hand can use is rounded, raised and moves. Use the shadows and corners of `system.css`, never your own.
 - A new part gets its own page in `content.js`: its goal, what it is for and not for, how it relates, and how everyone can use it.
 - Change a part in `src/`, then run `npm run build` and commit `components.js`, `system.css` and `src/css/app.css` with it. The check fails when they differ.

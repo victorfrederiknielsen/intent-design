@@ -6,12 +6,13 @@ import type { Moment } from '../lib/time';
 import { BarDetails } from './bar-details';
 import { Blocks, type BlockState } from './blocks';
 import { IconButton } from './button';
-import { mark, STEP, type Sign, type StepState } from './mark';
+import { mark, stateWith, STEP, type Sign, type StepState } from './mark';
 import { PATH, stepLook } from './path';
 import { Plan, type Ticket } from './plan';
 import { SectionBar } from './section-bar';
 import { Select } from './select';
 import { Status } from './status';
+import { Timer, type TimerProps } from './timer';
 import { Working } from './working';
 
 export type BoardItem = {
@@ -32,7 +33,9 @@ export type BoardItem = {
   text?: ReactNode;
   /** Something works on it now. On a card the sign of that takes the place of `text`. */
   works?: boolean;
-  /** When that began. */
+  /** How long agents worked on it: in the place of the mark, and on a card in front of `text`. While one works, a card says that instead of `text`. Leave it out as long as it has not begun. */
+  timer?: TimerProps | null;
+  /** When that began. Of no use with `timer`, as `works` is. */
   since?: Moment | null;
   /** What has to come first. */
   waits?: ReactNode;
@@ -96,14 +99,14 @@ function boardTime(word: string, text: ReactNode, end?: boolean) { return text ?
 // tile: it stands above the lanes.
 function Item({ item: c, prs, tile }: { item: BoardItem; prs?: boolean; tile?: boolean }) {
   const ask = c.ask && <span data-slot="in-board-ask" className="in-board-ask flex max-w-full flex-wrap items-center gap-x-in-3"><Status tone="you" href={c.ask.href} onClick={c.ask.onClick} card={c.title ? undefined : c.id} label={c.ask.label + (c.title ? `: ${c.title}` : '')}>{c.ask.label}</Status>{boardTime('waits', c.ask.waited)}</span>;
-  const blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
+  const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
   if (c.card) return <li data-slot="in-board-card" className={cx(CARD, ABOVE, HOLDS, ask ? ['is-asking bg-in-asks-ground text-in-ink', c.title && 'part-hover:bg-in-asks-over'] : c.title && 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)]', tile ? '-mb-px gap-in-2 border-r' : 'gap-in-1')}>
     {(c.over || c.mark) && <div data-slot="in-board-over" className={cx('in-board-over flex min-h-in-6 w-full flex-wrap items-center gap-x-in-2 text-in-tiny text-in-ink-soft', tile && '[&_:where([data-slot=in-status])]:ml-auto')}>{c.over && <span data-slot="in-board-place">{c.over}</span>}{c.mark}</div>}
     {c.title && <a {...follow(c, c.onClick)} data-slot="in-board-link" className={cx(LINK, tile ? 'font-semibold' : 'font-medium', ask ? 'part-focus-visible:after:outline-in-asks-ink' : 'part-focus-visible:after:outline-in-edge')} data-card={c.id}>{c.title}</a>}
-    {(c.works || c.text) && <div data-slot="in-board-text" className="in-board-text w-full text-in-ink-soft wrap-anywhere">{c.works ? <span data-slot="in-works" className="flex min-w-0 items-center gap-in-2"><Working since={c.since} />Works</span> : c.text}</div>}
+    {(c.timer || c.works || c.text) && <div data-slot="in-board-text" className="in-board-text w-full text-in-ink-soft wrap-anywhere">{c.timer ? <span data-slot="in-works" className="flex min-w-0 items-start gap-in-2"><Timer {...c.timer} />{c.timer.state === 'works' ? <span aria-hidden data-slot="in-board-says">Works</span> : c.text && <span data-slot="in-board-says" className="min-w-0">{c.text}</span>}</span> : c.works ? <span data-slot="in-works" className="flex min-w-0 items-center gap-in-2"><Working since={c.since} />Works</span> : c.text}</div>}
     {blocks && <Blocks items={blocks} />}{prs && blocks && <Plan small label={`PRs of ${c.title}`} tickets={blocks} />}{c.more}{ask}
   </li>;
-  return <li data-slot="in-path-step" data-state={c.state || 'ready'} className={cx(stepLook({ state: c.state, asks: !!ask }), 'px-in-4')}>{mark(c.icon || (c.state && STEP[c.state]) || STEP.ready, undefined, PATH.mark(c.state, !!ask))}
+  return <li data-slot="in-path-step" data-state={c.state || 'ready'} className={cx(stepLook({ state, asks: !!ask }), 'px-in-4')}>{mark(c.icon || (c.state && STEP[c.state]) || STEP.ready, undefined, PATH.mark(c.state, !!ask), c.timer)}
     <span data-slot="in-path-main" className={PATH.main}><a {...follow(c, c.onClick)} data-slot="in-path-title" className={cx(PATH.title(c.state, true), 'font-normal wrap-anywhere')} data-card={c.id}>{c.title}</a>
       {c.over && <span data-slot="in-path-waits" className={PATH.waits}>{c.over}</span>}{c.text && <span data-slot="in-path-waits" className={PATH.waits}>{c.text}</span>}{c.waits && <span data-slot="in-path-waits" className={PATH.waits}>Waits for {c.waits}</span>}{ask}{c.more}</span>
   </li>;
