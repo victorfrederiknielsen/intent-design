@@ -2,7 +2,7 @@
 // node scan.mjs <files or folders>
 import fs from 'node:fs';
 import path from 'node:path';
-import { Intent, tokens, tones, variants, sizes, ROOT } from './system.mjs';
+import { Intent, tokens, tones, tonesOf, variants, sizes, ROOT } from './system.mjs';
 
 const TYPES = /\.(css|js|mjs|jsx|ts|tsx|html|vue|svelte)$/;
 const SKIP = /(^|\/)(node_modules|target|dist|shots|\.git|\.claude|vendor)(\/|$)|\.min\.js$/;
@@ -26,6 +26,14 @@ const text = new Map(files.map((f) => {
   if (path.resolve(f) === path.join(ROOT, 'content.js')) s = s.replace(/\bno: \[.*?(?=, rules: \[|\] \},?$|$)/gm, blank);
   return [f, s];
 }));
+/** The part that a prop is given to, or something in its list: the nearest tag or call around it with the name of a part. */
+function partAt(s, i) {
+  for (let j = i - 1, deep = 0; j >= 0 && i - j < 4000; j--) {
+    if (/[)\]}]/.test(s[j])) deep++;
+    else if (/[(\[{]/.test(s[j])) { if (deep) deep--; else { const call = s[j] === '(' && s.slice(j + 1, i).match(/^\s*(?:['"]([A-Z]\w*)['"]|(?:\w+\.)?([A-Z]\w*))\s*,/); if (call) return call[1] || call[2]; } }
+    else if (s[j] === '<' && !deep) { const tag = s.slice(j, i).match(/^<(?:\w+\.)?([A-Z]\w*)\s/); if (tag) return tag[1]; }
+  }
+}
 const known = new Set(tokens);
 for (const s of text.values()) for (const m of s.matchAll(/(--[\w.-]+)['"]?\s*:/g)) known.add(m[1]);
 
@@ -60,16 +68,21 @@ for (const [f, s] of text) {
     if (off.length) add('LOOK', m.index, 'space', `${m[1]} ${off.join(' ')} is not a number of units`);
   }
   for (const m of s.matchAll(/(?<![\w-])opacity['"]?\s*:\s*['"]?(0?\.\d+)/g)) if (!/:disabled[^{}]*\{[^{}]*$/.test(before(m.index, 200))) add('LOOK', m.index, 'any-theme', `opacity ${m[1]}: a tone should be a relation`);
-  for (const m of s.matchAll(/(?<![\w-])(animation|transition)['"]?\s*:\s*['"]?([^;}'"]+)/g)) if (!/none/.test(m[2]) && !(m[1] === 'transition' && /var\(--duration/.test(m[2])) && !/in-spin/.test(m[2])) add('LOOK', m.index, 'motion', `${m[1]} ${m[2].trim()}`);
-  if (isCss && !own) for (const m of s.matchAll(/(^|[},\s])((?:[^{},]*\s)?\.in-[\w-]+[^{},]*)(?=[,{])/g)) add('LOOK', m.index + m[1].length, 'one-shape', `restyles a part: ${m[2].trim()}`);
+  for (const m of s.matchAll(/(?<![\w-])(animation|transition)['"]?\s*:\s*['"]?([^;}'"]+)/g)) if (!/none/.test(m[2]) && !(m[1] === 'transition' && /var\(--duration/.test(m[2]))) add('LOOK', m.index, 'motion', `${m[1]} ${m[2].trim()}`);
+  // By its class or by its data-slot, in CSS or in a class such as [&_[data-slot=in-bar]]:p-0. The parts themselves may.
+  if (isCss && !own) for (const m of s.matchAll(/(?<=^|[{},;])(\s*)([^{},;]*(?:\.in-[\w-]+|\[data-slot[~|^$*]?=\s*["']?in-[^\]]*\])[^{},;]*)(?=[,{])/g)) add('LOOK', m.index + m[1].length, 'one-shape', `restyles a part: ${m[2].trim()}`);
+  if (!isCss && !own && !path.resolve(f).startsWith(path.join(ROOT, 'src') + path.sep)) for (const m of s.matchAll(/(?<![^\s'"`])[^\s'"`]*\[[^\s'"`]*&[^\s'"`]*\[data-slot[~|^$*]?=["']?in-[\w-]*["']?\][^\s'"`]*\]:[^\s'"`]+/g)) add('LOOK', m.index, 'one-shape', `restyles a part: ${m[0]}`);
   if (isCss) for (const m of s.matchAll(/outline\s*:\s*(0|none)/g)) add('LOOK', m.index, 'readable', 'focus ring removed: something else must show it');
 
   if (!isCss) {
     for (const m of s.matchAll(/\bIntent\.(\w+)/g)) if (!(m[1] in Intent)) add('BREAK', m.index, 'one-shape', `Intent.${m[1]} does not exist`);
-    for (const m of s.matchAll(/\bicon['"]?\s*[:=]\s*\{?['"]([\w-]+)['"]/g)) if (!Intent.iconNames.includes(m[1])) add('BREAK', m.index, 'icons', `icon "${m[1]}" does not exist and draws nothing`);
-    for (const m of s.matchAll(/\btone['"]?\s*[:=]\s*\{?['"]([\w-]+)['"]/g)) if (!tones.has(m[1])) add('BREAK', m.index, 'calm', `tone "${m[1]}" does not exist. Use: ${[...tones].join(' ')}`);
+    for (const m of s.matchAll(/\bicon['"]?\s*[:=]\s*\{?['"]([\w-]+)['"]/g)) if (!Intent.iconNames.includes(m[1]) && !/^(text|bg|fill|stroke)-in-/.test(m[1])) add('BREAK', m.index, 'icons', `icon "${m[1]}" does not exist and draws nothing`);
+    for (const m of s.matchAll(/\btone['"]?\s*[:=]\s*\{?['"]([\w-]+)['"]/g)) {
+      const part = partAt(s, m.index), can = tonesOf.get(part) || tones;
+      if (!can.has(m[1])) add('BREAK', m.index, 'calm', `tone "${m[1]}" does not exist${tonesOf.has(part) ? ` for ${part}` : ''}. Use: ${[...can].join(' ')}`);
+    }
     for (const m of s.matchAll(/\bvariant['"]?\s*[:=]\s*\{?['"]([\w-]+)['"]/g)) if (!variants.has(m[1])) add('BREAK', m.index, 'one-shape', `variant "${m[1]}" does not exist. Use: ${[...variants].join(' ')}`);
-    for (const m of s.matchAll(/\bsize['"]?\s*[:=]\s*\{?['"]([a-z]+)['"]/g)) if (!sizes.has(m[1]) && m[1] !== 'block') add('BREAK', m.index, 'one-shape', `size "${m[1]}" does not exist. Use: ${[...sizes].join(' ')}`);
+    for (const m of s.matchAll(/\bsize['"]?\s*[:=]\s*\{?['"]([a-z]+)['"]/g)) if (!sizes.has(m[1])) add('BREAK', m.index, 'one-shape', `size "${m[1]}" does not exist. Use: ${[...sizes].join(' ')}`);
     if (!own) for (const m of s.matchAll(/(?:<|h\(['"]|createElement\(['"])(button|input|select|textarea|dialog|table)\b(?!-)/g)) add('LOOK', m.index, 'one-shape', `plain <${m[1]}>: is there a part for it?`);
   }
 }
