@@ -14,6 +14,6 @@ export type DiffProps = { /** Each begins with +, - or a space. */ lines: readon
 export function Diff({ lines, label }: DiffProps) {
   return <div className="in-diff" role="group" aria-label={label || 'What changed'}>{lines.map((l, i) => {
     const [look, sign, word] = DIFF[l.charAt(0)] || [undefined, '', ''];
-    return <div key={i} className={cx(look) || undefined}><i aria-hidden>{sign}</i><span>{word && <span className="in-heard">{word}</span>}{l.slice(1) || '\u00a0'}</span></div>;
+    return <div key={i} className={cx(look) || undefined}><i aria-hidden>{sign}</i><span>{word && <span data-slot="in-heard" className="in-heard">{word}</span>}{l.slice(1) || '\u00a0'}</span></div>;
   })}</div>;
 }

@@ -1,0 +1,9 @@
+@layer components {
+  /* A container has no width of its own, so a parent that sizes itself to its content would make it nothing. The two points ask for the room of the wide form, and the space between them breaks where there is less.
+     Here and not in classes, as an older browser needs the content twice. */
+  .in-room::before { content: '. .'; content: '. .' / ''; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: normal; word-spacing: 75em; }
+  /* Its sides are those of the bands around it. An aside says others, see with-aside.css. */
+  .in-room-in > * { --side: var(--space-6); }
+  @media (max-width: 767px) { .in-room-in > * { --side: var(--space-4); } }
+  @container (width < 34em) { .in-room-in > * { --side: var(--space-4); } }
+}

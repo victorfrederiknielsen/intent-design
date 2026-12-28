@@ -47,9 +47,9 @@ export function Plan({ tickets, label, small, wide, why, when }: PlanProps) {
   const list = <ol className={cx('in-plan', small && 'is-small', wide && 'is-wide')} aria-label={label || 'Plan'}>{tickets.map((t, i) => {
     const on = !small && t.on && i > 0;
     return <li key={t.id || i} className={cx(`is-${t.state}`, on && 'is-on', !small && tickets[i + 1]?.on && 'is-under')}>{mark(TICKET[t.state] || TICKET.todo, t.since)}
-      <div className="in-plan-main"><span className="in-plan-title">{on && <span className="in-heard">{'Builds on the one before it: '}</span>}{t.title}{t.note && <span className="in-row-meta">{t.note}</span>}</span>{!small && t.stands && <p className="in-plan-stands">{t.stands}</p>}{!small && t.stages && <Stages stages={t.stages} />}{t.links && <div className="in-plan-links">{t.links}</div>}</div>
-      {t.end && <span className="in-row-meta">{t.end}</span>}{!small && t.action && <div className="in-plan-action">{t.action}</div>}
+      <div className="in-plan-main"><span className="in-plan-title">{on && <span data-slot="in-heard" className="in-heard">{'Builds on the one before it: '}</span>}{t.title}{t.note && <span data-slot="in-row-meta" className="in-row-meta">{t.note}</span>}</span>{!small && t.stands && <p className="in-plan-stands">{t.stands}</p>}{!small && t.stages && <Stages stages={t.stages} />}{t.links && <div className="in-plan-links">{t.links}</div>}</div>
+      {t.end && <span data-slot="in-row-meta" className="in-row-meta">{t.end}</span>}{!small && t.action && <div className="in-plan-action">{t.action}</div>}
     </li>;
   })}</ol>;
-  return why || when ? <div><p className="in-plan-why">{why} <span className="in-row-meta">{when}</span></p>{list}</div> : list;
+  return why || when ? <div><p className="in-plan-why">{why} <span data-slot="in-row-meta" className="in-row-meta">{when}</span></p>{list}</div> : list;
 }

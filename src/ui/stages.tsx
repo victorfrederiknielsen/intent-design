@@ -14,7 +14,7 @@ export function Stages({ stages, label }: StagesProps) {
     const [icon, word] = STAGE[s.state || ''] || ['circle', 'Later'];
     return <li key={s.name} aria-current={s.state === 'now' ? 'step' : undefined} className={cx('in-stage', s.state && `is-${s.state}`)}>
       {i > 0 && <span aria-hidden className="in-stage-way">{s.aside ? '\u21C4' : '\u2192'}</span>}{live && <Icon name={icon} size={12} label={word} />}<span>{s.name}</span>
-      {s.times! > 1 && <span className="in-stage-times"><span aria-hidden>{`${s.times}\u00D7`}</span><span className="in-heard">{`${s.times} times`}</span></span>}
+      {s.times! > 1 && <span className="in-stage-times"><span aria-hidden>{`${s.times}\u00D7`}</span><span data-slot="in-heard" className="in-heard">{`${s.times} times`}</span></span>}
     </li>;
   })}</ol>;
 }

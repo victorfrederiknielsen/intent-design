@@ -73,7 +73,7 @@ export type BoardProps = {
 };
 
 /** A length of time, as text. The word before it is only read out. */
-function boardTime(word: string, text: ReactNode) { return text ? <span className="in-time in-board-time"><span className="in-heard">{`${word} `}</span>{text}</span> : null; }
+function boardTime(word: string, text: ReactNode) { return text ? <span className="in-time in-board-time"><span data-slot="in-heard" className="in-heard">{`${word} `}</span>{text}</span> : null; }
 
 function Item({ item: c, prs }: { item: BoardItem; prs?: boolean }) {
   const ask = c.ask && <span className="in-board-ask"><Status tone="you" href={c.ask.href} onClick={c.ask.onClick} card={c.title ? undefined : c.id} label={c.ask.label + (c.title ? `: ${c.title}` : '')}>{c.ask.label}</Status>{boardTime('waits', c.ask.waited)}</span>;

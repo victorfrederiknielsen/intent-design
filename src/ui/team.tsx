@@ -4,6 +4,7 @@ import { follow, type Follow } from '../lib/follow';
 import type { IconName } from '../lib/icons';
 import { momentOf, type Moment } from '../lib/time';
 import { Icon } from './icon';
+import { NAV } from './nav';
 import { Working } from './working';
 
 export type TeamItem = {
@@ -39,7 +40,7 @@ function one(x: TeamItem) {
   return <li key={x.id}>
     <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} className={cx('in-team-line', x.lead && 'is-lead', !!x.asks && 'is-asking')}>
       {x.works ? <Working label="Works" since={x.since} /> : <Icon name={TEAM[x.state || 'idle'] || 'circle'} size={14} />}<span className="in-team-title" title={typeof x.title === 'string' ? x.title : undefined}>{x.title}</span>
-      {x.asks ? <span className="in-nav-asks">{x.asks}</span> : !(x.works && momentOf(x.since) !== null) && x.end && <span className="in-row-meta">{x.end}</span>}
+      {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(x.works && momentOf(x.since) !== null) && x.end && <span data-slot="in-row-meta" className="in-row-meta">{x.end}</span>}
     </a>
     {(under || x.past) && <div className="in-team-under">
       {under && <ul aria-label={`Works for ${x.title}`}>{x.items!.map(one)}</ul>}

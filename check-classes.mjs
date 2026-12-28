@@ -70,7 +70,7 @@ const weighsAsState = (selector, c) => {
   return /\[|\.|(?<!:):(?!:|is\(|has\()/.test(s.slice(0, at) + s.slice(at + own.length + 1, end).replace(/::[\w-]+/g, ''));
 };
 // Colours, lines, shadows and what moves have no scale here. A line is 1px or 2px as Tailwind says it.
-const SIZE = /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:scroll-)?(?:margin|padding)(?:-.+)?|inset(?:-.+)?|(?:row-|column-)?gap|top|right|bottom|left|font|font-size|line-height|border(?:-.+)?-radius|flex|flex-basis|grid-(?:template|auto)-(?:columns|rows)|columns|text-indent|border-spacing|translate|--(?!tw-).+|--tw-(?:leading|translate-.))$/;
+const SIZE = /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|(?:scroll-)?(?:margin|padding)(?:-.+)?|inset(?:-.+)?|(?:row-|column-)?gap|top|right|bottom|left|font|font-size|line-height|border(?:-.+)?-radius|flex|flex-basis|grid-(?:template|auto)-(?:columns|rows)|columns|text-indent|border-spacing|translate|--(?!tw-).+|--tw-(?:leading|translate-.|border-spacing-.))$/;
 const COLOURS = new Set(names.filter(([s]) => s === 'color').map((x) => x[2]));
 const SCALE = new Set(names.filter(([s]) => ['spacing', 'text', 'leading', 'radius', 'font'].includes(s)).map((x) => x[2])), SCREEN = ['48rem', ...widths.map((x) => x[1])];
 /** Whether a class has a size that is not one of the few: another scale, a number of its own, or another width for the layout. */
@@ -80,7 +80,7 @@ const ownSize = (c, rules) => {
     for (let x = r.parent; x; x = x.parent) if (x.type === 'atrule' && /^(media|container)$/.test(x.name) && /width|height|inline-size|block-size/.test(x.params) && !SCREEN.some((w) => [`(width < ${w})`, `(width >= ${w})`].includes(x.params))) found = true;
     r.walkDecls((d) => {
       // A value that a part hands on, such as --resting, can be a colour.
-      if (!SIZE.test(d.prop) || d.prop.startsWith('--') && COLOURS.has(d.value.match(/^var\(--([\w-]+)\)$/)?.[1])) return; const v = d.value.replace(/var\(--([\w\\.-]+)\)/g, (all, x) => !free && SCALE.has(x.replaceAll('\\', '')) ? '' : all).replace('infinity * 1px', '');
+      if (!SIZE.test(d.prop) || d.prop.startsWith('--') && COLOURS.has(d.value.match(/^var\(--([\w-]+)\)$/)?.[1])) return; const v = d.value.replace(/var\(--([\w\\.-]+)\)/g, (all, x) => !free && SCALE.has(x.replaceAll('\\', '')) ? '' : all).replace('infinity * 1px', '').replace(/var\(--tw-border-spacing-[xy]\)/g, '');
       // Between brackets a share of the room (%, fr) is no size. Without them neither is a line of 1px, the screen, or a width of the layout.
       const lengths = [...v.matchAll(/(?<![\w.-])-?(\d*\.?\d+)([a-z]+)/g)].filter(([, n, unit]) => +n && unit !== 'fr' && (free || /^(px|r?em|ch|ex|cm|mm|in|pt|pc|q)$/.test(unit) && `${n}${unit}` !== '1px' && !widths.some((w) => w[1] === n + unit)));
       if (v.includes('var(--') || lengths.length || /line-height|--tw-leading/.test(d.prop) && /^[\d.]+$/.test(v.trim())) found = true;
@@ -113,9 +113,15 @@ const neat = (s) => s.split(/\s+/).filter(Boolean).join(' ');
 const dropped = (s) => { const left = cx(s).split(' '); return neat(s).split(' ').filter((c) => { const i = left.lastIndexOf(c); if (i < 0) return true; left.splice(i, 1); return false; }); };
 
 /* ---- The classes in the parts */
+/** What the parts say to each other: the strings of classes that they share, and which names registry.mjs puts back by a data-slot, as `slotted` there says. */
+function between(sources, css = '') {
+  const strings = new Map(), slots = new Set(sources.flatMap((s) => [...s.matchAll(/\sdata-slot="(in-[\w-]+)"/g)].map((m) => m[1]))), looks = new Set([...css.matchAll(/\.(in-[a-z][\w-]*)/g)].map((m) => m[1]));
+  for (const s of sources) for (const x of parseSync('a.tsx', s).program.body) if (x.type === 'ExportNamedDeclaration') for (const d of x.declaration?.declarations || []) strings.set(d.id.name, d.init);
+  return { strings, slotted: (c) => slots.has(c) || !looks.has(c) && [...slots].some((x) => c.startsWith(`${x}-`)) };
+}
 /** What is wrong with the classes in the code of a part, and how many there are. */
-function lookAt(f, source, have) {
-  const bad = new Set(), { program } = parseSync(f, source), drawn = [], file = new Map(), calls = []; let classes = 0;
+function lookAt(f, source, have, { strings, slotted } = between([source])) {
+  const bad = new Set(), { program } = parseSync(f, source), drawn = [], bare = [], file = new Map(), calls = []; let classes = 0;
   // The reason for a measure of its own: `own measure <class>: why`, in a comment on the same line or right above it.
   const lines = source.split('\n'), reasons = lines.flatMap((l, i) => [...l.matchAll(/(?:\/\/|\/\*)\s*own measure (\S+): (?=\S+ \S+ \S+)/g)].map((m) => ({ c: m[1], i, used: false })));
   const reasoned = (c, at) => { const line = source.slice(0, at).split('\n').length - 1; let top = line; while (top && /^\s*\{?(\/\/|\/\*)/.test(lines[top - 1])) top--; const l = reasons.filter((r) => r.c === c && r.i >= top && r.i <= line); for (const r of l) r.used = true; return l.length > 0; };
@@ -138,8 +144,14 @@ function lookAt(f, source, have) {
     if (x.type !== 'JSXElement') return;
     const { name, attributes } = x.openingElement, own = (l) => l.some((y) => y.name?.name === 'data-slot'); drawn.length = 0;
     for (const y of attributes) walk(y, y.name?.name === 'className');
-    if (/^[a-z]/.test(name.name || '') && drawn.length && !own(attributes)) bad.add(`${f}: <${name.name}> with ${drawn.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
+    if (!/^[a-z]/.test(name.name || '') || own(attributes)) return;
+    if (!drawn.length) bare.push([name.name, attributes.find((y) => y.name?.name === 'className')?.value]); else bad.add(`${f}: <${name.name}> with ${drawn.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
   })(program, false);
+  // The same for a class that comes from a variable, and for a name of ours that only a data-slot puts back. One with CSS of its own is put back by its name.
+  for (const [tag, value] of bare) {
+    const all = joined(value, new Map([...strings, ...file]), source).flatMap(([s]) => neat(s).split(' ')), ours = all.filter((c) => c.startsWith('in-'));
+    if (all.some((c) => have.has(c)) || ours.length && ours.every(slotted)) bad.add(`${f}: <${tag}> with ${all.join(' ')} needs a data-slot, or an installed copy does not put it back first`);
+  }
   for (const call of calls) {
     const all = joined(call, file, source);
     // Two by two: a class goes because of one other.
@@ -149,15 +161,16 @@ function lookAt(f, source, have) {
   return { bad: [...bad], classes };
 }
 const have = known(await compile(read('src/css/tailwind.css'))), files = fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.tsx'));
-let classes = 0;
-for (const f of files) { const l = lookAt(f, read(`src/ui/${f}`), have); classes += l.classes; bad.push(...l.bad); }
+const styles = ['css/shared.css', ...fs.readdirSync(at('src/ui')).filter((f) => f.endsWith('.css')).map((f) => `ui/${f}`)].map((f) => plain(read(`src/${f}`)).replace(/:has\((?:[^()]|\([^()]*\))*\)/g, '')).join('\n');
+const all = between(files.map((f) => read(`src/ui/${f}`)), styles); let classes = 0;
+for (const f of files) { const l = lookAt(f, read(`src/ui/${f}`), have, all); classes += l.classes; bad.push(...l.bad); }
 if (classes < 40) bad.push(`only ${classes} classes found`);
 
 /* ---- What it has to find, and what it has to leave alone, each in a part of one line */
 const span = (c) => `const A = () => <span data-slot="in-a" className="${c}" />;`, why = (c) => `// own measure ${c}: as wide as its longest word\n${span(c)}`;
-const SIZES = 'p-3 -mt-2 text-sm rounded-lg leading-none leading-6 max-w-md size-4 max-w-prose p-[7px] p-[var(--space-2)] h-[60vh] w-(--sidebar) leading-[1.4] [padding:7px] [--side:7px] grid-cols-[12px_1fr] part-hover:p-[7px] sm:flex max-sm:flex @md:flex @max-[40em]:flex min-[900px]:flex max-md:p-3'.split(' ');
+const SIZES = 'p-3 border-spacing-2 -mt-2 text-sm rounded-lg leading-none leading-6 max-w-md size-4 max-w-prose p-[7px] p-[var(--space-2)] h-[60vh] w-(--sidebar) leading-[1.4] [padding:7px] [--side:7px] grid-cols-[12px_1fr] part-hover:p-[7px] sm:flex max-sm:flex @md:flex @max-[40em]:flex min-[900px]:flex max-md:p-3'.split(' ');
 const STATES = 'hover:underline aria-pressed:underline aria-[current]:underline data-on:underline data-[on]:underline has-checked:underline has-[:checked]:underline open:underline first:underline focus-visible:underline not-disabled:underline [&:hover]:underline group-hover/row:underline group-data-on/row:underline [&[data-on]]:underline part-hover:first:underline'.split(' ');
-const FINE = 'p-0 p-px -m-px gap-0 w-full w-1/2 h-screen size-auto rounded-full border-2 underline-offset-3 p-in-2 -mt-in-1 leading-in-wide rounded-in-full h-in-control max-md:p-in-2 md:flex @in-narrow:flex @max-in-wide:p-in-2 grid-cols-[auto_minmax(0,1fr)] w-[40%] part-hover:underline part-aria-current:underline has-part-checked:underline group-part-hover/row:underline group-part-data-on/row:underline part-hover:[--resting:var(--ground)] peer-part-checked/row:underline [&:where(:has([data-slot=in-seg]))]:underline [&_svg:first-child]:underline before:block'.split(' ');
+const FINE = 'p-0 border-spacing-0 p-px -m-px gap-0 w-full w-1/2 h-screen size-auto rounded-full border-2 underline-offset-3 p-in-2 -mt-in-1 leading-in-wide rounded-in-full h-in-control max-md:p-in-2 md:flex @in-narrow:flex @max-in-wide:p-in-2 grid-cols-[auto_minmax(0,1fr)] w-[40%] part-hover:underline part-aria-current:underline has-part-checked:underline group-part-hover/row:underline group-part-data-on/row:underline part-hover:[--resting:var(--ground)] peer-part-checked/row:underline [&:where(:has([data-slot=in-seg]))]:underline [&_svg:first-child]:underline before:block'.split(' ');
 const OLDER = 'p-in-1.5 p-in-5 text-in-strong rounded-in-lg h-in-mark max-w-in-measure'.split(' ');
 const JOINED = [
   ['two of one kind in a string', 'const A = "p-in-2 p-in-3";', 'p-in-2'], ['two hovers that differ by a condition', 'const A = cx("part-hover:bg-in-fill part-not-disabled:part-hover:bg-in-hover");', 'part-hover:bg-in-fill'],
@@ -171,6 +184,11 @@ for (const c of FINE) is(`${c} is fine`, found(span(c)), []);
 for (const c of OLDER) is(`${c} is no name any more`, found(span(c)).map((x) => x.startsWith(`Tailwind makes nothing of ${c}.`)), [true]);
 for (const [what, code, drops] of JOINED) is(`cx, ${what}`, found(code).map((x) => x.split(',')[0]), drops ? [`cx drops ${drops}`] : []);
 for (const c of ['group', 'peer', 'group-part-hover:underline']) is(`${c} has no name`, found(span(`flex ${c}`)).some((x) => x.startsWith(`${c} needs a name`)), true);
+const META = between(['export const META = "in-a-meta p-in-2"; const A = () => <b data-slot="in-a" />;'], '.in-a-old { color: red }');
+for (const [what, tag, lost] of [
+  ['a shared string', '<span className={META} />', true], ['a shared string in cx', '<span className={cx(a && META)} />', true], ['only a name of ours', '<span className="in-a-lost" />', true],
+  ['a shared string and a data-slot', '<span data-slot="in-a-meta" className={META} />', false], ['a name with CSS of its own', '<span className="in-a-old" />', false], ['a name of a part that has no data-slot yet', '<span className="in-b" />', false], ['a part', '<Part className={META} />', false], ['the class of an app', '<span className={className} />', false],
+]) is(`A data-slot, ${what}`, lookAt('a.tsx', `const A = ({ a, className }) => ${tag};`, sample, META).bad.map((x) => / needs a data-slot/.test(x)), lost ? [true] : []);
 is('A reason that is too short, or for another class, is none', [found(why('p-3').replace('as wide as its longest word', 'fits')).length, found(why('p-3').replace('measure p-3', 'measure p-4')).length], [1, 2]);
 
 /* ---- What stands in no layer wins from every class. So it may only be a value of the theme, or name a part */

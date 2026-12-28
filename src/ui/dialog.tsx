@@ -20,7 +20,7 @@ export type DialogProps = {
 export function Dialog({ title, open, onClose, actions, side, over, children }: DialogProps) {
   const look = cx('in-dialog', side && 'is-side');
   const inside = <>
-    {side && <div className="in-dialog-out">{over && <span className="in-row-meta">{over}</span>}<span data-slot="in-spacer" className="in-spacer" /><IconButton icon="x" label="Close" onClick={() => onClose?.()} /></div>}
+    {side && <div className="in-dialog-out">{over && <span data-slot="in-row-meta" className="in-row-meta">{over}</span>}<span data-slot="in-spacer" className="in-spacer" /><IconButton icon="x" label="Close" onClick={() => onClose?.()} /></div>}
     <h2>{title}</h2>
     <div className="in-dialog-body">{children}</div>
     {actions && <div className="in-dialog-actions">{actions}</div>}

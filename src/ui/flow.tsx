@@ -40,10 +40,10 @@ export function Flow({ items, label }: FlowProps) {
 }
 
 function item(x: FlowItem) {
-  if ('mine' in x && x.mine) return <div className="in-flow-mine"><div className="in-talk-head"><strong>You</strong><span className="in-row-meta">{x.when}</span></div>{x.about && <div className="in-talk-about">{x.about}</div>}<p>{x.text}</p></div>;
+  if ('mine' in x && x.mine) return <div className="in-flow-mine"><div className="in-talk-head"><strong>You</strong><span data-slot="in-row-meta" className="in-row-meta">{x.when}</span></div>{x.about && <div className="in-talk-about">{x.about}</div>}<p>{x.text}</p></div>;
   if ('says' in x && x.says) return <div className="in-flow-says">{x.says}</div>;
   if ('note' in x && x.note) return <LineNote tone={x.tone || 'info'} action={x.action}>{x.note}</LineNote>;
   const a = x as FlowAct, inner = a.items && a.items.length ? <Flow label={a.label || 'What the helper does'} items={a.items} /> : a.body, look = cx('in-flow-line', a.now && 'is-now', a.tone === 'fail' && 'is-fail');
-  const line = <>{a.now ? mark([WORKS, 'Now'], a.since) : <Icon name={a.icon!} size={14} />}<span className="in-flow-title">{a.title}</span>{a.meta && <span className="in-row-meta">{a.meta}</span>}</>;
+  const line = <>{a.now ? mark([WORKS, 'Now'], a.since) : <Icon name={a.icon!} size={14} />}<span className="in-flow-title">{a.title}</span>{a.meta && <span data-slot="in-row-meta" className="in-row-meta">{a.meta}</span>}</>;
   return inner ? <details open={a.open || undefined} className="in-flow-act"><summary className={look}>{line}<Icon name="chevron-right" size={12} className="in-chevron" /></summary>{inner}</details> : <div className="in-flow-act"><div className={look}>{line}</div></div>;
 }
