@@ -12,7 +12,7 @@ export type TimelineKind = {
   key: string;
   words: string;
   /** Its pattern and colour. */
-  look?: 'plan' | 'work' | 'test' | 'check' | 'machine' | 'wait' | 'you' | 'nothing';
+  look?: 'plan' | 'work' | 'test' | 'check' | 'machine' | 'wait' | 'you' | 'nothing' | 'orchestrator' | 'other';
   /** What it adds up to. */
   shown?: Shown | null;
 };
@@ -60,6 +60,8 @@ const KIND: Record<string, string> = {
   wait: 'bg-in-fill shadow-[inset_0_0_0_1px_var(--edge)]',
   you: 'border-y-2 border-in-asks-ink bg-in-asks',
   nothing: 'bg-[repeating-linear-gradient(135deg,var(--edge)_0_1px,var(--ground)_1px_5px)] shadow-[inset_0_0_0_1px_var(--edge)]',
+  orchestrator: 'bg-[repeating-linear-gradient(45deg,var(--active)_0_3px,var(--active-line)_3px_7px)]',
+  other: 'bg-[repeating-conic-gradient(var(--edge)_0_25%,var(--ground)_0_50%)] bg-size-[10px_10px]',
   unknown: 'border border-dashed border-in-edge bg-in-ground',
 };
 // own measure grid-cols-[fit-content(calc(var(--unit)*24))_minmax(0,1fr)]: a name of two words fits, and the line has the rest.

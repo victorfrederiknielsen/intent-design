@@ -17,6 +17,7 @@ export { duration } from './lib/time';
 export type { Moment } from './lib/time';
 export type { Tone } from './lib/tone';
 export * from './ui/working';
+export * from './ui/timer';
 export * from './ui/loading';
 export * from './ui/badge';
 export * from './ui/status';
