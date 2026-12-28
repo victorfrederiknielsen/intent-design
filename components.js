@@ -5217,17 +5217,17 @@
 	}
 	/** What to say of a limit at this moment. Once it has started again, its number is one from before. */
 	function stands({ used, startsAgain }, now, old) {
-		const again = momentOf(startsAgain), past = again !== null && again <= now, today = again !== null && sameDay(again, now);
+		const again = momentOf(startsAgain), past = again !== null && again <= now, today = again !== null && sameDay(again, now), soon = again !== null && !past && again - now < DAY$2;
 		const n = used >= 100 ? 100 : Math.max(0, Math.min(99, Math.round(used))), full = n === 100 && !past;
 		const when = again === null ? "" : past ? "has started again since" : `starts again ${today ? "" : `${dayWord(again, now)} `}at ${clockOf(again)}`;
-		const left = today && !past ? `, in ${duration(Math.ceil((again - now) / 6e4) * 6e4).replace("h", " h").replace("m", " min")}` : "";
+		const left = soon ? `, in ${duration(Math.ceil((again - now) / 6e4) * 6e4).replace("h", " h").replace("m", " min")}` : "";
 		return {
 			n,
 			when,
 			look: LOOK$15[old || past ? "old" : full ? "full" : n >= 80 ? "near" : "calm"],
 			words: full ? "Used up" : `${n}% used`,
 			line: when && when[0].toUpperCase() + when.slice(1) + left,
-			small: full && again !== null ? today ? clockOf(again) : dayWord(again, now, true) : `${n}%`
+			small: full && again !== null ? soon ? clockOf(again) : dayWord(again, now, true) : `${n}%`
 		};
 	}
 	/** How much of each limit is used, in a sidebar. Pressing it shows when each starts again, whose they are and how old the numbers are. */

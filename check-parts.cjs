@@ -1110,7 +1110,7 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     async () => {
       // Half past twelve on a Monday, where the browser is.
       const NOW = '2026-12-28T12:30:20', at = (t) => `+new Date('${t}')`, limits = (five, more = '') => `h(Intent.Limits, { limits: [{ name: '5 hours', short: '5h', used: ${five}, startsAgain: ${at('2026-12-28T14:30:00')} }, { name: 'Week', used: 63, startsAgain: ${at('2026-12-31T09:00:00')} }], readAt: ${at('2026-12-28T12:29:10')}, login: { plan: 'Max', email: 'anna@example.com' }, ${more} })`;
-      const draw = (five, more, width) => open(limits(five, more), width, `{ const D = Date, begin = +new D('${NOW}'), start = D.now(); window.LATER = 0; window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [Date.now()])); } static now() { return begin + window.LATER + D.now() - start; } }; }`);
+      const draw = (five, more, width, now = NOW) => open(limits(five, more), width, `{ const D = Date, begin = +new D('${now}'), start = D.now(); window.LATER = 0; window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [Date.now()])); } static now() { return begin + window.LATER + D.now() - start; } }; }`);
       const words = (p, s = '.in-limits-button') => p.innerText(s).then((t) => t.replace(/\s+/g, ' ')), name = (p) => p.getAttribute('.in-limits-button', 'aria-label'), value = (p) => p.locator('.in-limit-value').first(), bar = (p) => p.locator('.in-limit-bar').first();
       const p = await draw(42, 'folded: true');
       is('Limits, folded', await words(p), '5h 42% Week 63%'); is('and read out', await name(p), '5 hours, 42% used, starts again at 14:30. Week, 63% used, starts again Thursday at 09:00');
@@ -1125,6 +1125,10 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const o = await draw(86, "old: true, readAt: +new Date('2026-12-28T12:05:00')"); is('Old numbers are grey and say from when', [await o.look(value(o), 'color'), /Could not be read\. These are from 25 minutes ago$/.test(await name(o))], [await o.token('ink-faint'), true]);
       is('Open it says more', await words(await draw(100)), '5 hours Used up Starts again at 14:30, in 2 h Week 63% used Starts again Thursday at 09:00');
       const w = await draw(42, "folded: true, limits: [{ name: 'Week', used: 100, startsAgain: +new Date('2026-12-31T09:00:00') }, { name: 'Next', used: 100, startsAgain: +new Date('2027-01-04T09:00:00') }]"); is('Another day by its name, and by its date when that name is also today', await words(w), 'Week Thu Next 4 Jan');
+      // Three hours to go, over midnight, and just more than 24 hours.
+      const night = (more = '') => draw(100, `${more} limits: [{ name: '5 hours', short: '5h', used: 100, startsAgain: ${at('2026-12-29T01:00:00')} }, { name: 'Week', used: 100, startsAgain: ${at('2026-12-29T22:05:00')} }]`, 1200, '2026-12-28T22:00:00'), line = '5 hours Used up Starts again Tuesday at 01:00, in 3 h Week Used up Starts again Tuesday at 22:05';
+      const f = await night('folded: true,'); is('Within 24 hours the folded one says the time, also after midnight, and later the day', await words(f), '5h 01:00 Week Tue');
+      await f.click('.in-limits-button'); is('The details count down over midnight, and say the day', (await words(f, '[role=dialog]')).includes(line), true); is('and so does the open one', await words(await night()), line);
     },
     async () => {
       const items = (n) => `Array.from({ length: ${n} }, (_, i) => ({ label: 'Item ' + i, icon: 'search' }))`, foot = (n, more = '') => `h(Intent.Shell, { brand: 'X', groups: [{ items: ${items(n)} }], foot: (folded) => h(Intent.Limits, { folded, limits: [{ name: '5 hours', short: '5h', used: 42 }, { name: 'Week', used: 63 }] }), ${more} }, h('div', { style: { height: 3000 } }, 'page'))`;
