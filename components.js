@@ -5552,7 +5552,7 @@
 		return marks;
 	}
 	// src/ui/popover.tsx
-	var BOX$4 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
+	var BOX$5 = "in-popover w-[calc(var(--unit)*64)] max-w-full p-in-3 [&>*+*]:mt-in-2";
 	function PopoverBox({ id, label, className, children, ...placed }) {
 		const ref = (0, react.useRef)(null), { button, close } = placed;
 		usePlaced(ref, placed, () => {
@@ -5578,7 +5578,7 @@
 			...TOP,
 			tabIndex: -1,
 			"data-slot": "in-popover",
-			className: cx(MENU$1.box, OVER, BOX$4, className),
+			className: cx(MENU$1.box, OVER, BOX$5, className),
 			onKeyDown: key,
 			onBlur: leave,
 			children
@@ -5591,7 +5591,7 @@
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-popover",
-			className: cx(MENU$1.box, BOX$4, className),
+			className: cx(MENU$1.box, BOX$5, className),
 			children
 		});
 		function press(e) {
@@ -5867,12 +5867,12 @@
 		});
 	}
 	// src/ui/dialog.tsx
-	var BOX$3 = "in-dialog flex flex-col gap-in-3 p-in-6";
+	var BOX$4 = "in-dialog flex flex-col gap-in-3 p-in-6";
 	var MIDDLE = "w-[calc(var(--unit)*112)]";
 	var SIDE$1 = "w-[calc(var(--unit)*140)] pt-in-3";
 	var AT_SIDE = "mr-0 my-0 h-full max-h-none rounded-none border-y-0 border-r-0";
 	function Dialog({ title, open, onClose, actions, side, over, className, children }) {
-		const look = cx(BOX$3, side ? SIDE$1 : MIDDLE);
+		const look = cx(BOX$4, side ? SIDE$1 : MIDDLE);
 		const inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			side && /* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-dialog-out",
@@ -5927,7 +5927,7 @@
 		}) : null;
 	}
 	// src/ui/large-picture.tsx
-	var BOX$2 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
+	var BOX$3 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
 	var HEAD$4 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
 	var BODY = "in-large-body relative min-h-[calc(var(--unit)*24)] overflow-y-auto overscroll-contain bg-in-band";
 	/** One of the pictures of Pictures, large over the page.
@@ -6055,7 +6055,7 @@
 			back,
 			loose: true,
 			"data-slot": "in-large",
-			className: cx(FLOATS, BOX$2, className),
+			className: cx(FLOATS, BOX$3, className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				ref: head,
 				"data-slot": "in-large-head",
@@ -6139,7 +6139,7 @@
 	}
 	// src/ui/several.tsx
 	var LOOK$13 = "in-several inline-flex h-in-control-sm min-w-0 items-center gap-in-2 rounded-in-md px-in-2 text-in-small text-in-ink part-aria-expanded:bg-in-hover part-hover:bg-in-hover";
-	var LIST$4 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
+	var LIST$5 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
 	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
 	function Several({ label, options, value, onChange, all, many, action, className }) {
 		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
@@ -6166,7 +6166,7 @@
 			}),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-several-list",
-				className: LIST$4,
+				className: LIST$5,
 				onKeyDown: key,
 				children: [/* @__PURE__ */ jsx(Switch, {
 					className: "wrap-anywhere",
@@ -6943,7 +6943,7 @@
 			}), rest]
 		});
 	}
-	var LIST$3 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
+	var LIST$4 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, className, children }) {
 		const items = react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", {
@@ -6954,7 +6954,7 @@
 		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
 			"aria-label": label,
 			"data-slot": "in-rows-list",
-			className: cx(LIST$3, className),
+			className: cx(LIST$4, className),
 			children: /* @__PURE__ */ jsx(Listed.Provider, {
 				value: true,
 				children: items
@@ -7475,7 +7475,7 @@
 	// src/ui/tally.tsx
 	/** More squares than this in one row are hard to look at, and nobody counts them. */
 	var LIMIT = 120;
-	var LIST$2 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
+	var LIST$3 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
 	var WITH_END = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))_fit-content(11em)]";
 	var ROW$2 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
 	var EACH = "in-tally-each border-b border-in-line px-[var(--side)] py-in-2 text-in-tiny text-in-ink-soft";
@@ -7500,7 +7500,7 @@
 			children: [/* @__PURE__ */ jsx("ul", {
 				"aria-label": label,
 				"data-slot": "in-tally-list",
-				className: cx(LIST$2, rows.some((r) => r.end) ? WITH_END : PLAIN),
+				className: cx(LIST$3, rows.some((r) => r.end) ? WITH_END : PLAIN),
 				children: rows.map((r) => /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-tally-row",
 					className: ROW$2,
@@ -7864,6 +7864,49 @@
 					children: actions
 				})]
 			}), children]
+		});
+	}
+	// src/ui/questions.tsx
+	var BOX$2 = "in-questions relative flex max-h-[40cqh] flex-col";
+	var LIST$2 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
+	var MORE$1 = "pointer-events-none absolute inset-x-0 bottom-0 h-in-8 bg-linear-to-t from-in-asks-wash to-transparent peer-part-focus-visible/list:inset-x-in-0.5 peer-part-focus-visible/list:bottom-in-0.5 forced-colors:hidden";
+	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. */
+	function Questions({ label = "Questions for you", children, className }) {
+		const list = (0, react.useRef)(null), all = (0, react.useRef)(null), [scrolls, setScrolls] = (0, react.useState)(false), [more, setMore] = (0, react.useState)(false);
+		function look() {
+			const l = list.current;
+			if (!l) return;
+			setScrolls(l.scrollHeight > l.clientHeight + 1);
+			setMore(l.scrollHeight - l.scrollTop - l.clientHeight > 1);
+		}
+		(0, react.useLayoutEffect)(() => {
+			look();
+			const sizes = new ResizeObserver(look);
+			for (const e of [list.current, all.current]) sizes.observe(e);
+			return () => sizes.disconnect();
+		}, []);
+		return /* @__PURE__ */ jsxs("div", {
+			"data-slot": "in-questions",
+			className: cx(BOX$2, className),
+			children: [/* @__PURE__ */ jsx("div", {
+				ref: list,
+				role: "region",
+				"aria-label": label,
+				tabIndex: scrolls ? 0 : void 0,
+				onScroll: look,
+				"data-slot": "in-questions-list",
+				className: LIST$2,
+				children: /* @__PURE__ */ jsx("div", {
+					ref: all,
+					"data-slot": "in-questions-all",
+					className: "[&>:where([data-slot=in-ask]:last-child)]:border-b-0",
+					children
+				})
+			}), more && /* @__PURE__ */ jsx("div", {
+				"aria-hidden": true,
+				"data-slot": "in-questions-more",
+				className: MORE$1
+			})]
 		});
 	}
 	// src/ui/decision.tsx
@@ -12632,6 +12675,7 @@
 		Process: () => Process,
 		Progress: () => Progress,
 		PullRequest: () => PullRequest,
+		Questions: () => Questions,
 		ROW_META: () => ROW_META,
 		Row: () => Row,
 		Rows: () => Rows,

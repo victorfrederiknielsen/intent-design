@@ -53,6 +53,7 @@ export * from './ui/command';
 export * from './ui/event-log';
 export * from './ui/output';
 export * from './ui/ask';
+export * from './ui/questions';
 export * from './ui/decision';
 export * from './ui/path';
 export * from './ui/stages';
