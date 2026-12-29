@@ -4720,7 +4720,7 @@
 		});
 	}
 	// src/ui/choices.tsx
-	var ROW$4 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
+	var ROW$5 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
 	var MARK$2 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
 	var WORDS$7 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$2 = {
@@ -4765,7 +4765,7 @@
 			className: cx("in-choices", className),
 			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
 				"data-slot": "in-choice",
-				className: cx(ROW$4, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
+				className: cx(ROW$5, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
@@ -4802,7 +4802,7 @@
 	}
 	// src/lib/placed.ts
 	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
-	var TOP = { popover: "manual" };
+	var TOP$1 = { popover: "manual" };
 	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
 	function usePlaced(ref, { button, align, close, still, grows }, begin) {
 		(0, react.useLayoutEffect)(() => {
@@ -5037,7 +5037,7 @@
 			id,
 			role: "menu",
 			"aria-label": label,
-			...TOP,
+			...TOP$1,
 			"data-slot": "in-menu",
 			className: cx(MENU$1.box, MENU$1.list, OVER, className),
 			onKeyDown: key,
@@ -5168,14 +5168,14 @@
 	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
 	var BRIEF = "w-[var(--mark)]";
 	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
-	var LINE$5 = "flex justify-between gap-in-3";
+	var LINE$6 = "flex justify-between gap-in-3";
 	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
 	function Card$1({ id, button, close, sums }) {
 		const ref = (0, react.useRef)(null);
 		useCardPlaced(ref, button, close);
 		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-timer-line",
-			className: LINE$5,
+			className: LINE$6,
 			children: [/* @__PURE__ */ jsx("span", {
 				"data-slot": "in-timer-name",
 				className: "min-w-0 truncate",
@@ -5191,14 +5191,14 @@
 			ref,
 			id,
 			"aria-hidden": true,
-			...TOP,
+			...TOP$1,
 			"data-slot": "in-timer-card",
 			className: cx(MENU$1.box, OVER, CARD$1, "in-timer-card whitespace-nowrap tabular-nums"),
 			children: [
 				sums.lines.map((l, i) => line(l.name, l.text, i)),
 				sums.together && /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-together",
-					className: cx(LINE$5, "text-in-ink-soft"),
+					className: cx(LINE$6, "text-in-ink-soft"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "At the same time"
@@ -5209,7 +5209,7 @@
 				}),
 				/* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-total",
-					className: cx(LINE$5, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+					className: cx(LINE$6, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "Worked"
@@ -5575,7 +5575,7 @@
 			id,
 			role: "dialog",
 			"aria-label": label,
-			...TOP,
+			...TOP$1,
 			tabIndex: -1,
 			"data-slot": "in-popover",
 			className: cx(MENU$1.box, OVER, BOX$5, className),
@@ -6562,7 +6562,7 @@
 		return /* @__PURE__ */ jsxs("span", {
 			ref,
 			"aria-hidden": true,
-			...TOP,
+			...TOP$1,
 			"data-slot": "in-agent-card",
 			className: cx(MENU$1.box, OVER, CARD$1, "in-agent-card whitespace-normal wrap-anywhere"),
 			onClick: (e) => {
@@ -6866,14 +6866,14 @@
 	/** Quiet words beside a name. The place says how much room is between them, as ml-in-2 in a line. */
 	var ROW_META = "in-row-meta text-in-tiny font-normal text-in-ink-soft";
 	var Listed = (0, react.createContext)(false);
-	var ROW$3 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
+	var ROW$4 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
 	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)] [--timer-waits:var(--ground)]";
 	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]";
 	/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
 	function rowLook({ current } = {}) {
-		return cx(ROW$3, current ? CURRENT : OTHER$1);
+		return cx(ROW$4, current ? CURRENT : OTHER$1);
 	}
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
 	var LINK$1 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
@@ -7477,7 +7477,7 @@
 	var LIMIT = 120;
 	var LIST$3 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
 	var WITH_END = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))_fit-content(11em)]";
-	var ROW$2 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
+	var ROW$3 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
 	var EACH = "in-tally-each border-b border-in-line px-[var(--side)] py-in-2 text-in-tiny text-in-ink-soft";
 	var whole = (n) => n && n > 0 ? Math.ceil(n) : 0;
 	/** One square for each thing, in the colour of its kind, with the numbers in words beside them. Without a row there is nothing: that is for the page to say. */
@@ -7503,7 +7503,7 @@
 				className: cx(LIST$3, rows.some((r) => r.end) ? WITH_END : PLAIN),
 				children: rows.map((r) => /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-tally-row",
-					className: ROW$2,
+					className: ROW$3,
 					children: [
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-tally-name",
@@ -7673,7 +7673,7 @@
 		})] });
 	}
 	// src/ui/event-log.tsx
-	var ROW$1 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
+	var ROW$2 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
 	var DIVIDER = "in-log-divider flex items-center gap-in-3 px-in-6 py-in-2 text-in-tiny text-in-ink-soft before:h-px before:flex-1 before:bg-in-line before:content-[\"\"] after:h-px after:flex-1 after:bg-in-line after:content-[\"\"] max-md:px-in-4";
 	var FRONT = "w-[var(--mark)]";
 	/** The ink of the time, of the icon and of what stands at the end. */
@@ -7725,7 +7725,7 @@
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$1, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR.wash]),
+			className: cx(ROW$2, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR.wash]),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
@@ -7764,7 +7764,7 @@
 	}
 	// src/ui/output.tsx
 	var PRINTED = "in-output mx-0 mt-0 mb-in-2 max-h-[calc(var(--unit)*90)] overflow-auto border-y border-in-line bg-in-band py-in-3 pr-[var(--gutter,var(--space-6))] pl-[calc(var(--gutter,var(--space-6))+var(--space-6))] font-in-mono text-in-tiny font-normal leading-in-wide whitespace-pre-wrap wrap-anywhere part-focus-visible:-outline-offset-2";
-	var LINE$4 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
+	var LINE$5 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
 	/** What a program printed. */
 	function Output({ text, label, className }) {
 		return /* @__PURE__ */ jsx("pre", {
@@ -7806,7 +7806,7 @@
 				];
 				return /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-diff-line",
-					className: cx(LINE$4, ground),
+					className: cx(LINE$5, ground),
 					children: [/* @__PURE__ */ jsx("i", {
 						"aria-hidden": true,
 						"data-slot": "in-diff-sign",
@@ -7870,8 +7870,15 @@
 	var BOX$2 = "in-questions relative flex max-h-[40cqh] flex-col";
 	var LIST$2 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
 	var MORE$1 = "pointer-events-none absolute inset-x-0 bottom-0 h-in-8 bg-linear-to-t from-in-asks-wash to-transparent peer-part-focus-visible/list:inset-x-in-0.5 peer-part-focus-visible/list:bottom-in-0.5 forced-colors:hidden";
-	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. */
-	function Questions({ label = "Questions for you", children, className }) {
+	var LINE$4 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
+	var TOP = "shrink-0 border-b border-in-asks-line bg-in-asks-wash";
+	var COUNT = "min-w-0 font-medium text-in-asks-ink wrap-anywhere";
+	var HIDE = "-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-outline-offset-2";
+	var ROW$1 = "group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2";
+	var SHOW = "shrink-0 text-in-ink-soft underline underline-offset-3 group-part-hover/show:text-in-ink group-part-hover/show:decoration-2";
+	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. With a count and onHide you can put them away behind one row. */
+	function Questions({ label = "Questions for you", count, hidden, onHide, children, className }) {
+		const id = (0, react.useId)(), away = !!(hidden && count && onHide), box = (0, react.useRef)(null), pressed = (0, react.useRef)(false), was = (0, react.useRef)(away);
 		const list = (0, react.useRef)(null), all = (0, react.useRef)(null), [scrolls, setScrolls] = (0, react.useState)(false), [more, setMore] = (0, react.useState)(false);
 		function look() {
 			const l = list.current;
@@ -7880,33 +7887,89 @@
 			setMore(l.scrollHeight - l.scrollTop - l.clientHeight > 1);
 		}
 		(0, react.useLayoutEffect)(() => {
+			if (was.current === away) return;
+			const at = document.activeElement, mine = box.current.contains(at) || pressed.current && (!at || at === document.body);
+			was.current = away;
+			pressed.current = false;
+			if (mine) box.current.querySelector(away ? "[data-slot=in-questions-row]" : "[data-slot=in-questions-top] button")?.focus();
+		}, [away]);
+		(0, react.useLayoutEffect)(() => {
 			look();
 			const sizes = new ResizeObserver(look);
 			for (const e of [list.current, all.current]) sizes.observe(e);
 			return () => sizes.disconnect();
 		}, []);
+		function put(v) {
+			pressed.current = true;
+			onHide?.(v);
+		}
 		return /* @__PURE__ */ jsxs("div", {
+			ref: box,
 			"data-slot": "in-questions",
 			className: cx(BOX$2, className),
-			children: [/* @__PURE__ */ jsx("div", {
-				ref: list,
-				role: "region",
-				"aria-label": label,
-				tabIndex: scrolls ? 0 : void 0,
-				onScroll: look,
-				"data-slot": "in-questions-list",
-				className: LIST$2,
-				children: /* @__PURE__ */ jsx("div", {
-					ref: all,
-					"data-slot": "in-questions-all",
-					className: "[&>:where([data-slot=in-ask]:last-child)]:border-b-0",
-					children
+			children: [
+				count && /* @__PURE__ */ jsxs("div", {
+					hidden: away,
+					"data-slot": "in-questions-top",
+					className: cx(LINE$4, TOP, away ? "hidden" : "flex"),
+					children: [/* @__PURE__ */ jsx("span", {
+						"data-slot": "in-questions-count",
+						className: COUNT,
+						children: count
+					}), onHide && /* @__PURE__ */ jsx(TextButton, {
+						className: HIDE,
+						"aria-label": `Hide ${count}`,
+						"aria-expanded": true,
+						"aria-controls": `${id}list`,
+						onClick: () => put(true),
+						children: "Hide"
+					})]
+				}),
+				/* @__PURE__ */ jsx("div", {
+					ref: list,
+					id: count ? `${id}list` : void 0,
+					hidden: away,
+					role: "region",
+					"aria-label": label,
+					tabIndex: scrolls ? 0 : void 0,
+					onScroll: look,
+					"data-slot": "in-questions-list",
+					className: cx(LIST$2, away && "hidden"),
+					children: /* @__PURE__ */ jsx("div", {
+						ref: all,
+						"data-slot": "in-questions-all",
+						className: "[&>:where([data-slot=in-ask]:last-child)]:border-b-0",
+						children
+					})
+				}),
+				more && !away && /* @__PURE__ */ jsx("div", {
+					"aria-hidden": true,
+					"data-slot": "in-questions-more",
+					className: MORE$1
+				}),
+				count && onHide && /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					hidden: !away,
+					"aria-expanded": false,
+					"aria-controls": `${id}list`,
+					"data-slot": "in-questions-row",
+					className: cx(LINE$4, ROW$1, away ? "flex" : "hidden"),
+					onClick: () => put(false),
+					children: [
+						/* @__PURE__ */ jsx("span", {
+							"data-slot": "in-questions-count",
+							className: COUNT,
+							children: count
+						}),
+						" ",
+						/* @__PURE__ */ jsx("span", {
+							"data-slot": "in-questions-show",
+							className: SHOW,
+							children: "Show"
+						})
+					]
 				})
-			}), more && /* @__PURE__ */ jsx("div", {
-				"aria-hidden": true,
-				"data-slot": "in-questions-more",
-				className: MORE$1
-			})]
+			]
 		});
 	}
 	// src/ui/decision.tsx

@@ -1483,6 +1483,26 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.keyboard.press('End'); await p.waitForFunction((s) => { const e = document.querySelector(s); return e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }, LIST); await p.keyboard.press('Home'); await p.waitForFunction((s) => document.querySelector(s).scrollTop === 0, LIST);
       const seen = []; for (let i = 0; i < 9; i++) { await p.keyboard.press('Tab'); await frames(p); seen.push(await p.evaluate(() => { const e = document.activeElement.getBoundingClientRect(), l = document.querySelector('[data-slot=in-questions-list]').getBoundingClientRect(), m = document.querySelector('[data-slot=in-questions-more]'); return e.top >= l.top && e.bottom <= (m ? m.getBoundingClientRect().top : l.bottom) + 1; })); } is('Questions: an answer with the focus stands above the fade', seen, Array(9).fill(true)); await p.context().close();
     },
+    async () => {
+      // Questions that you can hide. The app keeps it: HIDE changes it from outside, and ASKED is what the part asked for.
+      const ask = `h(Intent.Ask, { key: i, title: 'Question ' + i, text: 'It would choose the first one, and says why. '.repeat(4), actions: h(Intent.Button, { size: 'sm' }, 'Yes ' + i) }, h('input', { 'aria-label': 'Answer ' + i }))`;
+      const draw = (n, hidden) => `h(() => { const [hidden, hide] = React.useState(${hidden}); window.HIDE = hide; window.ASKED = window.ASKED || []; return h('div', null, h(Intent.Questions, { count: '2 decisions, 1 question', hidden, onHide: (v) => { window.ASKED.push(v); hide(v); } }, Array.from({ length: ${n} }, (_, i) => ${ask})), h('textarea', { 'aria-label': 'Words' })); })`;
+      const frames = (p) => p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))), on = (p) => p.evaluate(() => { const e = document.activeElement; return e.getAttribute('aria-label') || e.textContent; });
+      const HIDE = 'Hide 2 decisions, 1 question', SHOW = '2 decisions, 1 question Show', button = (p, name) => p.getByRole('button', { name, exact: true });
+      for (const width of [1280, 390]) {
+        const p = await open(draw(5, false), width), size = () => p.$eval('.in-questions', (e) => e.offsetHeight), top = () => p.$eval('[data-slot=in-questions-top]', (e) => e.getBoundingClientRect().top); await frames(p);
+        const from = await top(); await p.$eval('[data-slot=in-questions-list]', (e) => { e.scrollTop = 150; }); is(`Questions: the line counts towards the limit, and stays while they scroll, ${width}`, [await size(), await top()], [320, from]);
+        await p.getByLabel('Answer 1').fill('Half an ans'); is(`Questions: Hide says that they are open, ${width}`, await button(p, HIDE).getAttribute('aria-expanded'), 'true');
+        await button(p, HIDE).focus(); await p.keyboard.press('Enter'); await frames(p);
+        is(`Questions: hidden, one small row is left, with the focus, ${width}`, [await size() <= 40, await on(p), await button(p, SHOW).getAttribute('aria-expanded'), await p.$eval('[data-slot=in-questions-row]', (e) => e.offsetWidth === e.closest('.in-questions').offsetWidth)], [true, SHOW, 'false', true]);
+        is(`Questions: what is hidden cannot be reached, ${width}`, [await p.getByRole('button').count(), await p.getByRole('region').count(), await p.locator('[data-slot=in-questions-more]').count()], [1, 0, 0]);
+        await p.keyboard.press('Tab'); is(`Questions: after the row comes what stands under it, ${width}`, await on(p), 'Words');
+        await button(p, SHOW).click({ position: { x: 5, y: 5 } }); await frames(p); is(`Questions: the whole row brings them back, with the focus on Hide and what you wrote, ${width}`, [await size(), await on(p), await p.getByLabel('Answer 1').inputValue(), await button(p, SHOW).count(), await p.evaluate(() => window.ASKED)], [320, HIDE, 'Half an ans', 0, [true, false]]);
+        await p.context().close();
+      }
+      const p = await open(draw(1, true)); await p.getByLabel('Words').focus(); await p.evaluate(() => window.HIDE(false)); await frames(p); is('Questions: when the app shows them, you keep the focus where you write', [await on(p), await button(p, HIDE).count()], ['Words', 1]); await p.context().close();
+      const q = await open(`h('div', null, h(Intent.Questions, { hidden: true }, h(Intent.Ask, { title: 'A' })), h(Intent.Questions, { hidden: true, count: '1 question' }, h(Intent.Ask, { title: 'B' })))`); is('Questions: without a way back they are never hidden', [await q.getByText('A', { exact: true }).isVisible(), await q.getByText('B', { exact: true }).isVisible(), await q.getByRole('button').count(), await q.locator('[data-slot=in-questions-top]').count()], [true, true, 0, 1]); await q.context().close();
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

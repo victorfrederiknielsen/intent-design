@@ -1889,6 +1889,12 @@
   :is(:where(.group\/pr):not(part):where(:hover) .group-part-hover\/pr\:decoration-2) {
     text-decoration-thickness: 2px;
   }
+  :is(:where(.group\/show):not(part):where(:hover) .group-part-hover\/show\:text-in-ink) {
+    color: var(--ink);
+  }
+  :is(:where(.group\/show):not(part):where(:hover) .group-part-hover\/show\:decoration-2) {
+    text-decoration-thickness: 2px;
+  }
   :is(:where(.group\/source):not(part):where(:hover) .group-part-hover\/source\:decoration-2) {
     text-decoration-thickness: 2px;
   }
