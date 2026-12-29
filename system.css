@@ -178,6 +178,9 @@
   .-inset-x-px {
     inset-inline: -1px;
   }
+  .inset-x-0 {
+    inset-inline: 0px;
+  }
   .inset-x-in-4 {
     inset-inline: var(--space-4);
   }
@@ -512,6 +515,9 @@
   .h-in-6 {
     height: var(--space-6);
   }
+  .h-in-8 {
+    height: var(--space-8);
+  }
   .h-in-control {
     height: var(--control);
   }
@@ -526,6 +532,9 @@
   }
   .max-h-\[8lh\] {
     max-height: 8lh;
+  }
+  .max-h-\[40cqh\] {
+    max-height: 40cqh;
   }
   .max-h-\[40vh\] {
     max-height: 40vh;
@@ -856,6 +865,9 @@
   }
   .resize-y {
     resize: vertical;
+  }
+  .scroll-pb-in-8 {
+    scroll-padding-bottom: var(--space-8);
   }
   .scroll-pl-\[min\(calc\(var\(--unit\)\*64\)\,50\%\)\] {
     scroll-padding-left: min(calc(var(--unit) * 64), 50%);
@@ -1304,6 +1316,13 @@
   .bg-transparent {
     background-color: transparent;
   }
+  .bg-linear-to-t {
+    --tw-gradient-position: to top;
+    @supports (background-image: linear-gradient(in lab, red, red)) {
+      --tw-gradient-position: to top in oklab;
+    }
+    background-image: linear-gradient(var(--tw-gradient-stops));
+  }
   .bg-\[linear-gradient\(100deg\,var\(--active-ground\)_35\%\,var\(--active-over\)_50\%\,var\(--active-ground\)_65\%\)\] {
     background-image: linear-gradient(100deg,var(--active-ground) 35%,var(--active-over) 50%,var(--active-ground) 65%);
   }
@@ -1330,6 +1349,14 @@
   }
   .bg-\[repeating-linear-gradient\(135deg\,var\(--edge\)_0_1px\,var\(--ground\)_1px_5px\)\] {
     background-image: repeating-linear-gradient(135deg,var(--edge) 0 1px,var(--ground) 1px 5px);
+  }
+  .from-in-asks-wash {
+    --tw-gradient-from: var(--asks-wash);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .to-transparent {
+    --tw-gradient-to: transparent;
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .bg-size-\[5px_5px\] {
     background-size: 5px 5px;
@@ -1870,6 +1897,12 @@
   }
   :is(:where(.group\/status):not(part):where(:hover) .group-part-hover\/status\:decoration-2) {
     text-decoration-thickness: 2px;
+  }
+  :is(:where(.peer\/list):not(part):where(:focus-visible) ~ .peer-part-focus-visible\/list\:inset-x-in-0\.5) {
+    inset-inline: var(--space-0\.5);
+  }
+  :is(:where(.peer\/list):not(part):where(:focus-visible) ~ .peer-part-focus-visible\/list\:bottom-in-0\.5) {
+    bottom: var(--space-0\.5);
   }
   .placeholder\:font-medium::placeholder {
     --tw-font-weight: var(--font-weight-medium);
@@ -2587,6 +2620,9 @@
     .forced-colors\:mb-px {
       margin-bottom: 1px;
     }
+    .forced-colors\:hidden {
+      display: none;
+    }
     .forced-colors\:border {
       border-style: var(--tw-border-style);
       border-width: 1px;
@@ -3203,6 +3239,10 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 0px;
   }
+  .\[\&\>\:where\(\[data-slot\=in-ask\]\:last-child\)\]\:border-b-0 > :where([data-slot=in-ask]:last-child) {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 0px;
+  }
   .\[\&\>\:where\(\[data-slot\=in-bar\]\)_\:where\(\[data-slot\=in-bar-title\]\)\]\:text-in-text > :where([data-slot=in-bar]) :where([data-slot=in-bar-title]) {
     font-size: var(--text);
   }
@@ -3282,6 +3322,48 @@
   syntax: "*";
   inherits: false;
   initial-value: solid;
+}
+@property --tw-gradient-position {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-via {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-to {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-via-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --tw-gradient-via-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+@property --tw-gradient-to-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
 }
 @property --tw-leading {
   syntax: "*";
@@ -3477,6 +3559,15 @@
       --tw-pan-y: initial;
       --tw-pinch-zoom: initial;
       --tw-border-style: solid;
+      --tw-gradient-position: initial;
+      --tw-gradient-from: #0000;
+      --tw-gradient-via: #0000;
+      --tw-gradient-to: #0000;
+      --tw-gradient-stops: initial;
+      --tw-gradient-via-stops: initial;
+      --tw-gradient-from-position: 0%;
+      --tw-gradient-via-position: 50%;
+      --tw-gradient-to-position: 100%;
       --tw-leading: initial;
       --tw-font-weight: initial;
       --tw-ordinal: initial;
