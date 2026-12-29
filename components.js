@@ -6217,7 +6217,7 @@
 	/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
 	var FIRST_LINE = "relative h-[1lh] grid-rows-[1lh]";
 	/** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
-	var NEAR = {
+	var NEAR$1 = {
 		/** Where you are, also on what waits for you. */
 		on: "[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-waits:var(--ground)]",
 		/** Under the pointer. */
@@ -6346,7 +6346,7 @@
 							},
 							onClick: () => choose(it),
 							"data-slot": "in-menu-item",
-							className: cx(MENU$1.item, i === on && [MENU$1.on, it.timer && NEAR.on]),
+							className: cx(MENU$1.item, i === on && [MENU$1.on, it.timer && NEAR$1.on]),
 							children: [
 								it.state || it.timer ? mark(it.state && STEP$1[it.state] || STEP$1.ready, void 0, it.timer ? "self-center" : void 0, it.timer) : /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-menu-mark",
@@ -7725,7 +7725,7 @@
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$2, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR.wash]),
+			className: cx(ROW$2, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR$1.wash]),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
@@ -7876,6 +7876,7 @@
 	var HIDE = "-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-outline-offset-2";
 	var ROW$1 = "group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2";
 	var SHOW = "shrink-0 text-in-ink-soft underline underline-offset-3 group-part-hover/show:text-in-ink group-part-hover/show:decoration-2";
+	var AGAIN = 500, NEAR = 40;
 	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. With a count and onHide you can put them away behind one row. */
 	function Questions({ label = "Questions for you", count, hidden, onHide, children, className }) {
 		const id = (0, react.useId)(), away = !!(hidden && count && onHide), box = (0, react.useRef)(null), pressed = (0, react.useRef)(false), was = (0, react.useRef)(away);
@@ -7899,7 +7900,35 @@
 			for (const e of [list.current, all.current]) sizes.observe(e);
 			return () => sizes.disconnect();
 		}, []);
-		function put(v) {
+		const last = (0, react.useRef)(null);
+		(0, react.useEffect)(() => {
+			let again = false;
+			function down(e) {
+				const l = last.current;
+				again = !!l && e.timeStamp - l.at < AGAIN && Math.hypot(e.clientX - l.x, e.clientY - l.y) < NEAR;
+				if (again) e.stopPropagation();
+			}
+			function drop(e) {
+				if (again && e.detail) {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			}
+			document.addEventListener("pointerdown", down, true);
+			document.addEventListener("mousedown", drop, true);
+			document.addEventListener("click", drop, true);
+			return () => {
+				document.removeEventListener("pointerdown", down, true);
+				document.removeEventListener("mousedown", drop, true);
+				document.removeEventListener("click", drop, true);
+			};
+		}, []);
+		function put(v, e) {
+			last.current = e.detail ? {
+				at: e.timeStamp,
+				x: e.clientX,
+				y: e.clientY
+			} : null;
 			pressed.current = true;
 			onHide?.(v);
 		}
@@ -7921,7 +7950,7 @@
 						"aria-label": `Hide ${count}`,
 						"aria-expanded": true,
 						"aria-controls": `${id}list`,
-						onClick: () => put(true),
+						onClick: (e) => put(true, e),
 						children: "Hide"
 					})]
 				}),
@@ -7954,7 +7983,7 @@
 					"aria-controls": `${id}list`,
 					"data-slot": "in-questions-row",
 					className: cx(LINE$4, ROW$1, away ? "flex" : "hidden"),
-					onClick: () => put(false),
+					onClick: (e) => put(false, e),
 					children: [
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-questions-count",
@@ -8051,7 +8080,7 @@
 	var STEP_LOOK = "in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2 gap-y-in-3 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4";
 	/** The step itself. What waits for you takes the colour itself, and where you are more of it. */
 	function stepLook({ state, current, asks }) {
-		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? ["bg-in-asks-fill", NEAR.on] : "bg-in-asks-ground"] : current ? ["bg-in-band", NEAR.band] : state === "working" && ["bg-in-active-wash", NEAR.wash]);
+		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? ["bg-in-asks-fill", NEAR$1.on] : "bg-in-asks-ground"] : current ? ["bg-in-band", NEAR$1.band] : state === "working" && ["bg-in-active-wash", NEAR$1.wash]);
 	}
 	var MILESTONE = "in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4";
 	var QUESTION = "in-path-question text-in-small text-in-asks-ink";
@@ -8281,7 +8310,7 @@
 			] : MOMENT$1[k];
 			const at = now || k === "stopped" || k === "you", on = here >= 0, still = now && !timer && !!within, wash = now && !still && (!timer || timer.state === "works");
 			const said = !!timer && (now || k === "next" || !!icon && says(icon, timer)), beside = timer && !said && k !== "done" && icon;
-			const look = flat ? cx(ON_LINE, at ? [still ? STILL$1 : now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR.wash]);
+			const look = flat ? cx(ON_LINE, at ? [still ? STILL$1 : now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR$1.wash]);
 			return /* @__PURE__ */ jsxs("li", {
 				"aria-current": i === here ? "step" : void 0,
 				"data-slot": "in-process-step",
@@ -8758,7 +8787,7 @@
 	var UNDER$1 = "in-team-under ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)] border-l border-in-line";
 	var TURNS$2 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
 	function look(x) {
-		const near = x.timer && (x.current ? NEAR.on : x.asks ? NEAR.asksOver : NEAR.over);
+		const near = x.timer && (x.current ? NEAR$1.on : x.asks ? NEAR$1.asksOver : NEAR$1.over);
 		if (x.asks) return [
 			"is-asking text-in-ink part-focus-visible:outline-in-asks-ink",
 			x.current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over",
@@ -8948,7 +8977,7 @@
 			items: a.items
 		}) : a.body, fail = a.tone === "fail", { timer } = a;
 		const now = timer ? timer.state === "works" : a.now, held = timer && !now && a.tone ? HELD[a.tone] : void 0;
-		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : now ? "text-in-ink" : "text-in-ink-soft", now && "font-medium", inner && [OPENS$1, timer && NEAR.over]);
+		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : now ? "text-in-ink" : "text-in-ink-soft", now && "font-medium", inner && [OPENS$1, timer && NEAR$1.over]);
 		const line = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			timer ? mark(held || ["works", "Now"], null, "self-center", timer) : now ? mark([WORKS, "Now"], a.since, "mt-0 self-center") : /* @__PURE__ */ jsx(Icon, {
 				name: a.icon,
@@ -9651,7 +9680,7 @@
 		const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
 		if (c.card) return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-board-card",
-			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && ["part-hover:bg-in-asks-over", NEAR.asksOver]] : c.title && ["part-hover:bg-in-hover", NEAR.over], tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
+			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && ["part-hover:bg-in-asks-over", NEAR$1.asksOver]] : c.title && ["part-hover:bg-in-hover", NEAR$1.over], tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
 			children: [
 				(c.over || c.mark) && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-over",
@@ -9829,7 +9858,7 @@
 			children: [
 				one && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-pick",
-					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", NEAR.band, timed && "flex-wrap"),
+					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", NEAR$1.band, timed && "flex-wrap"),
 					children: [
 						/* @__PURE__ */ jsx(Select, {
 							className: "min-w-0 flex-1",
@@ -9872,7 +9901,7 @@
 					className: "in-board-wide flex min-w-min flex-[1_0_auto] flex-col",
 					children: [!phone && /* @__PURE__ */ jsx("div", {
 						"data-slot": "in-board-heads",
-						className: cx("in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band", NEAR.band),
+						className: cx("in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band", NEAR$1.band),
 						style: grid,
 						children: shown.map((l) => /* @__PURE__ */ jsxs("div", {
 							"data-slot": "in-board-head",
@@ -9938,7 +9967,7 @@
 						current: it.current,
 						asks: !!it.asks,
 						wraps: true
-					}), ICONS, (it.timer || it.asks) && (it.current ? NEAR.on : it.asks ? NEAR.asksOver : NEAR.over), it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
+					}), ICONS, (it.timer || it.asks) && (it.current ? NEAR$1.on : it.asks ? NEAR$1.asksOver : NEAR$1.over), it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,

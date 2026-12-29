@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as Press, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { TextButton } from './button';
 
@@ -33,6 +33,8 @@ const HIDE = '-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-out
 // One row that waits for you, with more of the colour than the questions have, as it is so much smaller.
 const ROW = 'group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2';
 const SHOW = 'shrink-0 text-in-ink-soft underline underline-offset-3 group-part-hover/show:text-in-ink group-part-hover/show:decoration-2';
+// How soon after Show or Hide, in ms, and how near to it, in px, a press is still the second one of a double click or tap.
+const AGAIN = 500, NEAR = 40;
 
 /** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. With a count and onHide you can put them away behind one row. */
 export function Questions({ label = 'Questions for you', count, hidden, onHide, children, className }: QuestionsProps) {
@@ -51,14 +53,24 @@ export function Questions({ label = 'Questions for you', count, hidden, onHide, 
     const sizes = new ResizeObserver(look); for (const e of [list.current!, all.current!]) sizes.observe(e);
     return () => sizes.disconnect();
   }, []);
-  function put(v: boolean) { pressed.current = true; onHide?.(v); }
+  // Show and Hide move what is around them, so the second click of a double one would press what comes to that place, such as an answer, or a link outside the part. That press does nothing, and takes no focus.
+  // The time and the place say so and not `detail`, which a tap does not count everywhere. The time is that of the press itself, however long drawing took. A key has no `detail` and always counts.
+  const last = useRef<{ at: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    let again = false;
+    function down(e: PointerEvent) { const l = last.current; again = !!l && e.timeStamp - l.at < AGAIN && Math.hypot(e.clientX - l.x, e.clientY - l.y) < NEAR; if (again) e.stopPropagation(); }
+    function drop(e: MouseEvent) { if (again && e.detail) { e.preventDefault(); e.stopPropagation(); } }
+    document.addEventListener('pointerdown', down, true); document.addEventListener('mousedown', drop, true); document.addEventListener('click', drop, true);
+    return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('mousedown', drop, true); document.removeEventListener('click', drop, true); };
+  }, []);
+  function put(v: boolean, e: Press) { last.current = e.detail ? { at: e.timeStamp, x: e.clientX, y: e.clientY } : null; pressed.current = true; onHide?.(v); }
   // The class as well as `hidden`, as an installed copy puts back what the attribute says of `display`.
   return <div ref={box} data-slot="in-questions" className={cx(BOX, className)}>
-    {count && <div hidden={away} data-slot="in-questions-top" className={cx(LINE, TOP, away ? 'hidden' : 'flex')}><span data-slot="in-questions-count" className={COUNT}>{count}</span>{onHide && <TextButton className={HIDE} aria-label={`Hide ${count}`} aria-expanded aria-controls={`${id}list`} onClick={() => put(true)}>Hide</TextButton>}</div>}
+    {count && <div hidden={away} data-slot="in-questions-top" className={cx(LINE, TOP, away ? 'hidden' : 'flex')}><span data-slot="in-questions-count" className={COUNT}>{count}</span>{onHide && <TextButton className={HIDE} aria-label={`Hide ${count}`} aria-expanded aria-controls={`${id}list`} onClick={(e) => put(true, e)}>Hide</TextButton>}</div>}
     <div ref={list} id={count ? `${id}list` : undefined} hidden={away} role="region" aria-label={label} tabIndex={scrolls ? 0 : undefined} onScroll={look} data-slot="in-questions-list" className={cx(LIST, away && 'hidden')}>
       <div ref={all} data-slot="in-questions-all" className="[&>:where([data-slot=in-ask]:last-child)]:border-b-0">{children}</div>
     </div>
     {more && !away && <div aria-hidden data-slot="in-questions-more" className={MORE} />}
-    {count && onHide && <button type="button" hidden={!away} aria-expanded={false} aria-controls={`${id}list`} data-slot="in-questions-row" className={cx(LINE, ROW, away ? 'flex' : 'hidden')} onClick={() => put(false)}><span data-slot="in-questions-count" className={COUNT}>{count}</span>{' '}<span data-slot="in-questions-show" className={SHOW}>Show</span></button>}
+    {count && onHide && <button type="button" hidden={!away} aria-expanded={false} aria-controls={`${id}list`} data-slot="in-questions-row" className={cx(LINE, ROW, away ? 'flex' : 'hidden')} onClick={(e) => put(false, e)}><span data-slot="in-questions-count" className={COUNT}>{count}</span>{' '}<span data-slot="in-questions-show" className={SHOW}>Show</span></button>}
   </div>;
 }
