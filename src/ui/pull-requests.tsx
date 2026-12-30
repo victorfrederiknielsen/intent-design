@@ -1,8 +1,10 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type PointerEvent, type ReactNode } from 'react';
+import { followPointer, pointerMoved, useCard } from '../lib/card';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import { Icon } from './icon';
 import { Process, type ProcessStep } from './process';
+import { knownOf, PullRequestCardOver, type OnGitHub } from './pull-request-card';
 import { placeOf } from './source';
 import { Timer, type TimerProps } from './timer';
 
@@ -30,6 +32,8 @@ export type PullRequestItem = {
   merged?: ReactNode;
   /** With true or false it has a box to tick. */
   ticked?: boolean;
+  /** What GitHub knows of it, for a card under the pointer or with the focus on the title. Its title is that of the row, unless you give another. */
+  card?: (OnGitHub & { title?: ReactNode }) | null;
 };
 
 export type PullRequestsProps = {
@@ -82,16 +86,43 @@ const REASON = '[&_[data-state=stopped]]:font-normal [&_[data-state=stopped]_[da
 const STEP = 'in-prs-step min-w-0 py-px text-right text-in-tiny text-in-ink-soft wrap-anywhere @max-in-narrow:pt-in-1 @max-in-narrow:text-left';
 const NAME = 'in-prs-name text-in-small tabular-nums';
 
-function row(item: PullRequestItem, next: PullRequestItem | undefined, ticks: boolean, id: string, onTick: PullRequestsProps['onTick']) {
+// What the card stands under: all that is in the row but its sides, so the pointer gets from the row to the card without going over the next one.
+const AT = 'in-prs-at pointer-events-none absolute inset-x-0 inset-y-in-3';
+
+// What the pointer is on: a row, or a timer in it. There is one pointer, so one for all rows.
+let under: { row: () => void; what: 'row' | 'timer' } | null = null;
+
+/** When the card of a row is open. Where nothing can hover, as on a phone, it never is. */
+function useRowCard(there: boolean) {
+  const at = useRef<HTMLSpanElement>(null), link = useRef<HTMLAnchorElement>(null), { open, hold, close, enter, leave } = useCard(undefined, 'pull request');
+  const hovers = () => matchMedia('(hover: hover)').matches;
+  const forget = () => { if (under?.row === close) under = null; };
+  useEffect(followPointer, []);
+  // Nothing is known any more. When it is known again, it opens as for a pointer that comes.
+  useEffect(() => { if (!there) { forget(); close(); } }, [there]);
+  // A timer in the row has a card of its own, so on it this one makes room.
+  function over(e: PointerEvent) {
+    if (!pointerMoved()) return;
+    const el = e.target as Element, now = !el.closest('[data-slot=in-pr-card]') && el.closest('[data-slot=in-timer]') ? 'timer' : 'row';
+    if (under?.row === close && under.what === now || !hovers()) return;
+    under = { row: close, what: now }; if (now === 'row') enter(e); else leave(e);
+  }
+  function out(e: PointerEvent) { forget(); leave(e); }
+  function press(e: { target: EventTarget }) { if (!(e.target as Element).closest('[data-slot=in-pr-card]')) close(); }
+  return { at, link, close, open: there && open, row: there ? { onPointerMove: over, onPointerLeave: out, onPointerDown: press, onClick: press } : {}, title: there ? { onFocus: () => { if (link.current!.matches(':focus-visible') && hovers()) { under = null; hold(); } }, onBlur: close } : {} };
+}
+
+function Row({ item, next, ticks, id, onTick }: { item: PullRequestItem; next?: PullRequestItem; ticks: boolean; id: string; onTick: PullRequestsProps['onTick'] }) {
+  const known = knownOf(item.card), card = useRowCard(known), about = `${id}-card`;
   const { timer, merged, says, action, name, step, stages } = item, at = placeOf(item.url), title = `${id}-title`, number = `${id}-name`;
   const quiet = !timer || merged != null, words = merged != null ? <>Merged {merged}</> : says;
-  return <li key={item.id} data-slot="in-prs-row" className={cx(ROW, SIDES, COLUMNS[ticks ? 'ticks' : 'plain'])}>
+  return <li data-slot="in-prs-row" className={cx(ROW, SIDES, COLUMNS[ticks ? 'ticks' : 'plain'], known && 'relative')} {...card.row}>
     {ticks && (item.ticked === undefined ? <span data-slot="in-prs-tick" className="w-in-4" /> : <label data-slot="in-prs-tick" className={TICK}>
       <input type="checkbox" data-slot="in-prs-box" className={BOX} checked={item.ticked} onChange={(e) => onTick?.(item.id, e.target.checked)} aria-labelledby={name ? `${number} ${title}` : title} /><Icon name="check" size={12} className={CHECK} />
     </label>)}
     <span data-slot="in-prs-mark" className={cx(MARK, !timer && NOT_BEGUN, next && [LINE, FROM[timer ? 'timer' : 'circle'], TO[next.timer ? 'timer' : 'circle']])}>{timer ? <Timer {...timer} /> : <span data-slot="in-heard" className="in-heard sr-only">Not begun: </span>}</span>
     <div data-slot="in-prs-main" className="flex min-w-0 flex-col gap-in-1 wrap-anywhere">
-      <span id={title} data-slot="in-prs-title" className={cx('in-prs-title', quiet ? 'text-in-ink-soft' : 'font-medium')}>{item.href || item.onClick ? <a data-slot="in-prs-link" className="underline-offset-3 part-hover:underline" {...follow(item, item.onClick)}>{item.title}</a> : item.title}</span>
+      <span id={title} data-slot="in-prs-title" className={cx('in-prs-title', quiet ? 'text-in-ink-soft' : 'font-medium')}>{item.href || item.onClick ? <a ref={card.link} aria-describedby={card.open ? about : undefined} {...card.title} data-slot="in-prs-link" className="underline-offset-3 part-hover:underline" {...follow(item, item.onClick)}>{item.title}</a> : item.title}</span>
       <div data-slot="in-prs-line" className="flex flex-wrap items-start gap-x-in-3 gap-y-in-0.5 text-in-tiny text-in-ink-soft">
         {name && (at ? <a id={number} data-slot="in-prs-name" className={cx(NAME, 'underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2')} href={item.url!} target="_blank" rel="noopener noreferrer">{name}<span data-slot="in-heard" className="in-heard sr-only">{` on ${at.name}`}</span></a> : <span id={number} data-slot="in-prs-name" className={NAME}>{name}</span>)}
         {words ? <span data-slot="in-prs-says" className={cx('in-prs-says', merged == null && 'font-medium text-in-ink')}>{words}</span> : stages && stages.length > 0 && <Process line label="Stages" steps={stages} className={cx(STAGES, REASON)} />}
@@ -99,6 +130,8 @@ function row(item: PullRequestItem, next: PullRequestItem | undefined, ticks: bo
       </div>
     </div>
     {step && <span data-slot="in-prs-step" className={cx(STEP, ticks ? '@max-in-narrow:col-start-3' : '@max-in-narrow:col-start-2')}>{step}</span>}
+    {known && <span ref={card.at} aria-hidden data-slot="in-prs-at" className={cx(AT, ticks ? 'col-start-3' : 'col-start-2')} />}
+    {card.open && <PullRequestCardOver {...item.card} title={item.card?.title ?? item.title} id={about} at={card.at} link={card.link} close={card.close} />}
   </li>;
 }
 
@@ -108,6 +141,6 @@ export function PullRequests({ items, stacked, title, about, asks, onTick, class
   if (!items.length) return null;
   return <section data-slot="in-prs" className={cx('in-prs @container w-full min-w-0 border-b border-in-line pb-in-1 text-in-small', asks && 'is-asking bg-in-asks-wash', className)}>
     {(name || about) && <div data-slot="in-prs-head" className={cx('flex flex-wrap items-baseline gap-x-in-2 gap-y-in-0.5 pt-in-3', SIDES)}>{name && <h2 id={id} data-slot="in-prs-heading" className="in-prs-heading text-in-small font-semibold">{name}</h2>}{about && <span data-slot="in-prs-about" className="text-in-ink-soft">{about}</span>}</div>}
-    <ol data-slot="in-prs-list" aria-labelledby={name ? id : undefined} aria-label={name ? undefined : 'Pull requests'}>{items.map((x, i) => row(x, stacked ? items[i + 1] : undefined, ticks, `${id}-${i}`, onTick))}</ol>
+    <ol data-slot="in-prs-list" aria-labelledby={name ? id : undefined} aria-label={name ? undefined : 'Pull requests'}>{items.map((x, i) => <Row key={x.id} item={x} next={stacked ? items[i + 1] : undefined} ticks={ticks} id={`${id}-${i}`} onTick={onTick} />)}</ol>
   </section>;
 }

@@ -8,10 +8,15 @@ export type Placed = { button: HTMLElement; align?: Align; close: () => void; /*
 /** Puts it in the top layer. The types of React 18 do not know this one yet. */
 export const TOP: object = { popover: 'manual' };
 
-/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-export function usePlaced(ref: RefObject<HTMLElement | null>, { button, align, close, still, grows }: Placed, begin: () => void) {
+/** How far it stays from its button and from the edges of the window. */
+export const GAP = 4;
+
+/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. A button that is drawn together with it is given as its ref. */
+export function usePlaced(ref: RefObject<HTMLElement | null>, { button: of, align, close, still, grows }: Omit<Placed, 'button'> & { button: HTMLElement | RefObject<HTMLElement | null> }, begin: () => void) {
+  // When all of it is shown again at once, the ref of a button around it is not filled yet, and the one from before still holds.
+  const now = () => 'current' in of ? of.current : of, before = now();
   useLayoutEffect(() => {
-    const el = ref.current!, gap = 4;
+    const el = ref.current!, button = (now() ?? before)!, gap = GAP;
     function place() {
       // In a CSS zoom its own sizes and places are in zoomed pixels, and what is measured of the button is in those of the window. We count in those of the window.
       const zoom = el.currentCSSZoom || 1, px = (n: number) => `${n / zoom}px`;

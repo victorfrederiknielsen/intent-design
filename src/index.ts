@@ -59,6 +59,7 @@ export * from './ui/path';
 export * from './ui/stages';
 export * from './ui/process';
 export * from './ui/pull-request';
+export * from './ui/pull-request-card';
 export * from './ui/pull-requests';
 export * from './ui/setup';
 export * from './ui/plan';
