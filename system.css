@@ -226,6 +226,9 @@
   .left-0 {
     left: 0px;
   }
+  .left-in-0\.5 {
+    left: var(--space-0\.5);
+  }
   .isolate {
     isolation: isolate;
   }
@@ -258,6 +261,9 @@
   }
   .-col-start-2 {
     grid-column-start: calc(2 * -1);
+  }
+  .row-span-2 {
+    grid-row: span 2 / span 2;
   }
   .row-span-3 {
     grid-row: span 3 / span 3;
@@ -662,6 +668,9 @@
   .w-\[var\(--sidebar\)\] {
     width: var(--sidebar);
   }
+  .w-auto {
+    width: auto;
+  }
   .w-fit {
     width: fit-content;
   }
@@ -782,6 +791,9 @@
   .flex-\[1_0_auto\] {
     flex: 1 0 auto;
   }
+  .flex-\[1_1_18em\] {
+    flex: 1 1 18em;
+  }
   .flex-\[1_1_calc\(var\(--unit\)\*36\)\] {
     flex: 1 1 calc(var(--unit) * 36);
   }
@@ -892,6 +904,9 @@
   }
   .grid-cols-\[auto_minmax\(0\,1fr\)\] {
     grid-template-columns: auto minmax(0,1fr);
+  }
+  .grid-cols-\[auto_var\(--mark\)_minmax\(0\,1fr\)_fit-content\(40\%\)\] {
+    grid-template-columns: auto var(--mark) minmax(0,1fr) fit-content(40%);
   }
   .grid-cols-\[calc\(var\(--unit\)\*15\)_auto_minmax\(0\,1fr\)_auto\] {
     grid-template-columns: calc(var(--unit) * 15) auto minmax(0,1fr) auto;
@@ -1222,6 +1237,9 @@
   }
   .bg-\[var\(--timer-done\,var\(--done-ground\)\)\] {
     background-color: var(--timer-done,var(--done-ground));
+  }
+  .bg-\[var\(--timer-stuck\,var\(--failed-ground\)\)\] {
+    background-color: var(--timer-stuck,var(--failed-ground));
   }
   .bg-\[var\(--timer-waits\,var\(--asks-fill\)\)\] {
     background-color: var(--timer-waits,var(--asks-fill));
@@ -1639,6 +1657,9 @@
   .whitespace-pre-wrap {
     white-space: pre-wrap;
   }
+  .text-\[light-dark\(var\(--ground\)\,var\(--ink\)\)\] {
+    color: light-dark(var(--ground),var(--ink));
+  }
   .text-in-active-ink {
     color: var(--active-ink);
   }
@@ -1859,6 +1880,9 @@
   .\[--timer-done\:var\(--done-fill\)\] {
     --timer-done: var(--done-fill);
   }
+  .\[--timer-stuck\:var\(--failed-fill\)\] {
+    --timer-stuck: var(--failed-fill);
+  }
   .\[--timer-waits\:var\(--ground\)\] {
     --timer-waits: var(--ground);
   }
@@ -1904,6 +1928,9 @@
   :is(:where(.group\/status):not(part):where(:hover) .group-part-hover\/status\:decoration-2) {
     text-decoration-thickness: 2px;
   }
+  :is(:where(.peer\/tick):not(part):where(:checked) ~ .peer-part-checked\/tick\:block) {
+    display: block;
+  }
   :is(:where(.peer\/list):not(part):where(:focus-visible) ~ .peer-part-focus-visible\/list\:inset-x-in-0\.5) {
     inset-inline: var(--space-0\.5);
   }
@@ -1948,6 +1975,10 @@
   .before\:-inset-in-1::before {
     content: var(--tw-content);
     inset: calc(var(--space-1) * -1);
+  }
+  .before\:-inset-in-2::before {
+    content: var(--tw-content);
+    inset: calc(var(--space-2) * -1);
   }
   .before\:inset-x-0::before {
     content: var(--tw-content);
@@ -2008,6 +2039,11 @@
   .before\:hidden::before {
     content: var(--tw-content);
     display: none;
+  }
+  .before\:size-in-2::before {
+    content: var(--tw-content);
+    width: var(--space-2);
+    height: var(--space-2);
   }
   .before\:size-in-3::before {
     content: var(--tw-content);
@@ -2201,6 +2237,14 @@
     content: var(--tw-content);
     inset-block: calc(var(--space-1) * -1);
   }
+  .after\:top-\[1lh\]::after {
+    content: var(--tw-content);
+    top: 1lh;
+  }
+  .after\:top-\[calc\(\.5lh\+var\(--space-1\)\)\]::after {
+    content: var(--tw-content);
+    top: calc(.5lh + var(--space-1));
+  }
   .after\:top-in-8::after {
     content: var(--tw-content);
     top: var(--space-8);
@@ -2208,6 +2252,18 @@
   .after\:-bottom-in-2::after {
     content: var(--tw-content);
     bottom: calc(var(--space-2) * -1);
+  }
+  .after\:-bottom-in-6::after {
+    content: var(--tw-content);
+    bottom: calc(var(--space-6) * -1);
+  }
+  .after\:bottom-\[calc\(var\(--space-1\)-var\(--space-6\)-\.5lh\)\]::after {
+    content: var(--tw-content);
+    bottom: calc(var(--space-1) - var(--space-6) - .5lh);
+  }
+  .after\:left-1\/2::after {
+    content: var(--tw-content);
+    left: calc(1 / 2 * 100%);
   }
   .after\:left-\[calc\(var\(--space-6\)\+var\(--mark\)\/2-1px\)\]::after {
     content: var(--tw-content);
@@ -2228,6 +2284,10 @@
   .after\:w-in-3::after {
     content: var(--tw-content);
     width: var(--space-3);
+  }
+  .after\:w-px::after {
+    content: var(--tw-content);
+    width: 1px;
   }
   .after\:flex-1::after {
     content: var(--tw-content);
@@ -2494,6 +2554,12 @@
     .\@max-in-narrow\:col-span-full {
       grid-column: 1 / -1;
     }
+    .\@max-in-narrow\:col-start-2 {
+      grid-column-start: 2;
+    }
+    .\@max-in-narrow\:col-start-3 {
+      grid-column-start: 3;
+    }
     .\@max-in-narrow\:row-auto {
       grid-row: auto;
     }
@@ -2509,11 +2575,17 @@
     .\@max-in-narrow\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .\@max-in-narrow\:grid-cols-\[auto_var\(--mark\)_minmax\(0\,1fr\)\] {
+      grid-template-columns: auto var(--mark) minmax(0,1fr);
+    }
     .\@max-in-narrow\:grid-cols-\[minmax\(0\,1fr\)_fit-content\(70\%\)\] {
       grid-template-columns: minmax(0,1fr) fit-content(70%);
     }
     .\@max-in-narrow\:grid-cols-\[minmax\(0\,1fr\)_max-content_max-content\] {
       grid-template-columns: minmax(0,1fr) max-content max-content;
+    }
+    .\@max-in-narrow\:grid-cols-\[var\(--mark\)_minmax\(0\,1fr\)\] {
+      grid-template-columns: var(--mark) minmax(0,1fr);
     }
     .\@max-in-narrow\:grid-rows-none {
       grid-template-rows: none;
@@ -2546,6 +2618,9 @@
     .\@max-in-narrow\:py-in-3 {
       padding-block: var(--space-3);
     }
+    .\@max-in-narrow\:pt-in-1 {
+      padding-top: var(--space-1);
+    }
     .\@max-in-narrow\:pr-in-2 {
       padding-right: var(--space-2);
     }
@@ -2557,6 +2632,9 @@
     }
     .\@max-in-narrow\:pl-in-4 {
       padding-left: var(--space-4);
+    }
+    .\@max-in-narrow\:text-left {
+      text-align: left;
     }
     .\@max-in-narrow\:text-right {
       text-align: right;
@@ -2758,8 +2836,14 @@
   .part-checked\:border-in-sunk-edge-over:not(part):where(:checked) {
     border-color: var(--sunk-edge-over);
   }
+  .part-checked\:border-transparent:not(part):where(:checked) {
+    border-color: transparent;
+  }
   .part-checked\:bg-\[light-dark\(var\(--ink\)\,var\(--turned\)\)\]:not(part):where(:checked) {
     background-color: light-dark(var(--ink),var(--turned));
+  }
+  .part-checked\:\[box-shadow\:none\]:not(part):where(:checked) {
+    box-shadow: none;
   }
   .part-checked\:before\:transform-\[translateX\(var\(--space-4\)\)\]:not(part):where(:checked)::before {
     content: var(--tw-content);
@@ -2838,6 +2922,9 @@
   }
   .part-hover\:\[--timer-done\:var\(--done-fill\)\]:not(part):where(:hover) {
     --timer-done: var(--done-fill);
+  }
+  .part-hover\:\[--timer-stuck\:var\(--failed-fill\)\]:not(part):where(:hover) {
+    --timer-stuck: var(--failed-fill);
   }
   .part-hover\:\[--timer-waits\:var\(--ground\)\]:not(part):where(:hover) {
     --timer-waits: var(--ground);
@@ -3078,6 +3165,32 @@
   }
   .\[\&_\:where\(a\,button\)\:where\(\:not\(\[data-slot\=in-row-link\]\)\)\]\:z-1 :where(a, button):where(:not([data-slot=in-row-link])) {
     z-index: 1;
+  }
+  .\[\&_\[data-slot\=in-process-step\]\]\:gap-in-2 [data-slot=in-process-step] {
+    gap: var(--space-2);
+  }
+  .\[\&_\[data-slot\=in-process-step\]\]\:after\:w-in-6 [data-slot=in-process-step]::after {
+    content: var(--tw-content);
+    width: var(--space-6);
+  }
+  @container (width < 34em) {
+    .\@max-in-narrow\:\[\&_\[data-slot\=in-process-step\]\]\:gap-in-1 [data-slot=in-process-step] {
+      gap: var(--space-1);
+    }
+    .\@max-in-narrow\:\[\&_\[data-slot\=in-process-step\]\]\:after\:hidden [data-slot=in-process-step]::after {
+      content: var(--tw-content);
+      display: none;
+    }
+  }
+  .\[\&_\[data-slot\=in-process-steps\]\]\:gap-x-in-2 [data-slot=in-process-steps] {
+    column-gap: var(--space-2);
+  }
+  .\[\&_\[data-state\=stopped\]\]\:font-normal [data-state=stopped] {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
+  .\[\&_\[data-state\=stopped\]_\[data-slot\=in-process-name\]_svg\]\:hidden [data-state=stopped] [data-slot=in-process-name] svg {
+    display: none;
   }
   .\[\&_option\]\:bg-in-ground option {
     background-color: var(--ground);
@@ -3653,8 +3766,8 @@
   .in-row-meta { font-size: var(--tiny); font-weight: 400; color: var(--ink-soft); }
   /* A link in the words of an app. A link that is a part says itself how it looks. */
   :is(.in-facts, .in-linenote, .in-talk, .in-log, .in-plan-links, .in-board-text, .in-aside-section) a:not([data-slot]) { text-decoration: underline; text-underline-offset: 3px; }
-  /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, a timer that is done on more of its colour, and what you can press has a ring in its ink. */
-  .is-asking { --resting: var(--ground); --timer-done: var(--done-fill); }
+  /* What waits for you has the colour of asks. A state at rest stands on the ground of the page there, a timer that is done or stuck on more of its colour, and what you can press has a ring in its ink. */
+  .is-asking { --resting: var(--ground); --timer-done: var(--done-fill); --timer-stuck: var(--failed-fill); }
   .is-asking :is(a, button):focus-visible { outline-color: var(--asks-ink); }
 }
 

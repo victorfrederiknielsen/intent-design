@@ -7,8 +7,8 @@ import { sumsOf, type Sums, type WorkedPart } from '../lib/worked';
 import { CARD, MENU, OVER } from './menu';
 import { WORKING } from './working';
 
-/** `works`: an agent is on it now. `rests`: it has begun, and nobody is. `waits`: it waits for you. */
-export type TimerState = 'works' | 'rests' | 'waits' | 'done';
+/** `works`: an agent is on it now. `rests`: it has begun, and nobody is. `waits`: it waits for you. `stuck`: something went wrong and holds it up. Words beside it say what. */
+export type TimerState = 'works' | 'rests' | 'waits' | 'stuck' | 'done';
 export type TimerPart = WorkedPart;
 
 export type TimerProps = {
@@ -32,13 +32,14 @@ export type TimerProps = {
   className?: string;
 };
 
-// A row can have a ground that is near the one of a timer. It then says which the timer takes instead: --timer-works, --timer-waits, --timer-done, and --resting, which a Status reads too. See NEAR in mark.tsx.
+// A row can have a ground that is near the one of a timer. It then says which the timer takes instead: --timer-works, --timer-waits, --timer-stuck, --timer-done, and --resting, which a Status reads too. See NEAR in mark.tsx.
 const STATE: Record<TimerState, { look: string; words: string }> = {
   works: { look: cx('bg-[linear-gradient(100deg,var(--timer-works,var(--active-ground))_35%,var(--active-over)_50%,var(--timer-works,var(--active-ground))_65%)]', WORKING.moves), words: 'works now' },
   // At rest it has the ground of where you are, as a Status has. What takes that ground itself sets --resting.
   rests: { look: 'bg-[var(--resting,var(--fill))] text-in-ink-soft', words: 'nobody works on it now' },
   // More colour than a row that waits has, so it can be seen on one.
   waits: { look: 'bg-[var(--timer-waits,var(--asks-fill))] text-in-asks-ink', words: 'waits for you' },
+  stuck: { look: 'bg-[var(--timer-stuck,var(--failed-ground))] text-in-failed-ink', words: 'stuck' },
   done: { look: 'bg-[var(--timer-done,var(--done-ground))] text-in-done-ink', words: 'done' },
 };
 // Easier to hit than it looks: the room around it counts too.

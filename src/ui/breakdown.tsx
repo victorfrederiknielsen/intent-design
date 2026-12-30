@@ -100,7 +100,7 @@ export function Breakdown({ label, columns: given, rows, defaultOpen, className 
     const strong = cx('in-breakdown-title', !level ? 'font-semibold' : opens && 'font-medium');
     const press: ButtonHTMLAttributes<HTMLButtonElement> = { type: 'button', 'aria-expanded': on, onClick: () => turn(r) };
     lines.push(<tr key={key} data-slot="in-breakdown-row">
-      <th scope="row" data-slot="in-breakdown-first" className={cx(look(0), 'pt-in-2 align-top font-normal', BODY_FIRST, opens && !goes && 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]')} style={{ '--level': level } as CSSProperties}><div data-slot="in-breakdown-name" className={NAME}>
+      <th scope="row" data-slot="in-breakdown-first" className={cx(look(0), 'pt-in-2 align-top font-normal', BODY_FIRST, opens && !goes && 'part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)]')} style={{ '--level': level } as CSSProperties}><div data-slot="in-breakdown-name" className={NAME}>
         {/* A title that is a link keeps its own press, so the icon alone opens the row. */}
         {opens && goes && <button {...press} data-slot="in-breakdown-turn" className={TURN} aria-labelledby={name}>{icon}</button>}
         {opens && !goes ? <button {...press} data-slot="in-breakdown-title" className={cx(strong, PRESS)}>{icon}{r.title}</button> : <span data-slot="in-breakdown-title" className={strong}>{title}</span>}
