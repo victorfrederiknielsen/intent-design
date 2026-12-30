@@ -4387,16 +4387,16 @@
 	var QUIET$1 = "border-transparent bg-transparent [&:where(:not(:has(:disabled)))]:part-hover:bg-in-hover";
 	var WIDE$2 = "min-w-[calc(var(--unit)*36)]";
 	function Select({ options, label, size, quiet, className, ...rest }) {
-		const small = size === "sm" || quiet;
+		const thin = size === "xs", sized = thin || size === "sm", small = sized || quiet;
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-select",
-			"data-size": size === "sm" ? "sm" : void 0,
-			className: cx("in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50", small ? "h-in-control-sm min-w-0" : cx("h-in-control", WIDE$2), size === "sm" && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
+			"data-size": sized ? size : void 0,
+			className: cx("in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50", small ? cx("min-w-0", thin ? "h-in-control-xs" : "h-in-control-sm") : cx("h-in-control", WIDE$2), sized && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
 			children: [/* @__PURE__ */ jsx("select", {
 				...rest,
 				"data-slot": "in-select-box",
 				"aria-label": label,
-				className: cx("size-full appearance-none opacity-100 rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink", small ? "text-in-small" : "text-in-text", quiet ? "field-sizing-content pr-in-6 pl-in-2" : "pr-in-8 pl-in-3"),
+				className: cx("size-full appearance-none opacity-100 rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink", thin ? "text-in-tiny" : small ? "text-in-small" : "text-in-text", quiet && "field-sizing-content", quiet || thin ? "pr-in-6 pl-in-2" : "pr-in-8 pl-in-3"),
 				children: options.map((option) => {
 					const o = choice(option);
 					return /* @__PURE__ */ jsx("option", {
@@ -4406,7 +4406,8 @@
 				})
 			}), /* @__PURE__ */ jsx(Icon, {
 				name: "chevron-down",
-				className: cx("pointer-events-none absolute text-in-ink-soft", small ? "right-in-2" : "right-in-3")
+				size: thin ? 14 : 16,
+				className: cx("pointer-events-none absolute text-in-ink-soft", thin ? "right-in-1" : small ? "right-in-2" : "right-in-3")
 			})]
 		});
 	}
@@ -4470,36 +4471,59 @@
 		});
 	}
 	// src/ui/segmented.tsx
+	var BOX$7 = "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] shadow-in-sink has-part-disabled:opacity-50";
+	var ITEM$2 = "inline-flex items-center whitespace-nowrap rounded-in-sm border font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2 part-disabled:cursor-default";
 	/** The classes of a Segmented, for elements that cannot be one, such as links to the views of a page. Each needs its own data-slot too: in-seg for the box, and in-seg-item for one in it. */
 	var SEGMENTED = {
-		box: "in-seg inline-flex max-w-full overflow-x-auto rounded-in-md border border-[color:light-dark(var(--line),transparent)] bg-[light-dark(var(--hover),var(--sunk))] p-in-0.5 shadow-in-sink has-part-disabled:opacity-50",
+		box: cx(BOX$7, "p-in-0.5"),
 		/** One of them, with `on` or `off` beside it. In a bar its words are smaller. Its focus ring is drawn inside it, as the box scrolls and would cut it off. */
-		item: "inline-flex h-in-control-xs items-center whitespace-nowrap rounded-in-sm border px-in-3 text-in-small font-medium transition-[background-color,box-shadow] duration-in-fast ease-[ease] [&:where([data-slot=in-bar]_*)]:px-in-2 part-focus-visible:-outline-offset-2 part-disabled:cursor-default [&:where([data-slot=in-bar]_*)]:text-in-tiny",
+		item: cx(ITEM$2, "h-in-control-xs px-in-3 text-in-small [&:where([data-slot=in-bar]_*)]:px-in-2 [&:where([data-slot=in-bar]_*)]:text-in-tiny"),
+		/** The same two in the size xs, with the same `on` and `off`. The whole is as high as an xs Button, so a bar to scroll with would leave no room for the words. */
+		xs: {
+			box: cx(BOX$7, "h-in-control-xs p-px [scrollbar-width:none]"),
+			item: cx(ITEM$2, "px-in-2 text-in-tiny")
+		},
 		/** The one that is chosen. */
 		on: "border-in-raised-edge bg-in-raised text-in-ink shadow-in-raise",
 		/** One that you can press. */
-		off: "border-transparent text-in-ink-soft part-not-disabled:part-hover:bg-in-fill part-not-disabled:part-hover:text-in-ink"
+		off: "border-transparent text-in-ink-soft part-not-disabled:part-hover:bg-in-fill part-not-disabled:part-hover:text-in-ink",
+		/** A number after the word. */
+		count: "ml-in-1 font-normal text-in-ink-soft tabular-nums"
 	};
-	function Segmented({ label, options, value, defaultValue, onChange, className }) {
+	function Segmented({ label, options, value, defaultValue, onChange, size, className }) {
 		const [own, setOwn] = (0, react.useState)(() => defaultValue || options[0] && choice(options[0]).value);
 		const now = value === void 0 ? own : value;
+		const look = size === "xs" ? SEGMENTED.xs : SEGMENTED;
 		return /* @__PURE__ */ jsx("div", {
 			role: "group",
 			"aria-label": label,
 			"data-slot": "in-seg",
-			className: cx(SEGMENTED.box, className),
+			className: cx(look.box, className),
 			children: options.map((option) => {
 				const o = choice(option);
-				return /* @__PURE__ */ jsx("button", {
+				return /* @__PURE__ */ jsxs("button", {
 					type: "button",
 					"data-slot": "in-seg-item",
-					className: cx(SEGMENTED.item, now === o.value ? SEGMENTED.on : SEGMENTED.off),
+					className: cx(look.item, now === o.value ? SEGMENTED.on : SEGMENTED.off),
 					"aria-pressed": now === o.value,
 					onClick: () => {
 						setOwn(o.value);
 						onChange?.(o.value);
 					},
-					children: o.label
+					children: [o.label, o.count && /* @__PURE__ */ jsxs(react.Fragment, { children: [
+						" ",
+						/* @__PURE__ */ jsx("span", {
+							"aria-hidden": true,
+							"data-slot": "in-seg-count",
+							className: SEGMENTED.count,
+							children: o.count.value
+						}),
+						/* @__PURE__ */ jsx("span", {
+							"data-slot": "in-heard",
+							className: "in-heard sr-only",
+							children: o.count.label
+						})
+					] })]
 				}, o.value);
 			})
 		});
@@ -6669,18 +6693,21 @@
 		});
 	}
 	// src/ui/section-bar.tsx
+	var EVERY = "in-bar flex flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band [--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)] text-in-small [&:where(.is-one)]:flex-nowrap";
+	var EDGE = "p-in-1";
 	/** The classes of a bar, also for one that opens what is under it. */
-	var BAR$3 = "in-bar flex min-h-[var(--bar-height)] flex-wrap items-center gap-x-in-2 gap-y-in-1 border-b border-in-line bg-in-band [--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)] px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4 [&:where(.is-one)]:flex-nowrap";
+	var BAR$3 = cx(EVERY, "min-h-[var(--bar-height)] px-[var(--gutter,var(--space-6))] max-md:px-in-4");
 	var BAR_TITLE = "in-bar-title text-in-small font-semibold text-in-ink [&:where(.is-one>*)]:min-w-0 [&:where(.is-one>*)]:flex-1 [&:where(.is-one>*)]:truncate";
 	var BAR_COUNT = "ml-in-2 font-normal text-in-ink-soft tabular-nums";
 	function SectionBar({ title, count, right, className, children }) {
+		const named = title !== void 0;
 		return /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-bar",
-			className: cx(BAR$3, className),
+			className: cx(named ? BAR$3 : cx(EVERY, EDGE), className),
 			children: [
-				/* @__PURE__ */ jsxs("h2", {
+				named && /* @__PURE__ */ jsxs("h2", {
 					"data-slot": "in-bar-title",
-					className: BAR_TITLE,
+					className: "in-bar-title text-in-small font-semibold text-in-ink [&:where(.is-one>*)]:min-w-0 [&:where(.is-one>*)]:flex-1 [&:where(.is-one>*)]:truncate",
 					children: [title, count !== void 0 && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-bar-count",
 						className: "ml-in-2 font-normal text-in-ink-soft tabular-nums",
@@ -6693,7 +6720,7 @@
 					className: "flex-1"
 				}), /* @__PURE__ */ jsx("span", {
 					"data-slot": "in-bar-right",
-					className: "in-bar-right flex flex-wrap items-center gap-x-in-4 gap-y-in-1 text-in-tiny text-in-ink-soft",
+					className: cx("in-bar-right flex flex-wrap items-center gap-y-in-1 text-in-tiny text-in-ink-soft", named ? "gap-x-in-4" : "gap-x-in-2"),
 					children: right
 				})] })
 			]
