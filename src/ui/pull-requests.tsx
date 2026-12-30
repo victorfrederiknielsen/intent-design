@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, type PointerEvent, type ReactNode } from 'react';
-import { followPointer, pointerMoved, useCard } from '../lib/card';
+import { useId, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
+import { useRowCard } from '../lib/row-card';
 import { Icon } from './icon';
 import { Process, type ProcessStep } from './process';
 import { knownOf, PullRequestCardOver, type OnGitHub } from './pull-request-card';
@@ -89,31 +89,8 @@ const NAME = 'in-prs-name text-in-small tabular-nums';
 // What the card stands under: all that is in the row but its sides, so the pointer gets from the row to the card without going over the next one.
 const AT = 'in-prs-at pointer-events-none absolute inset-x-0 inset-y-in-3';
 
-// What the pointer is on: a row, or a timer in it. There is one pointer, so one for all rows.
-let under: { row: () => void; what: 'row' | 'timer' } | null = null;
-
-/** When the card of a row is open. Where nothing can hover, as on a phone, it never is. */
-function useRowCard(there: boolean) {
-  const at = useRef<HTMLSpanElement>(null), link = useRef<HTMLAnchorElement>(null), { open, hold, close, enter, leave } = useCard(undefined, 'pull request');
-  const hovers = () => matchMedia('(hover: hover)').matches;
-  const forget = () => { if (under?.row === close) under = null; };
-  useEffect(followPointer, []);
-  // Nothing is known any more. When it is known again, it opens as for a pointer that comes.
-  useEffect(() => { if (!there) { forget(); close(); } }, [there]);
-  // A timer in the row has a card of its own, so on it this one makes room.
-  function over(e: PointerEvent) {
-    if (!pointerMoved()) return;
-    const el = e.target as Element, now = !el.closest('[data-slot=in-pr-card]') && el.closest('[data-slot=in-timer]') ? 'timer' : 'row';
-    if (under?.row === close && under.what === now || !hovers()) return;
-    under = { row: close, what: now }; if (now === 'row') enter(e); else leave(e);
-  }
-  function out(e: PointerEvent) { forget(); leave(e); }
-  function press(e: { target: EventTarget }) { if (!(e.target as Element).closest('[data-slot=in-pr-card]')) close(); }
-  return { at, link, close, open: there && open, row: there ? { onPointerMove: over, onPointerLeave: out, onPointerDown: press, onClick: press } : {}, title: there ? { onFocus: () => { if (link.current!.matches(':focus-visible') && hovers()) { under = null; hold(); } }, onBlur: close } : {} };
-}
-
 function Row({ item, next, ticks, id, onTick }: { item: PullRequestItem; next?: PullRequestItem; ticks: boolean; id: string; onTick: PullRequestsProps['onTick'] }) {
-  const known = knownOf(item.card), card = useRowCard(known), about = `${id}-card`;
+  const known = knownOf(item.card), card = useRowCard<HTMLAnchorElement>(known), about = `${id}-card`;
   const { timer, merged, says, action, name, step, stages } = item, at = placeOf(item.url), title = `${id}-title`, number = `${id}-name`;
   const quiet = !timer || merged != null, words = merged != null ? <>Merged {merged}</> : says;
   return <li data-slot="in-prs-row" className={cx(ROW, SIDES, COLUMNS[ticks ? 'ticks' : 'plain'], known && 'relative')} {...card.row}>
