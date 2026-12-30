@@ -63,6 +63,7 @@ export * from './ui/pull-request-card';
 export * from './ui/pull-requests';
 export * from './ui/setup';
 export * from './ui/plan';
+export * from './ui/plan-name';
 export * from './ui/talk';
 export * from './ui/team';
 export * from './ui/flow';
