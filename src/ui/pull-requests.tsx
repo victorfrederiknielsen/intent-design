@@ -26,7 +26,7 @@ export type PullRequestItem = {
   says?: ReactNode;
   /** What you can do about those words, such as a TextButton. */
   action?: ReactNode;
-  /** When it was merged, such as 14:07. This too stands in place of the stages. */
+  /** When it was merged, such as 14:07. This too stands in place of the stages. Nothing or null: it is not merged. */
   merged?: ReactNode;
   /** With true or false it has a box to tick. */
   ticked?: boolean;
@@ -84,7 +84,7 @@ const NAME = 'in-prs-name text-in-small tabular-nums';
 
 function row(item: PullRequestItem, next: PullRequestItem | undefined, ticks: boolean, id: string, onTick: PullRequestsProps['onTick']) {
   const { timer, merged, says, action, name, step, stages } = item, at = placeOf(item.url), title = `${id}-title`, number = `${id}-name`;
-  const quiet = !timer || merged !== undefined, words = merged !== undefined ? <>Merged {merged}</> : says;
+  const quiet = !timer || merged != null, words = merged != null ? <>Merged {merged}</> : says;
   return <li key={item.id} data-slot="in-prs-row" className={cx(ROW, SIDES, COLUMNS[ticks ? 'ticks' : 'plain'])}>
     {ticks && (item.ticked === undefined ? <span data-slot="in-prs-tick" className="w-in-4" /> : <label data-slot="in-prs-tick" className={TICK}>
       <input type="checkbox" data-slot="in-prs-box" className={BOX} checked={item.ticked} onChange={(e) => onTick?.(item.id, e.target.checked)} aria-labelledby={name ? `${number} ${title}` : title} /><Icon name="check" size={12} className={CHECK} />
@@ -94,7 +94,7 @@ function row(item: PullRequestItem, next: PullRequestItem | undefined, ticks: bo
       <span id={title} data-slot="in-prs-title" className={cx('in-prs-title', quiet ? 'text-in-ink-soft' : 'font-medium')}>{item.href || item.onClick ? <a data-slot="in-prs-link" className="underline-offset-3 part-hover:underline" {...follow(item, item.onClick)}>{item.title}</a> : item.title}</span>
       <div data-slot="in-prs-line" className="flex flex-wrap items-start gap-x-in-3 gap-y-in-0.5 text-in-tiny text-in-ink-soft">
         {name && (at ? <a id={number} data-slot="in-prs-name" className={cx(NAME, 'underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2')} href={item.url!} target="_blank" rel="noopener noreferrer">{name}<span data-slot="in-heard" className="in-heard sr-only">{` on ${at.name}`}</span></a> : <span id={number} data-slot="in-prs-name" className={NAME}>{name}</span>)}
-        {words ? <span data-slot="in-prs-says" className={cx('in-prs-says', merged === undefined && 'font-medium text-in-ink')}>{words}</span> : stages && stages.length > 0 && <Process line label="Stages" steps={stages} className={cx(STAGES, REASON)} />}
+        {words ? <span data-slot="in-prs-says" className={cx('in-prs-says', merged == null && 'font-medium text-in-ink')}>{words}</span> : stages && stages.length > 0 && <Process line label="Stages" steps={stages} className={cx(STAGES, REASON)} />}
         {action}
       </div>
     </div>

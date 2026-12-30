@@ -8553,7 +8553,7 @@
 	var NAME$1 = "in-prs-name text-in-small tabular-nums";
 	function row(item, next, ticks, id, onTick) {
 		const { timer, merged, says, action, name, step, stages } = item, at = placeOf(item.url), title = `${id}-title`, number = `${id}-name`;
-		const quiet = !timer || merged !== void 0, words = merged !== void 0 ? /* @__PURE__ */ jsxs(react.Fragment, { children: ["Merged ", merged] }) : says;
+		const quiet = !timer || merged != null, words = merged != null ? /* @__PURE__ */ jsxs(react.Fragment, { children: ["Merged ", merged] }) : says;
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-prs-row",
 			className: cx(ROW$1, SIDES$2, COLUMNS[ticks ? "ticks" : "plain"]),
@@ -8627,7 +8627,7 @@
 							})),
 							words ? /* @__PURE__ */ jsx("span", {
 								"data-slot": "in-prs-says",
-								className: cx("in-prs-says", merged === void 0 && "font-medium text-in-ink"),
+								className: cx("in-prs-says", merged == null && "font-medium text-in-ink"),
 								children: words
 							}) : stages && stages.length > 0 && /* @__PURE__ */ jsx(Process, {
 								line: true,
