@@ -48,15 +48,19 @@ export function useCardPlaced(card: RefObject<HTMLElement | null>, button: RefOb
 /** How high the card can be under or over the row, where there is more room, and how many lines, from `full` down to `least`, go in that. So it never lies over what it is about. `what` is what the lines are of. */
 export function useRoom(card: RefObject<HTMLElement | null>, at: RefObject<HTMLElement | null>, full: number, least: number, what: unknown) {
   const [fit, set] = useState<{ room?: number; lines: number; of?: unknown }>({ lines: full });
+  // What it goes to, apart from the state: always a whole one, and never a step from the one before. React plays the steps of a state again while a later one waits, and each would then be a new state on every draw, without end.
+  const next = useRef(fit);
   function measure() {
     const b = at.current!.getBoundingClientRect(), most = Math.max(window.innerHeight - b.bottom, b.top) - 2 * GAP, room = Math.max(0, Math.floor(most / (card.current!.currentCSSZoom || 1)));
-    set((was) => was.room === room ? was : { ...was, room, lines: full });
+    if (next.current.room !== room) set(next.current = { ...next.current, room, lines: full });
   }
   // Drawn again with a line less until it fits, before anyone sees it. What is still too high then scrolls. Other lines begin again.
   useLayoutEffect(() => {
     const el = card.current!; measure();
-    if (fit.of !== what) set((was) => ({ ...was, of: what, lines: full }));
-    else if (fit.room !== undefined && fit.lines > least && el.scrollHeight > el.clientHeight) set((was) => was === fit ? { ...fit, lines: fit.lines - 1 } : was);
+    if (next.current.of !== what) next.current = { ...next.current, of: what, lines: full };
+    // Only what is drawn now can say that it is too high.
+    else if (next.current === fit && fit.lines > least && el.scrollHeight > el.clientHeight) next.current = { ...fit, lines: fit.lines - 1 };
+    if (next.current !== fit) set(next.current);
   });
   useEffect(() => {
     window.addEventListener('resize', measure); window.addEventListener('scroll', measure, true);
