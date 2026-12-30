@@ -4957,13 +4957,16 @@
 	/** How high the card can be under or over the row, where there is more room, and how many lines, from `full` down to `least`, go in that. So it never lies over what it is about. `what` is what the lines are of. */
 	function useRoom(card, at, full, least, what) {
 		const [fit, set] = (0, react.useState)({ lines: full });
+		const last = (0, react.useRef)(void 0);
 		function measure() {
 			const b = at.current.getBoundingClientRect(), most = Math.max(window.innerHeight - b.bottom, b.top) - 8, room = Math.max(0, Math.floor(most / (card.current.currentCSSZoom || 1)));
-			set((was) => was.room === room ? was : {
+			if (last.current === room) return;
+			last.current = room;
+			set((was) => ({
 				...was,
 				room,
 				lines: full
-			});
+			}));
 		}
 		(0, react.useLayoutEffect)(() => {
 			const el = card.current;

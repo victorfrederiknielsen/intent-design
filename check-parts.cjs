@@ -1728,6 +1728,16 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.context().close();
       const f = await open(draw, 390, null, { hasTouch: true, isMobile: true }); await f.locator('.in-plan-title').first().tap(); await f.waitForTimeout(450); is('Plan: with a finger there is no card', await f.locator('.in-pr-card').count(), 0); await f.getByRole('checkbox').tap(); is('Plan: and a finger ticks', await f.getByRole('checkbox').isChecked(), false); await f.context().close();
     },
+    // News draws a list again while something else on the page scrolls, such as a log that follows its end. An open card measures itself at both, and React then plays its changes again.
+    async () => {
+      for (const part of ['PullRequests', 'Plan']) {
+        const p = await open(`h('div', null, h('div', { id: 'log' }), h(() => { const [n, set] = React.useState(0); window.NEWS = () => set((x) => x + 1); const rows = [1, 2, 3].map((id) => ({ id, title: 'Title ' + id, href: '#' + id, state: 'open', links: h('a', { href: '#' + id }, 'web#' + id), card: { state: 'open', comments: n, checks: [{ name: 'quick', state: 'passed', took: 5 }] } })); return h(Intent.${part}, { wide: true, items: rows, tickets: rows }); }))`);
+        const b = await p.locator('ol > li').nth(1).boundingBox(); await p.mouse.move(b.x + 200, b.y + b.height / 2); await p.waitForSelector('.in-pr-card');
+        const broke = await p.evaluate(async () => { try { for (let i = 0; i < 10; i++) { ReactDOM.flushSync(NEWS); document.getElementById('log').dispatchEvent(new Event('scroll')); ReactDOM.flushSync(NEWS); await new Promise((r) => requestAnimationFrame(r)); } } catch (e) { return e.message.slice(0, 30); } });
+        is(`${part}: the list and the open card stay when news comes while something scrolls`, [broke, await p.locator('ol > li').count(), await p.locator('[data-slot=in-pr-card-comments]').allInnerTexts()], [undefined, 3, ['Comments\n20']]);
+        await p.context().close();
+      }
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

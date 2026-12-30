@@ -48,9 +48,12 @@ export function useCardPlaced(card: RefObject<HTMLElement | null>, button: RefOb
 /** How high the card can be under or over the row, where there is more room, and how many lines, from `full` down to `least`, go in that. So it never lies over what it is about. `what` is what the lines are of. */
 export function useRoom(card: RefObject<HTMLElement | null>, at: RefObject<HTMLElement | null>, full: number, least: number, what: unknown) {
   const [fit, set] = useState<{ room?: number; lines: number; of?: unknown }>({ lines: full });
+  // Only another room is a change. React can play the changes of a state again while a later one waits, and one that changes nothing would then be a new state on every draw, without end.
+  const last = useRef<number | undefined>(undefined);
   function measure() {
     const b = at.current!.getBoundingClientRect(), most = Math.max(window.innerHeight - b.bottom, b.top) - 2 * GAP, room = Math.max(0, Math.floor(most / (card.current!.currentCSSZoom || 1)));
-    set((was) => was.room === room ? was : { ...was, room, lines: full });
+    if (last.current === room) return;
+    last.current = room; set((was) => ({ ...was, room, lines: full }));
   }
   // Drawn again with a line less until it fits, before anyone sees it. What is still too high then scrolls. Other lines begin again.
   useLayoutEffect(() => {
