@@ -7829,6 +7829,7 @@
 	var LOOK$7 = "in-ask border-b border-in-asks-line bg-in-asks-wash px-[var(--gutter,var(--space-6))] py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3";
 	var WORDS$6 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
 	var TEXT$2 = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
+	var ANSWERS = "in-ask-answers flex flex-wrap gap-in-2 [&_:where([data-slot=in-btn])]:h-auto [&_:where([data-slot=in-btn])]:self-start [&_:where([data-slot=in-btn])]:py-in-1 [&_:where([data-slot=in-btn])]:text-left [&_:where([data-slot=in-btn])]:whitespace-normal [&_:where([data-slot=in-btn])]:wrap-anywhere [&_:where([data-slot=in-btn]:not(.in-btn-sm,.in-btn-xs))]:min-h-in-control [&_:where(.in-btn-sm)]:min-h-in-control-sm [&_:where(.in-btn-xs)]:min-h-in-control-xs";
 	/** Something only you can answer. */
 	function Ask({ title, text, actions, label, className, children }) {
 		return /* @__PURE__ */ jsxs("section", {
@@ -7860,7 +7861,7 @@
 					})]
 				}), actions && /* @__PURE__ */ jsx("div", {
 					"data-slot": "in-ask-answers",
-					className: "in-ask-answers flex flex-wrap gap-in-2",
+					className: ANSWERS,
 					children: actions
 				})]
 			}), children]

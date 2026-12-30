@@ -1276,6 +1276,20 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const phone = await open(draw, 390); is('On a phone they are under the words', (await at(phone)).map((x) => x[1]), [true, true, true]); is('and nothing scrolls sideways', await phone.evaluate(() => document.documentElement.scrollWidth), 390);
     },
     async () => {
+      // An answer in an Ask takes the lines it needs, whatever its size. What fits on one line looks as it does outside an Ask.
+      const long = 'The one who asked first gets it, and the other one hears that it is lent again until the end of the month', word = 'x'.repeat(200), sizes = ['md', 'sm', 'xs'];
+      const buttons = (words) => sizes.map((s) => `h(Intent.Button, { key: '${s}', size: '${s}' }, '${words}')`).join(), ask = (words) => `h(Intent.Ask, { title: 'Who gets it?', actions: [${words.map(buttons).join()}].map((e, key) => React.cloneElement(e, { key })) })`;
+      const draw = `h('div', null, h('p', { id: 'out' }, ${buttons('Yes')}), ${ask(['Yes'])}, h(Intent.Questions, null, ${ask([long, word])}))`;
+      for (const width of [320, 390, 1440]) {
+        const p = await open(draw, width), look = (s) => p.$$eval(`${s} .in-btn`, (l) => l.map((e) => { const r = document.createRange(), b = e.getBoundingClientRect(); r.selectNodeContents(e); const t = r.getBoundingClientRect(); return [b.width, b.height, t.left - b.left, t.top - b.top].map((x) => Math.round(x * 10) / 10); }));
+        is(`Ask: a short answer looks as a button does anywhere, ${width}`, await look('#t > div > .in-ask'), await look('#out'));
+        is(`Ask: all of a long answer is on its button, from the left, ${width}`, await p.$$eval('.in-questions .in-btn', (l) => l.map((e) => { const r = document.createRange(), b = e.getBoundingClientRect(), w = e.closest('.in-ask').getBoundingClientRect(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), lines = new Set([...r.getClientRects()].map((x) => Math.round(x.left))); return t.left > b.left && t.right < b.right && t.top >= b.top + 4 && t.bottom <= b.bottom - 4 && b.left >= w.left && b.right <= w.right && lines.size === 1; })), Array(6).fill(true));
+        is(`Ask: a long answer has more than one line on a phone, ${width}`, await p.$$eval('.in-questions .in-btn', (l) => l.slice(0, 3).map((e) => e.offsetHeight > 40)), Array(3).fill(width < 1440));
+        is(`Ask: long answers scroll nothing sideways, also in Questions, ${width}`, await p.evaluate(() => [document.documentElement, document.querySelector('[data-slot=in-questions-list]')].map((e) => e.scrollWidth <= e.clientWidth)), [true, true]); await p.context().close();
+      }
+      const p = await open(`h(Intent.Button, null, '${long}')`, 320); is('A button elsewhere stays on one line', await p.$eval('.in-btn', (e) => [e.offsetHeight, e.offsetWidth > 320]), [36, true]); await p.context().close();
+    },
+    async () => {
       // As many numbers beside each other as the band has room for.
       const p = await open(`h('div', { id: 'w' }, [2, 3, 4].map((n) => h(Intent.Numbers, { key: n, label: 'n' + n, items: ['Runs', 'A name that is long', 'Cost', 'Wait'].slice(0, n).map((name) => ({ name, value: name === 'Wait' ? null : '12', about: ['one', 'two'], trend: name === 'Runs' && h(Intent.Trend, { label: 'Runs each day', values: [3, 0, null, 5] }) })) })))`, 1440);
       const lines = () => p.$$eval('.in-numbers', (l) => l.map((e) => { const m = {}; for (const c of e.children) { const t = Math.round(c.getBoundingClientRect().top); m[t] = (m[t] || 0) + 1; } return Object.values(m).join('+'); })), wide = (w) => p.evaluate((x) => { document.getElementById('w').style.width = x + 'px'; }, w);
