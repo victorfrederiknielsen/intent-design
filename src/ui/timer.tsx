@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { useCard, useCardPlaced } from '../lib/card';
 import { cx } from '../lib/cx';
 import { TOP } from '../lib/placed';
@@ -29,6 +29,8 @@ export type TimerProps = {
   label?: string;
   /** What a press does instead of opening the card, such as opening the line of time. In a list to choose from, as Palette, a press chooses the row instead. */
   onPress?: () => void;
+  /** false: it is only the time, without a card and without a press. For one that stands in a card itself. */
+  card?: boolean;
   className?: string;
 };
 
@@ -66,7 +68,7 @@ function Card({ id, button, close, sums }: { id: string; button: RefObject<HTMLE
 }
 
 /** How long agents worked on something, and how it stands. It counts on only while one works. A small card shows what the time is made of. */
-export function Timer({ state, worked, partly, at, parts, together, whole, label, onPress, className }: TimerProps) {
+export function Timer({ state, worked, partly, at, parts, together, whole, label, onPress, card = true, className }: TimerProps) {
   const me = useRef<HTMLSpanElement>(null), id = useId(), [, draw] = useReducer((n: number) => n + 1, 0);
   const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
   const pressed = useRef(false), { open, show, close, enter, leave } = useCard(() => { pressed.current = false; });
@@ -74,6 +76,7 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
   const from = momentOf(at), runs = state === 'works' && from !== null;
   useEffect(() => { if (runs) return count(draw); }, [runs]);
   useEffect(() => {
+    if (!card) return;
     const el = me.current!, link = el.parentElement!.closest<HTMLElement>(HOST);
     setHost(link);
     if (!link) return;
@@ -81,7 +84,7 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
     function focus() { if (link!.matches(':focus-visible') && link!.querySelector('[data-slot=in-timer]') === el) show(); }
     link.addEventListener('focus', focus); link.addEventListener('blur', close);
     return () => { link.removeEventListener('focus', focus); link.removeEventListener('blur', close); };
-  }, []);
+  }, [card]);
   useEffect(() => {
     if (!open || !host || host.hasAttribute('aria-describedby')) return;
     host.setAttribute('aria-describedby', id);
@@ -94,15 +97,15 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
   const more = runs ? Math.max(0, Math.floor(Date.now() / 1000) - Math.floor(from / 1000)) : 0;
   const took = worked === null ? null : Math.max(0, Math.floor(worked)) + more, full = took === null ? '?' : duration(took * 1000), text = took === null ? '?' : whole ? full : brief(took);
   // A stop for the keyboard only where the card says more than the timer itself, and never inside a link or a button.
-  const stop = host === null && !!(onPress || parts?.length || partly || text !== full);
+  const stop = card && host === null && !!(onPress || parts?.length || partly || text !== full);
   const { look, words } = STATE[state], time = took === null ? 'time not known' : `${partly ? 'at least ' : ''}${inFull(took)} worked`;
 
   function press(e: MouseEvent | KeyboardEvent) {
-    const card = (e.target as Element).closest('[data-slot=in-timer-card]');
-    if (!card && chooses) { close(); return; }
+    const inside = (e.target as Element).closest('[data-slot=in-timer-card]');
+    if (!inside && chooses) { close(); return; }
     // Elsewhere a press on the timer is not one on the link or the row around it.
     e.preventDefault(); e.stopPropagation();
-    if (card) return;
+    if (inside) return;
     if (onPress) { close(); onPress(); }
     // The pointer opens the card before its first press, which then keeps it open. The focus opens it too, but a key, or a press that a screen reader sends, has to do something at once. Those have no detail.
     else if (open && (pressed.current || !e.detail)) close();
@@ -111,9 +114,9 @@ export function Timer({ state, worked, partly, at, parts, together, whole, label
   function key(e: KeyboardEvent) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e); }
 
   return <span ref={me} data-slot="in-timer" data-state={state} role={stop ? 'button' : 'img'} tabIndex={stop ? 0 : undefined} aria-label={[label, time, words].filter(Boolean).join(', ')} aria-expanded={stop && !onPress ? open : undefined} aria-describedby={open && stop ? id : undefined}
-    onClick={press} onKeyDown={key} onPointerEnter={enter} onPointerLeave={leave} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(); }} onBlur={close}
+    {...(card && { onClick: press, onKeyDown: key, onPointerEnter: enter, onPointerLeave: leave, onFocus: (e: FocusEvent) => { if (e.currentTarget.matches(':focus-visible')) show(); }, onBlur: close })}
     className={cx('in-timer', WORKING.box, HIT, whole ? WHOLE : BRIEF, onPress || chooses ? 'cursor-pointer' : 'cursor-default', look, className)}>
     <span aria-hidden data-slot="in-timer-time">{text}</span>
-    {open && <Card id={id} button={me} close={close} sums={sumsOf({ worked, partly, parts, together }, more)} />}
+    {open && card && <Card id={id} button={me} close={close} sums={sumsOf({ worked, partly, parts, together }, more)} />}
   </span>;
 }
