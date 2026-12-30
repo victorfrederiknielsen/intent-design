@@ -2949,6 +2949,12 @@
   .part-not-disabled\:part-active\:\[box-shadow\:none\]:where(:not(:disabled)):not(part):where(:active) {
     box-shadow: none;
   }
+  .\[\&_\:where\(\.in-btn-sm\)\]\:min-h-in-control-sm :where(.in-btn-sm) {
+    min-height: var(--control-sm);
+  }
+  .\[\&_\:where\(\.in-btn-xs\)\]\:min-h-in-control-xs :where(.in-btn-xs) {
+    min-height: var(--control-xs);
+  }
   .\[\&_\:where\(\[data-slot\=in-bar-right\]\)\]\:gap-x-in-1 :where([data-slot=in-bar-right]) {
     column-gap: var(--space-1);
   }
@@ -2960,6 +2966,27 @@
   }
   .\[\&_\:where\(\[data-slot\=in-bar\]\)\]\:py-0 :where([data-slot=in-bar]) {
     padding-block: 0px;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:h-auto :where([data-slot=in-btn]) {
+    height: auto;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:self-start :where([data-slot=in-btn]) {
+    align-self: flex-start;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:py-in-1 :where([data-slot=in-btn]) {
+    padding-block: var(--space-1);
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:text-left :where([data-slot=in-btn]) {
+    text-align: left;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:wrap-anywhere :where([data-slot=in-btn]) {
+    overflow-wrap: anywhere;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:whitespace-normal :where([data-slot=in-btn]) {
+    white-space: normal;
+  }
+  .\[\&_\:where\(\[data-slot\=in-btn\]\:not\(\.in-btn-sm\,\.in-btn-xs\)\)\]\:min-h-in-control :where([data-slot=in-btn]:not(.in-btn-sm, .in-btn-xs)) {
+    min-height: var(--control);
   }
   .\[\&_\:where\(\[data-slot\=in-command-code\]\)\]\:text-in-small :where([data-slot=in-command-code]) {
     font-size: var(--small);

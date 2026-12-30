@@ -10,11 +10,13 @@ const LOOK = 'in-ask border-b border-in-asks-line bg-in-asks-wash px-[var(--gutt
 const WORDS = 'in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere';
 // own measure max-w-[var(--measure)]: how long a line may be to read well.
 const TEXT = 'mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft';
+// An answer can be a sentence. A Button there takes as many lines as it needs, and is never lower than its size says, so a short one stays as it is, also beside something higher.
+const ANSWERS = 'in-ask-answers flex flex-wrap gap-in-2 [&_:where([data-slot=in-btn])]:h-auto [&_:where([data-slot=in-btn])]:self-start [&_:where([data-slot=in-btn])]:py-in-1 [&_:where([data-slot=in-btn])]:text-left [&_:where([data-slot=in-btn])]:whitespace-normal [&_:where([data-slot=in-btn])]:wrap-anywhere [&_:where([data-slot=in-btn]:not(.in-btn-sm,.in-btn-xs))]:min-h-in-control [&_:where(.in-btn-sm)]:min-h-in-control-sm [&_:where(.in-btn-xs)]:min-h-in-control-xs';
 
 /** Something only you can answer. */
 export function Ask({ title, text, actions, label, className, children }: AskProps) {
   return <section aria-label={label || 'Needs you'} data-slot="in-ask" className={cx(LOOK, className)}>
-    <div data-slot="in-ask-line" className="in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2"><div data-slot="in-ask-words" className={WORDS}>{Array.isArray(title) ? <ul data-slot="in-ask-title" className="in-ask-title list-disc pl-in-4 font-medium">{title.map((t, i) => <li key={i} data-slot="in-ask-item" className={i > 0 ? 'mt-in-1' : undefined}>{t}</li>)}</ul> : <p data-slot="in-ask-title" className="in-ask-title font-medium">{title as ReactNode}</p>}{text && <p data-slot="in-ask-text" className={TEXT}>{text}</p>}</div>{actions && <div data-slot="in-ask-answers" className="in-ask-answers flex flex-wrap gap-in-2">{actions}</div>}</div>
+    <div data-slot="in-ask-line" className="in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2"><div data-slot="in-ask-words" className={WORDS}>{Array.isArray(title) ? <ul data-slot="in-ask-title" className="in-ask-title list-disc pl-in-4 font-medium">{title.map((t, i) => <li key={i} data-slot="in-ask-item" className={i > 0 ? 'mt-in-1' : undefined}>{t}</li>)}</ul> : <p data-slot="in-ask-title" className="in-ask-title font-medium">{title as ReactNode}</p>}{text && <p data-slot="in-ask-text" className={TEXT}>{text}</p>}</div>{actions && <div data-slot="in-ask-answers" className={ANSWERS}>{actions}</div>}</div>
     {children}
   </section>;
 }
