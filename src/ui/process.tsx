@@ -8,12 +8,12 @@ import { FIRST_LINE, NEAR, says } from './mark';
 import { Timer, type TimerProps, type TimerState } from './timer';
 import { Working } from './working';
 
-export type ProcessState = 'done' | 'now' | 'stopped' | 'you' | 'next';
+export type ProcessState = 'done' | 'ready' | 'now' | 'stopped' | 'you' | 'next';
 
 export type ProcessStep = {
   id?: string | number;
   name: ReactNode;
-  /** Nothing means `next`. Any other word gets a mark of its own and is read out as it is. */
+  /** `ready`: all before it is done, and it can go on, such as to be merged. Nothing means `next`. Any other word gets a mark of its own and is read out as it is. */
   state?: ProcessState | (string & {}) | null;
   /** Such as 2 of 3, when it went back. */
   round?: ReactNode;
@@ -45,12 +45,12 @@ export type ProcessProps = {
   className?: string;
 };
 
-const MOMENT: Record<ProcessState, readonly [Tone, IconName | null, string]> = { done: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
+const MOMENT: Record<ProcessState, readonly [Tone, IconName | null, string]> = { done: ['done', 'check', 'Done'], ready: ['done', 'check', 'Done'], now: ['running', null, 'Now'], next: ['idle', null, 'To come'], stopped: ['fail', 'circle-alert', 'Stopped'], you: ['you', 'circle-help', 'Waits for you'] };
 
 // Now is a time or a dot in a ring, to come is an empty ring, and the rest are icons of their own, so that a state is there without colours too.
 const WORD: Record<Tone, string> = { idle: 'text-in-ink-soft', running: 'text-in-active-ink', done: 'text-in-done-ink', you: 'text-in-asks-ink', fail: 'text-in-failed-ink' };
 // With a timer the step that is now has the colour of that one.
-const NOW: Record<TimerState, string> = { works: WORD.running, rests: 'text-in-ink', waits: WORD.you, done: WORD.done };
+const NOW: Record<TimerState, string> = { works: WORD.running, rests: 'text-in-ink', waits: WORD.you, stuck: WORD.fail, done: WORD.done };
 // Blue is only for what works, so what stands still has the colour of the text.
 const STILL = 'text-in-ink';
 const MARK = 'in-process-mark relative grid shrink-0 place-items-center';
@@ -89,17 +89,17 @@ export function Process({ steps, label, line: flat, timed: room, within, again, 
   // A state that is not known never passes for one that is still to come: it could be one that went wrong.
   const given = steps || [], all = given.map((s) => !s.state ? 'next' : Object.hasOwn(MOMENT, s.state) ? s.state as ProcessState : 'other');
   if (!given.length) return null;
-  // It is at the step that goes on now, else at the first that is held up.
-  const here = all.includes('now') ? all.indexOf('now') : all.findIndex((k) => k === 'stopped' || k === 'you'), end = given.length - 1, timers = given.some((s) => s.timer);
+  // It is at the step that goes on now, else at the first that is held up or ready.
+  const here = all.includes('now') ? all.indexOf('now') : all.findIndex((k) => k === 'stopped' || k === 'you' || k === 'ready'), end = given.length - 1, timers = given.some((s) => s.timer);
   const items = given.map((s, i) => {
     const k = all[i]!, now = k === 'now', timer = s.timer, timed = !!flat && !timer && !!(room && !timers || s.end), [tone, icon, word] = k === 'other' ? ['idle', 'minus', String(s.state)] as const : MOMENT[k];
     const at = now || k === 'stopped' || k === 'you', on = here >= 0, still = now && !timer && !!within, wash = now && !still && (!timer || timer.state === 'works');
-    // What the timer does not say keeps its word, and what holds the step up its icon too, beside the timer.
-    const said = !!timer && (now || k === 'next' || !!icon && says(icon, timer)), beside = timer && !said && k !== 'done' && icon;
-    const look = flat ? cx(ON_LINE, at ? [still ? STILL : now && timer ? NOW[timer.state] : WORD[tone], 'font-medium'] : 'text-in-ink-soft', i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ['bg-in-active-wash', NEAR.wash]);
+    // What the timer does not say keeps its word, and what holds the step up its icon too, beside the timer. What stopped keeps it also beside a red one, so that the colour is not alone.
+    const said = !!timer && (now || k === 'next' || !!icon && says(icon, timer)), beside = timer && (!said || k === 'stopped') && k !== 'done' && icon;
+    const look = flat ? cx(ON_LINE, at ? [still ? STILL : now && timer ? NOW[timer.state] : WORD[tone], 'font-medium'] : k === 'ready' ? WORD.done : 'text-in-ink-soft', i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP, line(!i, i === end && !again), wash && ['bg-in-active-wash', NEAR.wash]);
     return <li key={s.id || i} aria-current={i === here ? 'step' : undefined} data-slot="in-process-step" data-state={k} className={look}>
       <span data-slot="in-process-mark" className={cx(MARK, still ? STILL : WORD[tone], !flat || now && !still || timer ? WIDE : 'w-in-4', flat ? timer ? FIRST_LINE : 'h-in-4' : [timer ? FIRST_LINE : 'mt-in-0.5 h-in-4', wash ? 'bg-in-active-wash' : 'bg-in-ground'], k === 'next' && !timer && TO_COME)}>{timer ? <Timer {...timer} /> : still ? <Icon name="circle-dot" size={14} /> : now ? <Working since={s.since} /> : icon && <Icon name={icon} size={14} />}{!said && <span data-slot="in-heard" className="in-heard sr-only">{`${timer ? ', ' : ''}${word}: `}</span>}</span>
-      <span data-slot="in-process-name" className={cx(NAME, !flat && (k === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium'), flat && on && !at && !timed && !timers && '@max-in-narrow:sr-only')}>{beside && <Icon name={beside} size={14} className={cx('mr-in-1 inline align-middle', WORD[tone])} />}{s.name}{s.round && <>, round {s.round}</>}{!flat && s.by && <span data-slot="in-process-by" className="in-process-by ml-in-1 text-in-tiny font-normal text-in-ink-soft"> {s.by}</span>}</span>
+      <span data-slot="in-process-name" className={cx(NAME, !flat && (k === 'done' ? 'font-normal text-in-ink-soft' : 'font-medium'), flat && on && !at && k !== 'ready' && !timed && !timers && '@max-in-narrow:sr-only')}>{beside && <Icon name={beside} size={14} className={cx('mr-in-1 inline align-middle', WORD[tone])} />}{s.name}{s.round && <>, round {s.round}</>}{!flat && s.by && <span data-slot="in-process-by" className="in-process-by ml-in-1 text-in-tiny font-normal text-in-ink-soft"> {s.by}</span>}</span>
       {timed && <span data-slot="in-process-end" className={cx(END, TIME, i < end ? [TIME_WAY, on && SHORT_TIME_WAY] : LAST_TIME)}>{s.end && <span data-slot="in-heard" className="in-heard sr-only">, </span>}{s.end && <span data-slot="in-process-took" className="in-process-took">{s.end}</span>}</span>}
       {!flat && s.end && <span data-slot="in-process-end" className={cx(END, 'text-right')}>{s.end}</span>}{!flat && s.came && <div data-slot="in-process-came" className={CAME}>{s.came}</div>}
       {!flat && s.back && <div data-slot="in-process-back" className={cx(CAME, 'in-process-back flex gap-in-2 text-in-ink-soft')}><Icon name="undo-2" size={14} className="mt-in-0.5" /><span data-slot="in-process-words">{s.back}</span></div>}

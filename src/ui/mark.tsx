@@ -17,9 +17,9 @@ export const STEP: Record<StepState, Sign> = {
   you: ['circle-help', 'Needs you'], review: ['git-pull-request', 'In review'], confirm: ['git-pull-request', 'Finished'], dropped: ['x', 'Dropped'],
 };
 
-const ANY = ['works', 'rests', 'waits', 'done'] as const;
+const ANY = ['works', 'rests', 'waits', 'stuck', 'done'] as const;
 /** The states of a timer that say what the sign said. */
-const SAYS: Partial<Record<Sign[0], readonly TimerState[]>> = { [WORKS]: ANY, 'circle-dot': ANY, 'circle-half': ANY, circle: ANY, check: ['done'], 'circle-help': ['waits'] };
+const SAYS: Partial<Record<Sign[0], readonly TimerState[]>> = { [WORKS]: ANY, 'circle-dot': ANY, 'circle-half': ANY, circle: ANY, check: ['done'], 'circle-alert': ['stuck'], 'circle-help': ['waits'] };
 /** The timer says it by itself, so its word would be said twice. */
 export const says = (icon: Sign[0], timer: TimerProps) => !!SAYS[icon]?.includes(timer.state);
 
@@ -31,15 +31,15 @@ export const FIRST_LINE = 'relative h-[1lh] grid-rows-[1lh]';
 /** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
 export const NEAR = {
   /** Where you are, also on what waits for you. */
-  on: '[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-waits:var(--ground)]',
+  on: '[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)] [--timer-waits:var(--ground)]',
   /** Under the pointer. */
-  over: 'part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)]',
+  over: 'part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)]',
   /** Under the pointer, on what waits for you. */
   asksOver: 'part-hover:[--timer-waits:var(--ground)]',
   /** Where an agent works. */
-  wash: '[--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)]',
+  wash: '[--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)]',
   /** On a band. */
-  band: '[--timer-done:var(--done-fill)]',
+  band: '[--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)]',
 };
 
 /** With a timer, that one knows whether an agent is on it now. */
