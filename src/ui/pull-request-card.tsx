@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { useCardPlaced } from '../lib/card';
+import { useCardPlaced, useRoom } from '../lib/card';
 import { cx } from '../lib/cx';
 import { TOP } from '../lib/placed';
 import { inFull, momentOf, type Moment } from '../lib/time';
@@ -37,8 +37,8 @@ export type PullRequestCardProps = OnGitHub & { title: ReactNode; className?: st
 const STATE = { open: 'Open', draft: 'Draft', merged: 'Merged' };
 // What matters most stands first, and is the last to be left out.
 const ORDER = ['failed', 'running', 'waiting', null, 'passed'] as const;
-// So many lines, and the card fits under or over a row in the window of a laptop.
-const LINES = 9;
+// So many lines at most. In a low window there are fewer, down to one check and how many more there are.
+const LINES = 9, LEAST = 2;
 
 // own measure w-[calc(var(--unit)*95)]: the name of a check with its time and its state on one line.
 const BOX = 'in-pr-card w-[calc(var(--unit)*95)] cursor-default bg-in-band text-left text-in-tiny font-normal leading-in-normal text-in-ink-soft wrap-anywhere';
@@ -78,10 +78,10 @@ function sumOf(checks: readonly PullRequestCheck[], more: number): string {
   return passed < all ? of(passed, 'passed') : all === 1 ? '1 passed' : `All ${all} passed`;
 }
 
-function Checks({ checks, more }: { checks: readonly PullRequestCheck[]; more: number }) {
+function Checks({ checks, more, lines }: { checks: readonly PullRequestCheck[]; more: number; lines: number }) {
   if (!checks.length && !more) return <div data-slot="in-pr-card-checks" className={PART}>No checks</div>;
-  const sorted = ORDER.flatMap((s) => checks.filter((c) => (c.state ?? null) === s)), fits = sorted.length + (more ? 1 : 0) <= LINES;
-  const shown = fits ? sorted : sorted.slice(0, LINES - 1), rest = sorted.slice(shown.length), left = rest.length + more;
+  const sorted = ORDER.flatMap((s) => checks.filter((c) => (c.state ?? null) === s)), fits = sorted.length + (more ? 1 : 0) <= lines;
+  const shown = fits ? sorted : sorted.slice(0, lines - 1), rest = sorted.slice(shown.length), left = rest.length + more;
   const same = !more && rest.every((c) => c.state === rest[0]!.state) ? rest[0]?.state : null, words = same === 'running' ? still(left) : same === 'passed' || same === 'failed' ? same : '';
   return <div data-slot="in-pr-card-checks" className={PART}>
     <div data-slot="in-pr-card-head" className={HEAD}><span data-slot="in-pr-card-name" className={NAME}>Checks</span><span data-slot="in-pr-card-sum">{sumOf(checks, more)}</span></div>
@@ -97,11 +97,11 @@ function Checks({ checks, more }: { checks: readonly PullRequestCheck[]; more: n
   </div>;
 }
 
-function Inside({ title, state, size, on, checks, more, comments, age }: PullRequestCardProps) {
+function Inside({ title, state, size, on, checks, more, comments, age, lines = LINES }: PullRequestCardProps & { lines?: number }) {
   const top = [state && STATE[state], size && `+${size.added} −${size.removed} in ${size.files} ${size.files === 1 ? 'file' : 'files'}`].filter(Boolean).join(', ');
   return <>
     <div data-slot="in-pr-card-top" className={PART}><div data-slot="in-pr-card-title" className="text-in-small font-semibold text-in-ink">{title}</div>{(top || on) && <div data-slot="in-pr-card-how">{top}{on && <>{top ? ', builds on ' : 'Builds on '}{on}</>}</div>}</div>
-    {checks && <Checks checks={checks} more={Math.max(0, more || 0)} />}
+    {checks && <Checks checks={checks} more={Math.max(0, more || 0)} lines={lines} />}
     {typeof comments === 'number' && <div data-slot="in-pr-card-comments" className={cx(PART, HEAD)}><span data-slot="in-pr-card-name" className={NAME}>Comments</span><span data-slot="in-pr-card-sum">{comments}</span></div>}
     {age && <div data-slot="in-pr-card-age" className={PART}>{age}</div>}
   </>;
@@ -117,6 +117,7 @@ export function PullRequestCard({ className, ...what }: PullRequestCardProps) {
 export function PullRequestCardOver({ id, at, link, close, ...what }: PullRequestCardProps & { id: string; at: RefObject<HTMLElement | null>; link: RefObject<HTMLElement | null>; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useCardPlaced(ref, at, close);
+  const { room, lines } = useRoom(ref, at, LINES, LEAST, what.checks);
   useEffect(() => {
     // The browser scrolls to what gets the focus. Then the card goes along, as long as the link is in view.
     function scrolled(e: Event) {
@@ -127,5 +128,6 @@ export function PullRequestCardOver({ id, at, link, close, ...what }: PullReques
     document.addEventListener('scroll', scrolled, true);
     return () => document.removeEventListener('scroll', scrolled, true);
   }, []);
-  return <div ref={ref} id={id} role="tooltip" {...TOP} data-slot="in-pr-card" className={cx(MENU.box, OVER, BOX, OWN, FLOATS)}><Inside {...what} /></div>;
+  // A browser gives the keyboard a stop on what scrolls. This must not have one, as the focus would leave the title and close it.
+  return <div ref={ref} id={id} role="tooltip" tabIndex={-1} {...TOP} data-slot="in-pr-card" className={cx(MENU.box, OVER, BOX, OWN, FLOATS)} style={{ maxHeight: room }}><Inside {...what} lines={lines} /></div>;
 }

@@ -4827,10 +4827,11 @@
 	// src/lib/placed.ts
 	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
 	var TOP$1 = { popover: "manual" };
-	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. */
-	function usePlaced(ref, { button, align, close, still, grows }, begin) {
+	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. A button that is drawn together with it is given as its ref. */
+	function usePlaced(ref, { button: of, align, close, still, grows }, begin) {
+		const now = () => "current" in of ? of.current : of, before = now();
 		(0, react.useLayoutEffect)(() => {
-			const el = ref.current, gap = 4;
+			const el = ref.current, button = now() ?? before, gap = 4;
 			function place() {
 				const zoom = el.currentCSSZoom || 1, px = (n) => `${n / zoom}px`;
 				const b = button.getBoundingClientRect(), w = el.offsetWidth * zoom, ht = el.offsetHeight * zoom, most = document.documentElement.clientWidth - w - gap;
@@ -4874,6 +4875,17 @@
 	// src/lib/card.ts
 	var OPENS$2 = 300, CLOSES = 150;
 	var shut = null;
+	var last = "", moved = false;
+	var spotOf = (e) => `${e.screenX} ${e.screenY}`;
+	function seen(e) {
+		const now = spotOf(e);
+		moved = now !== last;
+		last = now;
+	}
+	/** Follows the pointer from now on. More than once is the same as once. */
+	var followPointer = () => document.addEventListener("pointermove", seen, true);
+	/** Whether the pointer itself moved, and not the page under it. For use while a pointermove is handled. */
+	var pointerMoved = () => moved;
 	/** When a small card with a few more words is open: under the pointer, and as long as whoever uses this says so for the focus or a press.
 	From one of a kind to the next, as from row to row, it does not wait again. */
 	function useCard(closed, kind) {
@@ -4884,15 +4896,19 @@
 			if (shut?.close === close) shut = null;
 			set(false);
 		}).current;
-		function show() {
+		function begin(held) {
 			clearTimeout(wait.current);
 			if (shut?.close !== close) shut?.close();
 			shut = {
 				close,
-				kind
+				kind,
+				held
 			};
 			set(true);
 		}
+		const show = () => begin();
+		/** For the keyboard: a pointer that stays where it is does not take its place. */
+		const hold = () => begin(last);
 		(0, react.useEffect)(() => close, []);
 		const mine = () => shut?.close === close;
 		function enter(e) {
@@ -4900,16 +4916,19 @@
 			clearTimeout(wait.current);
 			if (mine()) return;
 			if (kind && shut?.kind === kind) show();
-			else wait.current = setTimeout(show, OPENS$2);
+			else wait.current = setTimeout(() => {
+				if (shut?.held !== last) show();
+			}, OPENS$2);
 		}
 		function leave(e) {
 			if (e.pointerType === "touch") return;
 			clearTimeout(wait.current);
-			if (mine()) wait.current = setTimeout(close, CLOSES);
+			if (mine() && (shut.held === void 0 || last && spotOf(e) !== last)) wait.current = setTimeout(close, CLOSES);
 		}
 		return {
 			open,
 			show,
+			hold,
 			close,
 			enter,
 			leave
@@ -4918,7 +4937,7 @@
 	/** Puts the card under what it is about. Escape closes it. */
 	function useCardPlaced(card, button, close) {
 		usePlaced(card, {
-			button: button.current,
+			button,
 			close,
 			still: true,
 			grows: true
@@ -4934,6 +4953,40 @@
 			document.addEventListener("keydown", key, true);
 			return () => document.removeEventListener("keydown", key, true);
 		}, []);
+	}
+	/** How high the card can be under or over the row, where there is more room, and how many lines, from `full` down to `least`, go in that. So it never lies over what it is about. `what` is what the lines are of. */
+	function useRoom(card, at, full, least, what) {
+		const [fit, set] = (0, react.useState)({ lines: full });
+		function measure() {
+			const b = at.current.getBoundingClientRect(), most = Math.max(window.innerHeight - b.bottom, b.top) - 8, room = Math.max(0, Math.floor(most / (card.current.currentCSSZoom || 1)));
+			set((was) => was.room === room ? was : {
+				...was,
+				room,
+				lines: full
+			});
+		}
+		(0, react.useLayoutEffect)(() => {
+			const el = card.current;
+			measure();
+			if (fit.of !== what) set((was) => ({
+				...was,
+				of: what,
+				lines: full
+			}));
+			else if (fit.room !== void 0 && fit.lines > least && el.scrollHeight > el.clientHeight) set((was) => was === fit ? {
+				...fit,
+				lines: fit.lines - 1
+			} : was);
+		});
+		(0, react.useEffect)(() => {
+			window.addEventListener("resize", measure);
+			window.addEventListener("scroll", measure, true);
+			return () => {
+				window.removeEventListener("resize", measure);
+				window.removeEventListener("scroll", measure, true);
+			};
+		}, []);
+		return fit;
 	}
 	// src/lib/worked.ts
 	/** The lines of a sum, in text. more: the seconds since the numbers were read, for what still works.
@@ -8576,7 +8629,7 @@
 		null,
 		"passed"
 	];
-	var LINES = 9;
+	var LINES = 9, LEAST = 2;
 	var BOX$3 = "in-pr-card w-[calc(var(--unit)*95)] cursor-default bg-in-band text-left text-in-tiny font-normal leading-in-normal text-in-ink-soft wrap-anywhere";
 	var OWN = "[--resting:initial] [--timer-done:initial] [--timer-stuck:initial]";
 	var FLOATS = "block p-0 max-w-[calc(100vw-2*var(--space-1))]";
@@ -8616,14 +8669,14 @@
 		if (more) return String(all);
 		return passed < all ? of(passed, "passed") : all === 1 ? "1 passed" : `All ${all} passed`;
 	}
-	function Checks({ checks, more }) {
+	function Checks({ checks, more, lines }) {
 		if (!checks.length && !more) return /* @__PURE__ */ jsx("div", {
 			"data-slot": "in-pr-card-checks",
 			className: PART,
 			children: "No checks"
 		});
 		const sorted = ORDER.flatMap((s) => checks.filter((c) => (c.state ?? null) === s));
-		const shown = sorted.length + (more ? 1 : 0) <= LINES ? sorted : sorted.slice(0, 8), rest = sorted.slice(shown.length), left = rest.length + more;
+		const shown = sorted.length + (more ? 1 : 0) <= lines ? sorted : sorted.slice(0, lines - 1), rest = sorted.slice(shown.length), left = rest.length + more;
 		const same = !more && rest.every((c) => c.state === rest[0].state) ? rest[0]?.state : null, words = same === "running" ? still(left) : same === "passed" || same === "failed" ? same : "";
 		return /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-pr-card-checks",
@@ -8690,7 +8743,7 @@
 			]
 		});
 	}
-	function Inside({ title, state, size, on, checks, more, comments, age }) {
+	function Inside({ title, state, size, on, checks, more, comments, age, lines = LINES }) {
 		const top = [state && STATE[state], size && `+${size.added} −${size.removed} in ${size.files} ${size.files === 1 ? "file" : "files"}`].filter(Boolean).join(", ");
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			/* @__PURE__ */ jsxs("div", {
@@ -8707,7 +8760,8 @@
 			}),
 			checks && /* @__PURE__ */ jsx(Checks, {
 				checks,
-				more: Math.max(0, more || 0)
+				more: Math.max(0, more || 0),
+				lines
 			}),
 			typeof comments === "number" && /* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-pr-card-comments",
@@ -8741,6 +8795,7 @@
 	function PullRequestCardOver({ id, at, link, close, ...what }) {
 		const ref = (0, react.useRef)(null);
 		useCardPlaced(ref, at, close);
+		const { room, lines } = useRoom(ref, at, LINES, LEAST, what.checks);
 		(0, react.useEffect)(() => {
 			function scrolled(e) {
 				const from = e.target, a = link.current;
@@ -8761,10 +8816,15 @@
 			ref,
 			id,
 			role: "tooltip",
+			tabIndex: -1,
 			...TOP$1,
 			"data-slot": "in-pr-card",
 			className: cx(MENU$1.box, OVER, BOX$3, OWN, FLOATS),
-			children: /* @__PURE__ */ jsx(Inside, { ...what })
+			style: { maxHeight: room },
+			children: /* @__PURE__ */ jsx(Inside, {
+				...what,
+				lines
+			})
 		});
 	}
 	// src/ui/pull-requests.tsx
@@ -8793,19 +8853,34 @@
 	var STEP = "in-prs-step min-w-0 py-px text-right text-in-tiny text-in-ink-soft wrap-anywhere @max-in-narrow:pt-in-1 @max-in-narrow:text-left";
 	var NAME$1 = "in-prs-name text-in-small tabular-nums";
 	var AT = "in-prs-at pointer-events-none absolute inset-x-0 inset-y-in-3";
+	var under = null;
 	/** When the card of a row is open. Where nothing can hover, as on a phone, it never is. */
 	function useRowCard(there) {
-		const at = (0, react.useRef)(null), link = (0, react.useRef)(null), on = (0, react.useRef)(null), { open, show, close, enter, leave } = useCard(void 0, "pull request");
+		const at = (0, react.useRef)(null), link = (0, react.useRef)(null), { open, hold, close, enter, leave } = useCard(void 0, "pull request");
 		const hovers = () => matchMedia("(hover: hover)").matches;
+		const forget = () => {
+			if (under?.row === close) under = null;
+		};
+		(0, react.useEffect)(followPointer, []);
+		(0, react.useEffect)(() => {
+			if (!there) {
+				forget();
+				close();
+			}
+		}, [there]);
 		function over(e) {
+			if (!pointerMoved()) return;
 			const el = e.target, now = !el.closest("[data-slot=in-pr-card]") && el.closest("[data-slot=in-timer]") ? "timer" : "row";
-			if (now === on.current || !hovers()) return;
-			on.current = now;
+			if (under?.row === close && under.what === now || !hovers()) return;
+			under = {
+				row: close,
+				what: now
+			};
 			if (now === "row") enter(e);
 			else leave(e);
 		}
 		function out(e) {
-			on.current = null;
+			forget();
 			leave(e);
 		}
 		function press(e) {
@@ -8817,14 +8892,17 @@
 			close,
 			open: there && open,
 			row: there ? {
-				onPointerOver: over,
+				onPointerMove: over,
 				onPointerLeave: out,
 				onPointerDown: press,
 				onClick: press
 			} : {},
 			title: there ? {
 				onFocus: () => {
-					if (link.current.matches(":focus-visible") && hovers()) show();
+					if (link.current.matches(":focus-visible") && hovers()) {
+						under = null;
+						hold();
+					}
 				},
 				onBlur: close
 			} : {}

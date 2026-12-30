@@ -174,7 +174,7 @@ h(Intent.Palette, { open: finding, onOpen: find, onClose: stopFinding, groups: [
 h(Intent.LargePicture, { items: pictures, at: opened, onAt: setOpened })
 ```
 
-A row of `PullRequests` with a `card` shows a `PullRequestCard` under the pointer, or with the focus on its title. Leave out what is not known, or give null. An empty list is “No checks”.
+A row of `PullRequests` with a `card` shows a `PullRequestCard` under the pointer, or with the focus on its title. Leave out what is not known, or give null. An empty list is “No checks”. In a low window it shows fewer checks, so that it never lies over the title.
 
 ```js
 h(Intent.PullRequests, { items: [{ id: 104, title: 'Stop a link', href: '#/104', card: { state: 'open', size: { added: 212, removed: 38, files: 9 }, on: '#102', checks: [{ name: 'mail', state: 'failed', took: 360 }], more: 2, comments: 3 } }] })
