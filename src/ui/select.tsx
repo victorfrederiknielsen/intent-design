@@ -6,8 +6,8 @@ import { Icon } from './icon';
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children' | 'className' | 'size'> & {
   label: string;
   options: readonly Choice[];
-  /** For a page, or for a header, a bar or a line. */
-  size?: 'md' | 'sm';
+  /** For a page, for a header, a bar or a line, or for a thin bar: as high as a Button of that size. */
+  size?: 'md' | 'sm' | 'xs';
   /** Only its words, for inside something that is raised itself. */
   quiet?: boolean;
   /** Of the whole control, with its ground, its edge and its width. */
@@ -21,14 +21,14 @@ const QUIET = 'border-transparent bg-transparent [&:where(:not(:has(:disabled)))
 const WIDE = 'min-w-[calc(var(--unit)*36)]';
 
 export function Select({ options, label, size, quiet, className, ...rest }: SelectProps) {
-  const small = size === 'sm' || quiet;
+  const thin = size === 'xs', sized = thin || size === 'sm', small = sized || quiet;
   return (
-    <span data-slot="in-select" data-size={size === 'sm' ? 'sm' : undefined} className={cx('in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50', small ? 'h-in-control-sm min-w-0' : cx('h-in-control', WIDE), size === 'sm' && 'max-w-full shrink-0', quiet ? QUIET : RAISED, className)}>
+    <span data-slot="in-select" data-size={sized ? size : undefined} className={cx('in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50', small ? cx('min-w-0', thin ? 'h-in-control-xs' : 'h-in-control-sm') : cx('h-in-control', WIDE), sized && 'max-w-full shrink-0', quiet ? QUIET : RAISED, className)}>
       {/* The whole control fades, so not its words once more, as a browser does by itself. */}
-      <select {...rest} data-slot="in-select-box" aria-label={label} className={cx('size-full appearance-none opacity-100 rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink', small ? 'text-in-small' : 'text-in-text', quiet ? 'field-sizing-content pr-in-6 pl-in-2' : 'pr-in-8 pl-in-3')}>
+      <select {...rest} data-slot="in-select-box" aria-label={label} className={cx('size-full appearance-none opacity-100 rounded-[inherit] border-0 bg-transparent [&_option]:bg-in-ground [&_option]:text-in-ink', thin ? 'text-in-tiny' : small ? 'text-in-small' : 'text-in-text', quiet && 'field-sizing-content', quiet || thin ? 'pr-in-6 pl-in-2' : 'pr-in-8 pl-in-3')}>
         {options.map((option) => { const o = choice(option); return <option key={o.value} value={o.value}>{o.label}</option>; })}
       </select>
-      <Icon name="chevron-down" className={cx('pointer-events-none absolute text-in-ink-soft', small ? 'right-in-2' : 'right-in-3')} />
+      <Icon name="chevron-down" size={thin ? 14 : 16} className={cx('pointer-events-none absolute text-in-ink-soft', thin ? 'right-in-1' : small ? 'right-in-2' : 'right-in-3')} />
     </span>
   );
 }
