@@ -180,6 +180,13 @@ A row of `PullRequests` with a `card` shows a `PullRequestCard` under the pointe
 h(Intent.PullRequests, { items: [{ id: 104, title: 'Stop a link', href: '#/104', card: { state: 'open', size: { added: 212, removed: 38, files: 9 }, on: '#102', checks: [{ name: 'mail', state: 'failed', took: 360 }], more: 2, comments: 3 } }] })
 ```
 
+A row of a `Plan` with `wide` can have a box to tick, and `asks` gives it the ground of what waits for you. `card` works there as on a row of `PullRequests`. `PlanName` stands right above it, with the name of the stack and one button. You keep what is ticked.
+
+```js
+h(Intent.PlanName, { title: 'Stack #12', about: 'web', asks: on }, h(Intent.Button, { size: 'xs', icon: 'check', disabled: !on, onClick: approve }, 'Approve')),
+h(Intent.Plan, { wide: true, label: 'Stack #12', tickets: [{ id: 412, title: 'Stop a link', state: 'open', asks: on, tick: { checked: on, onChange: setOn, label: 'Approve web#412' } }, { id: 413, title: 'Tell the owner', state: 'todo', on: true }] })
+```
+
 They need a browser from 2024 or later, for `<dialog>` and `popover`.
 
 ## Review with it
