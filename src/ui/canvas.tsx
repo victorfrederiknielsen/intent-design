@@ -9,6 +9,12 @@ export type CanvasNote = { id: string; text: string; who: string; x: number; y: 
 
 export type CanvasProps = {
   label?: string;
+  /** Change with the board version. Use the filename as the screen id across versions. */
+  revision?: number | string;
+  /** Hold new versions during a gesture, note edit or save. A failed note waits for a retry. */
+  onInteraction?: (busy: boolean) => void;
+  /** The screen at the center disappeared. Null means the overview. */
+  onScreenRemoved?: (id: string, replacement: string | null) => void;
   screens?: readonly CanvasScreen[] | null;
   notes?: readonly CanvasNote[] | null;
   /** From one thing to another, by their ids. */
@@ -53,7 +59,14 @@ const NOTE = 208, LINE = 20, KEYS: Record<string, readonly [number, number]> = {
 function noteLines(text: string) { return Math.min(14, Math.max(3, text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 24)), 0))); }
 function forget<T>(set: Dispatch<SetStateAction<By<T>>>, id: string) { set((o) => { const n = { ...o }; delete n[id]; return n; }); }
 const waits = (give: unknown): give is PromiseLike<unknown> => !!give && typeof (give as PromiseLike<unknown>).then === 'function';
-function tell(give: unknown, back?: () => void) { if (waits(give)) give.then(null, back); }
+function nearest(screens: readonly CanvasScreen[], rects: By<Rect>, x: number, y: number) {
+  let best: CanvasScreen | undefined, distance = Infinity;
+  for (const screen of screens) {
+    const r = rects[screen.id]!, d = Math.hypot(r.x + r.w / 2 - x, r.y + r.h / 2 - y);
+    if (d < distance) { best = screen; distance = d; }
+  }
+  return best;
+}
 
 function Screen(p: Picking & { title: string; src: string; z: number; onWheel: (wheel: Wheel) => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
@@ -73,9 +86,26 @@ function arrow(f: Rect | undefined, t: Rect | undefined, key: number) {
 }
 
 /** Things that lie where you put them, on a ground without an end. */
-export function Canvas(p: CanvasProps) {
-  const box = useRef<HTMLElement>(null), [eye, setEye] = useState<View | null>(null), [at, setAt] = useState<By<[number, number]>>({}), [words, setWords] = useState<By<string>>({}), [fresh, setFresh] = useState<CanvasNote | null>(null);
+export function Canvas(props: CanvasProps) {
+  const box = useRef<HTMLElement>(null), [eye, setEye] = useState<View | null>(null), [moves, setAt] = useState<By<[number, number]>>({}), [drafts, setWords] = useState<By<string>>({}), [fresh, setFresh] = useState<CanvasNote | null>(null);
   const ends = useRef<(() => void) | null>(null), timers = useRef<By<ReturnType<typeof setTimeout>>>({});
+  const [dragging, setDragging] = useState(false), [editing, setEditing] = useState(false), [pending, setPending] = useState(0);
+  const [failed, setFailed] = useState<By<boolean>>({});
+  const busy = dragging || editing || !!fresh || pending > 0 || Object.keys(failed).length > 0;
+  const last = useRef(props), reported = useRef(false);
+  const p = busy && last.current.revision !== props.revision ? last.current : props;
+  const revised = last.current.revision !== p.revision;
+  const at: typeof moves = revised ? {} : moves, words: typeof drafts = revised ? {} : drafts;
+  useLayoutEffect(() => {
+    if (reported.current === busy) return;
+    reported.current = busy;
+    props.onInteraction?.(busy);
+  });
+  function tell(give: unknown, back?: () => void, saved?: () => void) {
+    if (!waits(give)) return saved?.();
+    setPending((n) => n + 1);
+    give.then(() => { saved?.(); setPending((n) => n - 1); }, () => { back?.(); setPending((n) => n - 1); });
+  }
   // Without onMove you can only look. But what you are writing when that begins, you can finish.
   const still = !p.onMove, view = eye || { x: 0, y: 0, z: 1 }, screens = p.screens || [], notes = [...(p.notes || []), ...(fresh ? [fresh] : [])];
   const placed = (o: { id: string; x: number; y: number }, w: number, h: number): Rect => { const a = at[o.id]; return { x: a ? a[0] : o.x, y: a ? a[1] : o.y, w, h }; };
@@ -84,7 +114,6 @@ export function Canvas(p: CanvasProps) {
   screens.forEach((s) => { rects[s.id] = placed(s, s.w, s.h); });
   notes.forEach((n) => { rects[n.id] = placed(n, NOTE, 48 + LINE * noteLines(text(n))); });
   const now = useRef({ rects, view });
-  now.current = { rects, view };
 
   // What was kept needs no copy here.
   useEffect(() => {
@@ -102,7 +131,30 @@ export function Canvas(p: CanvasProps) {
     const z = Math.min(1, Math.max(.05, Math.min((b.width - 64) / w, (b.height - 124) / d)));
     setEye({ z, x: (b.width - w * z) / 2 - l * z, y: 48 + (b.height - 124 - d * z) / 2 - t * z });
   }
-  useLayoutEffect(fit, []);
+  useLayoutEffect(() => {
+    const previous = last.current, old = now.current;
+    last.current = p;
+    now.current = { rects, view };
+    if (!eye) return fit();
+    if (previous.revision === p.revision) return;
+    setAt({}); setWords({});
+    const b = box.current!.getBoundingClientRect(), x = b.width / 2, y = b.height / 2, { z } = view;
+    const before = previous.screens || [];
+    const anchor = nearest(before, old.rects, (x - view.x) / z, (y - view.y) / z);
+    if (!anchor) return fit();
+    const r = old.rects[anchor.id]!, ids = new Set(screens.map((s) => s.id));
+    if (ids.has(anchor.id)) {
+      const next = rects[anchor.id]!;
+      setEye({ z, x: view.x + (r.x - next.x) * z, y: view.y + (r.y - next.y) * z });
+      return;
+    }
+    // Choose by the old arrangement, before the remaining screens moved.
+    const neighbor = nearest(before.filter((s) => ids.has(s.id)), old.rects, r.x + r.w / 2, r.y + r.h / 2);
+    p.onScreenRemoved?.(anchor.id, neighbor?.id ?? null);
+    if (!neighbor) return fit();
+    const next = rects[neighbor.id]!;
+    setEye({ z, x: x - (next.x + next.w / 2) * z, y: y - (next.y + next.h / 2) * z });
+  });
   /** Zooms around a point of the box, so that what is there stays there. */
   function zoom(by: number, x?: number, y?: number) {
     const b = box.current!.getBoundingClientRect(), px = x ?? b.width / 2, py = y ?? b.height / 2;
@@ -129,15 +181,16 @@ export function Canvas(p: CanvasProps) {
     }
     // React listens passively, and then the page would zoom too.
     el.addEventListener('wheel', wheel, { passive: false });
-    return () => { el.removeEventListener('wheel', wheel); ends.current?.(); };
+    return () => { el.removeEventListener('wheel', wheel); ends.current?.(); Object.values(timers.current).forEach(clearTimeout); };
   }, []);
   function drag(e: Press, move: (dx: number, dy: number) => void, done?: () => void) {
     if (e.button) return;
     ends.current?.();
+    setDragging(true);
     const x = e.clientX, y = e.clientY;
     let moved = false;
     function go(m: PointerEvent) { if (!moved && Math.abs(m.clientX - x) + Math.abs(m.clientY - y) < 4) return; moved = true; move(m.clientX - x, m.clientY - y); }
-    function end() { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); ends.current = null; if (moved) done?.(); }
+    function end() { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); ends.current = null; setDragging(false); if (moved) done?.(); }
     ends.current = end; window.addEventListener('pointermove', go); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
   function put(id: string, x: number, y: number) {
@@ -161,7 +214,9 @@ export function Canvas(p: CanvasProps) {
     const r = now.current.rects[id]!, n = e.shiftKey ? 5 : 1;
     put(id, r.x + k[0] * n, r.y + k[1] * n);
     // One move, however often you press.
-    clearTimeout(timers.current[id]); timers.current[id] = setTimeout(() => keep(id), 500);
+    if (!timers.current[id]) setPending((n) => n + 1);
+    clearTimeout(timers.current[id]);
+    timers.current[id] = setTimeout(() => { delete timers.current[id]; keep(id); setPending((n) => n - 1); }, 500);
   };
   function add() {
     const b = box.current!.getBoundingClientRect();
@@ -170,14 +225,15 @@ export function Canvas(p: CanvasProps) {
   }
   useEffect(() => { if (fresh) box.current!.querySelector<HTMLElement>('[data-note="new"] textarea')?.focus({ preventScroll: true }); }, [fresh]);
   const write = (n: CanvasNote) => () => {
+    setEditing(false);
     const t = text(n), id = n.id, isNew = id === 'new', r = now.current.rects[id]!;
+    forget(setFailed, id);
     if (isNew && !t.trim()) return setFresh(null);
     if (t === n.text) return forget(setWords, id);
     if (!t.trim()) return tell(p.onDrop?.(id), () => forget(setWords, id));
     // Words that were not kept stay, so that you can try again.
     const give = p.onNote?.({ id: isNew ? null : id, text: t, x: r.x, y: r.y });
-    if (!isNew) return;
-    if (waits(give)) give.then(() => setFresh(null), () => {}); else setFresh(null);
+    tell(give, () => setFailed((o) => ({ ...o, [id]: true })), () => { if (isNew) setFresh(null); });
   };
   function named(id: string) { const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id); return s ? s.title : n ? `the note “${n.text}”` : id; }
   function spot(id: string): CSSProperties { const r = rects[id]!; return { left: r.x, top: r.y, width: r.w, height: r.h }; }
@@ -192,9 +248,9 @@ export function Canvas(p: CanvasProps) {
       {notes.map((n) => <div key={n.id} data-note={n.id} data-slot="in-canvas-note" data-on={p.picked === n.id || undefined} className={NOTE_LOOK} style={spot(n.id)}>
         <div data-slot="in-canvas-note-top" className="in-canvas-note-top flex min-h-in-8 items-center justify-between pr-in-1 pl-in-3 text-in-tiny font-semibold" onPointerDown={hold(n.id)}>
           <button type="button" data-slot="in-canvas-who" className="flex-1 cursor-[inherit]" aria-label={`Note by ${n.who}`} aria-pressed={p.picked === n.id} onKeyDown={keys(n.id)} onClick={() => p.onPick?.(n.id)}>{n.who}</button>
-          {!still && n.id !== 'new' && <button type="button" data-slot="in-canvas-drop" className={DROP} aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => tell(p.onDrop?.(n.id))}><Icon name="x" size={14} /></button>}
+          {!still && n.id !== 'new' && <button type="button" data-slot="in-canvas-drop" className={DROP} aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => tell(p.onDrop?.(n.id), undefined, () => forget(setFailed, n.id))}><Icon name="x" size={14} /></button>}
         </div>
-        <textarea data-slot="in-canvas-words" className={WORDS} aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
+        <textarea data-slot="in-canvas-words" className={WORDS} aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { setEditing(true); if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
       </div>)}
     </div>
     {arrows.length > 0 && <ul data-slot="in-heard" className="in-heard sr-only" aria-label="Arrows">{arrows.map((a, i) => <li key={i} data-slot="in-canvas-way">{`From ${named(a[0])} to ${named(a[1])}`}</li>)}</ul>}

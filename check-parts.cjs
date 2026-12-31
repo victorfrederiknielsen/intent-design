@@ -532,6 +532,45 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('A page is shut in', await p.getAttribute('.in-canvas iframe', 'sandbox'), 'allow-scripts');
     },
     async () => {
+      const p = await open(`h(function () {
+        const [v, set] = React.useState(1);
+        window.update = (n) => ReactDOM.flushSync(() => set(n));
+        const ids = v < 4 ? ['a', 'b', 'c'] : v === 4 ? ['a', 'c'] : ['d'];
+        return h('div', { style: { height: 600, display: 'flex' } }, h(Intent.Canvas, {
+          revision: v, onInteraction: b => window.busy = b, onScreenRemoved: (...a) => window.gone = a,
+          screens: ids.map(id => ({ id, title: id + v, src: 'about:blank', x: { a: 0, b: 500, c: 850, d: 3000 }[id] + 240*v, y: 120*v, w: 240, h: 300 })),
+          notes: v === 5 ? [] : [{ id: 'n', who: 'You', text: 'Before', x: 240*v, y: 120*v }],
+          onMove: (...a) => { window.moved = a; }, onNote: n => new Promise((resolve, reject) => { window.save = resolve; window.fail = reject; window.text = n.text; })
+        }));
+      })`);
+      const screen = (title) => p.getByRole('button', { name: title, exact: true }).locator('..').boundingBox();
+      const state = () => p.evaluate(() => [window.busy, document.querySelector('.in-canvas-title').textContent]);
+      await p.click('[aria-label=Larger]');
+      await p.mouse.move(50, 25); await p.mouse.down(); await p.mouse.move(85, 40); await p.mouse.up();
+      const before = await screen('b1');
+      await p.mouse.move(before.x + 10, before.y + 10); await p.mouse.down();
+      await p.evaluate(() => update(2));
+      is('A revision waits for the drag', await state(), [true, 'a1']);
+      await p.mouse.move(before.x + 60, before.y + 35); await p.mouse.up();
+      await p.waitForSelector('iframe[title=b2]');
+      const after = await screen('b2');
+      is('The moved screen stays put at the same zoom', [Math.round(after.x - before.x), Math.round(after.y - before.y), after.width, await p.evaluate(() => moved[0])], [50, 25, before.width, 'b']);
+      await p.locator('textarea').fill('After');
+      await p.evaluate(() => { update(3); update(4); });
+      is('A draft holds both revisions', [await state(), await p.locator('textarea').inputValue()], [[true, 'a2'], 'After']);
+      await p.keyboard.press('Escape');
+      is('Saving holds the revision too', [await state(), await p.evaluate(() => window.text)], [[true, 'a2'], 'After']);
+      await p.evaluate(() => fail());
+      is('A failed save keeps the draft for retry', [await state(), await p.locator('textarea').inputValue()], [[true, 'a2'], 'After']);
+      await p.locator('textarea').focus(); await p.keyboard.press('Escape');
+      await p.evaluate(() => save());
+      await p.waitForSelector('iframe[title=c4]');
+      const c = await screen('c4'), box = await p.locator('.in-canvas').boundingBox();
+      is('The closest survivor is centered at the same zoom', [await state(), await p.evaluate(() => gone), c.width, Math.round(c.x + c.width / 2), Math.round(c.y + c.height / 2)], [[false, 'a4'], ['b', 'c'], before.width, box.x + box.width / 2, box.y + box.height / 2]);
+      await p.evaluate(() => update(5));
+      is('All new screens return to overview', [await p.evaluate(() => gone), await p.innerText('.in-canvas-size')], [['c', null], '100%']);
+    },
+    async () => {
       const p = await open(`h(function () { const s = React.useState('# One\\n\\nTwo words\\n\\nThree'), m = React.useState('edits'), k = React.useState(false); window.LOG = window.LOG || []; window.MODE = m[1]; window.NOW = s[0]; window.SET = s[1];
         const v = (t, i) => /^# /.test(t) ? h('h2', { key: i }, t.slice(2)) : h('p', { key: i }, t), w = (e) => (e.localName === 'h2' ? '# ' : '') + e.innerHTML.replace(/\u200b|<br>/g, '').trim();
         return h(Intent.Document, { label: 'D', text: s[0], read: (t) => t.split(/\\n\\n+/).filter(Boolean).map((x, i) => ({ text: x, view: v(x, i) })), write: w, join: (t, l) => l.map((x) => x.text).join('\\n\\n'), edits: m[0] === 'edits', picking: m[0] === 'picking', keep: k[0], onPiece: (x) => { LOG.push(x); k[1](!!x); }, onChange: s[1] }); })`);
