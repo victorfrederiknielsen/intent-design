@@ -554,6 +554,14 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await p.evaluate(() => rejectEdit());
       await p.waitForFunction(() => !window.busy, null, { timeout: 2000 });
       is('A late refused edit of a deleted note leaves the board free', await p.evaluate(() => busy), false);
+      await p.click('[aria-label="Add a note"]');
+      const draft = p.locator('[data-note=new] textarea');
+      await draft.fill('Draft'); await draft.blur();
+      await draft.fill(''); await draft.blur();
+      await draft.waitFor({ state: 'detached' });
+      await p.evaluate(() => rejectEdit());
+      await p.waitForFunction(() => !window.busy, null, { timeout: 2000 });
+      is('A late refused save of a discarded new note releases the board', await p.evaluate(() => busy), false);
       await move('c'); await move('c');
       await p.evaluate(() => shut());
       is('Closing saves the last keyboard position immediately', await p.evaluate(() => moves), [['c', 20, 0]]);

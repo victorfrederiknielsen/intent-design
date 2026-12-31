@@ -11776,7 +11776,10 @@
 			setEditing(false);
 			const t = text(n), id = n.id, isNew = id === "new", r = now.current.rects[id];
 			forget(setFailed, id);
-			if (isNew && !t.trim()) return setFresh(null);
+			if (isNew && !t.trim()) {
+				writes.current.delete(id);
+				return setFresh(null);
+			}
 			if (t === n.text) return forget(setWords, id);
 			if (!t.trim()) return drop(id, () => forget(setWords, id));
 			const edit = Symbol();
