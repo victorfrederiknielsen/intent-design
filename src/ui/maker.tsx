@@ -17,7 +17,12 @@ const MAKERS: Record<MakerKey, PlaceFound> = {
 /** The name and mark of a maker. One that is not known has the word you gave as its name, and no mark. */
 export const makerOf = (key?: string | null): PlaceFound => key && Object.hasOwn(MAKERS, key) ? MAKERS[key as MakerKey] : { name: key || '', mark: null };
 
+// The company behind a maker, where its mark is known by the product instead: Claude is Anthropic's, Gemini is Google's, and GLM is Z.ai's.
+const COMPANY: Partial<Record<MakerKey, string>> = { claude: 'Anthropic', gemini: 'Google', glm: 'Z.ai' };
+
 export type MakerProps = {
+  /** Name the company behind the model instead of the product. */
+  company?: boolean;
   /** A key, never the name of a model: which maker that has is for the app to know. */
   of?: MakerKey | (string & {}) | null;
   size?: number;
@@ -27,7 +32,7 @@ export type MakerProps = {
 };
 
 /** The mark of who made a model. */
-export function Maker({ of, size, quiet, className }: MakerProps) {
-  const at = makerOf(of);
-  return markOf(at, { size, label: quiet ? undefined : at.name || undefined, slot: 'in-maker', icon: 'bot', className });
+export function Maker({ of, company, size, quiet, className }: MakerProps) {
+  const at = makerOf(of), name = company && of && Object.hasOwn(COMPANY, of) ? COMPANY[of as MakerKey]! : at.name;
+  return markOf(at, { size, label: quiet ? undefined : name || undefined, slot: 'in-maker', icon: 'bot', className });
 }
