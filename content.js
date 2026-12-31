@@ -122,9 +122,29 @@ function Written() {
 }
 var LINKED = { screens: [{ id: 'a', title: 'Open a link', src: drawn('You are in the lab', 'No account needed.'), x: 0, y: 0, w: 390, h: 420 }, { id: 'b', title: 'A stopped link', src: drawn('This link was stopped', 'Ask whoever sent it for a new one.'), x: 520, y: 0, w: 390, h: 420 }], notes: [{ id: 'n1', who: 'claude', text: 'I would say who can send a new one.', x: 1000, y: 60 }] };
 function Drawing(p) {
+  var status = React.useState(''), timer = React.useRef();
+  React.useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
+  function announce(t) { clearTimeout(timer.current); status[1](t); timer.current = setTimeout(function () { status[1](''); }, 3000); }
+  function update(remove) {
+    clearTimeout(timer.current);
+    status[1]('Updating in 3 seconds');
+    timer.current = setTimeout(function () {
+      status[1]('');
+      s[1](function (o) {
+        var version = (o.revision || 1) + 1;
+        var screens = remove ? o.screens.filter(function (t) { return t.id !== remove; }) : o.screens;
+        return Object.assign({}, o, { revision: version, screens: screens.map(function (t) {
+          return Object.assign({}, t, { x: t.x + (version % 2 ? -240 : 240), title: t.title.split(' · ')[0] + ' · ' + version });
+        }) });
+      });
+    }, 3000);
+  }
   var s = React.useState(p.of || { screens: [{ id: 'a', title: 'Borrow it', src: drawn('Borrow it', 'The drill is free until Sunday.'), x: 0, y: 0, w: 390, h: 420 }, { id: 'b', title: 'Bring it back', src: drawn('Bring it back', 'Someone waits for it.'), x: 520, y: 0, w: 390, h: 420 }], notes: [{ id: 'n1', who: 'claude', text: 'I would say who waits. It is kinder.', x: 1000, y: 60 }] }), on = React.useState(null);
   function change(k, id, more) { s[1](function (o) { var n = Object.assign({}, o); n[k] = o[k].map(function (t) { return t.id === id ? Object.assign({}, t, more) : t; }); return n; }); }
-  return E('Canvas', Object.assign({ label: p.label || 'Every screen of a loan', arrows: [['a', 'b'], ['n1', 'b']], picked: on[0], onPick: on[1], onMove: function (id, x, y) { change('screens', id, { x: x, y: y }); change('notes', id, { x: x, y: y }); },
+  var tools = p.updates && h(F, null, B('Update', { size: 'sm', onClick: function () { update(); } }),
+    s[0].screens.length > 1 && s[0].screens.map(function (t) { return B('Remove ' + t.title, { key: t.id, size: 'sm', variant: 'outline', onClick: function () { update(t.id); } }); }),
+    h('span', { role: 'status' }, status[0]));
+  return E('Canvas', Object.assign({ tools: tools, onScreenRemoved: function () { announce('Screen removed. Showing the nearest screen.'); }, label: p.label || 'Every screen of a loan', arrows: [['a', 'b'], ['n1', 'b']].filter(function (a) { return a.every(function (id) { return s[0].screens.concat(s[0].notes).some(function (t) { return t.id === id; }); }); }), picked: on[0], onPick: on[1], onMove: function (id, x, y) { change('screens', id, { x: x, y: y }); change('notes', id, { x: x, y: y }); },
     onNote: function (n) { if (n.id) return change('notes', n.id, { text: n.text, who: 'You' }); s[1](function (o) { return Object.assign({}, o, { notes: o.notes.concat(Object.assign({}, n, { id: 'y' + o.notes.length, who: 'You' })) }); }); },
     onDrop: function (id) { s[1](function (o) { return Object.assign({}, o, { notes: o.notes.filter(function (n) { return n.id !== id; }) }); }); } }, s[0]));
 }
@@ -683,6 +703,7 @@ var PARTS = [
 { id: 'document', add: 'document', n: 'Document', k: 'Project', g: 'Lets you write in the words themselves, as they will be read.', wide: 1, isNew: 1, x: function () { return h(Written); },
   use: ['Words that more than one person writes'], not: ['Words that are only read: use prose', 'A line or two in a form: use a field'], r: [['Words', 'the same to read and to write, so nothing moves when you begin'], ['An empty line', 'says in the faint ink what you can do there'], ['What you marked', 'gets a small bar over it, for its form'], ['`/`', 'opens a list of what can stand there'], ['The handle', 'in the margin of the part under the pointer: drag it, or press it for more'], ['What you chose', 'a line in the active colour around it']], a: ['It is one text box, so arrows, marking and copying work as everywhere.', 'Everything works with the keyboard: `/`, the signs of Markdown, and Ctrl or Cmd with B, I, E, K and Z.', 'Tab moves an item to the right and goes to the next cell. Elsewhere it leaves the text, and so does Escape.', 'What the handle does you can also do with the keyboard: turn a line with `/`, and move it by cutting and pasting.', 'The app says how words are kept. A part that you did not touch stays letter for letter.'], rules: ['content-first', 'honest'] },
 { id: 'canvas', add: 'canvas', n: 'Canvas', k: 'Project', g: 'Lets you see every screen at once, and put things where they belong.', wide: 1, isNew: 1, x: function () { return h('div', { style: { height: 460, display: 'flex' } }, h(Drawing)); },
+  v: [['A new version', 'Pan and zoom, then update or remove a screen. Start a drag or edit a note in the next three seconds. The change waits until you finish.', function () { return h('div', { style: { height: 520, display: 'flex' } }, h(Drawing, { updates: true })); }]],
   use: ['A flow, or several designs beside each other'], not: ['Work that goes on: use a board', 'One page to read: use a frame'], r: [['Ground', 'the fill tone, so that a screen stands out from it'], ['Titles, marks and arrows', 'keep their size, however far away you are'], ['A note', 'a share of the asks colour, so it is never taken for a screen'], ['The one you chose', 'a line in the active colour'], ['The bar', 'lies over the ground at the bottom, with a line and a shadow']], a: ['Every screen and note has a button that chooses it. Arrow keys move it by 10, with Shift by 50.', 'What the arrows join is also a list in words.', 'The wheel moves the ground, and with Ctrl or Cmd it zooms. So does a pinch. The bar does the same for the keyboard.', 'You see a screen here; you try it by opening it alone.', 'With `picking` you choose a part of a screen, as in a Frame. `onPiece` gets what you chose.', '`onMove`, `onNote` and `onDrop` may give a promise. When it fails, a thing goes back to where it was, and words you typed stay.'], rules: ['content-first', 'honest'] },
 { id: 'ask', add: 'ask', n: 'Ask', k: 'Project', g: 'Puts what only you can answer beside its two answers.', wide: 1, isNew: 1, x: function () { return truth(); },
   v: [['Is it true?', 'The words are the “done when” of the step.', function () { return truth(); }], ['A new text', 'The agent says what changed. The text stands under it.', function () { return E('Ask', { title: 'It now has the end date you asked for', actions: h(F, null, B('Accept', { size: 'sm' }), B('Turn down', { size: 'sm', variant: 'outline' })) }); }],

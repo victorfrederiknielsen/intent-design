@@ -59,6 +59,22 @@ The command needs a `components.json`. You get one from `npx shadcn@latest init`
 }
 ```
 
+## Updating an open Canvas
+
+Keep the same `Canvas` mounted for one board. Pass a new `revision` with the
+new screens and notes, using each filename as its stable screen `id`. Local
+rearrangements within a version leave the camera alone. A revision preserves
+zoom and the position of the screen nearest the center. If that screen goes
+away, `onScreenRemoved(id, replacement)` names the nearest surviving screen in
+the old layout, now centered, or `null` for the overview. Announce that change
+briefly in the viewer toolbar. Unmount on close to forget the view.
+
+Use `onInteraction(busy)` to defer switching the viewer while dragging,
+moving with keys, editing or saving. Return save promises from the callbacks.
+Canvas holds its current version until idle and then shows the latest props.
+A rejected note edit stays visible for retry on blur. The app owns conflict
+resolution and should supply a version that includes saved changes.
+
 ## Use it in an app without a build step
 
 Add this repository as a submodule, so the app stays on a version until you move it:

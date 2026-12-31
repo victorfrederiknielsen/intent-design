@@ -11763,8 +11763,16 @@
 		});
 	}
 	var waits = (give) => !!give && typeof give.then === "function";
-	function tell(give, back) {
-		if (waits(give)) give.then(null, back);
+	function nearest(screens, rects, x, y) {
+		let best, distance = 1e400;
+		for (const screen of screens) {
+			const r = rects[screen.id], d = Math.hypot(r.x + r.w / 2 - x, r.y + r.h / 2 - y);
+			if (d < distance) {
+				best = screen;
+				distance = d;
+			}
+		}
+		return best;
 	}
 	function Screen(p) {
 		const ref = (0, react.useRef)(null);
@@ -11791,9 +11799,34 @@
 		return /* @__PURE__ */ jsx("path", { d: `M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}M${x2 - 7} ${y2 - 10 * down}L${x2} ${y2}L${x2 + 7} ${y2 - 10 * down}` }, key);
 	}
 	/** Things that lie where you put them, on a ground without an end. */
-	function Canvas(p) {
-		const box = (0, react.useRef)(null), [eye, setEye] = (0, react.useState)(null), [at, setAt] = (0, react.useState)({}), [words, setWords] = (0, react.useState)({}), [fresh, setFresh] = (0, react.useState)(null);
-		const ends = (0, react.useRef)(null), timers = (0, react.useRef)({});
+	function Canvas(props) {
+		const box = (0, react.useRef)(null), [eye, setEye] = (0, react.useState)(null), [moves, setAt] = (0, react.useState)({}), [drafts, setWords] = (0, react.useState)({}), [fresh, setFresh] = (0, react.useState)(null);
+		const ends = (0, react.useRef)(null);
+		const timers = (0, react.useRef)(/* @__PURE__ */ new Map());
+		const writes = (0, react.useRef)(/* @__PURE__ */ new Map());
+		const [dragging, setDragging] = (0, react.useState)(false), [editing, setEditing] = (0, react.useState)(false), [pending, setPending] = (0, react.useState)(0);
+		const [failed, setFailed] = (0, react.useState)({});
+		const busy = dragging || editing || !!fresh || pending > 0 || Object.keys(failed).length > 0;
+		const last = (0, react.useRef)(props), reported = (0, react.useRef)(false);
+		const p = busy && last.current.revision !== props.revision ? last.current : props;
+		const revised = last.current.revision !== p.revision;
+		const at = revised ? {} : moves, words = revised ? {} : drafts;
+		(0, react.useLayoutEffect)(() => {
+			if (reported.current === busy) return;
+			reported.current = busy;
+			props.onInteraction?.(busy);
+		});
+		function tell(give, back, saved) {
+			if (!waits(give)) return saved?.();
+			setPending((n) => n + 1);
+			give.then(() => {
+				saved?.();
+				setPending((n) => n - 1);
+			}, () => {
+				back?.();
+				setPending((n) => n - 1);
+			});
+		}
 		const still = !p.onMove, view = eye || {
 			x: 0,
 			y: 0,
@@ -11820,10 +11853,6 @@
 			rects,
 			view
 		});
-		now.current = {
-			rects,
-			view
-		};
 		(0, react.useEffect)(() => {
 			const kept = (same) => (o) => {
 				const ids = Object.keys(o), left = ids.filter((id) => !same(id, o[id]));
@@ -11851,7 +11880,41 @@
 				y: 48 + (b.height - 124 - d * z) / 2 - t * z
 			});
 		}
-		(0, react.useLayoutEffect)(fit, []);
+		(0, react.useLayoutEffect)(() => {
+			const previous = last.current, old = now.current;
+			last.current = p;
+			now.current = {
+				rects,
+				view
+			};
+			if (!eye) return fit();
+			if (previous.revision === p.revision) return;
+			setAt({});
+			setWords({});
+			const b = box.current.getBoundingClientRect(), x = b.width / 2, y = b.height / 2, { z } = view;
+			const before = previous.screens || [];
+			const anchor = nearest(before, old.rects, (x - view.x) / z, (y - view.y) / z);
+			if (!anchor) return fit();
+			const r = old.rects[anchor.id], ids = new Set(screens.map((s) => s.id));
+			if (ids.has(anchor.id)) {
+				const next = rects[anchor.id];
+				setEye({
+					z,
+					x: view.x + (r.x - next.x) * z,
+					y: view.y + (r.y - next.y) * z
+				});
+				return;
+			}
+			const neighbor = nearest(before.filter((s) => ids.has(s.id)), old.rects, r.x + r.w / 2, r.y + r.h / 2);
+			p.onScreenRemoved?.(anchor.id, neighbor?.id ?? null);
+			if (!neighbor) return fit();
+			const next = rects[neighbor.id];
+			setEye({
+				z,
+				x: x - (next.x + next.w / 2) * z,
+				y: y - (next.y + next.h / 2) * z
+			});
+		});
 		/** Zooms around a point of the box, so that what is there stays there. */
 		function zoom(by, x, y) {
 			const b = box.current.getBoundingClientRect(), px = x ?? b.width / 2, py = y ?? b.height / 2;
@@ -11909,11 +11972,13 @@
 			return () => {
 				el.removeEventListener("wheel", wheel);
 				ends.current?.();
+				timers.current.forEach((move) => move.finish(true));
 			};
 		}, []);
 		function drag(e, move, done) {
 			if (e.button) return;
 			ends.current?.();
+			setDragging(true);
 			const x = e.clientX, y = e.clientY;
 			let moved = false;
 			function go(m) {
@@ -11926,6 +11991,7 @@
 				window.removeEventListener("pointerup", end);
 				window.removeEventListener("pointercancel", end);
 				ends.current = null;
+				setDragging(false);
 				if (moved) done?.();
 			}
 			ends.current = end;
@@ -11946,8 +12012,8 @@
 			}));
 		}
 		function keep(id) {
-			if (id === "new") return;
 			const a = now.current.rects[id];
+			if (!a || id === "new") return;
 			tell(p.onMove(id, a.x, a.y), () => forget(setAt, id));
 		}
 		/** What moves a thing: its title, and the thing itself. */
@@ -11965,8 +12031,20 @@
 			p.onPick?.(id);
 			const r = now.current.rects[id], n = e.shiftKey ? 5 : 1;
 			put(id, r.x + k[0] * n, r.y + k[1] * n);
-			clearTimeout(timers.current[id]);
-			timers.current[id] = setTimeout(() => keep(id), 500);
+			const previous = timers.current.get(id);
+			if (previous) clearTimeout(previous.timer);
+			else setPending((n) => n + 1);
+			function finish(save) {
+				clearTimeout(timer);
+				timers.current.delete(id);
+				setPending((n) => n - 1);
+				if (save) keep(id);
+			}
+			const timer = setTimeout(() => finish(true), 500);
+			timers.current.set(id, {
+				timer,
+				finish
+			});
 		};
 		function add() {
 			const b = box.current.getBoundingClientRect();
@@ -11983,20 +12061,40 @@
 		(0, react.useEffect)(() => {
 			if (fresh) box.current.querySelector("[data-note=\"new\"] textarea")?.focus({ preventScroll: true });
 		}, [fresh]);
+		function drop(id, back) {
+			tell(p.onDrop?.(id), back, () => {
+				timers.current.get(id)?.finish(false);
+				writes.current.delete(id);
+				forget(setFailed, id);
+			});
+		}
 		const write = (n) => () => {
+			setEditing(false);
 			const t = text(n), id = n.id, isNew = id === "new", r = now.current.rects[id];
-			if (isNew && !t.trim()) return setFresh(null);
+			forget(setFailed, id);
+			if (isNew && !t.trim()) {
+				writes.current.delete(id);
+				return setFresh(null);
+			}
 			if (t === n.text) return forget(setWords, id);
-			if (!t.trim()) return tell(p.onDrop?.(id), () => forget(setWords, id));
-			const give = p.onNote?.({
+			if (!t.trim()) return drop(id, () => forget(setWords, id));
+			const edit = Symbol();
+			writes.current.set(id, edit);
+			function finish(saved) {
+				if (writes.current.get(id) !== edit) return;
+				writes.current.delete(id);
+				if (!saved) setFailed((o) => ({
+					...o,
+					[id]: true
+				}));
+				else if (isNew) setFresh(null);
+			}
+			tell(p.onNote?.({
 				id: isNew ? null : id,
 				text: t,
 				x: r.x,
 				y: r.y
-			});
-			if (!isNew) return;
-			if (waits(give)) give.then(() => setFresh(null), () => {});
-			else setFresh(null);
+			}), () => finish(false), () => finish(true));
 		};
 		function named(id) {
 			const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id);
@@ -12096,7 +12194,7 @@
 									className: DROP,
 									"aria-label": "Take this note away",
 									onPointerDown: (e) => e.stopPropagation(),
-									onClick: () => tell(p.onDrop?.(n.id)),
+									onClick: () => drop(n.id),
 									children: /* @__PURE__ */ jsx(Icon, {
 										name: "x",
 										size: 14
@@ -12110,6 +12208,7 @@
 								readOnly: still && n.id !== "new" && words[n.id] === void 0,
 								value: text(n),
 								onFocus: () => {
+									setEditing(true);
 									if (n.id !== "new") p.onPick?.(n.id);
 								},
 								onChange: (e) => {
