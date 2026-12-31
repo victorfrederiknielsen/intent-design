@@ -63,6 +63,8 @@ const SAYS = 'min-w-0 flex-[1_1_calc(var(--unit)*40)] truncate text-in-small tex
 // They lie flat in it, as it is raised itself, until your pointer is on one.
 const SHOTS = 'mx-in-1 mt-in-3 mb-in-1 [&_:where([data-slot=in-picture-face])]:[box-shadow:none]';
 const SEND = 'in-send grid size-in-control-sm shrink-0 place-items-center rounded-in-md transition-[background-color] duration-in-fast ease-[ease] part-disabled:cursor-default part-disabled:bg-in-hover part-disabled:text-in-ink-faint';
+// own measure px-[var(--gutter,var(--space-4))]: the sides of what it is in, such as a chat footer, or those of a phone.
+const ABOUT = 'in-composer-about flex min-w-0 items-center gap-in-2 border-y border-in-line bg-in-band px-[var(--gutter,var(--space-4))] py-in-1';
 const MAIN = 'bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over part-not-disabled:part-active:bg-in-press';
 const QUIET = 'bg-in-hover text-in-ink part-not-disabled:part-hover:bg-in-fill';
 
@@ -124,22 +126,24 @@ export function Composer(p: ComposerProps) {
     if (!busy) p.onAddPictures!(files);
   }
   const stop = p.stop || 'Stop', go = p.go || 'Go on';
-  return <form data-slot="in-composer" className={cx(BOX, MOVES, p.className)} onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('[data-slot=in-composer-foot], [data-slot=in-pictures]')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
-    {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, CHOICES)}>{fits.map((c, i) =>
-      <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, 'flex-wrap gap-x-in-3 gap-y-0', i === on && MENU.on)}><code data-slot="in-composer-word" className={WORD}>{c.name}</code><span data-slot="in-composer-says" className={SAYS} title={c.says}>{c.says}</span></button>)}</div>}
-    {p.about && <div data-slot="in-composer-about" className="in-composer-about mb-in-2 flex items-center gap-in-2 border-b border-in-line pb-in-2">
-      <span id={`${id}-about`} data-slot="in-composer-note" className="min-w-0 flex-1 pl-in-1 text-in-small text-in-ink-soft wrap-anywhere">{p.aboutLabel && <><strong data-slot="in-about-label" className="font-medium text-in-ink">{p.aboutLabel}</strong> </>}{p.about}</span>
-      {p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} className="text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}
+  return <>
+    {p.about && <div data-slot="in-composer-about" className={ABOUT}>
+      <span id={`${id}-about`} data-slot="in-composer-note" className="in-composer-note min-w-0 flex-1 text-in-small text-in-ink-soft wrap-anywhere">{p.aboutLabel && <><strong data-slot="in-about-label" className="font-medium text-in-ink">{p.aboutLabel}</strong> </>}{p.about}</span>
+      {p.onDropAbout && <IconButton icon="x" label="Clear selection" className="text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}
     </div>}
-    <textarea ref={box} aria-describedby={p.about ? `${id}-about` : undefined} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} data-slot="in-composer-text" className={TEXT} />
-    {p.onAddPictures && <span role="status" data-slot="in-heard" className="in-heard sr-only">{pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? ' screenshot' : ' screenshots'}${coming ? `, ${coming} on the way` : ''}`}</span>}
-    <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} className={SHOTS} />
-    <div data-slot="in-composer-foot" className="mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0 [&>:where([data-slot=in-menu-anchor])]:min-w-0">{p.tools}
-      {!p.about && p.note && <div data-slot="in-composer-about" className="flex min-w-0 items-center gap-in-0.5"><span data-slot="in-composer-note" className="min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere">{p.note}</span></div>}
-      <span data-slot="in-spacer" className="flex-1" />
-      {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="square" size={14} className="fill-current" /></button>}
-      {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="play" size={14} className="fill-current" /></button>}
-      <button type="submit" aria-label="Send" title="Send (Enter)" disabled={!ready} data-slot="in-send" className={cx(SEND, MAIN)}><Icon name="arrow-up" /></button>
-    </div>
-  </form>;
+    <form data-slot="in-composer" className={cx(BOX, MOVES, p.className)} onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('[data-slot=in-composer-foot], [data-slot=in-pictures]')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
+      {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, CHOICES)}>{fits.map((c, i) =>
+        <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, 'flex-wrap gap-x-in-3 gap-y-0', i === on && MENU.on)}><code data-slot="in-composer-word" className={WORD}>{c.name}</code><span data-slot="in-composer-says" className={SAYS} title={c.says}>{c.says}</span></button>)}</div>}
+      <textarea ref={box} aria-describedby={p.about ? `${id}-about` : undefined} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} data-slot="in-composer-text" className={TEXT} />
+      {p.onAddPictures && <span role="status" data-slot="in-heard" className="in-heard sr-only">{pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? ' screenshot' : ' screenshots'}${coming ? `, ${coming} on the way` : ''}`}</span>}
+      <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} className={SHOTS} />
+      <div data-slot="in-composer-foot" className="mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0 [&>:where([data-slot=in-menu-anchor])]:min-w-0">{p.tools}
+        {!p.about && p.note && <div data-slot="in-composer-about" className="flex min-w-0 items-center gap-in-0.5"><span data-slot="in-composer-note" className="min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere">{p.note}</span></div>}
+        <span data-slot="in-spacer" className="flex-1" />
+        {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="square" size={14} className="fill-current" /></button>}
+        {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="play" size={14} className="fill-current" /></button>}
+        <button type="submit" aria-label="Send" title="Send (Enter)" disabled={!ready} data-slot="in-send" className={cx(SEND, MAIN)}><Icon name="arrow-up" /></button>
+      </div>
+    </form>
+  </>;
 }

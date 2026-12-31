@@ -187,7 +187,7 @@ h(Intent.PlanName, { title: 'Stack #12', about: 'web', asks: on }, h(Intent.Butt
 h(Intent.Plan, { wide: true, label: 'Stack #12', tickets: [{ id: 412, title: 'Stop a link', state: 'open', asks: on, tick: { checked: on, onChange: setOn, label: 'Approve web#412' } }, { id: 413, title: 'Tell the owner', state: 'todo', on: true }] })
 ```
 
-A `TeamBar` puts the current conversation in one bar, with its `Team` under it while open. A team item with `profile` shows a small second line under its task, and its maker, model and account follow there. `Maker` with `company` names the company behind the model. A `ModelMenu` shows each model with the mark of its maker and its full version and variant, and keeps a value it does not know in full. `Composer` with `about` shows what the words are about above them, and `aboutLabel` names it.
+A `TeamBar` puts the current conversation in one bar, named “Choose an agent: Lead” for a conversation named Lead, with its `Team` under it while open; `label` names the team, Agents by default. A team item with `profile` shows a small second line under its task, and its maker, model and account follow there. `Maker` with `company` names the company behind the model. A `ModelMenu` shows each model with the mark of its maker and its full version and variant, and keeps a value it does not know in full. `Composer` with `about` shows what the words are about in its own full-width band above the composer, and `aboutLabel` names it; `onDropAbout` adds a Clear selection button.
 
 ```js
 h(Intent.TeamBar, { label: 'Agents', name: 'Lead', maker: 'deepseek', right: newSession, groups: [{ items: [{ id: 1, title: 'Lead', lead: true, profile: 'Project lead', maker: 'deepseek', model: 'Flash V4.1', href: '#lead' }] }] })

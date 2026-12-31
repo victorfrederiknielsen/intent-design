@@ -85,7 +85,7 @@ function one(x: TeamItem, within: boolean) {
   const works = x.timer ? x.timer.state === 'works' : x.works, held = !!x.timer && !works && (state === 'stopped' || state === 'failed');
   const runs = x.maker ? runsOn(x).join(', ') : '', title = [typeof x.title === 'string' && x.title, runs].filter(Boolean).join(': '), hasRuns = !!(x.maker || x.model || x.account);
   return <li key={x.id} data-slot="in-team-item">
-    <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x))}>
+    <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x), x.lead && 'is-lead')}>
       {x.timer ? mark([icon, SAID[state] || ''], null, 'self-center', x.timer, works || !SAID[state]) : works ? <Working label="Works" since={x.since} /> : <Icon name={icon} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}
       <span data-slot="in-team-title" className={cx('in-team-title relative min-w-0 flex-1', x.profile ? 'wrap-anywhere' : 'truncate', x.lead && 'font-semibold text-in-ink')} title={title || undefined}>
         {held && <Icon name={icon} size={14} className={cx('mr-in-1 inline align-middle', state === 'failed' ? 'text-in-failed-ink' : 'text-in-ink-soft')} />}
@@ -127,7 +127,7 @@ export function TeamBar({ name, maker, right, defaultOpen, ...team }: TeamBarPro
   function escape(e: React.KeyboardEvent) {
     if (open && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
   }
-  const trigger = <button ref={button} type="button" aria-label={`${team.label || 'Agents'}: ${name}`} aria-expanded={open} aria-controls={open ? id : undefined}
+  const trigger = <button ref={button} type="button" aria-label={`Choose an agent: ${name}`} aria-expanded={open} aria-controls={open ? id : undefined}
     onClick={() => set(!open)} onKeyDown={escape} data-slot="in-team-switch"
     className="flex min-h-in-control-sm max-w-full min-w-0 items-center gap-in-1 part-focus-visible:-outline-offset-2 part-hover:underline">
     {maker && <Maker of={maker} size={14} company />}

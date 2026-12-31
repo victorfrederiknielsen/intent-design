@@ -9689,7 +9689,7 @@
 				...follow(x, x.onClick),
 				"aria-current": x.current ? "true" : void 0,
 				"data-slot": "in-team-line",
-				className: cx(LINE$2, sides, look(x)),
+				className: cx(LINE$2, sides, look(x), x.lead && "is-lead"),
 				children: [
 					x.timer ? mark([icon, SAID$1[state] || ""], null, "self-center", x.timer, works || !SAID$1[state]) : works ? /* @__PURE__ */ jsx(Working, {
 						label: "Works",
@@ -9811,7 +9811,7 @@
 		const trigger = /* @__PURE__ */ jsxs("button", {
 			ref: button,
 			type: "button",
-			"aria-label": `${team.label || "Agents"}: ${name}`,
+			"aria-label": `Choose an agent: ${name}`,
 			"aria-expanded": open,
 			"aria-controls": open ? id : void 0,
 			onClick: () => set(!open),
@@ -11061,6 +11061,7 @@
 	var SAYS = "min-w-0 flex-[1_1_calc(var(--unit)*40)] truncate text-in-small text-in-ink-soft";
 	var SHOTS = "mx-in-1 mt-in-3 mb-in-1 [&_:where([data-slot=in-picture-face])]:[box-shadow:none]";
 	var SEND = "in-send grid size-in-control-sm shrink-0 place-items-center rounded-in-md transition-[background-color] duration-in-fast ease-[ease] part-disabled:cursor-default part-disabled:bg-in-hover part-disabled:text-in-ink-faint";
+	var ABOUT = "in-composer-about flex min-w-0 items-center gap-in-2 border-y border-in-line bg-in-band px-[var(--gutter,var(--space-4))] py-in-1";
 	var MAIN$1 = "bg-in-press text-in-press-ink part-not-disabled:part-hover:bg-in-press-over part-not-disabled:part-active:bg-in-press";
 	var QUIET = "bg-in-hover text-in-ink part-not-disabled:part-hover:bg-in-fill";
 	/** What fits what you typed: first what begins with it, then what has it somewhere. */
@@ -11149,7 +11150,28 @@
 			if (!busy) p.onAddPictures(files);
 		}
 		const stop = p.stop || "Stop", go = p.go || "Go on";
-		return /* @__PURE__ */ jsxs("form", {
+		return /* @__PURE__ */ jsxs(react.Fragment, { children: [p.about && /* @__PURE__ */ jsxs("div", {
+			"data-slot": "in-composer-about",
+			className: ABOUT,
+			children: [/* @__PURE__ */ jsxs("span", {
+				id: `${id}-about`,
+				"data-slot": "in-composer-note",
+				className: "in-composer-note min-w-0 flex-1 text-in-small text-in-ink-soft wrap-anywhere",
+				children: [p.aboutLabel && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("strong", {
+					"data-slot": "in-about-label",
+					className: "font-medium text-in-ink",
+					children: p.aboutLabel
+				}), " "] }), p.about]
+			}), p.onDropAbout && /* @__PURE__ */ jsx(IconButton, {
+				icon: "x",
+				label: "Clear selection",
+				className: "text-in-ink-soft",
+				onClick: () => {
+					p.onDropAbout();
+					focus();
+				}
+			})]
+		}), /* @__PURE__ */ jsxs("form", {
 			"data-slot": "in-composer",
 			className: cx(BOX, MOVES, p.className),
 			onSubmit: send,
@@ -11192,28 +11214,6 @@
 							children: c.says
 						})]
 					}, c.name + i))
-				}),
-				p.about && /* @__PURE__ */ jsxs("div", {
-					"data-slot": "in-composer-about",
-					className: "in-composer-about mb-in-2 flex items-center gap-in-2 border-b border-in-line pb-in-2",
-					children: [/* @__PURE__ */ jsxs("span", {
-						id: `${id}-about`,
-						"data-slot": "in-composer-note",
-						className: "min-w-0 flex-1 pl-in-1 text-in-small text-in-ink-soft wrap-anywhere",
-						children: [p.aboutLabel && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx("strong", {
-							"data-slot": "in-about-label",
-							className: "font-medium text-in-ink",
-							children: p.aboutLabel
-						}), " "] }), p.about]
-					}), p.onDropAbout && /* @__PURE__ */ jsx(IconButton, {
-						icon: "x",
-						label: `Leave out: ${p.about}`,
-						className: "text-in-ink-soft",
-						onClick: () => {
-							p.onDropAbout();
-							focus();
-						}
-					})]
 				}),
 				/* @__PURE__ */ jsx("textarea", {
 					ref: box,
@@ -11302,7 +11302,7 @@
 					]
 				})
 			]
-		});
+		})] });
 	}
 	// src/ui/start.tsx
 	var LOOK$2 = "in-start mx-auto grid w-[min(100%_-_var(--space-6)*2,calc(var(--unit)*170))] gap-in-4 pt-[14vh] pb-in-12 [&>*]:min-w-0";
