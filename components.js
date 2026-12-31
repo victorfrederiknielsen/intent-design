@@ -4744,8 +4744,8 @@
 		});
 	}
 	// src/ui/choices.tsx
-	var ROW$7 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
-	var MARK$3 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
+	var ROW$8 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
+	var MARK$4 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
 	var WORDS$8 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$3 = {
 		ArrowUp: -1,
@@ -4789,11 +4789,11 @@
 			className: cx("in-choices", className),
 			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
 				"data-slot": "in-choice",
-				className: cx(ROW$7, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
+				className: cx(ROW$8, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
-					className: MARK$3,
+					className: MARK$4,
 					"aria-posinset": i + 1,
 					"aria-setsize": all.length,
 					value: o.value,
@@ -5233,7 +5233,7 @@
 		});
 	}
 	// src/ui/timer.tsx
-	var STATE$1 = {
+	var STATE$2 = {
 		works: {
 			look: cx("bg-[linear-gradient(100deg,var(--timer-works,var(--active-ground))_35%,var(--active-over)_50%,var(--timer-works,var(--active-ground))_65%)]", WORKING.moves),
 			words: "works now"
@@ -5258,14 +5258,14 @@
 	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
 	var BRIEF = "w-[var(--mark)]";
 	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
-	var LINE$8 = "flex justify-between gap-in-3";
+	var LINE$9 = "flex justify-between gap-in-3";
 	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
 	function Card$1({ id, button, close, sums }) {
 		const ref = (0, react.useRef)(null);
 		useCardPlaced(ref, button, close);
 		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-timer-line",
-			className: LINE$8,
+			className: LINE$9,
 			children: [/* @__PURE__ */ jsx("span", {
 				"data-slot": "in-timer-name",
 				className: "min-w-0 truncate",
@@ -5288,7 +5288,7 @@
 				sums.lines.map((l, i) => line(l.name, l.text, i)),
 				sums.together && /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-together",
-					className: cx(LINE$8, "text-in-ink-soft"),
+					className: cx(LINE$9, "text-in-ink-soft"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "At the same time"
@@ -5299,7 +5299,7 @@
 				}),
 				/* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-total",
-					className: cx(LINE$8, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+					className: cx(LINE$9, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "Worked"
@@ -5346,7 +5346,7 @@
 		const more = runs ? Math.max(0, Math.floor(Date.now() / 1e3) - Math.floor(from / 1e3)) : 0;
 		const took = worked === null ? null : Math.max(0, Math.floor(worked)) + more, full = took === null ? "?" : duration(took * 1e3), text = took === null ? "?" : whole ? full : brief(took);
 		const stop = card && host === null && !!(onPress || parts?.length || partly || text !== full);
-		const { look, words } = STATE$1[state], time = took === null ? "time not known" : `${partly ? "at least " : ""}${inFull(took)} worked`;
+		const { look, words } = STATE$2[state], time = took === null ? "time not known" : `${partly ? "at least " : ""}${inFull(took)} worked`;
 		function press(e) {
 			const inside = e.target.closest("[data-slot=in-timer-card]");
 			if (!inside && chooses) {
@@ -5438,7 +5438,7 @@
 		you: "px-in-1 bg-in-asks-ground text-in-asks-ink [&:where(.is-asking_*)]:px-0 [&:where(.is-asking_*)]:bg-transparent",
 		fail: "px-in-1 bg-in-failed-ground text-in-failed-ink"
 	};
-	var LINK$2 = "underline underline-offset-3 group-part-hover/status:decoration-2";
+	var LINK$3 = "underline underline-offset-3 group-part-hover/status:decoration-2";
 	var LINK_YOU = "group-part-hover/status:bg-in-asks-over [&:where(.is-asking_*)]:group-part-hover/status:bg-transparent";
 	/** Every state is a word on a ground of its own colour. What works has its time there, and a word beside it if it needs one. */
 	function Status({ tone, since, href, onClick, label, card, className, children }) {
@@ -5449,7 +5449,7 @@
 			spoken: true
 		}), children && /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-status-word",
-			className: cx("in-status-word font-medium", WORD$3[at], goes && LINK$2, goes && at === "you" && LINK_YOU),
+			className: cx("in-status-word font-medium", WORD$3[at], goes && LINK$3, goes && at === "you" && LINK_YOU),
 			children
 		})] });
 		const all = {
@@ -5713,7 +5713,7 @@
 		});
 	}
 	// src/ui/limits.tsx
-	var DAY$2 = 864e5, TITLE$2 = "Limits of your subscription";
+	var DAY$2 = 864e5, TITLE$3 = "Limits of your subscription";
 	var LOOK$15 = {
 		calm: {
 			value: "font-semibold text-in-ink",
@@ -5824,7 +5824,7 @@
 			"data-slot": "in-limits",
 			className: cx("in-limits grid", className),
 			children: /* @__PURE__ */ jsxs(Popover, {
-				label: TITLE$2,
+				label: TITLE$3,
 				align: "beside",
 				className: "[&>*+*]:mt-in-3",
 				trigger: /* @__PURE__ */ jsx("button", {
@@ -5838,7 +5838,7 @@
 					/* @__PURE__ */ jsx("h2", {
 						"data-slot": "in-limits-title",
 						className: "text-in-small font-semibold",
-						children: TITLE$2
+						children: TITLE$3
 					}),
 					long,
 					(who || aged) && /* @__PURE__ */ jsxs("div", {
@@ -6021,7 +6021,7 @@
 	}
 	// src/ui/large-picture.tsx
 	var BOX$6 = "in-large flex-col overflow-hidden p-0 part-open:flex max-md:w-full max-md:rounded-none max-md:border-x-0";
-	var HEAD$5 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
+	var HEAD$6 = "in-large-head flex min-h-[var(--head)] shrink-0 items-center gap-in-2 border-b border-in-line py-in-1 pr-in-2 pl-in-4";
 	var BODY = "in-large-body relative min-h-[calc(var(--unit)*24)] overflow-y-auto overscroll-contain bg-in-band";
 	/** One of the pictures of Pictures, large over the page.
 	When the one you look at is taken away, it goes on to the one that took its place, and closes when none is left. Then too it calls onAt.
@@ -6152,7 +6152,7 @@
 			children: [/* @__PURE__ */ jsxs("div", {
 				ref: head,
 				"data-slot": "in-large-head",
-				className: HEAD$5,
+				className: HEAD$6,
 				children: [
 					/* @__PURE__ */ jsxs("div", {
 						role: "status",
@@ -6232,7 +6232,7 @@
 	}
 	// src/ui/several.tsx
 	var LOOK$13 = "in-several inline-flex h-in-control-sm min-w-0 items-center gap-in-2 rounded-in-md px-in-2 text-in-small text-in-ink part-aria-expanded:bg-in-hover part-hover:bg-in-hover";
-	var LIST$5 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
+	var LIST$6 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
 	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
 	function Several({ label, options, value, onChange, all, many, action, className }) {
 		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
@@ -6259,7 +6259,7 @@
 			}),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-several-list",
-				className: LIST$5,
+				className: LIST$6,
 				onKeyDown: key,
 				children: [/* @__PURE__ */ jsx(Switch, {
 					className: "wrap-anywhere",
@@ -6298,7 +6298,7 @@
 		"done"
 	];
 	/** The states of a timer that say what the sign said. */
-	var SAYS$2 = {
+	var SAYS$3 = {
 		[WORKS]: ANY,
 		"circle-dot": ANY,
 		"circle-half": ANY,
@@ -6308,9 +6308,9 @@
 		"circle-help": ["waits"]
 	};
 	/** The timer says it by itself, so its word would be said twice. */
-	var says = (icon, timer) => !!SAYS$2[icon]?.includes(timer.state);
+	var says = (icon, timer) => !!SAYS$3[icon]?.includes(timer.state);
 	/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
-	var FIRST_LINE = "relative h-[1lh] grid-rows-[1lh]";
+	var FIRST_LINE$1 = "relative h-[1lh] grid-rows-[1lh]";
 	/** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
 	var NEAR$1 = {
 		/** Where you are, also on what waits for you. */
@@ -6330,7 +6330,7 @@
 	function mark([icon, label], since, className, timer, quiet) {
 		return /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-path-mark",
-			className: cx("in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start", icon === "circle-dot" ? "text-in-ink" : "text-in-ink-faint", timer ? FIRST_LINE : "mt-in-0.5 h-in-4", className),
+			className: cx("in-path-mark grid w-[var(--mark)] shrink-0 place-items-center self-start", icon === "circle-dot" ? "text-in-ink" : "text-in-ink-faint", timer ? FIRST_LINE$1 : "mt-in-0.5 h-in-4", className),
 			children: timer ? /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsx(Timer, {
 				...timer,
 				className: cx(icon === "x" && "line-through", timer.className)
@@ -6884,7 +6884,7 @@
 		});
 	}
 	// src/ui/with-aside.tsx
-	var MAIN$2 = "in-withaside-main flex min-w-0 flex-[999_1_calc(var(--unit)*130)] flex-col";
+	var MAIN$3 = "in-withaside-main flex min-w-0 flex-[999_1_calc(var(--unit)*130)] flex-col";
 	var ASIDE$1 = "in-aside min-w-0 flex-[1_1_calc(var(--unit)*75)] text-in-small";
 	function WithAside({ aside, label, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
@@ -6892,7 +6892,7 @@
 			className: cx("in-withaside flex flex-1 flex-wrap content-stretch", className),
 			children: [/* @__PURE__ */ jsx("div", {
 				"data-slot": "in-withaside-main",
-				className: MAIN$2,
+				className: MAIN$3,
 				children
 			}), /* @__PURE__ */ jsx("aside", {
 				"aria-label": label,
@@ -6964,17 +6964,17 @@
 	/** Quiet words beside a name. The place says how much room is between them, as ml-in-2 in a line. */
 	var ROW_META = "in-row-meta text-in-tiny font-normal text-in-ink-soft";
 	var Listed = (0, react.createContext)(false);
-	var ROW$6 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
+	var ROW$7 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
 	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)] [--timer-waits:var(--ground)]";
 	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)]";
 	/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
 	function rowLook({ current } = {}) {
-		return cx(ROW$6, current ? CURRENT : OTHER$1);
+		return cx(ROW$7, current ? CURRENT : OTHER$1);
 	}
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
-	var LINK$1 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
+	var LINK$2 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
 	var NAME_AT = "[grid-area:1/1] wrap-anywhere @max-in-wide:[grid-area:1/1/auto/3] @max-in-narrow:[grid-area:1/1]";
 	var STATUS_AT = "[grid-area:1/2] @max-in-wide:[grid-area:1/3] @max-in-wide:justify-self-end @max-in-narrow:[grid-area:1/2/auto/4]";
 	var REASON_AT = "[grid-area:1/4] @max-in-wide:[grid-area:2/1/auto/5] @max-in-narrow:[grid-area:2/1/auto/3]";
@@ -7020,7 +7020,7 @@
 					children: [/* @__PURE__ */ jsx("a", {
 						...way,
 						"data-slot": "in-row-link",
-						className: cx("in-row-title font-medium", LINK$1),
+						className: cx("in-row-title font-medium", LINK$2),
 						children: title
 					}), beside]
 				}), source]
@@ -7041,7 +7041,7 @@
 			}), rest]
 		});
 	}
-	var LIST$4 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
+	var LIST$5 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, className, children }) {
 		const items = react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", {
@@ -7052,7 +7052,7 @@
 		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
 			"aria-label": label,
 			"data-slot": "in-rows-list",
-			className: cx(LIST$4, className),
+			className: cx(LIST$5, className),
 			children: /* @__PURE__ */ jsx(Listed.Provider, {
 				value: true,
 				children: items
@@ -7292,9 +7292,9 @@
 	var LOST_AT = "absolute -top-in-3 w-[max(1px,min(62%,2px))]";
 	var DATE = "in-day-date absolute top-[calc(var(--tall)+var(--space-1))] flex overflow-hidden whitespace-nowrap transform-[translateX(-50%)]";
 	var FIGURES = "in-days-figures flex min-w-0 flex-col gap-in-3 border-l border-in-line px-[var(--side)] py-in-4 text-in-ink @max-in-middle:-order-1 @max-in-middle:gap-in-2 @max-in-middle:border-b @max-in-middle:border-l-0 @max-in-middle:py-in-3";
-	var TITLE$1 = "in-days-title grid text-in-small before:invisible before:min-w-0 before:font-semibold before:wrap-anywhere before:content-[attr(data-longest)] before:[grid-area:1/1]";
+	var TITLE$2 = "in-days-title grid text-in-small before:invisible before:min-w-0 before:font-semibold before:wrap-anywhere before:content-[attr(data-longest)] before:[grid-area:1/1]";
 	var FACTS = "@max-in-middle:grid @max-in-middle:grid-cols-[repeat(auto-fit,minmax(calc(var(--unit)*24),1fr))] @max-in-middle:gap-x-in-3 @max-in-middle:[&>*]:block @max-in-narrow:grid-cols-2 @max-in-narrow:gap-y-in-1 @max-in-narrow:[&>*]:flex @max-in-narrow:[&>*]:flex-wrap @max-in-narrow:[&>*]:gap-y-0";
-	var NOTE$1 = "in-days-note text-in-tiny text-in-ink-soft";
+	var NOTE$2 = "in-days-note text-in-tiny text-in-ink-soft";
 	var TABLE$1 = "[&_tr>:first-child]:pl-[var(--side)] [&_tr>:last-child]:pr-[var(--side)] [&_tr>:not(:first-child)]:text-right [&_td:not(:first-child)]:whitespace-nowrap @max-in-narrow:[&_tr>:not(:first-child)]:pl-in-2 @max-in-narrow:[&_tr>:not(:last-child)]:pr-in-2";
 	/** What each day took, as bars, with the figures of the day you are on beside them. */
 	function Days({ label, kinds, days: given, format = plain, table, className }) {
@@ -7379,7 +7379,7 @@
 					].filter(Boolean).join(" ")
 				}), d.note && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
 					"data-slot": "in-days-note",
-					className: cx(NOTE$1, "ml-in-1 @max-in-narrow:ml-0 @max-in-narrow:block"),
+					className: cx(NOTE$2, "ml-in-1 @max-in-narrow:ml-0 @max-in-narrow:block"),
 					children: d.note
 				})] })] }), ...d.figures.map(([, v]) => v ?? unknown)])
 			})
@@ -7547,7 +7547,7 @@
 				className: FIGURES,
 				children: [/* @__PURE__ */ jsx("p", {
 					"data-slot": "in-days-title",
-					className: TITLE$1,
+					className: TITLE$2,
 					"data-longest": longest,
 					children: /* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-days-said",
@@ -7558,7 +7558,7 @@
 							children: shown.title
 						}), shown.note && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
 							"data-slot": "in-days-note",
-							className: cx(NOTE$1, "ml-in-1"),
+							className: cx(NOTE$2, "ml-in-1"),
 							children: shown.note
 						})] })]
 					})
@@ -7573,9 +7573,9 @@
 	// src/ui/tally.tsx
 	/** More squares than this in one row are hard to look at, and nobody counts them. */
 	var LIMIT = 120;
-	var LIST$3 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
+	var LIST$4 = "in-tally-list grid @max-in-middle:grid-cols-1", PLAIN = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))]";
 	var WITH_END = "grid-cols-[fit-content(30%)_minmax(0,1fr)_repeat(var(--kinds),fit-content(11em))_fit-content(11em)]";
-	var ROW$5 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
+	var ROW$6 = "in-tally-row col-span-full grid grid-cols-subgrid items-center gap-x-in-6 border-b border-in-line px-[var(--side)] py-in-2 @max-in-middle:grid-cols-[minmax(0,1fr)_fit-content(60%)] @max-in-middle:gap-x-in-3 @max-in-middle:gap-y-in-2";
 	var EACH = "in-tally-each border-b border-in-line px-[var(--side)] py-in-2 text-in-tiny text-in-ink-soft";
 	var whole = (n) => n && n > 0 ? Math.ceil(n) : 0;
 	/** One square for each thing, in the colour of its kind, with the numbers in words beside them. Without a row there is nothing: that is for the page to say. */
@@ -7598,10 +7598,10 @@
 			children: [/* @__PURE__ */ jsx("ul", {
 				"aria-label": label,
 				"data-slot": "in-tally-list",
-				className: cx(LIST$3, rows.some((r) => r.end) ? WITH_END : PLAIN),
+				className: cx(LIST$4, rows.some((r) => r.end) ? WITH_END : PLAIN),
 				children: rows.map((r) => /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-tally-row",
-					className: ROW$5,
+					className: ROW$6,
 					children: [
 						/* @__PURE__ */ jsx("span", {
 							"data-slot": "in-tally-name",
@@ -7771,7 +7771,7 @@
 		})] });
 	}
 	// src/ui/event-log.tsx
-	var ROW$4 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
+	var ROW$5 = "in-log-row grid grid-cols-[calc(var(--unit)*15)_auto_minmax(0,1fr)_auto] gap-in-3 px-in-6 py-in-1 text-in-ink max-md:px-in-4";
 	var DIVIDER = "in-log-divider flex items-center gap-in-3 px-in-6 py-in-2 text-in-tiny text-in-ink-soft before:h-px before:flex-1 before:bg-in-line before:content-[\"\"] after:h-px after:flex-1 after:bg-in-line after:content-[\"\"] max-md:px-in-4";
 	var FRONT = "w-[var(--mark)]";
 	/** The ink of the time, of the icon and of what stands at the end. */
@@ -7823,7 +7823,7 @@
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$4, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR$1.wash]),
+			className: cx(ROW$5, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR$1.wash]),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
@@ -7832,7 +7832,7 @@
 				}),
 				timed ? /* @__PURE__ */ jsx("span", {
 					"data-slot": "in-log-mark",
-					className: cx(FIRST_LINE, FRONT, "grid place-items-center self-start"),
+					className: cx(FIRST_LINE$1, FRONT, "grid place-items-center self-start"),
 					children: timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : icon
 				}) : icon,
 				/* @__PURE__ */ jsxs("span", {
@@ -7862,7 +7862,7 @@
 	}
 	// src/ui/output.tsx
 	var PRINTED = "in-output mx-0 mt-0 mb-in-2 max-h-[calc(var(--unit)*90)] overflow-auto border-y border-in-line bg-in-band py-in-3 pr-[var(--gutter,var(--space-6))] pl-[calc(var(--gutter,var(--space-6))+var(--space-6))] font-in-mono text-in-tiny font-normal leading-in-wide whitespace-pre-wrap wrap-anywhere part-focus-visible:-outline-offset-2";
-	var LINE$7 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
+	var LINE$8 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
 	/** What a program printed. */
 	function Output({ text, label, className }) {
 		return /* @__PURE__ */ jsx("pre", {
@@ -7904,7 +7904,7 @@
 				];
 				return /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-diff-line",
-					className: cx(LINE$7, ground),
+					className: cx(LINE$8, ground),
 					children: [/* @__PURE__ */ jsx("i", {
 						"aria-hidden": true,
 						"data-slot": "in-diff-sign",
@@ -7967,13 +7967,13 @@
 	}
 	// src/ui/questions.tsx
 	var BOX$5 = "in-questions relative flex max-h-[40cqh] flex-col";
-	var LIST$2 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
+	var LIST$3 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
 	var MORE$1 = "pointer-events-none absolute inset-x-0 bottom-0 h-in-8 bg-linear-to-t from-in-asks-wash to-transparent peer-part-focus-visible/list:inset-x-in-0.5 peer-part-focus-visible/list:bottom-in-0.5 forced-colors:hidden";
-	var LINE$6 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
+	var LINE$7 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
 	var TOP = "shrink-0 border-b border-in-asks-line bg-in-asks-wash";
 	var COUNT = "min-w-0 font-medium text-in-asks-ink wrap-anywhere";
 	var HIDE = "-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-outline-offset-2";
-	var ROW$3 = "group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2";
+	var ROW$4 = "group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2";
 	var SHOW = "shrink-0 text-in-ink-soft underline underline-offset-3 group-part-hover/show:text-in-ink group-part-hover/show:decoration-2";
 	var AGAIN = 500, NEAR = 40;
 	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. With a count and onHide you can put them away behind one row. */
@@ -8039,7 +8039,7 @@
 				count && /* @__PURE__ */ jsxs("div", {
 					hidden: away,
 					"data-slot": "in-questions-top",
-					className: cx(LINE$6, TOP, away ? "hidden" : "flex"),
+					className: cx(LINE$7, TOP, away ? "hidden" : "flex"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-questions-count",
 						className: COUNT,
@@ -8062,7 +8062,7 @@
 					tabIndex: scrolls ? 0 : void 0,
 					onScroll: look,
 					"data-slot": "in-questions-list",
-					className: cx(LIST$2, away && "hidden"),
+					className: cx(LIST$3, away && "hidden"),
 					children: /* @__PURE__ */ jsx("div", {
 						ref: all,
 						"data-slot": "in-questions-all",
@@ -8081,7 +8081,7 @@
 					"aria-expanded": false,
 					"aria-controls": `${id}list`,
 					"data-slot": "in-questions-row",
-					className: cx(LINE$6, ROW$3, away ? "flex" : "hidden"),
+					className: cx(LINE$7, ROW$4, away ? "flex" : "hidden"),
 					onClick: (e) => put(false, e),
 					children: [
 						/* @__PURE__ */ jsx("span", {
@@ -8387,7 +8387,7 @@
 		done: WORD$2.done
 	};
 	var STILL$1 = "text-in-ink";
-	var MARK$2 = "in-process-mark relative grid shrink-0 place-items-center";
+	var MARK$3 = "in-process-mark relative grid shrink-0 place-items-center";
 	var WIDE$1 = "w-[var(--mark)]";
 	var TO_COME = "before:size-in-3 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[\"\"]";
 	var NAME$4 = "in-process-name min-w-0 wrap-anywhere";
@@ -8424,7 +8424,7 @@
 				children: [
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-process-mark",
-						className: cx(MARK$2, still ? STILL$1 : WORD$2[tone], !flat || now && !still || timer ? WIDE$1 : "w-in-4", flat ? timer ? FIRST_LINE : "h-in-4" : [timer ? FIRST_LINE : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
+						className: cx(MARK$3, still ? STILL$1 : WORD$2[tone], !flat || now && !still || timer ? WIDE$1 : "w-in-4", flat ? timer ? FIRST_LINE$1 : "h-in-4" : [timer ? FIRST_LINE$1 : "mt-in-0.5 h-in-4", wash ? "bg-in-active-wash" : "bg-in-ground"], k === "next" && !timer && TO_COME),
 						children: [timer ? /* @__PURE__ */ jsx(Timer, { ...timer }) : still ? /* @__PURE__ */ jsx(Icon, {
 							name: "circle-dot",
 							size: 14
@@ -8513,7 +8513,7 @@
 				className: cx(STEP$1, line(false, true)),
 				children: [/* @__PURE__ */ jsx("span", {
 					"data-slot": "in-process-mark",
-					className: cx(MARK$2, WIDE$1, "mt-in-0.5 h-in-4 bg-in-ground"),
+					className: cx(MARK$3, WIDE$1, "mt-in-0.5 h-in-4 bg-in-ground"),
 					children: /* @__PURE__ */ jsx(Icon, {
 						name: "undo-2",
 						size: 14
@@ -8527,7 +8527,7 @@
 		});
 	}
 	// src/ui/pull-request.tsx
-	var STANDS$1 = {
+	var STANDS$2 = {
 		open: [
 			"done",
 			"git-pull-request",
@@ -8549,7 +8549,7 @@
 			"closed"
 		]
 	};
-	var INK$1 = {
+	var INK$2 = {
 		idle: "text-in-ink-soft",
 		running: "text-in-active-ink",
 		done: "text-in-done-ink",
@@ -8560,7 +8560,7 @@
 	var NAME$3 = "in-pr-link group/pr relative inline-flex min-w-0 items-baseline gap-in-1 text-in-ink no-underline";
 	/** A pull request in one line. */
 	function PullRequest({ name, url, state, says, failed, children, className }) {
-		const at = placeOf(url), [tone, icon, word] = state && STANDS$1[state] || [
+		const at = placeOf(url), [tone, icon, word] = state && STANDS$2[state] || [
 			"idle",
 			"git-pull-request",
 			void 0
@@ -8569,7 +8569,7 @@
 			/* @__PURE__ */ jsx(Icon, {
 				name: icon,
 				size: 14,
-				className: cx("self-center", INK$1[tone])
+				className: cx("self-center", INK$2[tone])
 			}),
 			/* @__PURE__ */ jsx("span", {
 				"data-slot": "in-pr-name",
@@ -8619,7 +8619,7 @@
 		});
 	}
 	// src/ui/pull-request-card.tsx
-	var STATE = {
+	var STATE$1 = {
 		open: "Open",
 		draft: "Draft",
 		merged: "Merged"
@@ -8636,9 +8636,9 @@
 	var OWN = "[--resting:initial] [--timer-done:initial] [--timer-stuck:initial]";
 	var FLOATS = "block p-0 max-w-[calc(100vw-2*var(--space-1))]";
 	var PART = "border-in-line px-in-3 py-in-2 [&:where(:not(:first-child))]:border-t";
-	var HEAD$4 = "flex justify-between gap-in-3";
+	var HEAD$5 = "flex justify-between gap-in-3";
 	var NAME$2 = "font-semibold text-in-ink";
-	var LINE$5 = "mt-in-1 grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2";
+	var LINE$6 = "mt-in-1 grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2";
 	var NOT_BEGUN$1 = "grid h-[1lh] place-items-center self-start before:size-in-2 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[\"\"]";
 	/** Whether there is anything to say. How old nothing is does not count. */
 	var knownOf = (x) => !!x && (!!x.state || !!x.size || !!x.on || !!x.checks || typeof x.comments === "number");
@@ -8686,7 +8686,7 @@
 			children: [
 				/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-pr-card-head",
-					className: HEAD$4,
+					className: HEAD$5,
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-pr-card-name",
 						className: NAME$2,
@@ -8703,7 +8703,7 @@
 						return /* @__PURE__ */ jsxs("li", {
 							"data-slot": "in-pr-card-check",
 							"data-state": c.state ?? void 0,
-							className: LINE$5,
+							className: LINE$6,
 							children: [
 								/* @__PURE__ */ jsx("span", {
 									"aria-hidden": true,
@@ -8746,7 +8746,7 @@
 		});
 	}
 	function Inside({ title, state, size, on, checks, more, comments, age, lines = LINES }) {
-		const top = [state && STATE[state], size && `+${size.added} −${size.removed} in ${size.files} ${size.files === 1 ? "file" : "files"}`].filter(Boolean).join(", ");
+		const top = [state && STATE$1[state], size && `+${size.added} −${size.removed} in ${size.files} ${size.files === 1 ? "file" : "files"}`].filter(Boolean).join(", ");
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-pr-card-top",
@@ -8767,7 +8767,7 @@
 			}),
 			typeof comments === "number" && /* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-pr-card-comments",
-				className: cx(PART, HEAD$4),
+				className: cx(PART, HEAD$5),
 				children: [/* @__PURE__ */ jsx("span", {
 					"data-slot": "in-pr-card-name",
 					className: NAME$2,
@@ -8887,14 +8887,14 @@
 	}
 	// src/ui/pull-requests.tsx
 	var SIDES$2 = "px-in-6 max-md:px-in-4";
-	var ROW$2 = "in-prs-row grid gap-x-in-2 py-in-3";
+	var ROW$3 = "in-prs-row grid gap-x-in-2 py-in-3";
 	var COLUMNS = {
 		plain: "grid-cols-[var(--mark)_minmax(0,1fr)_fit-content(40%)] @max-in-narrow:grid-cols-[var(--mark)_minmax(0,1fr)]",
 		ticks: "grid-cols-[auto_var(--mark)_minmax(0,1fr)_fit-content(40%)] @max-in-narrow:grid-cols-[auto_var(--mark)_minmax(0,1fr)]"
 	};
-	var MARK$1 = "in-prs-mark relative row-span-2 grid grid-rows-[1lh] place-items-center content-start";
+	var MARK$2 = "in-prs-mark relative row-span-2 grid grid-rows-[1lh] place-items-center content-start";
 	var NOT_BEGUN = "before:size-in-2 before:rounded-in-full before:border-[1.5px] before:border-in-edge before:content-[\"\"]";
-	var LINE$4 = "after:absolute after:left-1/2 after:w-px after:bg-in-edge after:content-[\"\"]";
+	var LINE$5 = "after:absolute after:left-1/2 after:w-px after:bg-in-edge after:content-[\"\"]";
 	var FROM = {
 		timer: "after:top-[1lh]",
 		circle: "after:top-[calc(.5lh+var(--space-1))]"
@@ -8917,7 +8917,7 @@
 		const quiet = !timer || merged != null, words = merged != null ? /* @__PURE__ */ jsxs(react.Fragment, { children: ["Merged ", merged] }) : says;
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-prs-row",
-			className: cx(ROW$2, SIDES$2, COLUMNS[ticks ? "ticks" : "plain"], known && "relative"),
+			className: cx(ROW$3, SIDES$2, COLUMNS[ticks ? "ticks" : "plain"], known && "relative"),
 			...card.row,
 			children: [
 				ticks && (item.ticked === void 0 ? /* @__PURE__ */ jsx("span", {
@@ -8941,8 +8941,8 @@
 				})),
 				/* @__PURE__ */ jsx("span", {
 					"data-slot": "in-prs-mark",
-					className: cx(MARK$1, !timer && NOT_BEGUN, next && [
-						LINE$4,
+					className: cx(MARK$2, !timer && NOT_BEGUN, next && [
+						LINE$5,
 						FROM[timer ? "timer" : "circle"],
 						TO[next.timer ? "timer" : "circle"]
 					]),
@@ -9058,6 +9058,170 @@
 					onTick
 				}, x.id))
 			})]
+		});
+	}
+	// src/ui/stack.tsx
+	var STANDS$1 = {
+		open: ["git-pull-request", "open"],
+		draft: ["git-pull-request-draft", "draft"],
+		merged: ["git-merge", "merged"],
+		closed: ["git-pull-request-closed", "closed"]
+	};
+	var INK$1 = {
+		open: "text-in-done-ink",
+		draft: "text-in-ink-faint",
+		merged: "text-in-ink-faint",
+		closed: "text-in-failed-ink"
+	};
+	var PLAIN_INK = "text-in-ink-faint";
+	var STACK = "in-stack flex min-w-0 flex-col gap-[calc(var(--unit)*3.5)] text-in-small";
+	var GROUP = "in-stack-group flex min-w-0 flex-col gap-[calc(var(--unit)*1.5)]";
+	var HEAD$4 = "in-stack-head flex flex-wrap items-baseline gap-x-in-2 leading-in-tight";
+	var TOGGLE = "in-stack-toggle group/toggle inline-flex items-center gap-in-1 p-0 font-semibold text-in-ink";
+	var TITLE$1 = "in-stack-title font-semibold text-in-ink group-part-hover/toggle:underline group-part-hover/toggle:underline-offset-3";
+	var CHEVRON = "text-in-ink-soft transition-[transform] duration-in-fast ease-[ease] group-part-aria-expanded/toggle:transform-[rotate(90deg)]";
+	var NOTE$1 = "in-stack-note text-in-tiny text-in-ink-faint";
+	var LIST$2 = "in-stack-prs m-0 flex list-none flex-col p-0";
+	var ROW$2 = "in-stack-pr relative grid grid-cols-[calc(var(--unit)*4.5)_minmax(0,1fr)] items-start gap-x-in-2 py-[calc(var(--unit)*0.75)]";
+	var LINE_BASE = "before:absolute before:left-[calc(var(--unit)*2)] before:w-in-0.5 before:bg-in-edge before:content-[\"\"]";
+	var LINE$4 = "before:top-[calc(var(--unit)*5+2px)] before:bottom-[calc(var(--unit)*-1)]";
+	var PLAIN_LINE = "before:top-[calc(var(--unit)*4)] before:bottom-[calc(var(--unit)*-2)]";
+	var MARK$1 = "in-stack-mark grid w-[calc(var(--unit)*4.5)] shrink-0 place-items-center h-[calc(var(--unit)*4.5)]";
+	var MAIN$2 = "in-stack-main flex min-w-0 flex-col gap-in-1";
+	var FIRST_LINE = "in-stack-line flex min-w-0 flex-wrap items-baseline gap-x-in-2 leading-[calc(var(--unit)*4.5)]";
+	var LINK$1 = "in-stack-link min-w-0 wrap-anywhere";
+	var LINKED = "underline underline-offset-3 part-hover:text-in-ink part-hover:decoration-2";
+	var OWN_LINK = "font-semibold text-in-ink";
+	var OTHER_LINK = "font-normal text-in-ink-soft";
+	var STATE = "in-stack-state text-in-tiny";
+	var WHEN = "in-stack-when text-in-tiny text-in-ink-faint";
+	var PRTITLE = "in-stack-prtitle max-w-[var(--measure)] text-in-small leading-in-normal";
+	var OWN_TITLE = "text-in-ink";
+	var OTHER_TITLE = "text-in-ink-soft";
+	var SAYS$2 = "in-stack-says max-w-[var(--measure)] text-in-tiny";
+	var SAYS_OPEN = "text-in-done-ink";
+	var SAYS_OTHER = "text-in-ink-soft";
+	var FAILED = "in-stack-failed max-w-[var(--measure)] text-in-tiny text-in-failed-ink";
+	function One({ stack }) {
+		const [open, setOpen] = (0, react.useState)(!!stack.defaultOpen), listId = (0, react.useId)(), headId = (0, react.useId)();
+		const { number, repo, prs } = stack, title = number ? `Stack #${number}` : "Stack", count = `${prs.length} ${prs.length === 1 ? "pull request" : "pull requests"}`;
+		return /* @__PURE__ */ jsxs("div", {
+			"data-slot": "in-stack-group",
+			role: "group",
+			"aria-labelledby": headId,
+			className: GROUP,
+			children: [/* @__PURE__ */ jsxs("p", {
+				"data-slot": "in-stack-head",
+				id: headId,
+				className: HEAD$4,
+				children: [/* @__PURE__ */ jsxs("button", {
+					type: "button",
+					"data-slot": "in-stack-toggle",
+					className: TOGGLE,
+					"aria-expanded": open,
+					"aria-controls": listId,
+					onClick: () => setOpen((was) => !was),
+					children: [/* @__PURE__ */ jsx(Icon, {
+						name: "chevron-right",
+						size: 14,
+						className: CHEVRON
+					}), /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-stack-title",
+						className: TITLE$1,
+						children: title
+					})]
+				}), /* @__PURE__ */ jsxs("span", {
+					"data-slot": "in-stack-note",
+					className: NOTE$1,
+					children: [repo ? /* @__PURE__ */ jsxs(react.Fragment, { children: [repo, " · "] }) : null, count]
+				})]
+			}), open && /* @__PURE__ */ jsx("ol", {
+				"data-slot": "in-stack-prs",
+				id: listId,
+				"aria-label": "Pull requests, lowest first",
+				className: LIST$2,
+				children: prs.map((p, i) => {
+					const last = i === prs.length - 1, at = placeOf(p.url), state = p.state ?? null, stand = state ? STANDS$1[state] : null, plain = !stand;
+					const look = cx(LINK$1, at && LINKED, p.own ? OWN_LINK : OTHER_LINK), inside = /* @__PURE__ */ jsxs(react.Fragment, { children: [p.name, p.own && /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-heard",
+						className: "in-heard sr-only",
+						children: ", in this step"
+					})] });
+					return /* @__PURE__ */ jsxs("li", {
+						"data-slot": "in-stack-pr",
+						className: cx(ROW$2, !last && [LINE_BASE, plain ? PLAIN_LINE : LINE$4], p.own && "is-own"),
+						children: [/* @__PURE__ */ jsx("span", {
+							"aria-hidden": "true",
+							"data-slot": "in-stack-mark",
+							className: cx(MARK$1, state ? INK$1[state] : PLAIN_INK),
+							children: /* @__PURE__ */ jsx(Icon, {
+								name: stand ? stand[0] : "git-pull-request",
+								size: 14
+							})
+						}), /* @__PURE__ */ jsxs("div", {
+							"data-slot": "in-stack-main",
+							className: MAIN$2,
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									"data-slot": "in-stack-line",
+									className: FIRST_LINE,
+									children: [
+										at ? /* @__PURE__ */ jsx("a", {
+											"data-slot": "in-stack-link",
+											className: look,
+											href: p.url,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											children: inside
+										}) : /* @__PURE__ */ jsx("span", {
+											"data-slot": "in-stack-link",
+											className: look,
+											children: inside
+										}),
+										state && stand && /* @__PURE__ */ jsx("span", {
+											"data-slot": "in-stack-state",
+											className: cx(STATE, INK$1[state]),
+											children: stand[1]
+										}),
+										p.when && /* @__PURE__ */ jsx("span", {
+											"data-slot": "in-stack-when",
+											className: WHEN,
+											children: p.when
+										})
+									]
+								}),
+								p.title && /* @__PURE__ */ jsx("p", {
+									"data-slot": "in-stack-prtitle",
+									className: cx(PRTITLE, p.own ? OWN_TITLE : OTHER_TITLE),
+									children: p.title
+								}),
+								p.says && /* @__PURE__ */ jsx("p", {
+									"data-slot": "in-stack-says",
+									className: cx(SAYS$2, p.state === "open" ? SAYS_OPEN : SAYS_OTHER),
+									children: p.says
+								}),
+								p.failed && /* @__PURE__ */ jsx("p", {
+									"data-slot": "in-stack-failed",
+									className: FAILED,
+									children: p.failed
+								})
+							]
+						})]
+					}, i);
+				})
+			})]
+		});
+	}
+	/** A stack of pull requests in a facts row, closed to one line until opened. */
+	function Stack({ stacks, label, className }) {
+		const shown = stacks.filter((s) => s.prs.length > 0);
+		if (!shown.length) return null;
+		return /* @__PURE__ */ jsx("div", {
+			"data-slot": "in-stack",
+			role: label ? "group" : void 0,
+			"aria-label": label,
+			className: cx(STACK, className),
+			children: shown.map((s, i) => /* @__PURE__ */ jsx(One, { stack: s }, s.id ?? s.number ?? i))
 		});
 	}
 	// src/ui/setup.tsx
@@ -13458,6 +13622,7 @@
 		Several: () => Several,
 		Shell: () => Shell,
 		Source: () => Source,
+		Stack: () => Stack,
 		Stages: () => Stages,
 		Start: () => Start,
 		Status: () => Status,
