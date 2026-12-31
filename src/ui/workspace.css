@@ -9,7 +9,7 @@
   .in-work-main:has(> :is(.in-frame, .in-canvas)) { overflow: hidden; }
   @media (max-width: 767px) { .in-work[data-whole] > .in-work-main { display: flex; flex-direction: column; } }
   .in-work-head > .in-team { max-height: 40vh; overflow-y: auto; border-bottom: 1px solid var(--line); background: var(--ground); }
-  .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter) var(--space-4); }
+  .in-work-foot > .in-composer { margin: var(--space-3) var(--gutter, var(--space-4)) var(--space-4); }
   /* Too narrow for three: the panel lies over what you read. */
   @media (min-width: 768px) and (max-width: 1199px) {
     .in-main > .in-work > .in-work-aside { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: calc(var(--unit) * 112); max-width: 100%; box-shadow: var(--shadow-lg); }

@@ -148,3 +148,4 @@ body { overflow-x: clip; }
   .s-scale > div { grid-template-columns: minmax(0, 1fr); gap: var(--unit); }
   .s-big { zoom: 1.25; } .s-hero.is-stacked .s-wide { zoom: 1; } .s-val input[type=range] { width: 96px; }
 }
+@media (max-width: 360px) { .s-big { zoom: 1; } }
