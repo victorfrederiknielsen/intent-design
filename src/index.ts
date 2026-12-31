@@ -61,6 +61,7 @@ export * from './ui/process';
 export * from './ui/pull-request';
 export * from './ui/pull-request-card';
 export * from './ui/pull-requests';
+export * from './ui/stack';
 export * from './ui/setup';
 export * from './ui/plan';
 export * from './ui/plan-name';

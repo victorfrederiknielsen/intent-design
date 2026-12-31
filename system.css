@@ -491,6 +491,9 @@
   .h-\[calc\(var\(--unit\)\*2\.5\)\] {
     height: calc(var(--unit) * 2.5);
   }
+  .h-\[calc\(var\(--unit\)\*4\.5\)\] {
+    height: calc(var(--unit) * 4.5);
+  }
   .h-\[calc\(var\(--unit\)\*5\)\] {
     height: calc(var(--unit) * 5);
   }
@@ -640,6 +643,9 @@
   }
   .min-h-screen {
     min-height: 100vh;
+  }
+  .w-\[calc\(var\(--unit\)\*4\.5\)\] {
+    width: calc(var(--unit) * 4.5);
   }
   .w-\[calc\(var\(--unit\)\*5\)\] {
     width: calc(var(--unit) * 5);
@@ -938,6 +944,9 @@
   .grid-cols-\[auto_var\(--mark\)_minmax\(0\,1fr\)_fit-content\(40\%\)\] {
     grid-template-columns: auto var(--mark) minmax(0,1fr) fit-content(40%);
   }
+  .grid-cols-\[calc\(var\(--unit\)\*4\.5\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: calc(var(--unit) * 4.5) minmax(0,1fr);
+  }
   .grid-cols-\[calc\(var\(--unit\)\*15\)_auto_minmax\(0\,1fr\)_auto\] {
     grid-template-columns: calc(var(--unit) * 15) auto minmax(0,1fr) auto;
   }
@@ -1030,6 +1039,12 @@
   }
   .justify-start {
     justify-content: flex-start;
+  }
+  .gap-\[calc\(var\(--unit\)\*1\.5\)\] {
+    gap: calc(var(--unit) * 1.5);
+  }
+  .gap-\[calc\(var\(--unit\)\*3\.5\)\] {
+    gap: calc(var(--unit) * 3.5);
   }
   .gap-in-0\.5 {
     gap: var(--space-0\.5);
@@ -1487,6 +1502,9 @@
   .py-0 {
     padding-block: 0px;
   }
+  .py-\[calc\(var\(--unit\)\*0\.75\)\] {
+    padding-block: calc(var(--unit) * 0.75);
+  }
   .py-in-0\.5 {
     padding-block: var(--space-0\.5);
   }
@@ -1649,6 +1667,10 @@
   .leading-\[20px\] {
     --tw-leading: 20px;
     line-height: 20px;
+  }
+  .leading-\[calc\(var\(--unit\)\*4\.5\)\] {
+    --tw-leading: calc(var(--unit) * 4.5);
+    line-height: calc(var(--unit) * 4.5);
   }
   .leading-\[inherit\] {
     --tw-leading: inherit;
@@ -1958,6 +1980,9 @@
   .\[print-color-adjust\:exact\] {
     print-color-adjust: exact;
   }
+  :is(:where(.group\/toggle):not(part):where([aria-expanded="true"]) .group-part-aria-expanded\/toggle\:transform-\[rotate\(90deg\)\]) {
+    transform: rotate(90deg);
+  }
   :is(:where(.group\/command):not(part):where(:hover) .group-part-hover\/command\:text-in-ink) {
     color: var(--ink);
   }
@@ -1978,6 +2003,12 @@
   }
   :is(:where(.group\/status):not(part):where(:hover) .group-part-hover\/status\:decoration-2) {
     text-decoration-thickness: 2px;
+  }
+  :is(:where(.group\/toggle):not(part):where(:hover) .group-part-hover\/toggle\:underline) {
+    text-decoration-line: underline;
+  }
+  :is(:where(.group\/toggle):not(part):where(:hover) .group-part-hover\/toggle\:underline-offset-3) {
+    text-underline-offset: 3px;
   }
   :is(:where(.peer\/tick):not(part):where(:checked) ~ .peer-part-checked\/tick\:block) {
     display: block;
@@ -2043,6 +2074,14 @@
     content: var(--tw-content);
     top: 0px;
   }
+  .before\:top-\[calc\(var\(--unit\)\*4\)\]::before {
+    content: var(--tw-content);
+    top: calc(var(--unit) * 4);
+  }
+  .before\:top-\[calc\(var\(--unit\)\*5\+2px\)\]::before {
+    content: var(--tw-content);
+    top: calc(var(--unit) * 5 + 2px);
+  }
   .before\:top-in-4::before {
     content: var(--tw-content);
     top: var(--space-4);
@@ -2062,6 +2101,14 @@
   .before\:bottom-0::before {
     content: var(--tw-content);
     bottom: 0px;
+  }
+  .before\:bottom-\[calc\(var\(--unit\)\*-1\)\]::before {
+    content: var(--tw-content);
+    bottom: calc(var(--unit) * -1);
+  }
+  .before\:bottom-\[calc\(var\(--unit\)\*-2\)\]::before {
+    content: var(--tw-content);
+    bottom: calc(var(--unit) * -2);
   }
   .before\:bottom-full::before {
     content: var(--tw-content);
@@ -2090,6 +2137,10 @@
   .before\:left-\[calc\(var\(--space-12\)\+var\(--mark\)\/2-1px\)\]::before {
     content: var(--tw-content);
     left: calc(var(--space-12) + var(--mark) / 2 - 1px);
+  }
+  .before\:left-\[calc\(var\(--unit\)\*2\)\]::before {
+    content: var(--tw-content);
+    left: calc(var(--unit) * 2);
   }
   .before\:z-1::before {
     content: var(--tw-content);

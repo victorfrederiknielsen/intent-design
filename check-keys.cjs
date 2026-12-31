@@ -31,6 +31,7 @@ function harness() {
       h(I.Row, { title: 'Search in docs', href: '#/search-in-docs', source: h(I.Source, { url: 'https://github.com/a/b/pull/2' }, 'b#2'), onClick: () => say('sourced') }),
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
       h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
+      h(I.Stack, { label: 'Stacks', stacks: [{ id: 's1', number: 282, repo: 'intent', prs: [{ name: 'intent#246', url: 'https://github.com/a/b/pull/246', state: 'merged', when: '30 Dec', title: 'One' }, { name: 'intent#248', url: 'https://github.com/a/b/pull/248', state: 'open', own: true, when: '2h', title: 'Two' }] }] }),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));
@@ -195,6 +196,16 @@ const server = http.createServer((q, s) => {
     }
     await p.close();
   }
+  async function stack() {
+    const p = await open(url + 'keys.html'), T = '.in-stack-toggle', L = '.in-stack-prs';
+    is('a closed stack says so, and has no list', [await p.getAttribute(T, 'aria-expanded'), await has(p, L)], ['false', 0]);
+    await p.focus(T); await keys(p, 'Enter'); is('Enter opens the stack, on a list its button points to', [await p.getAttribute(T, 'aria-expanded'), await has(p, L), await p.evaluate(() => document.getElementById(document.querySelector('.in-stack-toggle').getAttribute('aria-controls')).tagName)], ['true', 1, 'OL']);
+    await keys(p, 'Tab'); is('Tab moves from the line into its first link', [await at(p), await p.evaluate(() => document.activeElement.getAttribute('target'))], ['intent#246', '_blank']);
+    await p.focus(T); await keys(p, 'Space'); is('Space closes it again', [await p.getAttribute(T, 'aria-expanded'), await has(p, L)], ['false', 0]);
+    await keys(p, 'Space'); is('Space opens it again', [await p.getAttribute(T, 'aria-expanded'), await has(p, L)], ['true', 1]);
+    await keys(p, 'Enter'); is('Enter closes it too, and the focus stays on the line', [await p.getAttribute(T, 'aria-expanded'), await at(p)], ['false', 'Stack #282']);
+    await p.close();
+  }
   async function guide() {
     for (const [page, button, box] of [['dialog', 'Drop project', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
       const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
@@ -203,7 +214,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, large, rest, rows, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, rows, stack, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });
