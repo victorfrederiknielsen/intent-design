@@ -25,6 +25,8 @@ export type ComposerProps = {
   tools?: ReactNode;
   /** What the words are about. */
   about?: string | null;
+  /** A heading for the selection, such as “About”. Leave it out if already in `about`. */
+  aboutLabel?: string;
   /** Lets you leave that out. */
   onDropAbout?: () => void;
   note?: ReactNode;
@@ -125,11 +127,15 @@ export function Composer(p: ComposerProps) {
   return <form data-slot="in-composer" className={cx(BOX, MOVES, p.className)} onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('[data-slot=in-composer-foot], [data-slot=in-pictures]')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
     {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, CHOICES)}>{fits.map((c, i) =>
       <button key={c.name + i} id={id + i} type="button" role="option" aria-selected={i === on} tabIndex={-1} onMouseMove={() => { if (i !== on) setAt(i); }} onClick={() => pick(c)} data-slot="in-menu-item" className={cx(MENU.item, 'flex-wrap gap-x-in-3 gap-y-0', i === on && MENU.on)}><code data-slot="in-composer-word" className={WORD}>{c.name}</code><span data-slot="in-composer-says" className={SAYS} title={c.says}>{c.says}</span></button>)}</div>}
-    <textarea ref={box} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} data-slot="in-composer-text" className={TEXT} />
+    {p.about && <div data-slot="in-composer-about" className="in-composer-about mb-in-2 flex items-center gap-in-2 border-b border-in-line pb-in-2">
+      <span id={`${id}-about`} data-slot="in-composer-note" className="min-w-0 flex-1 pl-in-1 text-in-small text-in-ink-soft wrap-anywhere">{p.aboutLabel && <><strong data-slot="in-about-label" className="font-medium text-in-ink">{p.aboutLabel}</strong> </>}{p.about}</span>
+      {p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} className="text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}
+    </div>}
+    <textarea ref={box} aria-describedby={p.about ? `${id}-about` : undefined} aria-autocomplete={p.choices ? 'list' : undefined} aria-controls={fits.length ? id : undefined} aria-activedescendant={fits.length ? id + on : undefined} aria-label={p.label || 'Message'} rows={p.rows || 1} placeholder={p.placeholder} value={text} readOnly={busy} onChange={(e) => set(e.target.value)} onKeyDown={hear} data-slot="in-composer-text" className={TEXT} />
     {p.onAddPictures && <span role="status" data-slot="in-heard" className="in-heard sr-only">{pictures.length > 0 && `${pictures.length}${pictures.length === 1 ? ' screenshot' : ' screenshots'}${coming ? `, ${coming} on the way` : ''}`}</span>}
     <Pictures items={pictures} onOpen={p.onOpenPicture} onDrop={p.onDropPicture && !busy ? (x) => { p.onDropPicture!(x); focus(); } : undefined} className={SHOTS} />
-    <div data-slot="in-composer-foot" className="mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0">{p.tools}
-      {(p.about || p.note) && <div data-slot="in-composer-about" className="flex min-w-0 items-center gap-in-0.5"><span data-slot="in-composer-note" className="min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere">{p.about || p.note}</span>{p.about && p.onDropAbout && <IconButton icon="x" label={`Leave out: ${p.about}`} className="size-in-6 text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}</div>}
+    <div data-slot="in-composer-foot" className="mt-in-2 flex min-h-in-control-sm items-center gap-in-2 [&>:where([data-slot=in-select])]:shrink-0 [&>:where([data-slot=in-menu-anchor])]:min-w-0">{p.tools}
+      {!p.about && p.note && <div data-slot="in-composer-about" className="flex min-w-0 items-center gap-in-0.5"><span data-slot="in-composer-note" className="min-w-0 pl-in-1 text-in-tiny text-in-ink-soft wrap-anywhere">{p.note}</span></div>}
       <span data-slot="in-spacer" className="flex-1" />
       {p.onStop && <button type="button" aria-label={stop} title={stop} onClick={p.onStop} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="square" size={14} className="fill-current" /></button>}
       {p.onGo && <button type="button" aria-label={go} title={go} onClick={p.onGo} data-slot="in-send" className={cx(SEND, QUIET)}><Icon name="play" size={14} className="fill-current" /></button>}

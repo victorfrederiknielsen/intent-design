@@ -3596,8 +3596,14 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 0px;
   }
+  .\[\&\>\:where\(\[data-slot\=in-bar-right\]\)\]\:gap-x-in-1 > :where([data-slot=in-bar-right]) {
+    column-gap: var(--space-1);
+  }
   .\[\&\>\:where\(\[data-slot\=in-bar\]\)_\:where\(\[data-slot\=in-bar-title\]\)\]\:text-in-text > :where([data-slot=in-bar]) :where([data-slot=in-bar-title]) {
     font-size: var(--text);
+  }
+  .\[\&\>\:where\(\[data-slot\=in-menu-anchor\]\)\]\:min-w-0 > :where([data-slot=in-menu-anchor]) {
+    min-width: 0px;
   }
   .\[\&\>\:where\(\[data-slot\=in-plan\]\)\]\:w-full > :where([data-slot=in-plan]) {
     width: 100%;
@@ -3618,6 +3624,9 @@
     .max-md\:\[\&\>\:where\(\[data-slot\=in-select\]\)\]\:flex-\[1_1_calc\(var\(--unit\)\*36\)\] > :where([data-slot=in-select]) {
       flex: 1 1 calc(var(--unit) * 36);
     }
+  }
+  .\[\&\>\:where\(\[data-slot\=in-spacer\]\)\]\:hidden > :where([data-slot=in-spacer]) {
+    display: none;
   }
   .\[\&\>\:where\(svg\)\]\:mt-in-0\.5 > :where(svg) {
     margin-top: var(--space-0\.5);

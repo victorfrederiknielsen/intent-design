@@ -3,11 +3,14 @@ import { cx } from '../lib/cx';
 import type { IconName } from '../lib/icons';
 import { TOP, usePlaced, type Placed } from '../lib/placed';
 import { Icon } from './icon';
+import { Maker } from './maker';
 import type { Trigger } from './popover';
 
 export type MenuItem = {
   label: string;
   icon?: IconName;
+  /** Beside a model, also when the check mark is there. */
+  maker?: string;
   /** One of a few: it has a mark when it is the one. */
   checked?: boolean;
   disabled?: boolean;
@@ -106,7 +109,7 @@ export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect,
   const inside = grouped<Item>(items).map((g) => {
     if (g.rule) return <div key={g.key} role="separator" data-slot="in-menu-sep" className="-mx-in-1 my-in-1 h-px bg-in-line" />;
     const list = g.items.map((it, i) => <button key={i} type="button" role={it.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={it.checked} aria-disabled={it.disabled || undefined} tabIndex={trigger ? -1 : undefined} onClick={(e) => choose(it, e)} data-slot="in-menu-item" className={cx(MENU.item, it.danger ? 'text-in-failed-ink' : it.disabled && 'text-in-ink-faint', it.disabled && 'cursor-default')}>
-      <span data-slot="in-menu-mark" className={MENU.mark}>{it.checked ? <Icon name="check" size={14} /> : it.icon && <Icon name={it.icon} size={14} />}</span><span data-slot="in-menu-name" className={MENU.name}>{it.label}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
+      <span data-slot="in-menu-mark" className={MENU.mark}>{it.checked ? <Icon name="check" size={14} /> : it.icon && <Icon name={it.icon} size={14} />}</span>{it.maker && <Maker of={it.maker} company />}<span data-slot="in-menu-name" className={MENU.name}>{it.label}</span>{it.hint && <kbd data-slot="in-menu-hint" className={MENU.hint}>{it.hint}</kbd>}
     </button>);
     return g.heading ? <div key={g.key} role="group" aria-label={g.heading} data-slot="in-menu-group"><div aria-hidden data-slot="in-menu-label" className={MENU.label}>{g.heading}</div>{list}</div> : <Fragment key={g.key}>{list}</Fragment>;
   });
@@ -119,4 +122,21 @@ export function Menu<Item extends MenuItem = MenuItem>({ label, items, onSelect,
     })}
     {open !== null && <MenuList id={id} label={label} align={align} from={open} className={className} button={button()} close={close}>{inside}</MenuList>}
   </span>;
+}
+
+/** One model: `value` is the identifier the app keeps, `label` its full version and variant. */
+export type ModelChoice = { value: string; label: string; maker?: string; disabled?: boolean };
+
+/** A model picker: the full label of the value, with the mark of its maker. A value that is not among the options stays there as it is. `className` is of the button. */
+export function ModelMenu({ value, options, onChange, label = 'Model', className }: {
+  value: string; options: readonly ModelChoice[]; onChange: (value: string) => void; label?: string; className?: string;
+}) {
+  const current = options.find((x) => x.value === value);
+  return <Menu label={label} items={options.map((x) => ({ ...x, checked: x.value === value }))} onSelect={(x) => onChange(x.value)}
+    trigger={<button type="button" disabled={!options.length} data-slot="in-model" className={cx('flex min-h-in-control-sm max-w-full min-w-0 items-center gap-in-2 rounded-in-md px-in-2 py-in-1 text-left text-in-small part-hover:bg-in-hover part-aria-expanded:bg-in-hover part-focus-visible:-outline-offset-2', className)}>
+      <span data-slot="in-heard" className="in-heard sr-only">{label}: </span>
+      {current?.maker && <Maker of={current.maker} company />}
+      <span data-slot="in-model-name" className="min-w-0 wrap-anywhere">{current ? current.label : value}</span>
+      <Icon name="chevron-down" className="text-in-ink-soft" />
+    </button>} />;
 }
