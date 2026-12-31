@@ -59,6 +59,9 @@ export const ICONS = {
   "pencil": [["path", {"d": "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}], ["path", {"d": "m15 5 4 4"}]],
   "pause": [["rect", {"x": "14", "y": "3", "width": "5", "height": "18", "rx": "1"}], ["rect", {"x": "5", "y": "3", "width": "5", "height": "18", "rx": "1"}]],
   "play": [["path", {"d": "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],
+  "compass": [["circle", {"cx": "12", "cy": "12", "r": "10"}], ["path", {"d": "m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"}]],
+  // Three tiles of layout-grid and a small plus, put together here: Lucide has no such icon.
+  "grid-plus": [["rect", {"x": "3", "y": "3", "width": "7", "height": "7", "rx": "1"}], ["rect", {"x": "14", "y": "3", "width": "7", "height": "7", "rx": "1"}], ["rect", {"x": "3", "y": "14", "width": "7", "height": "7", "rx": "1"}], ["path", {"d": "M14 17.5h7M17.5 14v7"}]],
   "columns": [["path", {"d": "M6 5v11"}], ["path", {"d": "M12 5v6"}], ["path", {"d": "M18 5v14"}]],
   "minus": [["path", {"d": "M5 12h14"}]],
   "plus": [["path", {"d": "M5 12h14"}], ["path", {"d": "M12 5v14"}]],

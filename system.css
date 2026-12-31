@@ -235,6 +235,9 @@
   .left-0 {
     left: 0px;
   }
+  .left-\[var\(--side\)\] {
+    left: var(--side);
+  }
   .left-in-0\.5 {
     left: var(--space-0\.5);
   }
@@ -271,11 +274,23 @@
   .-col-start-2 {
     grid-column-start: calc(2 * -1);
   }
+  .col-start-1 {
+    grid-column-start: 1;
+  }
   .col-start-2 {
     grid-column-start: 2;
   }
   .col-start-3 {
     grid-column-start: 3;
+  }
+  .col-start-4 {
+    grid-column-start: 4;
+  }
+  .col-start-5 {
+    grid-column-start: 5;
+  }
+  .-col-end-2 {
+    grid-column-end: calc(2 * -1);
   }
   .row-span-2 {
     grid-row: span 2 / span 2;
@@ -312,6 +327,9 @@
   }
   .my-0 {
     margin-block: 0px;
+  }
+  .my-auto {
+    margin-block: auto;
   }
   .my-in-1 {
     margin-block: var(--space-1);
@@ -496,6 +514,12 @@
   }
   .h-\[calc\(var\(--unit\)\*5\)\] {
     height: calc(var(--unit) * 5);
+  }
+  .h-\[calc\(var\(--unit\)\*10\)\] {
+    height: calc(var(--unit) * 10);
+  }
+  .h-\[calc\(var\(--unit\)\*14\)\] {
+    height: calc(var(--unit) * 14);
   }
   .h-\[calc\(var\(--unit\)\*19\)\] {
     height: calc(var(--unit) * 19);
@@ -962,6 +986,9 @@
   .grid-cols-\[fit-content\(calc\(var\(--unit\)\*24\)\)_minmax\(0\,1fr\)\] {
     grid-template-columns: fit-content(calc(var(--unit) * 24)) minmax(0,1fr);
   }
+  .grid-cols-\[max-content_minmax\(0\,1\.5fr\)_max-content_minmax\(0\,1\.5fr\)_max-content_max-content\] {
+    grid-template-columns: max-content minmax(0,1.5fr) max-content minmax(0,1.5fr) max-content max-content;
+  }
   .grid-cols-\[minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr);
   }
@@ -1006,6 +1033,9 @@
   }
   .place-items-center {
     place-items: center;
+  }
+  .content-center {
+    align-content: center;
   }
   .content-start {
     align-content: flex-start;
@@ -1983,6 +2013,9 @@
   :is(:where(.group\/toggle):not(part):where([aria-expanded="true"]) .group-part-aria-expanded\/toggle\:transform-\[rotate\(90deg\)\]) {
     transform: rotate(90deg);
   }
+  :is(:where(.group\/checkbox):not(part):where(:hover) .group-part-hover\/checkbox\:border-in-sunk-edge-over) {
+    border-color: var(--sunk-edge-over);
+  }
   :is(:where(.group\/command):not(part):where(:hover) .group-part-hover\/command\:text-in-ink) {
     color: var(--ink);
   }
@@ -2011,6 +2044,9 @@
     text-underline-offset: 3px;
   }
   :is(:where(.peer\/tick):not(part):where(:checked) ~ .peer-part-checked\/tick\:block) {
+    display: block;
+  }
+  :is(:where(.peer\/tick):not(part):where([data-on]) ~ .peer-part-data-on\/tick\:block) {
     display: block;
   }
   :is(:where(.peer\/list):not(part):where(:focus-visible) ~ .peer-part-focus-visible\/list\:inset-x-in-0\.5) {
@@ -2061,6 +2097,10 @@
   .before\:-inset-in-2::before {
     content: var(--tw-content);
     inset: calc(var(--space-2) * -1);
+  }
+  .before\:-inset-in-3::before {
+    content: var(--tw-content);
+    inset: calc(var(--space-3) * -1);
   }
   .before\:inset-x-0::before {
     content: var(--tw-content);
@@ -2673,8 +2713,37 @@
     }
   }
   @container (width < 50em) {
+    .\@max-in-middle\:sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border-width: 0;
+    }
     .\@max-in-middle\:-order-1 {
       order: calc(1 * -1);
+    }
+    .\@max-in-middle\:col-span-2 {
+      grid-column: span 2 / span 2;
+    }
+    .\@max-in-middle\:col-start-2 {
+      grid-column-start: 2;
+    }
+    .\@max-in-middle\:col-start-3 {
+      grid-column-start: 3;
+    }
+    .\@max-in-middle\:row-span-2 {
+      grid-row: span 2 / span 2;
+    }
+    .\@max-in-middle\:row-start-1 {
+      grid-row-start: 1;
+    }
+    .\@max-in-middle\:row-start-2 {
+      grid-row-start: 2;
     }
     .\@max-in-middle\:flex {
       display: flex;
@@ -2682,8 +2751,14 @@
     .\@max-in-middle\:grid {
       display: grid;
     }
+    .\@max-in-middle\:h-\[calc\(var\(--unit\)\*14\)\] {
+      height: calc(var(--unit) * 14);
+    }
     .\@max-in-middle\:grid-cols-1 {
       grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+    .\@max-in-middle\:grid-cols-\[max-content_minmax\(0\,1fr\)_max-content_max-content\] {
+      grid-template-columns: max-content minmax(0,1fr) max-content max-content;
     }
     .\@max-in-middle\:grid-cols-\[minmax\(0\,1fr\)_fit-content\(60\%\)\] {
       grid-template-columns: minmax(0,1fr) fit-content(60%);
@@ -2723,8 +2798,20 @@
     .\@max-in-middle\:py-in-3 {
       padding-block: var(--space-3);
     }
+    .\@max-in-middle\:pr-\[var\(--side\)\] {
+      padding-right: var(--side);
+    }
     .\@max-in-middle\:pb-in-2 {
       padding-bottom: var(--space-2);
+    }
+    .\@max-in-middle\:pl-0 {
+      padding-left: 0px;
+    }
+    .\@max-in-middle\:text-in-tiny {
+      font-size: var(--tiny);
+    }
+    .\@max-in-middle\:text-in-ink-soft {
+      color: var(--ink-soft);
     }
     .\@max-in-middle\:\[grid-area\:1\/1\] {
       grid-area: 1/1;
@@ -3089,6 +3176,15 @@
   .part-aria-pressed\:shadow-\[inset_0_0_0_1px_var\(--active\)\]:not(part):where([aria-pressed="true"]) {
     --tw-shadow: inset 0 0 0 1px var(--tw-shadow-color, var(--active));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .part-data-on\:border-transparent:not(part):where([data-on]) {
+    border-color: transparent;
+  }
+  .part-data-on\:bg-\[light-dark\(var\(--ink\)\,var\(--turned\)\)\]:not(part):where([data-on]) {
+    background-color: light-dark(var(--ink),var(--turned));
+  }
+  .part-data-on\:\[box-shadow\:none\]:not(part):where([data-on]) {
+    box-shadow: none;
   }
   .part-focus-within\:cursor-text:not(part):where(:focus-within) {
     cursor: text;
@@ -3544,6 +3640,9 @@
   .\[\&\>\*\]\:min-w-0 > * {
     min-width: 0px;
   }
+  .\[\&\>\*\]\:shrink-0 > * {
+    flex-shrink: 0;
+  }
   .\[\&\>\*\]\:wrap-anywhere > * {
     overflow-wrap: anywhere;
   }
@@ -3568,6 +3667,9 @@
   }
   .\[\&\>\*\+\*\]\:mt-in-3 > * + * {
     margin-top: var(--space-3);
+  }
+  .\[\&\>\:first-child\]\:ml-auto > :first-child {
+    margin-left: auto;
   }
   .\[\&\>\:where\(\:not\(\[data-slot\=in-row-name\]\)\)\]\:min-w-0 > :where(:not([data-slot=in-row-name])) {
     min-width: 0px;
@@ -3636,6 +3738,11 @@
   }
   .\[\&\>\:where\(svg\)\]\:text-in-ink-soft > :where(svg) {
     color: var(--ink-soft);
+  }
+  @media (pointer:coarse) {
+    .\[\@media\(pointer\:coarse\)\]\:h-\[calc\(var\(--unit\)\*14\)\] {
+      height: calc(var(--unit) * 14);
+    }
   }
 }
 @property --tw-border-spacing-x {
@@ -4097,6 +4204,14 @@
     .in-header:has(.in-seg) { padding-top: var(--space-1); padding-bottom: var(--space-1); }
     .in-header .in-seg { margin-left: 0; }
   }
+}
+
+/* The box takes the place of the kind, so it needs no room of its own: in the row under the pointer or with the focus of the keyboard, and in every row once one is chosen.
+   Here and not in classes, as it is one rule for two things in a row, with three reasons. */
+@layer components {
+  .in-pick-box { opacity: 0; }
+  .in-pick-rows[data-picks=some] .in-pick-box, .in-pick-item:is(:hover, :has(:focus-visible)) .in-pick-box { opacity: 1; }
+  .in-pick-rows[data-picks=some] .in-pick-mark, .in-pick-rows[data-picks] .in-pick-item:is(:hover, :has(:focus-visible)) .in-pick-mark { visibility: hidden; }
 }
 
 /* Code beside the links of a pull request. The app writes it, so it has no classes. */

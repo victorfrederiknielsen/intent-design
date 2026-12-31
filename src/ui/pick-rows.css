@@ -1,0 +1,7 @@
+/* The box takes the place of the kind, so it needs no room of its own: in the row under the pointer or with the focus of the keyboard, and in every row once one is chosen.
+   Here and not in classes, as it is one rule for two things in a row, with three reasons. */
+@layer components {
+  .in-pick-box { opacity: 0; }
+  .in-pick-rows[data-picks=some] .in-pick-box, .in-pick-item:is(:hover, :has(:focus-visible)) .in-pick-box { opacity: 1; }
+  .in-pick-rows[data-picks=some] .in-pick-mark, .in-pick-rows[data-picks] .in-pick-item:is(:hover, :has(:focus-visible)) .in-pick-mark { visibility: hidden; }
+}
