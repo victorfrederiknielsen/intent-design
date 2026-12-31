@@ -1985,6 +1985,34 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
         await cx.close();
       }
     },
+    async () => {
+      // Rows to choose: all of one height, the box in the place of the kind, and a bar that never moves them.
+      const items = `[{ id: 1, title: 'One', icon: 'layers', kind: 'Board', places: [{ label: 'Here' }, { label: 'There' }, { label: 'Far' }], age: '2 min' }, { id: 2, title: ${JSON.stringify('A name that goes on and on '.repeat(12))}, icon: 'file-text', kind: 'Document', places: [{ label: ${JSON.stringify('A long place '.repeat(20))} }, { label: 'x' }], age: '6 weeks', menu: [{ label: 'Rename' }] }, { id: 3, title: 'Three', icon: 'layers', places: [], age: '1h' }, { id: 4, title: 'Four', icon: 'layers' }]`;
+      const list = `h(() => { const [on, set] = React.useState([]); return h('div', null, h(Intent.PickBar, { label: 'Things', count: on.length, onClear: () => set([]), rest: h(Intent.Input, { 'aria-label': 'Find' }) }, ['Link to', 'Rename', 'Duplicate', 'Download', 'Explore', 'Delete'].map((t) => h(Intent.Button, { key: t, size: 'xs' }, t))), h(Intent.PickRows, { label: 'Things', items: ${items}, picked: on, onPick: set }), h('div', { id: 'plain' }, h(Intent.PickRows, { label: 'Plain', items: ${items} }))); })`;
+      for (const [width, high, more] of [[1200, 40], [390, 56], [1200, 56, { hasTouch: true, isMobile: true }]]) {
+        const what = `${width}${more ? ', touch' : ''}`, p = await open(list, width, null, more), row = p.locator('.in-pick-rows[data-picks] .in-pick-item'), box = row.locator('.in-pick-box');
+        const seen = () => p.$$eval('.in-pick-rows[data-picks] .in-pick-item', (l) => l.map((e) => `${getComputedStyle(e.querySelector('.in-pick-box')).opacity} ${getComputedStyle(e.querySelector('.in-pick-mark')).visibility}`)), tops = () => p.$$eval('.in-pick-item', (l) => l.map((e) => e.getBoundingClientRect().top)), rest = '0 visible', here = '1 hidden';
+        is(`${what}: every row to choose has the same height, and nothing goes past the side`, [await p.$$eval('.in-pick-item', (l) => [...new Set(l.map((e) => e.getBoundingClientRect().height))]), await p.evaluate(() => document.documentElement.scrollWidth)], [[high], width]);
+        is(`${what}: the box takes no room`, await p.evaluate(() => { const x = (s) => document.querySelector(s + ' .in-pick-title').getBoundingClientRect().left; return x('[data-picks]') === x('#plain'); }), true);
+        is(`${what}: it lies right over the kind`, await p.evaluate(() => { const [a, b] = ['.in-pick-box', '.in-pick-mark svg'].map((s) => document.querySelector(s).getBoundingClientRect()); return [Math.abs(a.x - b.x) < 1, Math.abs(a.y - b.y) < 1]; }), [true, true]);
+        is(`${what}: at rest no box is in sight`, await seen(), [rest, rest, rest, rest]); is(`${what}: how many places do not fit`, await p.$$eval('[data-picks] .in-pick-more', (l) => l.map((e) => e.checkVisibility() && e.textContent)), ['+2', '+1']);
+        const before = await tops();
+        if (more) { await row.nth(1).locator('.in-iconbtn').tap(); await p.getByRole('menuitem', { name: 'Choose', exact: true }).tap(); }
+        else { await row.nth(1).hover({ position: { x: 100, y: 10 } }); is(`${what}: under the pointer a row shows its box`, await seen(), [rest, here, rest, rest]); await box.nth(1).locator('input').click(); }
+        is(`${what}: once one is chosen all rows show it, and none moved`, [await seen(), await tops()], [[here, here, here, here], before]);
+        is(`${what}: the bar says how many, and its last action and its way out are there`, [await p.innerText('[data-slot=in-pick-count]'), await p.isVisible('[aria-label="Things"] input'), await p.$eval('.in-pick-chosen > .in-iconbtn', (e) => e.getBoundingClientRect().right <= innerWidth), await p.getAttribute('[data-picks] .in-pick-item >> nth=1', 'data-on')], ['1 chosen', false, true, 'true']);
+        await box.nth(3).locator('input').click({ modifiers: ['Shift'] }); is(`${what}: with Shift all up to this one`, await box.locator('input').evaluateAll((l) => l.map((e) => e.checked)), [false, true, true, true]);
+        await box.nth(2).locator('input').click(); is(`${what}: a second press leaves one out`, await p.innerText('[data-slot=in-pick-count]'), '2 chosen');
+        await p.click('[aria-label="Choose none"]'); await p.mouse.move(0, 0); is(`${what}: none chosen, and the bar has its filters again`, [await p.isVisible('[aria-label="Things"] input'), await has0(p), await tops()], [true, 0, before]);
+        await p.context().close();
+      }
+      async function has0(p) { return p.locator('.in-pick-chosen').count(); }
+    },
+    async () => {
+      const p = await open(`h('div', null, h(Intent.Checkbox, { label: 'Some', some: true }), h(Intent.Checkbox, { disabled: true }, 'Fixed'), h(Intent.Checkbox, { onChange: (on) => { window.ON = on; } }, 'Words'))`);
+      is('A checkbox says that only some are chosen, and has its name', [await p.getByRole('checkbox', { name: 'Some' }).evaluate((e) => e.indeterminate), await p.getByRole('checkbox', { name: 'Fixed' }).isDisabled()], [true, true]);
+      await p.click('text=Words'); is('Its words choose it too', [await p.getByRole('checkbox', { name: 'Words' }).isChecked(), await p.evaluate(() => window.ON)], [true, true]);
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

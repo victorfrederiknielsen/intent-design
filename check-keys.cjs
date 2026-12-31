@@ -11,6 +11,10 @@ function harness() {
   const I = window.Intent, h = React.createElement; window.said = [];
   const say = w => window.said.push(w);
   const shot = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"/>'), SHOTS = [{ id: 'a', src: shot }, { id: 'b', src: shot, label: 'The calendar' }, { id: 'c', src: shot }];
+  function Picks() {
+    const [on, set] = React.useState([]), items = ['One', 'Two', 'Three'].map(t => ({ id: t, title: t, icon: 'layers', href: '#/' + t, onClick: () => say('opens ' + t), menu: [{ label: 'Rename', onSelect: () => say('rename ' + t) }] }));
+    return h('div', { id: 'picks' }, h(I.PickBar, { label: 'Things', count: on.length, onClear: () => set([]), rest: h('button', { id: 'filter' }, 'Filter') }, h(I.Button, { size: 'xs', onClick: () => { say(on.join()); set([]); } }, 'Drop')), h(I.PickRows, { label: 'Things', items, picked: on, onPick: set }));
+  }
   function App() {
     const [shown, setShown] = React.useState(null);
     const [ask, setAsk] = React.useState(false), [find, setFind] = React.useState(false), [text, setText] = React.useState('one'), [pick, setPick] = React.useState('now');
@@ -32,6 +36,7 @@ function harness() {
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
       h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
       h(I.Stack, { label: 'Stacks', stacks: [{ id: 's1', number: 282, repo: 'intent', prs: [{ name: 'intent#246', url: 'https://github.com/a/b/pull/246', state: 'merged', when: '30 Dec', title: 'One' }, { name: 'intent#248', url: 'https://github.com/a/b/pull/248', state: 'open', own: true, when: '2h', title: 'Two' }] }] }),
+      h(Picks),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));
@@ -206,6 +211,20 @@ const server = http.createServer((q, s) => {
     await keys(p, 'Enter'); is('Enter closes it too, and the focus stays on the line', [await p.getAttribute(T, 'aria-expanded'), await at(p)], ['false', 'Stack #282']);
     await p.close();
   }
+  async function picks() {
+    const p = await open(url + 'keys.html'), on = () => p.$$eval('#picks .in-pick-item input', l => l.map(e => +e.checked).join('')), shown = () => p.$$eval('#picks .in-pick-box', l => l.map(e => getComputedStyle(e).opacity).join(''));
+    const here = () => p.evaluate(() => { const e = document.activeElement; return e.getAttribute('aria-label') || e.textContent; });
+    await p.focus('#filter'); await keys(p, 'Tab'); is('Tab goes to the box of the first row, which is then in sight', [await here(), await shown()], ['Choose One', '100']);
+    await keys(p, 'Tab'); const link = await here(); await keys(p, 'Tab'); is('then to its link and its menu', [link, await here(), await shown()], ['One', 'More for One', '100']);
+    await keys(p, 'Tab', 'Space'); is('Space chooses, and every box is in sight', [await on(), await shown(), await said(p)], ['010', '111', []]);
+    await keys(p, 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Space'); is('Shift and Space on a link choose up to there, and do not open it', [await here(), await on(), await said(p)], ['Three', '011', []]);
+    await keys(p, 'Enter'); is('Enter opens the row', [await said(p), await p.evaluate(() => location.hash)], [['opens Three'], '#/Three']);
+    await p.focus('[aria-label="More for One"]'); await keys(p, 'Enter'); is('The menu begins with the choice', await at(p), 'Choose'); await keys(p, 'Enter'); is('and it chooses the row', [await on(), await here()], ['111', 'More for One']);
+    await p.focus('[aria-label="Choose none"]'); await keys(p, 'Enter'); is('Choose none leaves the focus in the bar', [await on(), await here()], ['000', 'Things']); await keys(p, 'Tab'); is('and Tab goes to the filters', await at(p), '#filter');
+    await p.focus('[aria-label="Choose Two"]'); await keys(p, 'Shift+Space'); is('Shift goes from the last one, also after a clear', await on(), '110');
+    await p.locator('#picks [data-slot=in-pick-does] button').focus(); await keys(p, 'Enter'); is('An action that ends the choice leaves the focus in the bar too', [await said(p), await here()], [['One,Two'], 'Things']);
+    await p.close();
+  }
   async function guide() {
     for (const [page, button, box] of [['dialog', 'Drop project', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
       const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
@@ -214,7 +233,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, large, rest, rows, stack, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, rows, stack, picks, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });

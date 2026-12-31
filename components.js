@@ -351,6 +351,35 @@
 			"rx": "1"
 		}]],
 		"play": [["path", { "d": "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" }]],
+		"compass": [["circle", {
+			"cx": "12",
+			"cy": "12",
+			"r": "10"
+		}], ["path", { "d": "m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z" }]],
+		"grid-plus": [
+			["rect", {
+				"x": "3",
+				"y": "3",
+				"width": "7",
+				"height": "7",
+				"rx": "1"
+			}],
+			["rect", {
+				"x": "14",
+				"y": "3",
+				"width": "7",
+				"height": "7",
+				"rx": "1"
+			}],
+			["rect", {
+				"x": "3",
+				"y": "14",
+				"width": "7",
+				"height": "7",
+				"rx": "1"
+			}],
+			["path", { "d": "M14 17.5h7M17.5 14v7" }]
+		],
 		"columns": [
 			["path", { "d": "M6 5v11" }],
 			["path", { "d": "M12 5v6" }],
@@ -4433,6 +4462,52 @@
 			}), children]
 		});
 	}
+	// src/ui/checkbox.tsx
+	/** The classes of the box and of the check in it, for a part that draws one itself. Around both stands an element with `relative flex items-center`. */
+	var CHECKBOX = {
+		box: "peer/tick m-0 size-in-4 cursor-[inherit] appearance-none rounded-in-sm border border-in-sunk-edge bg-in-sunk shadow-in-sink part-checked:border-transparent part-checked:bg-[light-dark(var(--ink),var(--turned))] part-checked:[box-shadow:none]",
+		mark: "pointer-events-none absolute left-in-0.5 hidden text-[light-dark(var(--ground),var(--ink))] peer-part-checked/tick:block"
+	};
+	var SOME = "part-data-on:border-transparent part-data-on:bg-[light-dark(var(--ink),var(--turned))] part-data-on:[box-shadow:none]";
+	var REACH$1 = "relative before:absolute before:-inset-in-3 before:content-[\"\"]";
+	function Checkbox({ checked, defaultChecked = false, some, disabled, label, onChange, className, children }) {
+		const [own, setOwn] = (0, react.useState)(defaultChecked), box = (0, react.useRef)(null), on = checked === void 0 ? own : checked, words = children !== void 0 && children !== null;
+		(0, react.useLayoutEffect)(() => {
+			box.current.indeterminate = !!some;
+		});
+		const drawn = /* @__PURE__ */ jsxs("span", {
+			"data-slot": words ? "in-checkbox-at" : "in-checkbox",
+			className: cx("relative inline-flex size-in-4 shrink-0 items-center", !words && [
+				"in-checkbox group/checkbox",
+				disabled ? "cursor-default opacity-50" : "cursor-pointer",
+				className
+			]),
+			children: [/* @__PURE__ */ jsx("input", {
+				ref: box,
+				type: "checkbox",
+				"data-slot": "in-checkbox-box",
+				"data-on": some || void 0,
+				"aria-label": label,
+				checked: on,
+				disabled,
+				onChange: (e) => {
+					setOwn(e.target.checked);
+					onChange?.(e.target.checked, e);
+				},
+				className: cx(CHECKBOX.box, SOME, !words && REACH$1, !on && !some && !disabled && "group-part-hover/checkbox:border-in-sunk-edge-over")
+			}), /* @__PURE__ */ jsx(Icon, {
+				name: some ? "minus" : "check",
+				size: 12,
+				className: cx(CHECKBOX.mark, "peer-part-data-on/tick:block")
+			})]
+		});
+		if (!words) return drawn;
+		return /* @__PURE__ */ jsxs("label", {
+			"data-slot": "in-checkbox",
+			className: cx("in-checkbox group/checkbox inline-flex min-h-in-control-sm items-center gap-in-2 text-in-small", disabled ? "cursor-default opacity-50" : "cursor-pointer", className),
+			children: [drawn, children]
+		});
+	}
 	// src/ui/setting.tsx
 	var WORDS$9 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
 	/** Something you turn on or off, with what it is. */
@@ -4745,7 +4820,7 @@
 	}
 	// src/ui/choices.tsx
 	var ROW$8 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
-	var MARK$4 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
+	var MARK$5 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
 	var WORDS$8 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$3 = {
 		ArrowUp: -1,
@@ -4793,7 +4868,7 @@
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
-					className: MARK$4,
+					className: MARK$5,
 					"aria-posinset": i + 1,
 					"aria-setsize": all.length,
 					value: o.value,
@@ -5035,7 +5110,7 @@
 		};
 	}
 	// src/ui/source.tsx
-	var PLACES = [{
+	var PLACES$1 = [{
 		name: "Linear",
 		host: "linear.app",
 		d: "M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z"
@@ -5053,7 +5128,7 @@
 			return null;
 		}
 		if (!/^https?:$/.test(u.protocol)) return null;
-		const host = u.hostname.toLowerCase(), known = PLACES.find((x) => host === x.host || host.endsWith(`.${x.host}`));
+		const host = u.hostname.toLowerCase(), known = PLACES$1.find((x) => host === x.host || host.endsWith(`.${x.host}`));
 		return {
 			name: known ? known.name : host,
 			mark: known ? known.d : null
@@ -5429,14 +5504,14 @@
 	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
 	var BRIEF = "w-[var(--mark)]";
 	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
-	var LINE$9 = "flex justify-between gap-in-3";
+	var LINE$10 = "flex justify-between gap-in-3";
 	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
 	function Card$1({ id, button, close, sums }) {
 		const ref = (0, react.useRef)(null);
 		useCardPlaced(ref, button, close);
 		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-timer-line",
-			className: LINE$9,
+			className: LINE$10,
 			children: [/* @__PURE__ */ jsx("span", {
 				"data-slot": "in-timer-name",
 				className: "min-w-0 truncate",
@@ -5459,7 +5534,7 @@
 				sums.lines.map((l, i) => line(l.name, l.text, i)),
 				sums.together && /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-together",
-					className: cx(LINE$9, "text-in-ink-soft"),
+					className: cx(LINE$10, "text-in-ink-soft"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "At the same time"
@@ -5470,7 +5545,7 @@
 				}),
 				/* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-total",
-					className: cx(LINE$9, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+					className: cx(LINE$10, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "Worked"
@@ -5609,7 +5684,7 @@
 		you: "px-in-1 bg-in-asks-ground text-in-asks-ink [&:where(.is-asking_*)]:px-0 [&:where(.is-asking_*)]:bg-transparent",
 		fail: "px-in-1 bg-in-failed-ground text-in-failed-ink"
 	};
-	var LINK$3 = "underline underline-offset-3 group-part-hover/status:decoration-2";
+	var LINK$4 = "underline underline-offset-3 group-part-hover/status:decoration-2";
 	var LINK_YOU = "group-part-hover/status:bg-in-asks-over [&:where(.is-asking_*)]:group-part-hover/status:bg-transparent";
 	/** Every state is a word on a ground of its own colour. What works has its time there, and a word beside it if it needs one. */
 	function Status({ tone, since, href, onClick, label, card, className, children }) {
@@ -5620,7 +5695,7 @@
 			spoken: true
 		}), children && /* @__PURE__ */ jsx("span", {
 			"data-slot": "in-status-word",
-			className: cx("in-status-word font-medium", WORD$3[at], goes && LINK$3, goes && at === "you" && LINK_YOU),
+			className: cx("in-status-word font-medium", WORD$3[at], goes && LINK$4, goes && at === "you" && LINK_YOU),
 			children
 		})] });
 		const all = {
@@ -5884,7 +5959,7 @@
 		});
 	}
 	// src/ui/limits.tsx
-	var DAY$2 = 864e5, TITLE$3 = "Limits of your subscription";
+	var DAY$2 = 864e5, TITLE$4 = "Limits of your subscription";
 	var LOOK$15 = {
 		calm: {
 			value: "font-semibold text-in-ink",
@@ -5995,7 +6070,7 @@
 			"data-slot": "in-limits",
 			className: cx("in-limits grid", className),
 			children: /* @__PURE__ */ jsxs(Popover, {
-				label: TITLE$3,
+				label: TITLE$4,
 				align: "beside",
 				className: "[&>*+*]:mt-in-3",
 				trigger: /* @__PURE__ */ jsx("button", {
@@ -6009,7 +6084,7 @@
 					/* @__PURE__ */ jsx("h2", {
 						"data-slot": "in-limits-title",
 						className: "text-in-small font-semibold",
-						children: TITLE$3
+						children: TITLE$4
 					}),
 					long,
 					(who || aged) && /* @__PURE__ */ jsxs("div", {
@@ -6403,7 +6478,7 @@
 	}
 	// src/ui/several.tsx
 	var LOOK$13 = "in-several inline-flex h-in-control-sm min-w-0 items-center gap-in-2 rounded-in-md px-in-2 text-in-small text-in-ink part-aria-expanded:bg-in-hover part-hover:bg-in-hover";
-	var LIST$6 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
+	var LIST$7 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
 	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
 	function Several({ label, options, value, onChange, all, many, action, className }) {
 		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
@@ -6430,7 +6505,7 @@
 			}),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-several-list",
-				className: LIST$6,
+				className: LIST$7,
 				onKeyDown: key,
 				children: [/* @__PURE__ */ jsx(Switch, {
 					className: "wrap-anywhere",
@@ -7021,7 +7096,7 @@
 		return cx(ROW$7, current ? CURRENT : OTHER$1);
 	}
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
-	var LINK$2 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
+	var LINK$3 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
 	var NAME_AT = "[grid-area:1/1] wrap-anywhere @max-in-wide:[grid-area:1/1/auto/3] @max-in-narrow:[grid-area:1/1]";
 	var STATUS_AT = "[grid-area:1/2] @max-in-wide:[grid-area:1/3] @max-in-wide:justify-self-end @max-in-narrow:[grid-area:1/2/auto/4]";
 	var REASON_AT = "[grid-area:1/4] @max-in-wide:[grid-area:2/1/auto/5] @max-in-narrow:[grid-area:2/1/auto/3]";
@@ -7067,7 +7142,7 @@
 					children: [/* @__PURE__ */ jsx("a", {
 						...way,
 						"data-slot": "in-row-link",
-						className: cx("in-row-title font-medium", LINK$2),
+						className: cx("in-row-title font-medium", LINK$3),
 						children: title
 					}), beside]
 				}), source]
@@ -7088,7 +7163,7 @@
 			}), rest]
 		});
 	}
-	var LIST$5 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
+	var LIST$6 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, className, children }) {
 		const items = react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", {
@@ -7099,12 +7174,223 @@
 		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
 			"aria-label": label,
 			"data-slot": "in-rows-list",
-			className: cx(LIST$5, className),
+			className: cx(LIST$6, className),
 			children: /* @__PURE__ */ jsx(Listed.Provider, {
 				value: true,
 				children: items
 			})
 		}) });
+	}
+	// src/ui/pick-rows.tsx
+	var LIST$5 = "in-pick-rows grid grid-cols-[max-content_minmax(0,1.5fr)_max-content_minmax(0,1.5fr)_max-content_max-content] @max-in-middle:grid-cols-[max-content_minmax(0,1fr)_max-content_max-content]";
+	var LINE$9 = "in-pick-item relative col-span-full grid grid-cols-subgrid items-center border-b border-in-line text-in-small transition-[background-color] duration-in-fast ease-[ease]";
+	var HIGH$2 = "h-[calc(var(--unit)*10)] @max-in-middle:h-[calc(var(--unit)*14)] [@media(pointer:coarse)]:h-[calc(var(--unit)*14)]";
+	var LINK$2 = "in-pick-link grid h-full grid-cols-subgrid content-center items-center part-focus-visible:-outline-offset-2";
+	var MARK$4 = "in-pick-mark col-start-1 pr-in-3 pl-[var(--side)] @max-in-middle:row-span-2";
+	var TITLE$3 = "in-pick-title col-start-2 truncate font-medium";
+	var KIND$1 = "in-pick-kind col-start-3 pl-in-4 whitespace-nowrap text-in-tiny text-in-ink-soft @max-in-middle:sr-only";
+	var PLACES = "in-pick-places col-start-4 flex min-w-0 items-center gap-in-2 pl-in-4 @max-in-middle:col-span-2 @max-in-middle:col-start-2 @max-in-middle:row-start-2 @max-in-middle:pl-0 @max-in-middle:text-in-tiny @max-in-middle:text-in-ink-soft";
+	var AGE = "in-pick-age col-start-5 pl-in-4 text-right whitespace-nowrap text-in-tiny text-in-ink-soft @max-in-middle:col-start-3 @max-in-middle:row-start-1";
+	var END$1 = "pr-[var(--side)]";
+	var END_NARROW = "@max-in-middle:pr-[var(--side)]";
+	var BOX$5 = "in-pick-box absolute inset-y-0 left-[var(--side)] my-auto";
+	function Places({ of, nowhere, on, ends }) {
+		const [first, ...rest] = of, look = cx(PLACES, !ends && END_NARROW);
+		if (!first) return /* @__PURE__ */ jsx("span", {
+			"data-slot": "in-pick-places",
+			className: look,
+			children: /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-pick-nowhere",
+				className: "truncate text-in-tiny text-in-ink-soft",
+				children: nowhere
+			})
+		});
+		return /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-pick-places",
+			className: look,
+			title: of.map((x) => x.label).join("\n"),
+			children: [
+				first.icon && /* @__PURE__ */ jsx(Icon, {
+					name: first.icon,
+					size: 14
+				}),
+				/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-pick-place",
+					className: "truncate",
+					children: first.label
+				}),
+				rest.length > 0 && /* @__PURE__ */ jsxs(react.Fragment, { children: [/* @__PURE__ */ jsxs("span", {
+					"aria-hidden": true,
+					"data-slot": "in-pick-more",
+					className: cx("in-pick-more shrink-0 px-in-1 text-in-tiny tabular-nums", on ? "bg-in-ground" : "bg-in-fill"),
+					children: ["+", rest.length]
+				}), /* @__PURE__ */ jsx("span", {
+					"data-slot": "in-heard",
+					className: "in-heard sr-only",
+					children: rest.map((x) => `, ${x.label}`).join("")
+				})] })
+			]
+		});
+	}
+	/** Rows that all have the same height, to open, to choose and to act on. */
+	function PickRows({ label, items, picked = [], onPick, nowhere = "Nowhere", className }) {
+		const last = (0, react.useRef)(null), ends = !!onPick || items.some((x) => x.menu?.length || x.action);
+		function pick(id, through) {
+			const on = !picked.includes(id), at = items.findIndex((x) => x.id === id), from = through ? items.findIndex((x) => x.id === last.current) : -1;
+			const these = from < 0 ? [id] : items.slice(Math.min(from, at), Math.max(from, at) + 1).map((x) => x.id);
+			last.current = id;
+			onPick(on ? [...picked, ...these.filter((x) => !picked.includes(x))] : picked.filter((x) => !these.includes(x)));
+		}
+		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
+			"aria-label": label,
+			"data-slot": "in-pick-rows",
+			"data-picks": onPick ? picked.length ? "some" : "none" : void 0,
+			className: cx(LIST$5, className),
+			children: items.map((item) => {
+				const { id, title, icon, kind, places, age, menu, action } = item, on = picked.includes(id);
+				const does = [
+					...onPick ? [{
+						label: on ? "Do not choose" : "Choose",
+						icon: on ? "x" : "check",
+						onSelect: () => pick(id, false)
+					}] : [],
+					...onPick && menu?.length ? ["-"] : [],
+					...menu || []
+				];
+				const key = onPick && ((e) => {
+					if (e.key !== " ") return;
+					e.preventDefault();
+					if (!e.repeat) pick(id, e.shiftKey);
+				});
+				return /* @__PURE__ */ jsxs("li", {
+					"data-slot": "in-pick-item",
+					"data-on": on || void 0,
+					className: cx(LINE$9, HIGH$2, on ? "bg-in-fill" : "part-hover:bg-in-hover"),
+					children: [
+						onPick && /* @__PURE__ */ jsx(Checkbox, {
+							label: `Choose ${title}`,
+							checked: on,
+							onChange: (_, e) => pick(id, !!e.nativeEvent.shiftKey),
+							className: BOX$5
+						}),
+						/* @__PURE__ */ jsxs("a", {
+							...follow(item, item.onClick),
+							onKeyDown: key,
+							"data-slot": "in-pick-link",
+							className: cx(LINK$2, ends ? "col-start-1 -col-end-2" : "col-span-full"),
+							children: [
+								/* @__PURE__ */ jsx("span", {
+									"data-slot": "in-pick-mark",
+									className: MARK$4,
+									children: /* @__PURE__ */ jsx(Icon, { name: icon })
+								}),
+								/* @__PURE__ */ jsx("span", {
+									"data-slot": "in-pick-title",
+									className: TITLE$3,
+									title,
+									children: title
+								}),
+								kind && /* @__PURE__ */ jsx("span", {
+									"data-slot": "in-pick-kind",
+									className: KIND$1,
+									children: kind
+								}),
+								places && /* @__PURE__ */ jsx(Places, {
+									of: places,
+									nowhere,
+									on,
+									ends
+								}),
+								age && /* @__PURE__ */ jsx("span", {
+									"data-slot": "in-pick-age",
+									className: cx(AGE, !ends && END$1),
+									children: age
+								})
+							]
+						}),
+						ends && /* @__PURE__ */ jsxs("span", {
+							"data-slot": "in-pick-end",
+							className: cx("in-pick-end -col-start-2 flex items-center justify-end gap-in-1 pl-in-2", END$1),
+							children: [action, does.length > 0 && /* @__PURE__ */ jsx(Menu, {
+								label: title,
+								align: "end",
+								items: does,
+								trigger: /* @__PURE__ */ jsx(IconButton, {
+									icon: "menu",
+									label: `More for ${title}`,
+									className: "text-in-ink-soft"
+								})
+							})]
+						})
+					]
+				}, id);
+			})
+		}) });
+	}
+	// src/ui/pick-bar.tsx
+	/** Lies over the bar, which keeps the height of what it holds at rest. So the rows under it never move. */
+	function Chosen({ bar, count, onClear, children }) {
+		const at = (0, react.useRef)(null);
+		(0, react.useLayoutEffect)(() => {
+			const me = at.current, over = bar.current;
+			return () => {
+				if (me.contains(document.activeElement)) over.focus({ preventScroll: true });
+			};
+		}, [bar]);
+		return /* @__PURE__ */ jsxs("div", {
+			ref: at,
+			"data-slot": "in-pick-chosen",
+			className: cx(BAR$3, "in-pick-chosen is-one absolute inset-0"),
+			children: [
+				/* @__PURE__ */ jsxs("strong", {
+					"aria-hidden": true,
+					"data-slot": "in-pick-count",
+					className: "shrink-0 font-semibold whitespace-nowrap tabular-nums",
+					children: [count, " chosen"]
+				}),
+				/* @__PURE__ */ jsx("div", {
+					"data-slot": "in-pick-does",
+					className: "flex min-w-0 flex-1 items-center gap-in-2 overflow-x-auto p-in-1 [&>*]:shrink-0 [&>:first-child]:ml-auto",
+					children
+				}),
+				/* @__PURE__ */ jsx(IconButton, {
+					icon: "x",
+					label: "Choose none",
+					onClick: onClear
+				})
+			]
+		});
+	}
+	/** The bar above PickRows: the filters, and in their place what you can do as soon as a row is chosen. */
+	function PickBar({ count, onClear, label, rest, className, children }) {
+		const bar = (0, react.useRef)(null), some = count > 0;
+		return /* @__PURE__ */ jsxs("div", {
+			ref: bar,
+			role: "group",
+			"aria-label": label,
+			tabIndex: -1,
+			"data-slot": "in-pick-bar",
+			className: cx("in-pick-bar relative part-focus-visible:-outline-offset-2", className),
+			children: [
+				/* @__PURE__ */ jsx("span", {
+					role: "status",
+					"data-slot": "in-heard",
+					className: "in-heard sr-only",
+					children: some ? `${count} chosen` : ""
+				}),
+				/* @__PURE__ */ jsx("div", {
+					"data-slot": "in-pick-rest",
+					className: cx(BAR$3, some && "invisible"),
+					children: rest
+				}),
+				some && /* @__PURE__ */ jsx(Chosen, {
+					bar,
+					count,
+					onClear,
+					children
+				})
+			]
+		});
 	}
 	// src/ui/facts.tsx
 	var FACT = "grid grid-cols-[calc(var(--unit)*24)_minmax(0,1fr)] gap-in-3";
@@ -8013,7 +8299,7 @@
 		});
 	}
 	// src/ui/questions.tsx
-	var BOX$5 = "in-questions relative flex max-h-[40cqh] flex-col";
+	var BOX$4 = "in-questions relative flex max-h-[40cqh] flex-col";
 	var LIST$3 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
 	var MORE$1 = "pointer-events-none absolute inset-x-0 bottom-0 h-in-8 bg-linear-to-t from-in-asks-wash to-transparent peer-part-focus-visible/list:inset-x-in-0.5 peer-part-focus-visible/list:bottom-in-0.5 forced-colors:hidden";
 	var LINE$7 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
@@ -8081,7 +8367,7 @@
 		return /* @__PURE__ */ jsxs("div", {
 			ref: box,
 			"data-slot": "in-questions",
-			className: cx(BOX$5, className),
+			className: cx(BOX$4, className),
 			children: [
 				count && /* @__PURE__ */ jsxs("div", {
 					hidden: away,
@@ -8679,7 +8965,7 @@
 		"passed"
 	];
 	var LINES = 9, LEAST = 2;
-	var BOX$4 = "in-pr-card w-[calc(var(--unit)*95)] cursor-default bg-in-band text-left text-in-tiny font-normal leading-in-normal text-in-ink-soft wrap-anywhere";
+	var BOX$3 = "in-pr-card w-[calc(var(--unit)*95)] cursor-default bg-in-band text-left text-in-tiny font-normal leading-in-normal text-in-ink-soft wrap-anywhere";
 	var OWN = "[--resting:initial] [--timer-done:initial] [--timer-stuck:initial]";
 	var FLOATS = "block p-0 max-w-[calc(100vw-2*var(--space-1))]";
 	var PART = "border-in-line px-in-3 py-in-2 [&:where(:not(:first-child))]:border-t";
@@ -8836,7 +9122,7 @@
 		if (!knownOf(what)) return null;
 		return /* @__PURE__ */ jsx("div", {
 			"data-slot": "in-pr-card",
-			className: cx(MENU$1.box, BOX$4, OWN, "max-w-full", className),
+			className: cx(MENU$1.box, BOX$3, OWN, "max-w-full", className),
 			children: /* @__PURE__ */ jsx(Inside, { ...what })
 		});
 	}
@@ -8868,7 +9154,7 @@
 			tabIndex: -1,
 			...TOP$1,
 			"data-slot": "in-pr-card",
-			className: cx(MENU$1.box, OVER$1, BOX$4, OWN, FLOATS),
+			className: cx(MENU$1.box, OVER$1, BOX$3, OWN, FLOATS),
 			style: { maxHeight: room },
 			children: /* @__PURE__ */ jsx(Inside, {
 				...what,
@@ -8951,8 +9237,6 @@
 		circle: "after:bottom-[calc(var(--space-1)-var(--space-6)-.5lh)]"
 	};
 	var TICK$1 = "in-prs-tick relative flex h-[1lh] cursor-pointer items-center before:absolute before:-inset-in-2 before:content-[\"\"]";
-	var BOX$3 = "peer/tick m-0 size-in-4 cursor-[inherit] appearance-none rounded-in-sm border border-in-sunk-edge bg-in-sunk shadow-in-sink part-checked:border-transparent part-checked:bg-[light-dark(var(--ink),var(--turned))] part-checked:[box-shadow:none]";
-	var CHECK$1 = "pointer-events-none absolute left-in-0.5 hidden text-[light-dark(var(--ground),var(--ink))] peer-part-checked/tick:block";
 	var STAGES = "w-auto flex-[1_1_18em] text-in-tiny [&_[data-slot=in-process-steps]]:gap-x-in-2 [&_[data-slot=in-process-step]]:gap-in-2 [&_[data-slot=in-process-step]]:after:w-in-6 @max-in-narrow:[&_[data-slot=in-process-step]]:gap-in-1 @max-in-narrow:[&_[data-slot=in-process-step]]:after:hidden";
 	var REASON = "[&_[data-state=stopped]]:font-normal [&_[data-state=stopped]_[data-slot=in-process-name]_svg]:hidden";
 	var STEP = "in-prs-step min-w-0 py-px text-right text-in-tiny text-in-ink-soft wrap-anywhere @max-in-narrow:pt-in-1 @max-in-narrow:text-left";
@@ -8976,14 +9260,14 @@
 					children: [/* @__PURE__ */ jsx("input", {
 						type: "checkbox",
 						"data-slot": "in-prs-box",
-						className: BOX$3,
+						className: CHECKBOX.box,
 						checked: item.ticked,
 						onChange: (e) => onTick?.(item.id, e.target.checked),
 						"aria-labelledby": name ? `${number} ${title}` : title
 					}), /* @__PURE__ */ jsx(Icon, {
 						name: "check",
 						size: 12,
-						className: CHECK$1
+						className: CHECKBOX.mark
 					})]
 				})),
 				/* @__PURE__ */ jsx("span", {
@@ -13787,7 +14071,9 @@
 		Breakdown: () => Breakdown,
 		Button: () => Button,
 		CARD: () => CARD$1,
+		CHECKBOX: () => CHECKBOX,
 		Canvas: () => Canvas,
+		Checkbox: () => Checkbox,
 		Choices: () => Choices,
 		Command: () => Command,
 		Composer: () => Composer,
@@ -13829,6 +14115,8 @@
 		PageHeader: () => PageHeader,
 		Palette: () => Palette,
 		Path: () => Path,
+		PickBar: () => PickBar,
+		PickRows: () => PickRows,
 		Pictures: () => Pictures,
 		Place: () => Place,
 		Plan: () => Plan,

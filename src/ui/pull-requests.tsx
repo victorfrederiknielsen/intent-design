@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import { useRowCard } from '../lib/row-card';
+import { CHECKBOX } from './checkbox';
 import { Icon } from './icon';
 import { Process, type ProcessStep } from './process';
 import { knownOf, PullRequestCardOver, type OnGitHub } from './pull-request-card';
@@ -74,8 +75,6 @@ const TO = { timer: 'after:-bottom-in-6', circle: 'after:bottom-[calc(var(--spac
 
 // own measure h-[1lh]: on the middle of the first line of the title.
 const TICK = 'in-prs-tick relative flex h-[1lh] cursor-pointer items-center before:absolute before:-inset-in-2 before:content-[""]';
-const BOX = 'peer/tick m-0 size-in-4 cursor-[inherit] appearance-none rounded-in-sm border border-in-sunk-edge bg-in-sunk shadow-in-sink part-checked:border-transparent part-checked:bg-[light-dark(var(--ink),var(--turned))] part-checked:[box-shadow:none]';
-const CHECK = 'pointer-events-none absolute left-in-0.5 hidden text-[light-dark(var(--ground),var(--ink))] peer-part-checked/tick:block';
 
 // The stages of a row are smaller than a Process by itself, with a longer line between them. Where it is narrow they stand close, and go on in the next line without it.
 // own measure flex-[1_1_18em]: three stages with short names. With less room beside the number they go under it.
@@ -95,7 +94,7 @@ function Row({ item, next, ticks, id, onTick }: { item: PullRequestItem; next?: 
   const quiet = !timer || merged != null, words = merged != null ? <>Merged {merged}</> : says;
   return <li data-slot="in-prs-row" className={cx(ROW, SIDES, COLUMNS[ticks ? 'ticks' : 'plain'], known && 'relative')} {...card.row}>
     {ticks && (item.ticked === undefined ? <span data-slot="in-prs-tick" className="w-in-4" /> : <label data-slot="in-prs-tick" className={TICK}>
-      <input type="checkbox" data-slot="in-prs-box" className={BOX} checked={item.ticked} onChange={(e) => onTick?.(item.id, e.target.checked)} aria-labelledby={name ? `${number} ${title}` : title} /><Icon name="check" size={12} className={CHECK} />
+      <input type="checkbox" data-slot="in-prs-box" className={CHECKBOX.box} checked={item.ticked} onChange={(e) => onTick?.(item.id, e.target.checked)} aria-labelledby={name ? `${number} ${title}` : title} /><Icon name="check" size={12} className={CHECKBOX.mark} />
     </label>)}
     <span data-slot="in-prs-mark" className={cx(MARK, !timer && NOT_BEGUN, next && [LINE, FROM[timer ? 'timer' : 'circle'], TO[next.timer ? 'timer' : 'circle']])}>{timer ? <Timer {...timer} /> : <span data-slot="in-heard" className="in-heard sr-only">Not begun: </span>}</span>
     <div data-slot="in-prs-main" className="flex min-w-0 flex-col gap-in-1 wrap-anywhere">

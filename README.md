@@ -211,6 +211,13 @@ h(Intent.ModelMenu, { value: model, options: [{ value: 'deepseek-flash-4.1', lab
 h(Intent.Composer, { about: 'Stop a link', aboutLabel: 'About', onDropAbout: clearAbout, tools: h(Intent.ModelMenu, { value: model, options, onChange: setModel }) })
 ```
 
+`PickRows` are rows of one height to open, to choose and to act on, and `PickBar` stands above them. You keep what is chosen. The box to choose a row takes no room: it comes in the place of its `icon`. `rest` is what the bar shows while nothing is chosen, such as the filters. Its height is the height of the bar, so the rows never move.
+
+```js
+h(Intent.PickBar, { label: 'Artifacts', count: chosen.length, onClear: () => setChosen([]), rest: filters }, h(Intent.Button, { size: 'xs', variant: 'outline', onClick: link }, 'Link to'))
+h(Intent.PickRows, { label: 'Artifacts', picked: chosen, onPick: setChosen, items: [{ id: 'p3', title: 'Every screen of a link', icon: 'layers', kind: 'Board', places: [{ label: 'Invite links', icon: 'columns' }], age: '2 min', href: '#/p3', menu: [{ label: 'Rename', onSelect: rename }] }] })
+```
+
 They need a browser from 2024 or later, for `<dialog>` and `popover`.
 
 ## Review with it
