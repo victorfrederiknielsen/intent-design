@@ -88,7 +88,9 @@ function arrow(f: Rect | undefined, t: Rect | undefined, key: number) {
 /** Things that lie where you put them, on a ground without an end. */
 export function Canvas(props: CanvasProps) {
   const box = useRef<HTMLElement>(null), [eye, setEye] = useState<View | null>(null), [moves, setAt] = useState<By<[number, number]>>({}), [drafts, setWords] = useState<By<string>>({}), [fresh, setFresh] = useState<CanvasNote | null>(null);
-  const ends = useRef<(() => void) | null>(null), timers = useRef<By<ReturnType<typeof setTimeout>>>({});
+  const ends = useRef<(() => void) | null>(null);
+  const timers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; finish: (save: boolean) => void }>());
+  const writes = useRef(new Map<string, symbol>());
   const [dragging, setDragging] = useState(false), [editing, setEditing] = useState(false), [pending, setPending] = useState(0);
   const [failed, setFailed] = useState<By<boolean>>({});
   const busy = dragging || editing || !!fresh || pending > 0 || Object.keys(failed).length > 0;
@@ -181,7 +183,7 @@ export function Canvas(props: CanvasProps) {
     }
     // React listens passively, and then the page would zoom too.
     el.addEventListener('wheel', wheel, { passive: false });
-    return () => { el.removeEventListener('wheel', wheel); ends.current?.(); Object.values(timers.current).forEach(clearTimeout); };
+    return () => { el.removeEventListener('wheel', wheel); ends.current?.(); timers.current.forEach((move) => move.finish(true)); };
   }, []);
   function drag(e: Press, move: (dx: number, dy: number) => void, done?: () => void) {
     if (e.button) return;
@@ -199,7 +201,11 @@ export function Canvas(props: CanvasProps) {
     now.current.rects[id] = { ...now.current.rects[id]!, x: to[0], y: to[1] };
     setAt((o) => ({ ...o, [id]: to }));
   }
-  function keep(id: string) { if (id === 'new') return; const a = now.current.rects[id]!; tell(p.onMove!(id, a.x, a.y), () => forget(setAt, id)); }
+  function keep(id: string) {
+    const a = now.current.rects[id];
+    if (!a || id === 'new') return;
+    tell(p.onMove!(id, a.x, a.y), () => forget(setAt, id));
+  }
   /** What moves a thing: its title, and the thing itself. */
   const hold = (id: string) => (e: Press) => {
     if (e.button) return;
@@ -214,9 +220,17 @@ export function Canvas(props: CanvasProps) {
     const r = now.current.rects[id]!, n = e.shiftKey ? 5 : 1;
     put(id, r.x + k[0] * n, r.y + k[1] * n);
     // One move, however often you press.
-    if (!timers.current[id]) setPending((n) => n + 1);
-    clearTimeout(timers.current[id]);
-    timers.current[id] = setTimeout(() => { delete timers.current[id]; keep(id); setPending((n) => n - 1); }, 500);
+    const previous = timers.current.get(id);
+    if (previous) clearTimeout(previous.timer);
+    else setPending((n) => n + 1);
+    function finish(save: boolean) {
+      clearTimeout(timer);
+      timers.current.delete(id);
+      setPending((n) => n - 1);
+      if (save) keep(id);
+    }
+    const timer = setTimeout(() => finish(true), 500);
+    timers.current.set(id, { timer, finish });
   };
   function add() {
     const b = box.current!.getBoundingClientRect();
@@ -224,16 +238,31 @@ export function Canvas(props: CanvasProps) {
     setFresh({ id: 'new', who: 'You', text: '', x: Math.round((b.width / 2 - view.x) / view.z - NOTE / 2), y: Math.round((b.height / 2 - view.y) / view.z - 60) });
   }
   useEffect(() => { if (fresh) box.current!.querySelector<HTMLElement>('[data-note="new"] textarea')?.focus({ preventScroll: true }); }, [fresh]);
+  function drop(id: string, back?: () => void) {
+    tell(p.onDrop?.(id), back, () => {
+      timers.current.get(id)?.finish(false);
+      writes.current.delete(id);
+      forget(setFailed, id);
+    });
+  }
   const write = (n: CanvasNote) => () => {
     setEditing(false);
     const t = text(n), id = n.id, isNew = id === 'new', r = now.current.rects[id]!;
     forget(setFailed, id);
     if (isNew && !t.trim()) return setFresh(null);
     if (t === n.text) return forget(setWords, id);
-    if (!t.trim()) return tell(p.onDrop?.(id), () => forget(setWords, id));
+    if (!t.trim()) return drop(id, () => forget(setWords, id));
     // Words that were not kept stay, so that you can try again.
+    const edit = Symbol();
+    writes.current.set(id, edit);
     const give = p.onNote?.({ id: isNew ? null : id, text: t, x: r.x, y: r.y });
-    tell(give, () => setFailed((o) => ({ ...o, [id]: true })), () => { if (isNew) setFresh(null); });
+    function finish(saved: boolean) {
+      if (writes.current.get(id) !== edit) return;
+      writes.current.delete(id);
+      if (!saved) setFailed((o) => ({ ...o, [id]: true }));
+      else if (isNew) setFresh(null);
+    }
+    tell(give, () => finish(false), () => finish(true));
   };
   function named(id: string) { const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id); return s ? s.title : n ? `the note “${n.text}”` : id; }
   function spot(id: string): CSSProperties { const r = rects[id]!; return { left: r.x, top: r.y, width: r.w, height: r.h }; }
@@ -248,7 +277,7 @@ export function Canvas(props: CanvasProps) {
       {notes.map((n) => <div key={n.id} data-note={n.id} data-slot="in-canvas-note" data-on={p.picked === n.id || undefined} className={NOTE_LOOK} style={spot(n.id)}>
         <div data-slot="in-canvas-note-top" className="in-canvas-note-top flex min-h-in-8 items-center justify-between pr-in-1 pl-in-3 text-in-tiny font-semibold" onPointerDown={hold(n.id)}>
           <button type="button" data-slot="in-canvas-who" className="flex-1 cursor-[inherit]" aria-label={`Note by ${n.who}`} aria-pressed={p.picked === n.id} onKeyDown={keys(n.id)} onClick={() => p.onPick?.(n.id)}>{n.who}</button>
-          {!still && n.id !== 'new' && <button type="button" data-slot="in-canvas-drop" className={DROP} aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => tell(p.onDrop?.(n.id), undefined, () => forget(setFailed, n.id))}><Icon name="x" size={14} /></button>}
+          {!still && n.id !== 'new' && <button type="button" data-slot="in-canvas-drop" className={DROP} aria-label="Take this note away" onPointerDown={(e) => e.stopPropagation()} onClick={() => drop(n.id)}><Icon name="x" size={14} /></button>}
         </div>
         <textarea data-slot="in-canvas-words" className={WORDS} aria-label="Note" placeholder="Write a note" readOnly={still && n.id !== 'new' && words[n.id] === undefined} value={text(n)} onFocus={() => { setEditing(true); if (n.id !== 'new') p.onPick?.(n.id); }} onChange={(e) => { const t = e.target.value; setWords((o) => ({ ...o, [n.id]: t })); }} onBlur={write(n)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }} />
       </div>)}

@@ -533,6 +533,35 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
     },
     async () => {
       const p = await open(`h(function () {
+        const [show, setShow] = React.useState(true), [ids, setIds] = React.useState(['a', 'b', 'c']);
+        window.shut = () => ReactDOM.flushSync(() => setShow(false));
+        return show && h('div', { style: { height: 600, display: 'flex' } }, h(Intent.Canvas, {
+          notes: ids.map((id, i) => ({ id, who: 'You', text: 'Before', x: i * 240, y: 0 })),
+          onInteraction: b => window.busy = b, onMove: (...a) => window.moves.push(a),
+          onNote: () => new Promise((resolve, reject) => { window.rejectEdit = reject; }),
+          onDrop: id => setIds(old => old.filter(x => x !== id))
+        }));
+      })`, 1200, 'window.moves = []');
+      await p.clock.install();
+      const move = id => p.locator(`[data-note=${id}] button`).first().press('ArrowRight');
+      await move('a');
+      await p.locator('[data-note=a] .in-canvas-drop').click();
+      await p.clock.fastForward(600);
+      is('Deleting a note cancels its keyboard move and releases the board', await p.evaluate(() => [moves, busy]), [[], false]);
+      await p.locator('[data-note=b] textarea').fill('Edited');
+      await p.locator('[data-note=b] .in-canvas-drop').click();
+      await p.locator('[data-note=b]').waitFor({ state: 'detached' });
+      await p.evaluate(() => rejectEdit());
+      await p.waitForFunction(() => !window.busy, null, { timeout: 2000 });
+      is('A late refused edit of a deleted note leaves the board free', await p.evaluate(() => busy), false);
+      await move('c'); await move('c');
+      await p.evaluate(() => shut());
+      is('Closing saves the last keyboard position immediately', await p.evaluate(() => moves), [['c', 20, 0]]);
+      await p.clock.fastForward(600);
+      is('The timer does not save it twice', await p.evaluate(() => moves.length), 1);
+    },
+    async () => {
+      const p = await open(`h(function () {
         const [v, set] = React.useState(1);
         window.update = (n) => ReactDOM.flushSync(() => set(n));
         const ids = v < 4 ? ['a', 'b', 'c'] : v === 4 ? ['a', 'c'] : ['d'];

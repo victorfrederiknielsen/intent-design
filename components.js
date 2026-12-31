@@ -11505,7 +11505,9 @@
 	/** Things that lie where you put them, on a ground without an end. */
 	function Canvas(props) {
 		const box = (0, react.useRef)(null), [eye, setEye] = (0, react.useState)(null), [moves, setAt] = (0, react.useState)({}), [drafts, setWords] = (0, react.useState)({}), [fresh, setFresh] = (0, react.useState)(null);
-		const ends = (0, react.useRef)(null), timers = (0, react.useRef)({});
+		const ends = (0, react.useRef)(null);
+		const timers = (0, react.useRef)(/* @__PURE__ */ new Map());
+		const writes = (0, react.useRef)(/* @__PURE__ */ new Map());
 		const [dragging, setDragging] = (0, react.useState)(false), [editing, setEditing] = (0, react.useState)(false), [pending, setPending] = (0, react.useState)(0);
 		const [failed, setFailed] = (0, react.useState)({});
 		const busy = dragging || editing || !!fresh || pending > 0 || Object.keys(failed).length > 0;
@@ -11674,7 +11676,7 @@
 			return () => {
 				el.removeEventListener("wheel", wheel);
 				ends.current?.();
-				Object.values(timers.current).forEach(clearTimeout);
+				timers.current.forEach((move) => move.finish(true));
 			};
 		}, []);
 		function drag(e, move, done) {
@@ -11714,8 +11716,8 @@
 			}));
 		}
 		function keep(id) {
-			if (id === "new") return;
 			const a = now.current.rects[id];
+			if (!a || id === "new") return;
 			tell(p.onMove(id, a.x, a.y), () => forget(setAt, id));
 		}
 		/** What moves a thing: its title, and the thing itself. */
@@ -11733,13 +11735,20 @@
 			p.onPick?.(id);
 			const r = now.current.rects[id], n = e.shiftKey ? 5 : 1;
 			put(id, r.x + k[0] * n, r.y + k[1] * n);
-			if (!timers.current[id]) setPending((n) => n + 1);
-			clearTimeout(timers.current[id]);
-			timers.current[id] = setTimeout(() => {
-				delete timers.current[id];
-				keep(id);
+			const previous = timers.current.get(id);
+			if (previous) clearTimeout(previous.timer);
+			else setPending((n) => n + 1);
+			function finish(save) {
+				clearTimeout(timer);
+				timers.current.delete(id);
 				setPending((n) => n - 1);
-			}, 500);
+				if (save) keep(id);
+			}
+			const timer = setTimeout(() => finish(true), 500);
+			timers.current.set(id, {
+				timer,
+				finish
+			});
 		};
 		function add() {
 			const b = box.current.getBoundingClientRect();
@@ -11756,24 +11765,37 @@
 		(0, react.useEffect)(() => {
 			if (fresh) box.current.querySelector("[data-note=\"new\"] textarea")?.focus({ preventScroll: true });
 		}, [fresh]);
+		function drop(id, back) {
+			tell(p.onDrop?.(id), back, () => {
+				timers.current.get(id)?.finish(false);
+				writes.current.delete(id);
+				forget(setFailed, id);
+			});
+		}
 		const write = (n) => () => {
 			setEditing(false);
 			const t = text(n), id = n.id, isNew = id === "new", r = now.current.rects[id];
 			forget(setFailed, id);
 			if (isNew && !t.trim()) return setFresh(null);
 			if (t === n.text) return forget(setWords, id);
-			if (!t.trim()) return tell(p.onDrop?.(id), () => forget(setWords, id));
+			if (!t.trim()) return drop(id, () => forget(setWords, id));
+			const edit = Symbol();
+			writes.current.set(id, edit);
+			function finish(saved) {
+				if (writes.current.get(id) !== edit) return;
+				writes.current.delete(id);
+				if (!saved) setFailed((o) => ({
+					...o,
+					[id]: true
+				}));
+				else if (isNew) setFresh(null);
+			}
 			tell(p.onNote?.({
 				id: isNew ? null : id,
 				text: t,
 				x: r.x,
 				y: r.y
-			}), () => setFailed((o) => ({
-				...o,
-				[id]: true
-			})), () => {
-				if (isNew) setFresh(null);
-			});
+			}), () => finish(false), () => finish(true));
 		};
 		function named(id) {
 			const s = screens.find((x) => x.id === id), n = notes.find((x) => x.id === id);
@@ -11873,7 +11895,7 @@
 									className: DROP,
 									"aria-label": "Take this note away",
 									onPointerDown: (e) => e.stopPropagation(),
-									onClick: () => tell(p.onDrop?.(n.id), void 0, () => forget(setFailed, n.id)),
+									onClick: () => drop(n.id),
 									children: /* @__PURE__ */ jsx(Icon, {
 										name: "x",
 										size: 14
