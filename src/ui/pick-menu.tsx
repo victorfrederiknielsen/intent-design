@@ -40,7 +40,7 @@ export type PickMenuProps<Id extends string | number = string | number> = {
   /** Instead of a trigger, when the app opens it itself, such as from a choice in a menu. */
   open?: boolean | null;
   onClose?: () => void;
-  /** With `open`: what it stands at, and where the focus goes when it closes. Without it that is what had the focus when it opened, which after a choice in a Menu is the button of that menu. */
+  /** With `open`: what it stands at, and where the focus goes when it closes. Without it that is what had the focus when it opened, which after a choice in a Menu is the button of that menu. When nothing had it, it opens in the middle of the window. */
   button?: HTMLElement | RefObject<HTMLElement | null> | null;
   align?: 'start' | 'end';
   /** Of what opens. */
@@ -90,7 +90,7 @@ function useOrder<Id extends string | number>(groups: BoxProps<Id>['groups'], is
 function PickBox<Id extends string | number>({ label, groups, placeholder = 'Search', loading, note, picks, onDone, box, className }: BoxProps<Id>) {
   const [words, setWords] = useState(''), [at, setAt] = useState<Id | null>(null), id = useId(), room = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   // With the arrows you left the words, so Space ticks. Once you type again, it is a space.
-  const [moved, setMoved] = useState(false), high = useRef(0);
+  const [moved, setMoved] = useState(false), high = useRef(0), had = useRef<Element | null>(null);
   const given = useOrder(groups, picks.isOn, loading), want = words.toLowerCase().split(/\s+/).filter(Boolean), q = want.length > 0;
   const shown = (given || []).map((g) => ({ ...g, items: q ? g.items.filter((x) => { const t = `${x.title} ${x.meta || ''} ${x.from || ''}`.toLowerCase(); return want.every((w) => t.includes(w)); }) : g.items })).filter((g) => g.items.length);
   const all = shown.flatMap((g) => g.items), found = all.findIndex((x) => x.id === at), on = found < 0 && q && all.length ? 0 : found;
@@ -99,6 +99,8 @@ function PickBox<Id extends string | number>({ label, groups, placeholder = 'Sea
     const el = list.current!, keep = () => { if (el.scrollHeight > high.current) { high.current = el.scrollHeight; room.current!.style.flexBasis = `${high.current}px`; } };
     keep(); const sizes = new ResizeObserver(keep); sizes.observe(el); return () => sizes.disconnect();
   }, [given === null, groups]);
+  // What you pressed in the words of the app can go, such as “Try again” once it loads. Then the keys are still for this.
+  useLayoutEffect(() => { if (had.current && !had.current.isConnected) { had.current = null; if (!document.activeElement || document.activeElement === document.body) room.current!.parentElement!.focus({ preventScroll: true }); } });
   const refused = picks.shown === null ? undefined : picks.changes.get(picks.shown)?.why, of = groups.flatMap((g) => g.items).find((x) => x.id === picks.shown);
 
   function go(i: number) {
@@ -111,18 +113,20 @@ function PickBox<Id extends string | number>({ label, groups, placeholder = 'Sea
   function key(e: KeyboardEvent) {
     if (e.nativeEvent.isComposing) return;
     const k = e.key, inside = e.target === input.current;
-    // On a touch screen the whole has the focus at first. With a keyboard of its own you can go on from there.
+    // On a touch screen the whole has the focus at first, and anywhere after a press on words that you can select. You can go on from there.
     if (!inside && e.target !== e.currentTarget) return;
-    if (!inside && (k.startsWith('Arrow') || k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current!.focus();
+    if (!inside && (k.startsWith('Arrow') || (k.length === 1 || k === 'Backspace') && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current!.focus();
     if (k === 'ArrowDown' && all.length) go(on + 1);
     else if (k === 'ArrowUp' && all.length) go(on < 0 ? -1 : on - 1);
     else if ((k === 'Enter' || k === ' ' && moved) && all[on]) { if (!e.repeat) picks.pick(all[on].id); }
     else { if (k === 'ArrowLeft' || k === 'ArrowRight') setMoved(false); return; }
     e.preventDefault();
   }
+  // A press beside the rows leaves the focus where it is. Words that you may want to copy can be selected: then the whole has it.
+  function down(e: MouseEvent) { if (!(e.target as Element).closest('input, button, a, [data-slot=in-pick-menu-none], [data-slot=in-linenote]')) e.preventDefault(); }
   const none = given === null ? loading ? null : note || 'There is nothing to choose from.' : all.length ? null : q ? `Nothing matches “${words.trim()}”.` : note || 'There is nothing to choose from.';
   let n = 0;
-  return <div ref={box} data-slot="in-pick-menu-box" tabIndex={onDone && -1} className={cx('flex flex-col outline-none', className)} onKeyDown={key}>
+  return <div ref={box} data-slot="in-pick-menu-box" tabIndex={-1} className={cx('flex flex-col outline-none', className)} onKeyDown={key} onMouseDown={down} onFocus={(e) => { had.current = e.target; }} onBlur={() => { had.current = null; }}>
     <div data-slot="in-pick-menu-search" className={SEARCH}>
       <Icon name="search" />
       <input ref={input} role="combobox" aria-label={placeholder} aria-expanded={all.length > 0} aria-controls={id} aria-autocomplete="list" aria-activedescendant={on >= 0 ? id + on : undefined} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder={placeholder} value={words} onChange={(e) => type(e.target.value)} onClick={() => setMoved(false)} data-slot="in-pick-menu-input" className={FIELD} />
@@ -147,25 +151,30 @@ function PickBox<Id extends string | number>({ label, groups, placeholder = 'Sea
   </div>;
 }
 
-type OpenProps<Id extends string | number> = BoxProps<Id> & Placed & { id: string; /** The button opens and closes it. */ own: boolean };
+type OpenProps<Id extends string | number> = BoxProps<Id> & Omit<Placed, 'button'> & { button: HTMLElement | null; id: string; /** The button opens and closes it. */ own: boolean };
 
 /** Beside its button. */
 function Beside<Id extends string | number>({ id, button, own, align, close, className, ...rest }: OpenProps<Id>) {
   const ref = useRef<HTMLDivElement>(null), field = () => ref.current!.querySelector('input')!;
   usePlaced(ref, { button, align, close, grows: true }, () => field().focus());
   // A press on a button that does something else, such as open its menu, closes this one first.
-  useEffect(() => { if (own) return; button.addEventListener('pointerdown', close); return () => button.removeEventListener('pointerdown', close); });
+  useEffect(() => {
+    if (own || !button) return;
+    // What had the focus can be something large with this in it.
+    const press = (e: Event) => { if (!ref.current!.contains(e.target as Node)) close(); };
+    button.addEventListener('pointerdown', press); return () => button.removeEventListener('pointerdown', press);
+  });
   function key(e: KeyboardEvent) {
     // Tab goes on from the button, unless there is something to press in the words of the app.
-    if (e.key === 'Tab') { if (e.target === field() && (e.shiftKey || !ref.current!.querySelector('[data-slot=in-pick-menu-none] :is(a, button)'))) { button.focus(); close(); } return; }
-    if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); button.focus(); close(); }
+    if (e.key === 'Tab') { if (!(e.target as Element).closest('a, button') && (e.shiftKey || !ref.current!.querySelector('[data-slot=in-pick-menu-none] :is(a, button)'))) { button?.focus(); close(); } return; }
+    if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); button?.focus(); close(); }
   }
   function leave(e: FocusEvent) { if (e.relatedTarget && !ref.current!.contains(e.relatedTarget as Node) && e.relatedTarget !== button) close(); }
   return <div ref={ref} id={id} role="dialog" aria-label={rest.label} {...TOP} data-slot="in-pick-menu" className={cx(MENU.box, OVER, 'in-pick-menu', WIDE, className)} onKeyDown={key} onBlur={leave}><PickBox {...rest} className={HIGH} /></div>;
 }
 
 /** At the bottom of a phone, where the thumb is, over a page that waits. */
-function Sheet<Id extends string | number>({ button, close, touch, className, ...rest }: BoxProps<Id> & Pick<Placed, 'button' | 'close'> & { touch: boolean }) {
+function Sheet<Id extends string | number>({ button, close, touch, className, ...rest }: BoxProps<Id> & Pick<OpenProps<Id>, 'button' | 'close'> & { touch: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useLow(box);
   // With a finger the keyboard comes when you press the field, and until then you see more of the list. This is after the dialog is open, which gives the focus to the first field.
@@ -174,9 +183,9 @@ function Sheet<Id extends string | number>({ button, close, touch, className, ..
 }
 
 function Opened<Id extends string | number>({ button: of, id, own, align, ...rest }: Omit<OpenProps<Id>, 'button'> & Pick<PickMenuProps<Id>, 'button'>) {
-  // Read once, before anything here takes the focus.
-  const phone = usePhone(), touch = useTouch(), [button] = useState(() => (of && 'current' in of ? of.current : of) || (typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null));
-  if (!button) return null;
+  // Read once, before anything here takes the focus. The page itself is no button: it has the focus when nothing has, as in Safari, where a press on a button gives it none.
+  const phone = usePhone(), touch = useTouch(), [button] = useState(() => { if (typeof document === 'undefined') return; const at = (of && 'current' in of ? of.current : of) || document.activeElement as HTMLElement | null; return at === document.body ? null : at; });
+  if (button === undefined) return null;
   return phone || touch ? <Sheet {...rest} button={button} touch={touch} /> : <Beside {...rest} button={button} id={id} own={own} align={align} />;
 }
 

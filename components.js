@@ -4903,14 +4903,23 @@
 	// src/lib/placed.ts
 	/** Puts it in the top layer. The types of React 18 do not know this one yet. */
 	var TOP$1 = { popover: "manual" };
-	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. A button that is drawn together with it is given as its ref. */
+	/** Lies beside its button in the top layer, so nothing on the page can cut it off. A press beside it closes it. A button that is drawn together with it is given as its ref. Without a button it lies in the middle of the window. */
 	function usePlaced(ref, { button: of, align, close, still, grows }, begin) {
-		const now = () => "current" in of ? of.current : of, before = now();
+		const now = () => of && "current" in of ? of.current : of, before = now();
 		(0, react.useLayoutEffect)(() => {
 			const el = ref.current, button = now() ?? before, gap = 4;
 			function place() {
 				const zoom = el.currentCSSZoom || 1, px = (n) => `${n / zoom}px`;
-				const b = button.getBoundingClientRect(), w = el.offsetWidth * zoom, ht = el.offsetHeight * zoom, most = document.documentElement.clientWidth - w - gap;
+				const w = el.offsetWidth * zoom, ht = el.offsetHeight * zoom, most = document.documentElement.clientWidth - w - gap;
+				if (!button) {
+					Object.assign(el.style, {
+						left: px(Math.max(gap, (most + gap) / 2)),
+						top: px(Math.max(gap, (window.innerHeight - ht) / 2)),
+						bottom: "auto"
+					});
+					return;
+				}
+				const b = button.getBoundingClientRect();
 				if (align === "beside" && most >= b.right) {
 					Object.assign(el.style, {
 						left: px(Math.min(b.right + 8, most)),
@@ -4925,11 +4934,11 @@
 				el.style.top = px(under + ht > window.innerHeight - gap && over >= gap ? over : Math.max(gap, Math.min(under, window.innerHeight - ht - gap)));
 			}
 			function outside(e) {
-				if (el.contains(e.target) || button.contains(e.target)) return;
+				if (el.contains(e.target) || button?.contains(e.target)) return;
 				close();
 				if (still) return;
 				setTimeout(() => {
-					if (!document.activeElement || document.activeElement === document.body) button.focus();
+					if (!document.activeElement || document.activeElement === document.body) button?.focus();
 				}, 0);
 			}
 			if (el.showPopover && !el.matches(":popover-open")) el.showPopover();
@@ -7411,9 +7420,24 @@
 	function useLow(ref) {
 		(0, react.useLayoutEffect)(() => {
 			const el = ref.current, box = el.closest("dialog"), view = window.visualViewport;
+			let seen;
 			function place() {
-				if (view && view.scale > 1.01) return;
-				const top = view ? view.offsetTop : 0, high = view ? view.height : window.innerHeight;
+				const near = !!view && view.scale > 1.01;
+				if (!seen || !near) seen = {
+					top: view ? view.offsetTop : 0,
+					high: view ? view.height : window.innerHeight,
+					...near ? {
+						left: `${view.offsetLeft}px`,
+						right: `${document.documentElement.clientWidth - view.offsetLeft - view.width}px`,
+						width: `${view.width}px`
+					} : {
+						left: "",
+						right: "",
+						width: ""
+					}
+				};
+				const { top, high, ...sides } = seen;
+				Object.assign(box.style, sides);
 				el.style.maxHeight = `${Math.min(high - 8, document.documentElement.clientHeight * .8)}px`;
 				box.style.top = `${top + high - box.offsetHeight}px`;
 			}
@@ -7503,7 +7527,7 @@
 	}
 	function PickBox({ label, groups, placeholder = "Search", loading, note, picks, onDone, box, className }) {
 		const [words, setWords] = (0, react.useState)(""), [at, setAt] = (0, react.useState)(null), id = (0, react.useId)(), room = (0, react.useRef)(null), list = (0, react.useRef)(null), input = (0, react.useRef)(null);
-		const [moved, setMoved] = (0, react.useState)(false), high = (0, react.useRef)(0);
+		const [moved, setMoved] = (0, react.useState)(false), high = (0, react.useRef)(0), had = (0, react.useRef)(null);
 		const given = useOrder(groups, picks.isOn, loading), want = words.toLowerCase().split(/\s+/).filter(Boolean), q = want.length > 0;
 		const shown = (given || []).map((g) => ({
 			...g,
@@ -7525,6 +7549,12 @@
 			sizes.observe(el);
 			return () => sizes.disconnect();
 		}, [given === null, groups]);
+		(0, react.useLayoutEffect)(() => {
+			if (had.current && !had.current.isConnected) {
+				had.current = null;
+				if (!document.activeElement || document.activeElement === document.body) room.current.parentElement.focus({ preventScroll: true });
+			}
+		});
 		const refused = picks.shown === null ? void 0 : picks.changes.get(picks.shown)?.why, of = groups.flatMap((g) => g.items).find((x) => x.id === picks.shown);
 		function go(i) {
 			const to = all[(i + all.length) % all.length], n = all.indexOf(to);
@@ -7544,7 +7574,7 @@
 			if (e.nativeEvent.isComposing) return;
 			const k = e.key, inside = e.target === input.current;
 			if (!inside && e.target !== e.currentTarget) return;
-			if (!inside && (k.startsWith("Arrow") || k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current.focus();
+			if (!inside && (k.startsWith("Arrow") || (k.length === 1 || k === "Backspace") && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current.focus();
 			if (k === "ArrowDown" && all.length) go(on + 1);
 			else if (k === "ArrowUp" && all.length) go(on < 0 ? -1 : on - 1);
 			else if ((k === "Enter" || k === " " && moved) && all[on]) {
@@ -7555,14 +7585,24 @@
 			}
 			e.preventDefault();
 		}
+		function down(e) {
+			if (!e.target.closest("input, button, a, [data-slot=in-pick-menu-none], [data-slot=in-linenote]")) e.preventDefault();
+		}
 		const none = given === null ? loading ? null : note || "There is nothing to choose from." : all.length ? null : q ? `Nothing matches “${words.trim()}”.` : note || "There is nothing to choose from.";
 		let n = 0;
 		return /* @__PURE__ */ jsxs("div", {
 			ref: box,
 			"data-slot": "in-pick-menu-box",
-			tabIndex: onDone && -1,
+			tabIndex: -1,
 			className: cx("flex flex-col outline-none", className),
 			onKeyDown: key,
+			onMouseDown: down,
+			onFocus: (e) => {
+				had.current = e.target;
+			},
+			onBlur: () => {
+				had.current = null;
+			},
 			children: [
 				/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-pick-menu-search",
@@ -7711,14 +7751,17 @@
 			grows: true
 		}, () => field().focus());
 		(0, react.useEffect)(() => {
-			if (own) return;
-			button.addEventListener("pointerdown", close);
-			return () => button.removeEventListener("pointerdown", close);
+			if (own || !button) return;
+			const press = (e) => {
+				if (!ref.current.contains(e.target)) close();
+			};
+			button.addEventListener("pointerdown", press);
+			return () => button.removeEventListener("pointerdown", press);
 		});
 		function key(e) {
 			if (e.key === "Tab") {
-				if (e.target === field() && (e.shiftKey || !ref.current.querySelector("[data-slot=in-pick-menu-none] :is(a, button)"))) {
-					button.focus();
+				if (!e.target.closest("a, button") && (e.shiftKey || !ref.current.querySelector("[data-slot=in-pick-menu-none] :is(a, button)"))) {
+					button?.focus();
 					close();
 				}
 				return;
@@ -7726,7 +7769,7 @@
 			if (e.key === "Escape" && !e.nativeEvent.isComposing) {
 				e.preventDefault();
 				e.stopPropagation();
-				button.focus();
+				button?.focus();
 				close();
 			}
 		}
@@ -7771,8 +7814,12 @@
 		});
 	}
 	function Opened({ button: of, id, own, align, ...rest }) {
-		const phone = usePhone(), touch = useTouch(), [button] = (0, react.useState)(() => (of && "current" in of ? of.current : of) || (typeof document === "undefined" ? null : document.activeElement));
-		if (!button) return null;
+		const phone = usePhone(), touch = useTouch(), [button] = (0, react.useState)(() => {
+			if (typeof document === "undefined") return;
+			const at = (of && "current" in of ? of.current : of) || document.activeElement;
+			return at === document.body ? null : at;
+		});
+		if (button === void 0) return null;
 		return phone || touch ? /* @__PURE__ */ jsx(Sheet$1, {
 			...rest,
 			button,

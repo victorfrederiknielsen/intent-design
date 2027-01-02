@@ -226,7 +226,7 @@ h(Intent.PickMenu, { label: 'Link to', placeholder: 'Find a place', trigger: h(I
   onPick: async (id, on) => { await save(id, on); setLinked((l) => on ? [...l, id] : l.filter((x) => x !== id)); } })
 ```
 
-To open it from a choice in a menu, such as that of a row of `PickRows`, give it `open` and `onClose` and no `trigger`, as a `Dialog`. It stands at what had the focus, which is then the button of that menu, and the focus goes back there. `button` is another element, or its ref. One for all rows is enough: give it the row as its `key`, so that what one row waits for is not shown at another.
+To open it from a choice in a menu, such as that of a row of `PickRows`, give it `open` and `onClose` and no `trigger`, as a `Dialog`. It stands at what had the focus, which is then the button of that menu, and the focus goes back there. When nothing had the focus, it opens in the middle of the window. Safari gives none to a button that you press with the mouse, so give `button` when a button of your own opens it. `button` is another element, or its ref. One for all rows is enough: give it the row as its `key`, so that what one row waits for is not shown at another.
 
 ```js
 h(Intent.PickRows, { label: 'Artifacts', items: made.map((x) => ({ ...x, menu: [{ label: 'Link to', onSelect: () => { setRow(x.id); setOpen(true); } }] })) })
