@@ -154,7 +154,8 @@ export function SuggestedProject<Id extends string | number>({ title, text, chil
   }, [mode]);
   // Safari gives no focus to a button that is pressed, so the press counts too. And the window can lose the focus while what had it keeps it.
   function blur(e: FocusEvent) { if (document.activeElement !== e.target) inside.current = false; }
-  const press = (does?: () => void) => (e: Press) => { once(e); inside.current = true; does?.(); };
+  // A double click can also begin on something else of the app, which goes away so that a button comes under the pointer. Its second click presses nothing here.
+  const press = (does?: () => void) => (e: Press) => { if (e.detail > 1) return; once(e); inside.current = true; does?.(); };
   const about = { 'aria-describedby': off ? `${id}t ${id}o` : `${id}t` };
 
   // Each state is drawn in the same element, or the focus could not be followed.
@@ -164,7 +165,7 @@ export function SuggestedProject<Id extends string | number>({ title, text, chil
       <span id={`${id}t`} role={mode === 'created' ? 'status' : undefined} data-slot="in-suggested-left" className="min-w-0">{mode === 'created' ? w.created(<a {...follow({ href }, onOpen)} data-slot="in-suggested-link" className="text-in-ink underline underline-offset-3 part-hover:decoration-2">{title}</a>, picked.length) : w.refused(title)}</span>
       {mode === 'refused' && onTakeBack && !off && <TextButton {...about} className={HIT} onClick={press(onTakeBack)}>{w.takeBack}</TextButton>}
     </> : <>
-      <div key="words" data-slot="in-suggested-words" onClickCapture={mode === 'change' ? (e) => { if ((e.target as Element).closest('button')) once(e); } : undefined}>
+      <div key="words" data-slot="in-suggested-words" onClickCapture={mode === 'change' ? (e) => { if (!(e.target as Element).closest('button')) return; if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); } else once(e); } : undefined}>
         <h2 id={`${id}t`} data-slot="in-suggested-title" className={mode === 'change' ? 'sr-only' : 'text-in-text font-semibold'}>{title}</h2>
         {mode === 'change' ? <Form label={w.change} submit={w.use} cancel={w.back} busy={draft!.busy} error={draft!.error} disabled={!!off || !draft!.title.trim() || !draft!.text.trim()} onCancel={() => onDraft?.(null)} onSubmit={() => { inside.current = true; onWords?.({ title: draft!.title.trim(), text: draft!.text.trim() }); }}>
           <Field label={w.title} value={draft!.title} readOnly={!!off || draft!.busy} className={cx(FIELD, FINGER)} onChange={(e: { target: { value: string } }) => onDraft?.({ title: e.target.value, text: draft!.text })} />

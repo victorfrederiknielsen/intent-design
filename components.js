@@ -9138,6 +9138,7 @@
 			if (document.activeElement !== e.target) inside.current = false;
 		}
 		const press = (does) => (e) => {
+			if (e.detail > 1) return;
 			once(e);
 			inside.current = true;
 			does?.();
@@ -9185,7 +9186,11 @@
 				/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-suggested-words",
 					onClickCapture: mode === "change" ? (e) => {
-						if (e.target.closest("button")) once(e);
+						if (!e.target.closest("button")) return;
+						if (e.detail > 1) {
+							e.preventDefault();
+							e.stopPropagation();
+						} else once(e);
 					} : void 0,
 					children: [/* @__PURE__ */ jsx("h2", {
 						id: `${id}t`,

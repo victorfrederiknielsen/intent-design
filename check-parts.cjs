@@ -2176,6 +2176,14 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
         await hit(p, ...a); await hit(p, ...c); is(`Two quick presses with ${how} on two artifacts both count`, (await got(p))[1], []);
         await hit(p, ...a); await hit(p, ...a, 2); is(`And two on one tick it and untick it with ${how}`, (await got(p))[1], []); await box(0).press('Space'); is(`And a key counts after ${how}`, (await got(p))[1], ['a']); await p.context().close();
       }
+      // The first click of a double one can also be on a button of the app that goes away. A button of the part then comes under the pointer.
+      for (const [name, did] of [['Create the project', 'create'], ['Use these words', 'words'], ['Back', 'back']]) {
+        const p = await open(`h(() => { const [top, go] = React.useState(true), [draft, type] = React.useState(${name === 'Create the project' ? 'null' : "{ title: 'a', text: 'b' }"}); window.LOG = window.LOG || [];
+          return h('div', null, top && h('button', { id: 'hide', style: { position: 'fixed', left: 200, top: 400, width: 80, height: 30, zIndex: 9 }, onClick: () => { LOG.push('hide'); ReactDOM.flushSync(() => go(false)); const e = [...document.querySelectorAll('[data-slot=in-btn]')].find((b) => b.textContent === '${name}'), r = e.getBoundingClientRect(); document.getElementById('t').style.transform = 'translate(' + (240 - r.x - r.width / 2) + 'px, ' + (415 - r.y - r.height / 2) + 'px)'; window.UNDER = e.contains(document.elementFromPoint(240, 415)); } }, 'Hide'),
+            h(Intent.SuggestedProject, { title: 'a', text: 'b', draft, onDraft: (d) => { LOG.push('back'); type(d); }, onWords: () => LOG.push('words'), onCreate: () => LOG.push('create') })); })`), got = () => p.evaluate(() => [LOG, window.UNDER]);
+        await p.mouse.dblclick(240, 415); is(`A double click that begins on a button that goes away does nothing on ${name}`, await got(), [['hide'], true]);
+        await p.waitForTimeout(600); await p.mouse.click(240, 415); is(`And a later click on ${name} counts`, await got(), [['hide', did], true]); await p.context().close();
+      }
       const w = await open(`h(Intent.SuggestedProject, { title: 'a', text: 'b', words: { create: 'Maak het project' }, onCreate: () => {} })`); is('Other words, and only what the app can do', await w.getByRole('button').allInnerTexts(), ['Maak het project']); await w.context().close();
       const c = await open(`h(Intent.Composer, { about: 'a', dropAboutLabel: 'Leave it out', onDropAbout: () => {} })`); is('The app names the button that leaves out what it is about', await c.getByRole('button', { name: 'Leave it out' }).count(), 1); await c.context().close();
     },
