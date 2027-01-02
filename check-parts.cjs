@@ -2073,6 +2073,22 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       await zoom(1); is('At the size of the page it has the whole width again, at the bottom', [(await box())[0], (await box())[2], ...await seen()], [0, 390, true, true, true, true]); await p.context().close();
     },
     async () => {
+      // A phone that is turned while the page is zoomed in: the sheet gets its place anew, each time, and stays there when you zoom after that or the bars of the browser come and go.
+      for (const [from, to] of [[1, 1.2], [1.1, 1.1]]) {
+        const p = await open(`h(Intent.PickMenu, { label: 'a', trigger: h('button', { id: 'b' }, 'a'), groups: [{ items: Array.from({ length: 60 }, (_, i) => ({ id: i, title: 'Place ' + i })) }], picked: [], onPick: () => {} })`, 390, null, { hasTouch: true, isMobile: true }), what = `Opened at ${from}, zoomed to ${to}`;
+        const cdp = await p.context().newCDPSession(p), frames = () => p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))), zoom = async (pageScaleFactor) => { await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor }); await p.waitForFunction((s) => Math.abs(visualViewport.scale - s) < .01, pageScaleFactor); await frames(); };
+        const size = async (width, height) => { await p.setViewportSize({ width, height }); await p.waitForFunction(([w, h]) => document.documentElement.clientWidth === w && Math.abs(visualViewport.height * visualViewport.scale - h) < 2, [width, height]); await frames(); };
+        const box = () => p.$eval('dialog.in-pick-menu', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
+        const seen = () => p.evaluate(() => { const v = visualViewport, r = document.querySelector('dialog.in-pick-menu').getBoundingClientRect(), d = [...document.querySelectorAll('dialog button')].find((e) => e.textContent === 'Done').getBoundingClientRect(), x = v.offsetLeft, y = v.offsetTop; return [r.top >= y, Math.abs(r.bottom - y - v.height) < 1, d.left >= x && d.right <= x + v.width + .5 && d.top >= y && d.bottom <= y + v.height]; });
+        await zoom(from); await p.evaluate(() => document.querySelector('#b').click()); await p.waitForSelector('dialog.in-pick-menu'); await frames(); await zoom(to);
+        for (const [turn, width, height] of [['turned', 800, 390], ['turned back', 390, 800]]) {
+          await size(width, height); is(`${what} and ${turn}, the sheet is at the bottom of what you see, with Done`, await seen(), [true, true, true]);
+          const was = await box(); await zoom(2); is(`${what} and ${turn}, it stays in its place while you zoom`, await box(), was); await zoom(to);
+        }
+        const was = (await box())[1]; await size(390, 740); is(`${what}, it stays in its place when a bar of the browser comes`, (await box())[1], was); await p.context().close();
+      }
+    },
+    async () => {
       // Safari gives no focus to a button that is pressed. The page is no button then, so a press on a row ticks it. Nor does a press in the list count as one on what it stands in.
       for (const [what, more] of [['the page', ''], ['what it stands in', `tabIndex: -1, id: 'in',`]]) {
         const p = await open(`h(() => { const [on, set] = React.useState(false), [l, pick] = React.useState([]); window.show = () => set(true); return h('div', { ${more} style: { height: 300 } }, h(Intent.PickMenu, { label: 'a', open: on, onClose: () => set(false), groups: [{ items: [{ id: 1, title: 'One' }, { id: 2, title: 'Two' }] }], picked: l, onPick: (id) => pick((l) => [...l, id]) })); })`), D = '[role=dialog].in-pick-menu';

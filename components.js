@@ -7402,6 +7402,9 @@
 			]
 		});
 	}
+	// src/lib/composing.ts
+	/** This key belongs to a word that is still being put together, as in Japanese or Chinese. Safari ends the word before it sends the Enter that confirms it, and then only the old code 229 says so. */
+	var composing = (e) => e.isComposing || e.keyCode === 229;
 	// src/lib/phone.ts
 	var media = (query) => ({
 		hear: (f) => {
@@ -7422,10 +7425,12 @@
 			const el = ref.current, box = el.closest("dialog"), view = window.visualViewport;
 			let seen;
 			function place() {
-				const near = !!view && view.scale > 1.01;
-				if (!seen || !near) seen = {
+				const near = !!view && view.scale > 1.01, wide = view ? view.width * view.scale : window.innerWidth;
+				if (!seen || !near || Math.abs(wide - seen.wide) > 20) seen = {
+					wide,
 					top: view ? view.offsetTop : 0,
 					high: view ? view.height : window.innerHeight,
+					page: document.documentElement.clientHeight,
 					...near ? {
 						left: `${view.offsetLeft}px`,
 						right: `${document.documentElement.clientWidth - view.offsetLeft - view.width}px`,
@@ -7436,9 +7441,9 @@
 						width: ""
 					}
 				};
-				const { top, high, ...sides } = seen;
+				const { wide: _, top, high, page, ...sides } = seen;
 				Object.assign(box.style, sides);
-				el.style.maxHeight = `${Math.min(high - 8, document.documentElement.clientHeight * .8)}px`;
+				el.style.maxHeight = `${Math.min(high - 8, page * .8)}px`;
 				box.style.top = `${top + high - box.offsetHeight}px`;
 			}
 			place();
@@ -7571,7 +7576,7 @@
 			list.current.scrollTop = 0;
 		}
 		function key(e) {
-			if (e.nativeEvent.isComposing) return;
+			if (composing(e.nativeEvent)) return;
 			const k = e.key, inside = e.target === input.current;
 			if (!inside && e.target !== e.currentTarget) return;
 			if (!inside && (k.startsWith("Arrow") || (k.length === 1 || k === "Backspace") && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current.focus();
@@ -7759,6 +7764,7 @@
 			return () => button.removeEventListener("pointerdown", press);
 		});
 		function key(e) {
+			if (composing(e.nativeEvent)) return;
 			if (e.key === "Tab") {
 				if (!e.target.closest("a, button") && (e.shiftKey || !ref.current.querySelector("[data-slot=in-pick-menu-none] :is(a, button)"))) {
 					button?.focus();
@@ -7766,7 +7772,7 @@
 				}
 				return;
 			}
-			if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+			if (e.key === "Escape") {
 				e.preventDefault();
 				e.stopPropagation();
 				button?.focus();

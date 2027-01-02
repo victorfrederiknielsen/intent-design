@@ -250,6 +250,8 @@ const server = http.createServer((q, s) => {
     await keys(p, 'Enter'); is('once more takes the reason away', [await said(p), await has(p, D + ' [role=alert]')], [['on Slow'], 0]);
     await keys(p, 'Escape'); is('Escape closes', [await has(p, D), await at(p)], [0, '#pick']);
     await p.evaluate(() => window.ok()); await keys(p, 'Enter'); is('what came through after that is there, and the chosen ones are on top again', await rows(), ['+Slow one', '+Three', '-One', '-Two']);
+    // What Safari sends for the keys of a Japanese or Chinese word, after it has ended.
+    await p.keyboard.type('two'); await p.$eval(F, e => { for (const key of ['ArrowDown', 'Enter', 'Tab', 'Escape']) for (const how of [{ keyCode: 229 }, { isComposing: true }]) e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...how })); }); is('the keys that make a word do nothing to the list', [await said(p), await rows(), await has(p, D), await at(p) === '#pick'], [[], ['-Two'], 1, false]); await p.fill(F, '');
     await p.keyboard.type('zz'); is('nothing found is said', [await p.textContent(D + ' [role=status]'), await p.getAttribute(F, 'aria-expanded')], ['Nothing matches “zz”.', 'false']); await keys(p, 'Enter', 'ArrowDown'); is('and there is nothing to tick', await said(p), []);
     await keys(p, 'Tab'); is('Tab closes and goes on', [await has(p, D), await at(p)], [0, '#past']);
     await p.focus('#pick'); await keys(p, 'Enter', 'Shift+Tab', 'Tab'); is('Shift and Tab goes back', [await has(p, D), await at(p)], [0, '#pick']);

@@ -14,15 +14,15 @@ export const useTouch = (): boolean => useSyncExternalStore(TOUCH.hear, TOUCH.is
 export function useLow(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest('dialog')!, view = window.visualViewport;
-    let seen: { top: number; high: number; left: string; right: string; width: string } | undefined;
+    let seen: { wide: number; top: number; high: number; page: number; left: string; right: string; width: string } | undefined;
     function place() {
-      const near = !!view && view.scale > 1.01;
-      // Who zooms in with two fingers wants to see it larger, not in another place. So then it stays in what you saw before, and on a page that was zoomed in already, in what you saw when it opened.
-      if (!seen || !near) seen = { top: view ? view.offsetTop : 0, high: view ? view.height : window.innerHeight, ...(near ? { left: `${view.offsetLeft}px`, right: `${document.documentElement.clientWidth - view.offsetLeft - view.width}px`, width: `${view.width}px` } : { left: '', right: '', width: '' }) };
-      const { top, high, ...sides } = seen;
+      const near = !!view && view.scale > 1.01, wide = view ? view.width * view.scale : window.innerWidth;
+      // Who zooms in with two fingers wants to see it larger, not in another place. So then it stays in what you saw before, and on a page that was zoomed in already, in what you saw when it opened. Only a phone that is turned changes how wide the window is, apart from the zoom: then it gets its place anew. The bars of the browser and a keyboard change the height alone. A few pixels are the rounding of the zoom.
+      if (!seen || !near || Math.abs(wide - seen.wide) > 20) seen = { wide, top: view ? view.offsetTop : 0, high: view ? view.height : window.innerHeight, page: document.documentElement.clientHeight, ...(near ? { left: `${view.offsetLeft}px`, right: `${document.documentElement.clientWidth - view.offsetLeft - view.width}px`, width: `${view.width}px` } : { left: '', right: '', width: '' }) };
+      const { wide: _, top, high, page, ...sides } = seen;
       Object.assign(box.style, sides);
       // Some of the page stays in sight above it, to press when you are done. Above a keyboard there is no room for that.
-      el.style.maxHeight = `${Math.min(high - 8, document.documentElement.clientHeight * .8)}px`;
+      el.style.maxHeight = `${Math.min(high - 8, page * .8)}px`;
       // From the top, as browsers do not agree on where the bottom is while a keyboard is there.
       box.style.top = `${top + high - box.offsetHeight}px`;
     }

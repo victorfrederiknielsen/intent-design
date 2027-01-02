@@ -1,4 +1,5 @@
 import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { composing } from '../lib/composing';
 import { cx } from '../lib/cx';
 import { useLow, usePhone, useTouch } from '../lib/phone';
 import { TOP, usePlaced, type Placed } from '../lib/placed';
@@ -111,7 +112,7 @@ function PickBox<Id extends string | number>({ label, groups, placeholder = 'Sea
   }
   function type(text: string) { setWords(text); setAt(null); setMoved(false); list.current!.scrollTop = 0; }
   function key(e: KeyboardEvent) {
-    if (e.nativeEvent.isComposing) return;
+    if (composing(e.nativeEvent)) return;
     const k = e.key, inside = e.target === input.current;
     // On a touch screen the whole has the focus at first, and anywhere after a press on words that you can select. You can go on from there.
     if (!inside && e.target !== e.currentTarget) return;
@@ -165,9 +166,10 @@ function Beside<Id extends string | number>({ id, button, own, align, close, cla
     button.addEventListener('pointerdown', press); return () => button.removeEventListener('pointerdown', press);
   });
   function key(e: KeyboardEvent) {
+    if (composing(e.nativeEvent)) return;
     // Tab goes on from the button, unless there is something to press in the words of the app.
     if (e.key === 'Tab') { if (!(e.target as Element).closest('a, button') && (e.shiftKey || !ref.current!.querySelector('[data-slot=in-pick-menu-none] :is(a, button)'))) { button?.focus(); close(); } return; }
-    if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); button?.focus(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); button?.focus(); close(); }
   }
   function leave(e: FocusEvent) { if (e.relatedTarget && !ref.current!.contains(e.relatedTarget as Node) && e.relatedTarget !== button) close(); }
   return <div ref={ref} id={id} role="dialog" aria-label={rest.label} {...TOP} data-slot="in-pick-menu" className={cx(MENU.box, OVER, 'in-pick-menu', WIDE, className)} onKeyDown={key} onBlur={leave}><PickBox {...rest} className={HIGH} /></div>;
