@@ -29,6 +29,8 @@ export type ComposerProps = {
   aboutLabel?: string;
   /** Lets you leave that out. */
   onDropAbout?: () => void;
+  /** The name of the button for that. Clear selection by default. */
+  dropAboutLabel?: string;
   note?: ReactNode;
   /** When there is something to stop. stop: the words for it. */
   onStop?: (() => void) | null;
@@ -129,7 +131,7 @@ export function Composer(p: ComposerProps) {
   return <>
     {p.about && <div data-slot="in-composer-about" className={ABOUT}>
       <span id={`${id}-about`} data-slot="in-composer-note" className="in-composer-note min-w-0 flex-1 text-in-small text-in-ink-soft wrap-anywhere">{p.aboutLabel && <><strong data-slot="in-about-label" className="font-medium text-in-ink">{p.aboutLabel}</strong> </>}{p.about}</span>
-      {p.onDropAbout && <IconButton icon="x" label="Clear selection" className="text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}
+      {p.onDropAbout && <IconButton icon="x" label={p.dropAboutLabel || 'Clear selection'} className="text-in-ink-soft" onClick={() => { p.onDropAbout!(); focus(); }} />}
     </div>}
     <form data-slot="in-composer" className={cx(BOX, MOVES, p.className)} onSubmit={send} onClick={(e) => { if (e.target === e.currentTarget || (e.target as Element).matches('[data-slot=in-composer-foot], [data-slot=in-pictures]')) focus(); }} {...(p.onAddPictures && { onPaste: paste, onDragOver: over, onDrop: drop })}>
       {fits.length > 0 && <div ref={list} id={id} role="listbox" aria-label="What you can run" data-slot="in-composer-choices" className={cx(MENU.box, MENU.list, CHOICES)}>{fits.map((c, i) =>

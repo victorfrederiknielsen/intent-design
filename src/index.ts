@@ -59,6 +59,7 @@ export * from './ui/output';
 export * from './ui/ask';
 export * from './ui/questions';
 export * from './ui/decision';
+export * from './ui/suggested-project';
 export * from './ui/path';
 export * from './ui/stages';
 export * from './ui/process';
