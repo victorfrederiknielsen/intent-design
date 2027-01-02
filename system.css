@@ -406,6 +406,9 @@
   .-mb-px {
     margin-bottom: -1px;
   }
+  .mb-0 {
+    margin-bottom: 0px;
+  }
   .mb-in-1 {
     margin-bottom: var(--space-1);
   }
@@ -596,6 +599,9 @@
   .max-h-\[40vh\] {
     max-height: 40vh;
   }
+  .max-h-\[50vh\] {
+    max-height: 50vh;
+  }
   .max-h-\[60vh\] {
     max-height: 60vh;
   }
@@ -626,8 +632,14 @@
   .min-h-\[60vh\] {
     min-height: 60vh;
   }
+  .min-h-\[calc\(3lh\+2\*var\(--space-2\)\)\] {
+    min-height: calc(3lh + 2 * var(--space-2));
+  }
   .min-h-\[calc\(var\(--control-xs\)\+var\(--space-4\)\)\] {
     min-height: calc(var(--control-xs) + var(--space-4));
+  }
+  .min-h-\[calc\(var\(--unit\)\*11\)\] {
+    min-height: calc(var(--unit) * 11);
   }
   .min-h-\[calc\(var\(--unit\)\*24\)\] {
     min-height: calc(var(--unit) * 24);
@@ -2125,9 +2137,17 @@
     content: var(--tw-content);
     inset: calc(var(--space-3) * -1);
   }
+  .before\:-inset-x-in-2::before {
+    content: var(--tw-content);
+    inset-inline: calc(var(--space-2) * -1);
+  }
   .before\:inset-x-0::before {
     content: var(--tw-content);
     inset-inline: 0px;
+  }
+  .before\:-inset-y-in-3::before {
+    content: var(--tw-content);
+    inset-block: calc(var(--space-3) * -1);
   }
   .before\:-top-\[calc\(var\(--unit\)\+2px\)\]::before {
     content: var(--tw-content);
@@ -3400,6 +3420,9 @@
   .\[\&_\:where\(\[data-slot\=in-btn\]\:not\(\.in-btn-sm\,\.in-btn-xs\)\)\]\:min-h-in-control :where([data-slot=in-btn]:not(.in-btn-sm, .in-btn-xs)) {
     min-height: var(--control);
   }
+  .\[\&_\:where\(\[data-slot\=in-checkbox-at\]\)\]\:opacity-50 :where([data-slot=in-checkbox-at]) {
+    opacity: 50%;
+  }
   .\[\&_\:where\(\[data-slot\=in-command-code\]\)\]\:text-in-small :where([data-slot=in-command-code]) {
     font-size: var(--small);
   }
@@ -3772,8 +3795,14 @@
     .\[\@media\(pointer\:coarse\)\]\:h-in-12 {
       height: var(--space-12);
     }
+    .\[\@media\(pointer\:coarse\)\]\:min-h-\[calc\(var\(--unit\)\*11\)\] {
+      min-height: calc(var(--unit) * 11);
+    }
     .\[\@media\(pointer\:coarse\)\]\:text-in-prose {
       font-size: var(--prose);
+    }
+    .\[\@media\(pointer\:coarse\)\]\:\[\&_\:where\(\[data-slot\=in-btn\]\)\]\:min-h-\[calc\(var\(--unit\)\*11\)\] :where([data-slot=in-btn]) {
+      min-height: calc(var(--unit) * 11);
     }
   }
 }

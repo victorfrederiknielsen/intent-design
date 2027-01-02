@@ -203,7 +203,7 @@ h(Intent.PlanName, { title: 'Stack #12', about: 'web', asks: on }, h(Intent.Butt
 h(Intent.Plan, { wide: true, label: 'Stack #12', tickets: [{ id: 412, title: 'Stop a link', state: 'open', asks: on, tick: { checked: on, onChange: setOn, label: 'Approve web#412' } }, { id: 413, title: 'Tell the owner', state: 'todo', on: true }] })
 ```
 
-A `TeamBar` puts the current conversation in one bar, named “Choose an agent: Lead” for a conversation named Lead, with its `Team` under it while open; `label` names the team, Agents by default. It starts closed, with only the name and a right chevron; `defaultOpen` starts it open. With `remember` the browser keeps whether it is open, so it stays as the person left it across visits; `open` with `onToggle` lets the app keep it instead, and `onToggle` is told on every press, Escape and chosen agent. A team item shows its model under its task with the maker’s mark, and `note` puts words before it, such as “Runs on …, not on …” or “Personal session”; the account is not shown in a Team row. Its state is carried by the timer’s colour and the alert. `Maker` with `company` names the company behind the model. A `ModelMenu` shows each model with the mark of its maker and its full version and variant, and keeps a value it does not know in full. `Composer` with `about` shows what the words are about in its own full-width band above the composer, and `aboutLabel` names it; `onDropAbout` adds a Clear selection button.
+A `TeamBar` puts the current conversation in one bar, named “Choose an agent: Lead” for a conversation named Lead, with its `Team` under it while open; `label` names the team, Agents by default. It starts closed, with only the name and a right chevron; `defaultOpen` starts it open. With `remember` the browser keeps whether it is open, so it stays as the person left it across visits; `open` with `onToggle` lets the app keep it instead, and `onToggle` is told on every press, Escape and chosen agent. A team item shows its model under its task with the maker’s mark, and `note` puts words before it, such as “Runs on …, not on …” or “Personal session”; the account is not shown in a Team row. Its state is carried by the timer’s colour and the alert. `Maker` with `company` names the company behind the model. A `ModelMenu` shows each model with the mark of its maker and its full version and variant, and keeps a value it does not know in full. `Composer` with `about` shows what the words are about in its own full-width band above the composer, and `aboutLabel` names it; `onDropAbout` adds a button that is named Clear selection, or as `dropAboutLabel` says.
 
 ```js
 h(Intent.TeamBar, { label: 'Agents', name: 'Lead', maker: 'deepseek', right: newSession, groups: [{ items: [{ id: 1, title: 'Lead', lead: true, maker: 'deepseek', model: 'Flash V4.1', href: '#lead' }] }] })
@@ -231,6 +231,14 @@ To open it from a choice in a menu, such as that of a row of `PickRows`, give it
 ```js
 h(Intent.PickRows, { label: 'Artifacts', items: made.map((x) => ({ ...x, menu: [{ label: 'Link to', onSelect: () => { setRow(x.id); setOpen(true); } }] })) })
 row && h(Intent.PickMenu, { key: row, label: 'Link to', align: 'end', open, onClose: () => setOpen(false), groups, picked: links[row], onPick: (id, on) => link(row, id, on) })
+```
+
+A `SuggestedProject` is a project that an agent suggests in a conversation. The app keeps all of it: `state` (`open`, `creating`, `failed`, `created` or `refused`), which artifacts are `picked`, and the `draft` while you change the words. `onDraft` gets the draft at the first press and after each letter, and null for the way back. `onWords` gets the new words. Then give them back as `title` and `text`, without a `draft`. While they are being saved, give the draft `busy`, and `error` when that failed. `text` is what was written, and the child is how it is read. `off` says why nothing can be pressed now.
+
+```js
+h(Intent.SuggestedProject, { title: s.title, text: s.text, artifacts: [{ id: 'p3', title: 'Somebody waits', kind: 'Board' }], picked, onPick: setPicked, summary: h(Intent.Markdown, { html: s.decided }),
+  state: s.state, since: s.since, why: s.why, off: away && 'This exploration is put away.', href: '#/' + s.project, onCreate: create, onRefuse: refuse, onTakeBack: takeBack,
+  draft, onDraft: setDraft, onWords: async (w) => { setDraft({ ...w, busy: true }); try { await save(w); setDraft(null); } catch (e) { setDraft({ ...w, error: e.message }); } } }, h(Intent.Markdown, { html: s.html }))
 ```
 
 They need a browser from 2024 or later, for `<dialog>` and `popover`.

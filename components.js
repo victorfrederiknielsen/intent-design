@@ -4510,7 +4510,7 @@
 		});
 	}
 	// src/ui/setting.tsx
-	var WORDS$9 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
+	var WORDS$10 = "min-w-0 flex-[0_1_calc(var(--unit)*160)]";
 	/** Something you turn on or off, with what it is. */
 	function Setting({ title, text, meta, className, ...rest }) {
 		return /* @__PURE__ */ jsxs("div", {
@@ -4518,7 +4518,7 @@
 			className: cx("in-setting flex items-start gap-in-6 border-b border-in-line px-in-6 py-in-3 max-md:px-in-4", className),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-setting-words",
-				className: WORDS$9,
+				className: WORDS$10,
 				children: [
 					/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-setting-title",
@@ -4822,7 +4822,7 @@
 	// src/ui/choices.tsx
 	var ROW$9 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
 	var MARK$5 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
-	var WORDS$8 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
+	var WORDS$9 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$3 = {
 		ArrowUp: -1,
 		ArrowLeft: -1,
@@ -4884,7 +4884,7 @@
 					onChange: () => choose(o.value)
 				}), /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-choice-words",
-					className: WORDS$8,
+					className: WORDS$9,
 					children: [/* @__PURE__ */ jsx("strong", {
 						"data-slot": "in-choice-name",
 						className: cx("block font-medium", disabled ? "text-in-ink-faint" : "text-in-ink"),
@@ -4958,7 +4958,7 @@
 		}, []);
 	}
 	// src/lib/card.ts
-	var OPENS$2 = 300, CLOSES = 150;
+	var OPENS$3 = 300, CLOSES = 150;
 	var shut = null;
 	var last = "", moved = false;
 	var spotOf = (e) => `${e.screenX} ${e.screenY}`;
@@ -5003,7 +5003,7 @@
 			if (kind && shut?.kind === kind) show();
 			else wait.current = setTimeout(() => {
 				if (shut?.held !== last) show();
-			}, OPENS$2);
+			}, OPENS$3);
 		}
 		function leave(e) {
 			if (e.pointerType === "touch") return;
@@ -5511,17 +5511,17 @@
 			words: "done"
 		}
 	};
-	var HIT = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
+	var HIT$1 = "relative before:absolute before:-inset-in-1 before:content-[\"\"]";
 	var BRIEF = "w-[var(--mark)]";
 	var WHOLE$1 = "min-w-[var(--mark)] px-in-1";
-	var LINE$10 = "flex justify-between gap-in-3";
+	var LINE$11 = "flex justify-between gap-in-3";
 	var HOST = "a[href], button, summary, [role=button], [role=link], [role=tab], [role=option], [role=treeitem], [role^=menuitem]";
 	function Card$1({ id, button, close, sums }) {
 		const ref = (0, react.useRef)(null);
 		useCardPlaced(ref, button, close);
 		const line = (name, text, key) => /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-timer-line",
-			className: LINE$10,
+			className: LINE$11,
 			children: [/* @__PURE__ */ jsx("span", {
 				"data-slot": "in-timer-name",
 				className: "min-w-0 truncate",
@@ -5544,7 +5544,7 @@
 				sums.lines.map((l, i) => line(l.name, l.text, i)),
 				sums.together && /* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-together",
-					className: cx(LINE$10, "text-in-ink-soft"),
+					className: cx(LINE$11, "text-in-ink-soft"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "At the same time"
@@ -5555,7 +5555,7 @@
 				}),
 				/* @__PURE__ */ jsxs("span", {
 					"data-slot": "in-timer-total",
-					className: cx(LINE$10, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+					className: cx(LINE$11, "font-semibold", sums.lines.length > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-timer-name",
 						children: "Worked"
@@ -5647,7 +5647,7 @@
 				},
 				onBlur: close
 			},
-			className: cx("in-timer", WORKING.box, HIT, whole ? WHOLE$1 : BRIEF, onPress || chooses ? "cursor-pointer" : "cursor-default", look, className),
+			className: cx("in-timer", WORKING.box, HIT$1, whole ? WHOLE$1 : BRIEF, onPress || chooses ? "cursor-pointer" : "cursor-default", look, className),
 			children: [/* @__PURE__ */ jsx("span", {
 				"aria-hidden": true,
 				"data-slot": "in-timer-time",
@@ -6605,7 +6605,7 @@
 		});
 	}
 	// src/ui/palette.tsx
-	var OPEN$1 = "w-[calc(var(--unit)*140)] mt-[12vh] overflow-hidden";
+	var OPEN$2 = "w-[calc(var(--unit)*140)] mt-[12vh] overflow-hidden";
 	var IN_PLACE = "w-full max-w-[calc(var(--unit)*140)]";
 	var SEARCH$1 = "in-palette-search relative -mx-in-1 -mt-in-1 mb-in-1 flex h-[var(--bar-height)] items-center gap-in-2 border-b border-in-line px-in-3 text-in-ink-soft";
 	var FRONT$1 = "w-[var(--mark)] shrink-0";
@@ -6773,7 +6773,7 @@
 			onClose: box.onClose,
 			loose: true,
 			"data-slot": "in-palette",
-			className: cx("in-palette p-in-1", FLOATS$1, FITS, OPEN$1, className),
+			className: cx("in-palette p-in-1", FLOATS$1, FITS, OPEN$2, className),
 			children: /* @__PURE__ */ jsx(PaletteBox, {
 				...box,
 				over: true
@@ -6943,8 +6943,8 @@
 		}];
 	}
 	// src/ui/bar-details.tsx
-	var TURNS$3 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
-	var SUMMARY = "cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
+	var TURNS$4 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
+	var SUMMARY$1 = "cursor-pointer list-none transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)] part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden";
 	/** A bar that opens what is under it. */
 	function BarDetails({ title, count, note, open: given, defaultOpen, remember, onToggle, className, children }) {
 		const [kept, keep] = useKept(remember, !!defaultOpen);
@@ -6958,10 +6958,10 @@
 			open: given === void 0 ? kept : given,
 			onToggle: turn,
 			"data-slot": "in-details",
-			className: cx("in-details", TURNS$3, className),
+			className: cx("in-details", TURNS$4, className),
 			children: [/* @__PURE__ */ jsxs("summary", {
 				"data-slot": "in-bar",
-				className: cx(BAR$3, SUMMARY),
+				className: cx(BAR$3, SUMMARY$1),
 				children: [
 					/* @__PURE__ */ jsx(Icon, {
 						name: "chevron-right",
@@ -7193,7 +7193,7 @@
 	}
 	// src/ui/pick-rows.tsx
 	var LIST$6 = "in-pick-rows grid grid-cols-[max-content_minmax(0,1.5fr)_max-content_minmax(0,1.5fr)_max-content_max-content] @max-in-middle:grid-cols-[max-content_minmax(0,1fr)_max-content_max-content]";
-	var LINE$9 = "in-pick-item relative col-span-full grid grid-cols-subgrid items-center border-b border-in-line text-in-small transition-[background-color] duration-in-fast ease-[ease]";
+	var LINE$10 = "in-pick-item relative col-span-full grid grid-cols-subgrid items-center border-b border-in-line text-in-small transition-[background-color] duration-in-fast ease-[ease]";
 	var HIGH$3 = "h-[calc(var(--unit)*10)] @max-in-middle:h-[calc(var(--unit)*14)] [@media(pointer:coarse)]:h-[calc(var(--unit)*14)]";
 	var LINK$2 = "in-pick-link grid h-full grid-cols-subgrid content-center items-center part-focus-visible:-outline-offset-2";
 	var MARK$4 = "in-pick-mark col-start-1 pr-in-3 pl-[var(--side)] @max-in-middle:row-span-2";
@@ -7275,7 +7275,7 @@
 				return /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-pick-item",
 					"data-on": on || void 0,
-					className: cx(LINE$9, HIGH$3, on ? "bg-in-fill" : "part-hover:bg-in-hover"),
+					className: cx(LINE$10, HIGH$3, on ? "bg-in-fill" : "part-hover:bg-in-hover"),
 					children: [
 						onPick && /* @__PURE__ */ jsx(Checkbox, {
 							label: `Choose ${title}`,
@@ -7462,7 +7462,7 @@
 	var WIDE$2 = "p-0 w-[calc(var(--unit)*90)] max-w-full";
 	var HIGH$2 = "max-h-[min(calc(var(--unit)*100),calc(100vh-2*var(--space-1)-2px))]";
 	var SEARCH = "in-pick-menu-search flex h-[var(--bar-height)] shrink-0 items-center gap-in-3 border-b border-in-line px-in-3 text-in-ink-soft [@media(pointer:coarse)]:h-in-12";
-	var FIELD = "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-in-text text-in-ink outline-none placeholder:text-in-ink-faint placeholder:opacity-100 [@media(pointer:coarse)]:text-in-prose";
+	var FIELD$1 = "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-in-text text-in-ink outline-none placeholder:text-in-ink-faint placeholder:opacity-100 [@media(pointer:coarse)]:text-in-prose";
 	var ROOM = "flex min-h-[calc(var(--unit)*36)] flex-col";
 	var LIST$5 = "in-pick-menu-list min-h-0 flex-1 overflow-y-auto overscroll-contain p-in-1 outline-none";
 	var ROW$7 = "in-pick-menu-item flex h-in-control w-full items-center gap-in-3 rounded-in-sm px-in-2 text-in-text [@media(pointer:coarse)]:h-in-12";
@@ -7630,7 +7630,7 @@
 							onChange: (e) => type(e.target.value),
 							onClick: () => setMoved(false),
 							"data-slot": "in-pick-menu-input",
-							className: FIELD
+							className: FIELD$1
 						}),
 						onDone && /* @__PURE__ */ jsx(Button, {
 							size: "sm",
@@ -8740,7 +8740,7 @@
 	}
 	// src/ui/output.tsx
 	var PRINTED = "in-output mx-0 mt-0 mb-in-2 max-h-[calc(var(--unit)*90)] overflow-auto border-y border-in-line bg-in-band py-in-3 pr-[var(--gutter,var(--space-6))] pl-[calc(var(--gutter,var(--space-6))+var(--space-6))] font-in-mono text-in-tiny font-normal leading-in-wide whitespace-pre-wrap wrap-anywhere part-focus-visible:-outline-offset-2";
-	var LINE$8 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
+	var LINE$9 = "flex px-[var(--gutter,var(--space-6))] whitespace-pre-wrap wrap-anywhere";
 	/** What a program printed. */
 	function Output({ text, label, className }) {
 		return /* @__PURE__ */ jsx("pre", {
@@ -8782,7 +8782,7 @@
 				];
 				return /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-diff-line",
-					className: cx(LINE$8, ground),
+					className: cx(LINE$9, ground),
 					children: [/* @__PURE__ */ jsx("i", {
 						"aria-hidden": true,
 						"data-slot": "in-diff-sign",
@@ -8803,8 +8803,8 @@
 	}
 	// src/ui/ask.tsx
 	var LOOK$7 = "in-ask border-b border-in-asks-line bg-in-asks-wash px-[var(--gutter,var(--space-6))] py-in-3 max-md:px-in-4 [&>*+*]:mt-in-3";
-	var WORDS$7 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
-	var TEXT$2 = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
+	var WORDS$8 = "in-ask-words min-w-0 flex-[1_1_calc(var(--unit)*60)] text-in-text wrap-anywhere";
+	var TEXT$3 = "mt-in-0.5 max-w-[var(--measure)] text-in-ink-soft";
 	var ANSWERS = "in-ask-answers flex flex-wrap gap-in-2 [&_:where([data-slot=in-btn])]:h-auto [&_:where([data-slot=in-btn])]:self-start [&_:where([data-slot=in-btn])]:py-in-1 [&_:where([data-slot=in-btn])]:text-left [&_:where([data-slot=in-btn])]:whitespace-normal [&_:where([data-slot=in-btn])]:wrap-anywhere [&_:where([data-slot=in-btn]:not(.in-btn-sm,.in-btn-xs))]:min-h-in-control [&_:where(.in-btn-sm)]:min-h-in-control-sm [&_:where(.in-btn-xs)]:min-h-in-control-xs";
 	/** Something only you can answer. */
 	function Ask({ title, text, actions, label, className, children }) {
@@ -8817,7 +8817,7 @@
 				className: "in-ask-line flex flex-wrap items-baseline gap-x-in-4 gap-y-in-2",
 				children: [/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-ask-words",
-					className: WORDS$7,
+					className: WORDS$8,
 					children: [Array.isArray(title) ? /* @__PURE__ */ jsx("ul", {
 						"data-slot": "in-ask-title",
 						className: "in-ask-title list-disc pl-in-4 font-medium",
@@ -8832,7 +8832,7 @@
 						children: title
 					}), text && /* @__PURE__ */ jsx("p", {
 						"data-slot": "in-ask-text",
-						className: TEXT$2,
+						className: TEXT$3,
 						children: text
 					})]
 				}), actions && /* @__PURE__ */ jsx("div", {
@@ -8847,7 +8847,7 @@
 	var BOX$4 = "in-questions relative flex max-h-[40cqh] flex-col";
 	var LIST$3 = "peer/list relative min-h-0 overflow-y-auto scroll-pb-in-8 part-focus-visible:-outline-offset-2";
 	var MORE$1 = "pointer-events-none absolute inset-x-0 bottom-0 h-in-8 bg-linear-to-t from-in-asks-wash to-transparent peer-part-focus-visible/list:inset-x-in-0.5 peer-part-focus-visible/list:bottom-in-0.5 forced-colors:hidden";
-	var LINE$7 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
+	var LINE$8 = "min-h-in-control items-center justify-between gap-in-4 px-[var(--gutter,var(--space-6))] text-in-small max-md:px-in-4";
 	var TOP = "shrink-0 border-b border-in-asks-line bg-in-asks-wash";
 	var COUNT = "min-w-0 font-medium text-in-asks-ink wrap-anywhere";
 	var HIDE = "-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-outline-offset-2";
@@ -8917,7 +8917,7 @@
 				count && /* @__PURE__ */ jsxs("div", {
 					hidden: away,
 					"data-slot": "in-questions-top",
-					className: cx(LINE$7, TOP, away ? "hidden" : "flex"),
+					className: cx(LINE$8, TOP, away ? "hidden" : "flex"),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-questions-count",
 						className: COUNT,
@@ -8959,7 +8959,7 @@
 					"aria-expanded": false,
 					"aria-controls": `${id}list`,
 					"data-slot": "in-questions-row",
-					className: cx(LINE$7, ROW$4, away ? "flex" : "hidden"),
+					className: cx(LINE$8, ROW$4, away ? "flex" : "hidden"),
 					onClick: (e) => put(false, e),
 					children: [
 						/* @__PURE__ */ jsx("span", {
@@ -8979,7 +8979,7 @@
 		});
 	}
 	// src/ui/decision.tsx
-	var WORDS$6 = "mt-in-0.5 max-w-[var(--measure)] text-in-text";
+	var WORDS$7 = "mt-in-0.5 max-w-[var(--measure)] text-in-text";
 	function Decision({ title, open, when, answer, suggestion, why, replaces, actions, className, children }) {
 		return /* @__PURE__ */ jsxs("div", {
 			"data-slot": "in-decision",
@@ -9008,12 +9008,12 @@
 				}),
 				answer && /* @__PURE__ */ jsx("p", {
 					"data-slot": "in-decision-suggestion",
-					className: cx("in-decision-suggestion", WORDS$6),
+					className: cx("in-decision-suggestion", WORDS$7),
 					children: answer
 				}),
 				suggestion && /* @__PURE__ */ jsxs("p", {
 					"data-slot": "in-decision-suggestion",
-					className: cx("in-decision-suggestion", WORDS$6),
+					className: cx("in-decision-suggestion", WORDS$7),
 					children: [/* @__PURE__ */ jsx("span", {
 						"data-slot": "in-decision-by",
 						className: "text-in-ink-soft",
@@ -9022,12 +9022,12 @@
 				}),
 				why && /* @__PURE__ */ jsx("p", {
 					"data-slot": "in-decision-why",
-					className: cx("in-decision-why text-in-ink-soft", WORDS$6),
+					className: cx("in-decision-why text-in-ink-soft", WORDS$7),
 					children: why
 				}),
 				replaces && /* @__PURE__ */ jsxs("p", {
 					"data-slot": "in-decision-why",
-					className: cx("in-decision-why text-in-ink-soft", WORDS$6),
+					className: cx("in-decision-why text-in-ink-soft", WORDS$7),
 					children: ["Replaces: ", /* @__PURE__ */ jsx("s", {
 						"data-slot": "in-decision-was",
 						children: replaces
@@ -9044,6 +9044,253 @@
 					children
 				})
 			]
+		});
+	}
+	// src/ui/suggested-project.tsx
+	var WORDS$6 = {
+		artifacts: "Artifacts that go along",
+		summary: "What was decided and turned down",
+		create: "Create the project",
+		change: "Change the words",
+		refuse: "Not this one",
+		creating: "Creating the project",
+		failed: "The project was not created.",
+		again: "Try again",
+		title: "Title",
+		text: "What becomes true",
+		use: "Use these words",
+		back: "Back",
+		created: (project, n) => /* @__PURE__ */ jsxs(react.Fragment, { children: [
+			"Created ",
+			project,
+			n > 0 && ` with ${n}\u00a0${n === 1 ? "artifact" : "artifacts"}`
+		] }),
+		refused: (title) => `Turned down: ${title}`,
+		takeBack: "Take that back"
+	};
+	var SIDES$3 = "px-[var(--gutter,var(--space-6))] max-md:px-in-4 wrap-anywhere";
+	var OPEN$1 = "-mt-px border-y border-in-line py-in-4 [@media(pointer:coarse)]:[&_:where([data-slot=in-btn])]:min-h-[calc(var(--unit)*11)]";
+	var LINE$7 = "flex items-start gap-in-2 py-in-2 text-in-small text-in-ink-soft";
+	var SIGN$1 = "flex h-[1lh] w-[var(--mark)] shrink-0 items-center justify-center";
+	var TEXT$2 = "mt-in-1 max-w-[var(--measure)] text-in-text leading-in-normal [&_:where([data-slot=in-md])]:text-in-text [&_:where([data-slot=in-md])]:leading-in-normal";
+	var SUMMARY = "max-w-[var(--measure)] pb-in-1 pl-in-6 text-in-small leading-in-normal text-in-ink-soft [&_:where([data-slot=in-md])]:text-in-small [&_:where([data-slot=in-md])]:leading-in-normal";
+	var FINGER = "[@media(pointer:coarse)]:min-h-[calc(var(--unit)*11)]";
+	var STILL$2 = "opacity-100 [&_:where([data-slot=in-checkbox-at])]:opacity-50";
+	var HIT = "relative shrink-0 before:absolute before:-inset-x-in-2 before:-inset-y-in-3 before:content-[\"\"]";
+	var OPENS$2 = "inline-flex min-h-in-control-sm max-w-full cursor-pointer list-none items-center gap-in-2 text-in-small text-in-ink-soft part-hover:text-in-ink [&::-webkit-details-marker]:hidden";
+	var TURNS$3 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
+	var FIELD = "[@media(pointer:coarse)]:text-in-prose";
+	var MANY = "field-sizing-content min-h-[calc(3lh+2*var(--space-2))] max-h-[50vh]";
+	var ACTIONS$1 = "flex min-h-in-control-sm flex-wrap items-center gap-in-2 outline-none";
+	/** What has the focus after a press, when the button that had it is gone. */
+	function next(now, was) {
+		return now === "change" ? "input" : now === "creating" ? "[data-slot=in-suggested-actions]" : now === "created" ? "a" : now === "refused" ? "button" : `[data-does=${was === "change" ? "change" : was === "refused" ? "refuse" : "create"}]`;
+	}
+	/** A project that an agent suggests, in the conversation. Nothing is created until you press the button. */
+	function SuggestedProject({ title, text, children, artifacts, picked = [], onPick, summary, state = "open", since, why, off, href, onOpen, onCreate, onRefuse, onTakeBack, draft, onDraft, onWords, words, className }) {
+		const w = {
+			...WORDS$6,
+			...words
+		}, id = (0, react.useId)(), box = (0, react.useRef)(null), inside = (0, react.useRef)(false);
+		const mode = state === "open" || state === "failed" ? draft ? "change" : state === "open" ? "read" : state : state, was = (0, react.useRef)(mode);
+		const left = mode === "created" || mode === "refused", fixed = !!off || mode === "creating";
+		(0, react.useLayoutEffect)(() => {
+			if (was.current === mode) return;
+			const at = document.activeElement, to = (box.current.contains(at) || inside.current && (!at || at === document.body)) && box.current.querySelector(next(mode, was.current));
+			was.current = mode;
+			if (to) to.focus();
+		}, [mode]);
+		function blur(e) {
+			if (document.activeElement !== e.target) inside.current = false;
+		}
+		const press = (does) => (e) => {
+			if (e.detail > 1) return;
+			inside.current = true;
+			does?.();
+		};
+		const about = { "aria-describedby": off ? `${id}t ${id}o` : `${id}t` };
+		return /* @__PURE__ */ jsx("div", {
+			ref: box,
+			role: left ? void 0 : "region",
+			"aria-labelledby": left ? void 0 : `${id}t`,
+			onFocus: () => {
+				inside.current = true;
+			},
+			onBlur: blur,
+			"data-slot": "in-suggested",
+			"data-state": state,
+			className: cx("in-suggested", SIDES$3, left ? LINE$7 : OPEN$1, className),
+			children: left ? /* @__PURE__ */ jsxs(react.Fragment, { children: [
+				/* @__PURE__ */ jsx("span", {
+					"data-slot": "in-suggested-sign",
+					className: SIGN$1,
+					children: /* @__PURE__ */ jsx(Icon, {
+						name: mode === "created" ? "check" : "x",
+						size: 14
+					})
+				}),
+				/* @__PURE__ */ jsx("span", {
+					id: `${id}t`,
+					role: mode === "created" ? "status" : void 0,
+					"data-slot": "in-suggested-left",
+					className: "min-w-0",
+					children: mode === "created" ? w.created(/* @__PURE__ */ jsx("a", {
+						...follow({ href }, onOpen),
+						"data-slot": "in-suggested-link",
+						className: "text-in-ink underline underline-offset-3 part-hover:decoration-2",
+						children: title
+					}), picked.length) : w.refused(title)
+				}),
+				mode === "refused" && onTakeBack && !off && /* @__PURE__ */ jsx(TextButton, {
+					...about,
+					className: HIT,
+					onClick: press(onTakeBack),
+					children: w.takeBack
+				})
+			] }) : /* @__PURE__ */ jsxs(react.Fragment, { children: [
+				/* @__PURE__ */ jsxs("div", {
+					"data-slot": "in-suggested-words",
+					children: [/* @__PURE__ */ jsx("h2", {
+						id: `${id}t`,
+						"data-slot": "in-suggested-title",
+						className: mode === "change" ? "sr-only" : "text-in-text font-semibold",
+						children: title
+					}), mode === "change" ? /* @__PURE__ */ jsxs(Form, {
+						label: w.change,
+						submit: w.use,
+						cancel: w.back,
+						busy: draft.busy,
+						error: draft.error,
+						disabled: !!off || !draft.title.trim() || !draft.text.trim(),
+						onCancel: () => onDraft?.(null),
+						onSubmit: () => {
+							inside.current = true;
+							onWords?.({
+								title: draft.title.trim(),
+								text: draft.text.trim()
+							});
+						},
+						children: [/* @__PURE__ */ jsx(Field, {
+							label: w.title,
+							value: draft.title,
+							readOnly: !!off || draft.busy,
+							className: cx(FIELD, FINGER),
+							onChange: (e) => onDraft?.({
+								title: e.target.value,
+								text: draft.text
+							})
+						}), /* @__PURE__ */ jsx(Field, {
+							multiline: true,
+							label: w.text,
+							value: draft.text,
+							readOnly: !!off || draft.busy,
+							className: cx(FIELD, MANY),
+							onChange: (e) => onDraft?.({
+								title: draft.title,
+								text: e.target.value
+							})
+						})]
+					}) : /* @__PURE__ */ jsx("div", {
+						"data-slot": "in-suggested-text",
+						className: cx(TEXT$2, !children && "whitespace-pre-wrap"),
+						children: children || text
+					})]
+				}, "words"),
+				!!artifacts?.length && /* @__PURE__ */ jsxs("fieldset", {
+					"data-slot": "in-suggested-artifacts",
+					className: "mx-0 mt-in-3 mb-0 flex min-w-0 flex-col items-start border-0 p-0",
+					children: [/* @__PURE__ */ jsx("legend", {
+						"data-slot": "in-suggested-legend",
+						className: "p-0 text-in-tiny text-in-ink-soft",
+						children: w.artifacts
+					}), artifacts.map((a) => /* @__PURE__ */ jsx(Checkbox, {
+						className: cx("max-w-full", FINGER, (fixed || !onPick) && STILL$2),
+						checked: picked.includes(a.id),
+						disabled: fixed || !onPick,
+						onChange: (on) => onPick(on ? [...picked, a.id] : picked.filter((x) => x !== a.id)),
+						children: /* @__PURE__ */ jsxs("span", {
+							"data-slot": "in-suggested-artifact",
+							className: "min-w-0",
+							children: [a.title, a.kind && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", /* @__PURE__ */ jsx("span", {
+								"data-slot": "in-row-meta",
+								className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "ml-in-1"),
+								children: a.kind
+							})] })]
+						})
+					}, a.id))]
+				}, "artifacts"),
+				summary && /* @__PURE__ */ jsxs("details", {
+					"data-slot": "in-suggested-summary",
+					className: cx("mt-in-1", TURNS$3),
+					children: [/* @__PURE__ */ jsxs("summary", {
+						"data-slot": "in-suggested-opens",
+						className: cx(OPENS$2, FINGER),
+						children: [/* @__PURE__ */ jsx(Icon, {
+							name: "chevron-right",
+							size: 14,
+							className: "shrink-0 transition-[transform] duration-in-fast ease-[ease]"
+						}), /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-suggested-about",
+							children: w.summary
+						})]
+					}), /* @__PURE__ */ jsx("div", {
+						"data-slot": "in-suggested-decided",
+						className: SUMMARY,
+						children: summary
+					})]
+				}, "summary"),
+				mode === "failed" && /* @__PURE__ */ jsxs(Hint, {
+					role: "alert",
+					error: true,
+					className: "mt-in-3",
+					children: [w.failed, why && /* @__PURE__ */ jsxs(react.Fragment, { children: [" ", why] })]
+				}, "why"),
+				mode !== "change" && /* @__PURE__ */ jsx("div", {
+					tabIndex: mode === "creating" ? -1 : void 0,
+					"data-slot": "in-suggested-actions",
+					className: cx(ACTIONS$1, mode === "failed" ? "mt-in-2" : "mt-in-3", FINGER),
+					children: mode === "creating" ? /* @__PURE__ */ jsx(Loading, {
+						now: true,
+						since,
+						children: w.creating
+					}) : /* @__PURE__ */ jsxs(react.Fragment, { children: [
+						/* @__PURE__ */ jsx(Button, {
+							...about,
+							"data-does": "create",
+							size: "sm",
+							disabled: !!off,
+							onClick: press(onCreate),
+							children: mode === "failed" ? w.again : w.create
+						}),
+						onDraft && /* @__PURE__ */ jsx(Button, {
+							...about,
+							"data-does": "change",
+							size: "sm",
+							variant: "outline",
+							disabled: !!off,
+							onClick: press(() => onDraft({
+								title,
+								text
+							})),
+							children: w.change
+						}),
+						onRefuse && /* @__PURE__ */ jsx(Button, {
+							...about,
+							"data-does": "refuse",
+							size: "sm",
+							variant: "ghost",
+							disabled: !!off,
+							onClick: press(onRefuse),
+							children: w.refuse
+						})
+					] })
+				}, "actions"),
+				off && /* @__PURE__ */ jsx(Hint, {
+					id: `${id}o`,
+					className: "mt-in-2",
+					children: off
+				}, "off")
+			] })
 		});
 	}
 	// src/ui/path.tsx
@@ -11996,7 +12243,7 @@
 				}), " "] }), p.about]
 			}), p.onDropAbout && /* @__PURE__ */ jsx(IconButton, {
 				icon: "x",
-				label: "Clear selection",
+				label: p.dropAboutLabel || "Clear selection",
 				className: "text-in-ink-soft",
 				onClick: () => {
 					p.onDropAbout();
@@ -14695,6 +14942,7 @@
 		Stages: () => Stages,
 		Start: () => Start,
 		Status: () => Status,
+		SuggestedProject: () => SuggestedProject,
 		Switch: () => Switch,
 		TABS: () => TABS,
 		TALK: () => TALK,
