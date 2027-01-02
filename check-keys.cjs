@@ -15,6 +15,16 @@ function harness() {
     const [on, set] = React.useState([]), items = ['One', 'Two', 'Three'].map(t => ({ id: t, title: t, icon: 'layers', href: '#/' + t, onClick: () => say('opens ' + t), menu: [{ label: 'Rename', onSelect: () => say('rename ' + t) }] }));
     return h('div', { id: 'picks' }, h(I.PickBar, { label: 'Things', count: on.length, onClear: () => set([]), rest: h('button', { id: 'filter' }, 'Filter') }, h(I.Button, { size: 'xs', onClick: () => { say(on.join()); set([]); } }, 'Drop')), h(I.PickRows, { label: 'Things', items, picked: on, onPick: set }));
   }
+  function PickOne() {
+    const [on, set] = React.useState(['Two']);
+    const pick = (id, yes) => { say((yes ? 'on ' : 'off ') + id); const done = () => set(l => yes ? [...l, id] : l.filter(x => x !== id)); if (id !== 'Slow') return done(); return new Promise((ok, no) => { window.ok = () => { done(); ok(); }; window.no = () => no(new Error('It is closed.')); }); };
+    return h(I.PickMenu, { label: 'Link to', trigger: h('button', { id: 'pick' }, 'Link'), picked: on, onPick: pick, groups: [{ label: 'First', items: [{ id: 'One', title: 'One' }, { id: 'Slow', title: 'Slow one' }] }, { label: 'Second', items: [{ id: 'Two', title: 'Two' }, { id: 'Three', title: 'Three' }] }] });
+  }
+  function PickRow() {
+    const [row, setRow] = React.useState(null), [open, setOpen] = React.useState(false), [on, set] = React.useState({ A: ['One'], B: [] });
+    return h('div', { id: 'rowed' }, h(I.PickRows, { label: 'Rowed', items: ['A', 'B'].map(t => ({ id: t, title: t, icon: 'layers', href: '#/' + t, menu: [{ label: 'Link to', onSelect: () => { setRow(t); setOpen(true); } }, { label: 'Rename' }] })) }),
+      row && h(I.PickMenu, { key: row, label: 'Link ' + row, align: 'end', open, onClose: () => { say('closed'); setOpen(false); }, picked: on[row], onPick: (id, yes) => { say(row + (yes ? ' on ' : ' off ') + id); set(l => ({ ...l, [row]: yes ? [...l[row], id] : l[row].filter(x => x !== id) })); }, groups: [{ items: [{ id: 'One', title: 'One' }, { id: 'Two', title: 'Two' }] }] }));
+  }
   function App() {
     const [shown, setShown] = React.useState(null);
     const [ask, setAsk] = React.useState(false), [find, setFind] = React.useState(false), [text, setText] = React.useState('one'), [pick, setPick] = React.useState('now');
@@ -36,7 +46,7 @@ function harness() {
       h(I.Path, { steps: [{ state: 'confirm', title: 'Stop a link', href: '#/step', actions: h(I.Button, { size: 'xs', onClick: () => say('live') }, 'It is live') }] }),
       h(I.Process, { steps: [{ state: 'you', name: 'Approve', came: h('div', null, h(I.PullRequest, { url: 'https://github.com/a/b/pull/1', name: 'b#1', state: 'open' }), h(I.Button, { size: 'xs', onClick: () => say('approved') }, 'Approve again')) }] }),
       h(I.Stack, { label: 'Stacks', stacks: [{ id: 's1', number: 282, repo: 'intent', prs: [{ name: 'intent#246', url: 'https://github.com/a/b/pull/246', state: 'merged', when: '30 Dec', title: 'One' }, { name: 'intent#248', url: 'https://github.com/a/b/pull/248', state: 'open', own: true, when: '2h', title: 'Two' }] }] }),
-      h(Picks),
+      h(Picks), h(PickOne), h('button', { id: 'past' }, 'Past'), h(PickRow),
       h(I.Pictures, { items: SHOTS, onOpen: setShown }), h(I.LargePicture, { items: SHOTS, at: shown, onAt: setShown }));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));
@@ -225,6 +235,58 @@ const server = http.createServer((q, s) => {
     await p.locator('#picks [data-slot=in-pick-does] button').focus(); await keys(p, 'Enter'); is('An action that ends the choice leaves the focus in the bar too', [await said(p), await here()], [['One,Two'], 'Things']);
     await p.close();
   }
+  async function pickMenu() {
+    const p = await open(url + 'keys.html'), D = '[role=dialog].in-pick-menu', F = D + ' input', rows = () => p.$$eval(D + ' [role=option]', l => l.map(e => (e.ariaSelected === 'true' ? '+' : '-') + e.querySelector('[data-slot=in-pick-menu-title]').textContent));
+    const on = () => p.$eval(F, e => { const x = document.getElementById(e.getAttribute('aria-activedescendant')); return x && x.querySelector('[data-slot=in-pick-menu-title]').textContent; });
+    await p.focus('#pick'); await keys(p, 'Enter'); is('the field has the focus, and no row is ready to be ticked', [await p.evaluate(() => document.activeElement.getAttribute('role')), await on(), await said(p)], ['combobox', null, []]);
+    is('it says what it is', [await p.getAttribute('#pick', 'aria-expanded'), await p.getAttribute(D, 'aria-label'), await p.getAttribute(D + ' [role=listbox]', 'aria-multiselectable')], ['true', 'Link to', 'true']);
+    is('the chosen one comes first', await rows(), ['+Two', '-One', '-Slow one', '-Three']);
+    await keys(p, 'Enter'); is('Enter does nothing without a row', await said(p), []);
+    await keys(p, 'ArrowDown', 'Space'); is('Space takes a tick away, and no row moves', [await said(p), await rows(), await p.inputValue(F)], [['off Two'], ['-Two', '-One', '-Slow one', '-Three'], '']);
+    await keys(p, 'ArrowUp'); is('up goes round', await on(), 'Three'); await keys(p, 'Enter'); is('Enter ticks', [await said(p), await rows()], [['on Three'], ['-Two', '-One', '-Slow one', '+Three']]);
+    await p.keyboard.type('slow o'); is('Space is a space while you type, and the first that matches is ready', [await p.inputValue(F), await on(), await said(p), await p.textContent(D + ' [role=status]')], ['slow o', 'Slow one', [], '1 result']);
+    await keys(p, 'Enter', 'Enter'); is('a row on its way is ticked, and waits', [await said(p), await rows(), await p.getAttribute(D + ' [role=option]', 'aria-busy')], [['on Slow'], ['+Slow one'], 'true']);
+    await p.evaluate(() => window.no()); await p.waitForSelector(D + ' [role=alert]'); is('refused, it goes back and says why', [await rows(), await p.innerText(D + ' [role=alert]').then(t => t.replace(/\s+/g, ' ')), await p.textContent(D + ' [data-slot=in-pick-menu-end]')], [['-Slow one'], 'Slow one It is closed.', 'Not changed']);
+    await keys(p, 'Enter'); is('once more takes the reason away', [await said(p), await has(p, D + ' [role=alert]')], [['on Slow'], 0]);
+    await keys(p, 'Escape'); is('Escape closes', [await has(p, D), await at(p)], [0, '#pick']);
+    await p.evaluate(() => window.ok()); await keys(p, 'Enter'); is('what came through after that is there, and the chosen ones are on top again', await rows(), ['+Slow one', '+Three', '-One', '-Two']);
+    // What Safari sends for the keys of a Japanese or Chinese word, after it has ended.
+    await p.keyboard.type('two'); await p.evaluate(() => { window.out = []; document.body.addEventListener('keydown', e => window.out.push(e.key)); }); await p.$eval(F, e => { for (const key of ['ArrowDown', 'Enter', 'Tab', 'Escape']) for (const how of [{ keyCode: 229 }, { isComposing: true }]) e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...how })); }); is('the keys that make a word do nothing to the list', [await said(p), await rows(), await has(p, D), await at(p) === '#pick'], [[], ['-Two'], 1, false]); is('and the Escape among them reaches nothing around it', (await p.evaluate(() => window.out)).filter(k => k === 'Escape'), []); await p.fill(F, '');
+    await p.keyboard.type('zz'); is('nothing found is said', [await p.textContent(D + ' [role=status]'), await p.getAttribute(F, 'aria-expanded')], ['Nothing matches “zz”.', 'false']); await keys(p, 'Enter', 'ArrowDown'); is('and there is nothing to tick', await said(p), []);
+    await keys(p, 'Tab'); is('Tab closes and goes on', [await has(p, D), await at(p)], [0, '#past']);
+    await p.focus('#pick'); await keys(p, 'Enter', 'Shift+Tab', 'Tab'); is('Shift and Tab goes back', [await has(p, D), await at(p)], [0, '#pick']);
+    await p.click('#pick'); await p.locator(D + ' [role=option]').nth(2).click(); is('a press ticks, and the field keeps the focus', [await said(p), await p.evaluate(() => document.activeElement.getAttribute('role'))], [['on One'], 'combobox']);
+    await p.click('#pick'); is('a press on the button closes', [await has(p, D), await at(p)], [0, '#pick']);
+    await p.click('#pick'); await p.click('#past'); is('a press beside it closes', [await has(p, D), await at(p)], [0, '#past']);
+    await p.close();
+  }
+  async function pickPress() {
+    // A press in the list that is not on a row leaves the keys working in it.
+    const p = await open(url + 'keys.html'), D = '[role=dialog].in-pick-menu', F = D + ' input', role = () => p.evaluate(() => document.activeElement.getAttribute('role')), name = () => p.$eval(F, e => { const x = document.getElementById(e.getAttribute('aria-activedescendant')); return x && x.querySelector('[data-slot=in-pick-menu-title]').textContent; });
+    await p.click('#pick'); await p.click(D + ' .in-icon >> nth=0'); await keys(p, 'ArrowDown', 'Enter'); is('a press on the magnifying glass leaves the focus in the field', [await role(), await said(p)], ['combobox', ['off Two']]);
+    await p.click(D + ' [data-slot=in-menu-label] >> nth=0'); await keys(p, 'ArrowDown', 'Enter'); is('and so does one on a heading', [await role(), await said(p)], ['combobox', ['on One']]);
+    await p.keyboard.type('slow'); await keys(p, 'Enter'); await said(p); await p.evaluate(() => window.no()); const why = D + ' [data-slot=in-pick-menu-why]';
+    await p.dblclick(why); is('the words of a refusal can be selected', await p.evaluate(() => getSelection().toString().trim().length > 0), true); await keys(p, 'Backspace'); is('and you go on typing after that', [await role(), await p.inputValue(F)], ['combobox', 'slo']);
+    await p.click(why); await keys(p, 'ArrowDown', 'Enter'); is('the arrows and Enter work after a press on them', [await role(), await name(), await said(p)], ['combobox', 'Slow one', ['on Slow']]);
+    await p.evaluate(() => window.no()); await p.click(why); await keys(p, 'Escape'); is('Escape closes after that too', [await has(p, D), await at(p)], [0, '#pick']);
+    await keys(p, 'Enter'); await p.keyboard.type('slow'); await keys(p, 'Enter'); await p.evaluate(() => window.no()); await p.click(why); await keys(p, 'Tab'); is('and Tab goes on', [await has(p, D), await at(p)], [0, '#past']);
+    await p.close();
+  }
+  async function pickFromMenu() {
+    const p = await open(url + 'keys.html'), D = '[role=dialog].in-pick-menu', M = '[role=menu]', more = t => `#rowed [aria-label="More for ${t}"]`, here = () => p.evaluate(() => document.activeElement.getAttribute('aria-label')), ticked = () => p.$$eval(D + ' [role=option]', l => l.map(e => e.ariaSelected));
+    await p.focus(more('A')); await keys(p, 'Enter', 'Enter'); is('a choice in a menu closes that and opens the list, with the focus in its field', [await has(p, M), await has(p, D), await here()], [0, 1, 'Search']);
+    const edges = () => p.evaluate(([d, b]) => { const x = document.querySelector(d).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return [Math.round(x.right - y.right), Math.round(x.top - y.bottom) === 4 || Math.round(y.top - x.bottom) === 4]; }, [D, more('A')]); is('it stands at the button of the menu', await edges(), [0, true]);
+    await keys(p, 'ArrowDown', 'ArrowDown', 'Enter'); is('it ticks', [await said(p), await ticked()], [['A on Two'], ['true', 'true']]);
+    await keys(p, 'Escape'); is('Escape closes, once, and the focus is at the button of the menu', [await has(p, D), await said(p), await here()], [0, ['closed'], 'More for A']);
+    await keys(p, 'Enter', 'Enter', 'Escape'); is('again and again', [await has(p, D), await said(p), await here()], [0, ['closed'], 'More for A']);
+    await p.focus(more('B')); await keys(p, 'Enter', 'Enter'); is('another row has its own', [await p.getAttribute(D, 'aria-label'), await ticked()], ['Link B', ['false', 'false']]);
+    await p.click(more('B')); is('a press on the button opens its menu, and closes the list', [await has(p, D), await has(p, M), await at(p), await said(p)], [0, 1, 'Link to', ['closed']]);
+    await p.click(M + ' >> text=Link to'); await p.click('#past'); is('a press beside it closes', [await has(p, D), await at(p)], [0, '#past']); await said(p);
+    await p.setViewportSize({ width: 390, height: 800 }); await p.click(more('A')); await p.click(M + ' >> text=Link to'); is('on a phone it is the sheet', [await p.$eval('dialog.in-pick-menu', e => e.matches(':modal') && Math.round(e.getBoundingClientRect().bottom)), await here()], [800, 'Search']);
+    await keys(p, 'Escape'); is('Escape closes that too', [await has(p, 'dialog.in-pick-menu'), await said(p), await here()], [0, ['closed'], 'More for A']);
+    await p.click(more('A')); await p.click(M + ' >> text=Link to'); await p.click('text=Done'); is('and so does Done', [await has(p, 'dialog.in-pick-menu'), await said(p), await here()], [0, ['closed'], 'More for A']);
+    await p.close();
+  }
   async function guide() {
     for (const [page, button, box] of [['dialog', 'Drop project', 'dialog[open]'], ['menu', 'Now', '[role=menu][popover]'], ['palette', 'Search', 'dialog[open]']]) {
       const p = await open(url + '#' + page); let b = p.locator('main button', { hasText: button });
@@ -233,7 +295,7 @@ const server = http.createServer((q, s) => {
       is('the guide shows a real ' + page, await has(p, box), 1); await keys(p, 'Escape'); is('and closes it', await has(p, box), 0); await p.close();
     }
   }
-  await Promise.all([menu, dialog, palette, large, rest, rows, stack, picks, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
+  await Promise.all([menu, dialog, palette, large, rest, rows, stack, picks, pickMenu, pickPress, pickFromMenu, guide].map(f => f().catch(e => bad.push(f.name + ' stopped: ' + e.message.split('\n')[0]))));
   console.log(count, 'things tried with the keyboard and the mouse;', bad.length, 'problems'); bad.forEach(x => console.log(x));
   await browser.close(); server.close(); process.exitCode = bad.length ? 1 : 0;
 });

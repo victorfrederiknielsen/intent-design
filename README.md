@@ -218,6 +218,21 @@ h(Intent.PickBar, { label: 'Artifacts', count: chosen.length, onClear: () => set
 h(Intent.PickRows, { label: 'Artifacts', picked: chosen, onPick: setChosen, items: [{ id: 'p3', title: 'Every screen of a link', icon: 'layers', kind: 'Board', places: [{ label: 'Invite links', icon: 'columns' }], age: '2 min', href: '#/p3', menu: [{ label: 'Rename', onSelect: rename }] }] })
 ```
 
+`PickMenu` is a list to search and tick, from a button. Each tick calls `onPick` at once. Give back a promise, and the row waits for it. When it fails, the tick goes back and the message of the error is the reason that people read. `picked` has the new one by the time the promise is done. Give all that is chosen in `groups` too, or it cannot be taken away.
+
+```js
+h(Intent.PickMenu, { label: 'Link to', placeholder: 'Find a place', trigger: h(Intent.Button, { size: 'xs', variant: 'outline' }, 'Link to'), loading: !places, picked: linked,
+  groups: [{ label: 'Projects', items: [{ id: 'invite-7q', title: 'Invite links' }] }],
+  onPick: async (id, on) => { await save(id, on); setLinked((l) => on ? [...l, id] : l.filter((x) => x !== id)); } })
+```
+
+To open it from a choice in a menu, such as that of a row of `PickRows`, give it `open` and `onClose` and no `trigger`, as a `Dialog`. It stands at what had the focus, which is then the button of that menu, and the focus goes back there. When nothing had the focus, it opens in the middle of the window. Safari gives none to a button that you press with the mouse, so give `button` when a button of your own opens it. `button` is another element, or its ref. One for all rows is enough: give it the row as its `key`, so that what one row waits for is not shown at another.
+
+```js
+h(Intent.PickRows, { label: 'Artifacts', items: made.map((x) => ({ ...x, menu: [{ label: 'Link to', onSelect: () => { setRow(x.id); setOpen(true); } }] })) })
+row && h(Intent.PickMenu, { key: row, label: 'Link to', align: 'end', open, onClose: () => setOpen(false), groups, picked: links[row], onPick: (id, on) => link(row, id, on) })
+```
+
 They need a browser from 2024 or later, for `<dialog>` and `popover`.
 
 ## Review with it
