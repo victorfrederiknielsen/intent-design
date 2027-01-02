@@ -4,25 +4,28 @@ import { follow, type Follow } from '../lib/follow';
 import type { IconName } from '../lib/icons';
 import { thousands } from '../lib/thousands';
 import { momentOf, type Moment } from '../lib/time';
-import { runsOn, type RunsOn } from './agent-link';
+import type { RunsOn } from './agent-link';
 import { Icon } from './icon';
 import { Maker } from './maker';
 import { mark, NEAR } from './mark';
 import { NAV } from './nav';
 import { ROW_META } from './row';
 import { SectionBar } from './section-bar';
-import type { TimerProps } from './timer';
+import type { TimerState, TimerProps } from './timer';
 import { Working } from './working';
 
-/** With `maker` its mark stands before the name. The model and the account are then said with the name. */
+/**
+ * Who works here, with only the task, the model and the timer. The state is carried by the timer's colour and the alert: grey when it stopped, green when it is done, red when it failed, and blue while it works.
+ * `account` is accepted with the model but is not shown in a Team row.
+ */
 export type TeamItem = RunsOn & {
   id: string | number;
   title: ReactNode;
-  /** A short role or status below the task. Both lines may wrap. */
-  profile?: ReactNode;
-  /** `talk` is a conversation of your own. */
+  /** Words before the model on the second line, such as “Runs on …, not on …” or “Personal session”. The line is left out when there is neither this nor a model. */
+  note?: ReactNode;
+  /** `talk` is a conversation of your own. `stopped`, `done` and `failed` show in the timer, and an alert stays before the task when it failed. */
   state?: 'idle' | 'talk' | 'done' | 'stopped' | 'failed' | null;
-  /** How long it worked, in the place of its mark. The sign of one that stopped or failed then stands before its name. The line is one link, so put no other Timer in it. */
+  /** How long it worked, in the place of its mark. A failed row keeps its alert before the task. The line is one link, so put no other Timer in it. */
   timer?: TimerProps | null;
   /** At it now. Of no use with `timer`. */
   works?: boolean;
@@ -55,8 +58,11 @@ export function ContextSize({ tokens, className }: ContextSizeProps) {
   return size ? <span role="img" aria-label={said} title={said} data-slot="in-context-size" className={cx('min-w-[4ch] shrink-0 text-right text-in-tiny font-normal whitespace-nowrap text-in-ink-soft tabular-nums', className)}>{size}</span> : null;
 }
 
-const TEAM: Record<string, IconName> = { idle: 'circle', talk: 'message-square', done: 'check', stopped: 'square', failed: 'circle-alert' };
-/** What a timer does not say by itself, read out behind it. */
+// A stopped helper leaves its mark blank without a timer, never a square.
+const ICON: Record<string, IconName | null> = { idle: 'circle', talk: 'message-square', done: 'check', stopped: null, failed: 'circle-alert' };
+// The state a timer shows: grey stopped, green finished, red failed.
+const TONE: Record<string, TimerState> = { done: 'done', stopped: 'rests', failed: 'stuck' };
+/** What a timer or a mark does not say by itself, read out with it. */
 const SAID: Record<string, string> = { done: 'Finished', stopped: 'Stopped', failed: 'Failed' };
 
 const LINE = 'in-team-line flex min-h-in-control-sm cursor-pointer list-none items-center gap-in-2 py-in-1 text-in-small part-focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden';
@@ -80,21 +86,24 @@ function look(x: TeamItem) {
 }
 
 function one(x: TeamItem, within: boolean) {
-  const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || 'idle', icon = TEAM[state] || 'circle';
-  // The timer knows whether it works now. What it cannot say keeps its sign: one that stopped is grey like one that rests, and so is one that failed.
-  const works = x.timer ? x.timer.state === 'works' : x.works, held = !!x.timer && !works && (state === 'stopped' || state === 'failed');
-  const runs = x.maker ? runsOn(x).join(', ') : '', title = [typeof x.title === 'string' && x.title, runs].filter(Boolean).join(': '), hasRuns = !!(x.maker || x.model || x.account);
+  const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || 'idle', icon = ICON[state] ?? null;
+  const timer = x.timer ? { ...x.timer, state: TONE[state] || x.timer.state } : null;
+  const works = timer ? timer.state === 'works' : x.works, failed = state === 'failed', model = x.model || '', line = !!(x.note || model);
+  const said = SAID[state] || '', title = [typeof x.title === 'string' && x.title, model].filter(Boolean).join(': ');
+  // A timer's own word is not always the row's: a red timer says stuck, so Stopped and Failed still stand behind it. square is no word a timer says.
+  const sign = state === 'stopped' || state === 'failed' ? 'square' : icon || 'circle', markColor = x.asks ? 'text-in-asks-icon' : state === 'failed' ? 'text-in-failed-ink' : 'text-in-ink-soft';
   return <li key={x.id} data-slot="in-team-item">
     <a {...follow(x, x.onClick)} aria-current={x.current ? 'true' : undefined} data-slot="in-team-line" className={cx(LINE, sides, look(x), x.lead && 'is-lead')}>
-      {x.timer ? mark([icon, SAID[state] || ''], null, 'self-center', x.timer, works || !SAID[state]) : works ? <Working label="Works" since={x.since} /> : <Icon name={icon} size={14} className={cx(NAV.icon, x.asks && 'text-in-asks-icon')} />}
-      <span data-slot="in-team-title" className={cx('in-team-title relative min-w-0 flex-1', x.profile ? 'wrap-anywhere' : 'truncate', x.lead && 'font-semibold text-in-ink')} title={title || undefined}>
-        {held && <Icon name={icon} size={14} className={cx('mr-in-1 inline align-middle', state === 'failed' ? 'text-in-failed-ink' : 'text-in-ink-soft')} />}
-        {!x.profile && x.maker && <Maker of={x.maker} size={14} quiet className="mr-in-1 inline align-middle" />}{x.title}
-        {x.profile ? <span data-slot="in-team-profile" className="block text-in-tiny font-normal text-in-ink-soft">
-          {x.profile}{hasRuns && <> · {x.maker && <Maker of={x.maker} size={14} company className="inline align-middle" />}{x.model && `${x.maker ? ' ' : ''}${x.model}`}{x.account && ` · ${x.account}`}</>}
-        </span> : runs && <span data-slot="in-heard" className="in-heard sr-only">{`, ${runs}`}</span>}
+      {timer ? mark([sign, said], null, 'self-center', timer, works || !said) : works ? <Working label="Works" since={x.since} /> : state === 'stopped'
+        ? <span data-slot="in-path-mark" className={cx('in-path-mark grid shrink-0 place-items-center self-center', NAV.icon)}><span data-slot="in-heard" className="in-heard sr-only">Stopped</span></span>
+        : <Icon name={icon || 'circle'} size={14} label={said || undefined} className={cx(NAV.icon, markColor)} />}
+      <span data-slot="in-team-title" className={cx('in-team-title relative min-w-0 flex-1', line ? 'wrap-anywhere' : 'truncate', x.lead && 'font-semibold text-in-ink')} title={title || undefined}>
+        {failed && timer && <Icon name="circle-alert" size={14} className="mr-in-1 inline align-middle text-in-failed-ink" />}{x.title}
+        {line && <span data-slot="in-team-profile" className="block text-in-tiny font-normal text-in-ink-soft">
+          {x.note}{x.note && model && ' · '}{model && <>{x.maker && <Maker of={x.maker} size={14} company className="inline align-middle" />}{`${x.maker ? ' ' : ''}${model}`}</>}
+        </span>}
       </span>
-      {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(works && (x.timer || momentOf(x.since) !== null)) && x.end && <span data-slot="in-row-meta" className={cx(ROW_META, 'shrink-0')}>{x.end}</span>}
+      {x.asks ? <span data-slot="in-nav-asks" className={NAV.asks}>{x.asks}</span> : !(works && (timer || momentOf(x.since) !== null)) && x.end && <span data-slot="in-row-meta" className={cx(ROW_META, 'shrink-0')}>{x.end}</span>}
       <ContextSize tokens={x.size} />
     </a>
     {(under || x.past) && <div data-slot="in-team-under" className={UNDER}>
