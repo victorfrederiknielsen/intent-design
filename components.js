@@ -6568,7 +6568,7 @@
 	/** The place of a timer beside words that can go on in a next line, for a grid that starts where they do. */
 	var FIRST_LINE$1 = "relative h-[1lh] grid-rows-[1lh]";
 	/** What a row hands to the timers in it when its own ground is near theirs, so that each still stands on something: its ground is one that they would hardly be seen on, or not at all. Only a timer reads these, and a Status reads --resting. */
-	var NEAR$1 = {
+	var NEAR$2 = {
 		/** Where you are, also on what waits for you. */
 		on: "[--resting:var(--ground)] [--timer-works:var(--active-fill)] [--timer-done:var(--done-fill)] [--timer-stuck:var(--failed-fill)] [--timer-waits:var(--ground)]",
 		/** Under the pointer. */
@@ -6697,7 +6697,7 @@
 							},
 							onClick: () => choose(it),
 							"data-slot": "in-menu-item",
-							className: cx(MENU$1.item, i === on && [MENU$1.on, it.timer && NEAR$1.on]),
+							className: cx(MENU$1.item, i === on && [MENU$1.on, it.timer && NEAR$2.on]),
 							children: [
 								it.state || it.timer ? mark(it.state && STEP$2[it.state] || STEP$2.ready, void 0, it.timer ? "self-center" : void 0, it.timer) : /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-menu-mark",
@@ -8701,7 +8701,7 @@
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-log-row",
 			"data-tone": e.tone,
-			className: cx(ROW$5, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR$1.wash]),
+			className: cx(ROW$5, timed ? "items-baseline" : "items-center", works && ["bg-in-active-wash", NEAR$2.wash]),
 			children: [
 				/* @__PURE__ */ jsx("time", {
 					"data-slot": "in-log-time",
@@ -8853,7 +8853,7 @@
 	var HIDE = "-mr-in-2 min-h-in-control shrink-0 px-in-2 part-focus-visible:-outline-offset-2";
 	var ROW$4 = "group/show w-full bg-in-asks-ground text-left transition-[background-color] duration-in-fast ease-[ease] part-hover:bg-in-asks-over part-focus-visible:-outline-offset-2";
 	var SHOW = "shrink-0 text-in-ink-soft underline underline-offset-3 group-part-hover/show:text-in-ink group-part-hover/show:decoration-2";
-	var AGAIN = 500, NEAR = 40;
+	var AGAIN$1 = 500, NEAR$1 = 40;
 	/** Every question that is open, in limited room. What does not fit scrolls, and fades at the bottom while there is more. With a count and onHide you can put them away behind one row. */
 	function Questions({ label = "Questions for you", count, hidden, onHide, children, className }) {
 		const id = (0, react.useId)(), away = !!(hidden && count && onHide), box = (0, react.useRef)(null), pressed = (0, react.useRef)(false), was = (0, react.useRef)(away);
@@ -8882,7 +8882,7 @@
 			let again = false;
 			function down(e) {
 				const l = last.current;
-				again = !!l && e.timeStamp - l.at < AGAIN && Math.hypot(e.clientX - l.x, e.clientY - l.y) < NEAR;
+				again = !!l && e.timeStamp - l.at < AGAIN$1 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < NEAR$1;
 				if (again) e.stopPropagation();
 			}
 			function drop(e) {
@@ -9086,6 +9086,40 @@
 	function next(now, was) {
 		return now === "change" ? "input" : now === "creating" ? "[data-slot=in-suggested-actions]" : now === "created" ? "a" : now === "refused" ? "button" : `[data-does=${was === "change" ? "change" : was === "refused" ? "refuse" : "create"}]`;
 	}
+	var AGAIN = 500, NEAR = {
+		mouse: 8,
+		other: 40
+	};
+	var drop;
+	/**
+	* After a press on a button of the part, the second click of a double one does nothing, wherever it lands: something else may have come to that place, such as an artifact of the next suggestion.
+	* The page listens and not the part, as the app may take the part away at once. Only a button begins it: an artifact that is ticked moves nothing, so each click there counts.
+	* The time and the place say so, as a tap is not counted everywhere. Where clicks are counted, a slower double one is known too. A key has no `detail` and always counts.
+	*/
+	function once(e) {
+		if (!e.detail) return;
+		drop?.();
+		const { timeStamp, clientX, clientY } = e, on = [
+			"pointerdown",
+			"mousedown",
+			"click"
+		];
+		let again = false;
+		function hear(n) {
+			if (n.type === "pointerdown") again = n.timeStamp - timeStamp < AGAIN && Math.hypot(n.clientX - clientX, n.clientY - clientY) < (n.pointerType === "mouse" ? NEAR.mouse : NEAR.other);
+			else if (!n.detail) return;
+			else if (n.type === "mousedown" && n.detail > 1) again = true;
+			if (again) {
+				n.stopPropagation();
+				if (n.type !== "pointerdown") n.preventDefault();
+			} else if (n.type !== "pointerdown") drop?.();
+		}
+		for (const k of on) document.addEventListener(k, hear, true);
+		drop = () => {
+			for (const k of on) document.removeEventListener(k, hear, true);
+			drop = void 0;
+		};
+	}
 	/** A project that an agent suggests, in the conversation. Nothing is created until you press the button. */
 	function SuggestedProject({ title, text, children, artifacts, picked = [], onPick, summary, state = "open", since, why, off, href, onOpen, onCreate, onRefuse, onTakeBack, draft, onDraft, onWords, words, className }) {
 		const w = {
@@ -9104,7 +9138,7 @@
 			if (document.activeElement !== e.target) inside.current = false;
 		}
 		const press = (does) => (e) => {
-			if (e.detail > 1) return;
+			once(e);
 			inside.current = true;
 			does?.();
 		};
@@ -9150,6 +9184,9 @@
 			] }) : /* @__PURE__ */ jsxs(react.Fragment, { children: [
 				/* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-suggested-words",
+					onClickCapture: mode === "change" ? (e) => {
+						if (e.target.closest("button")) once(e);
+					} : void 0,
 					children: [/* @__PURE__ */ jsx("h2", {
 						id: `${id}t`,
 						"data-slot": "in-suggested-title",
@@ -9304,7 +9341,7 @@
 	var STEP_LOOK = "in-path-step grid grid-cols-[var(--mark)_minmax(0,1fr)_auto] items-baseline gap-x-in-2 gap-y-in-3 border-b border-in-line px-in-6 py-in-2 text-in-small max-md:px-in-4";
 	/** The step itself. What waits for you takes the colour itself, and where you are more of it. */
 	function stepLook({ state, current, asks }) {
-		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? ["bg-in-asks-fill", NEAR$1.on] : "bg-in-asks-ground"] : current ? ["bg-in-band", NEAR$1.band] : state === "working" && ["bg-in-active-wash", NEAR$1.wash]);
+		return cx(STEP_LOOK, asks ? ["is-asking text-in-ink", current ? ["bg-in-asks-fill", NEAR$2.on] : "bg-in-asks-ground"] : current ? ["bg-in-band", NEAR$2.band] : state === "working" && ["bg-in-active-wash", NEAR$2.wash]);
 	}
 	var MILESTONE = "in-path-milestone flex items-baseline gap-in-2 border-b border-in-line px-in-6 pt-in-3 pb-in-2 text-in-small font-semibold max-md:px-in-4";
 	var QUESTION = "in-path-question text-in-small text-in-asks-ink";
@@ -9540,7 +9577,7 @@
 			] : MOMENT$1[k];
 			const at = now || k === "stopped" || k === "you", on = here >= 0, still = now && !timer && !!within, wash = now && !still && (!timer || timer.state === "works");
 			const said = !!timer && (now || k === "next" || !!icon && says(icon, timer)), beside = timer && (!said || k === "stopped") && k !== "done" && icon;
-			const look = flat ? cx(ON_LINE$1, at ? [still ? STILL$1 : now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : k === "ready" ? WORD$2.done : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP$1, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR$1.wash]);
+			const look = flat ? cx(ON_LINE$1, at ? [still ? STILL$1 : now && timer ? NOW[timer.state] : WORD$2[tone], "font-medium"] : k === "ready" ? WORD$2.done : "text-in-ink-soft", i < end && !timed && [WAY, on && SHORT_WAY]) : cx(STEP$1, line(!i, i === end && !again), wash && ["bg-in-active-wash", NEAR$2.wash]);
 			return /* @__PURE__ */ jsxs("li", {
 				"aria-current": i === here ? "step" : void 0,
 				"data-slot": "in-process-step",
@@ -10752,7 +10789,7 @@
 	var UNDER$1 = "in-team-under ml-[calc(var(--gutter,var(--space-4))+var(--mark)/2)] border-l border-in-line";
 	var TURNS$2 = "[&:where([open])>summary>[data-slot=in-icon]]:transform-[rotate(90deg)]";
 	function look(x) {
-		const near = x.timer && (x.current ? NEAR$1.on : x.asks ? NEAR$1.asksOver : NEAR$1.over);
+		const near = x.timer && (x.current ? NEAR$2.on : x.asks ? NEAR$2.asksOver : NEAR$2.over);
 		if (x.asks) return [
 			"is-asking text-in-ink part-focus-visible:outline-in-asks-ink",
 			x.current ? "bg-in-asks-fill" : "bg-in-asks-ground part-hover:bg-in-asks-over",
@@ -11019,7 +11056,7 @@
 			items: a.items
 		}) : a.body, fail = a.tone === "fail", { timer } = a;
 		const now = timer ? timer.state === "works" : a.now, held = timer && !now && a.tone ? HELD[a.tone] : void 0;
-		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : now ? "text-in-ink" : "text-in-ink-soft", now && "font-medium", inner && [OPENS$1, timer && NEAR$1.over]);
+		const look = cx(LINE$1, LEFT, !within && RIGHT, fail ? "text-in-failed-ink" : now ? "text-in-ink" : "text-in-ink-soft", now && "font-medium", inner && [OPENS$1, timer && NEAR$2.over]);
 		const line = /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			timer ? mark(held || ["works", "Now"], null, "self-center", timer) : now ? mark([WORKS, "Now"], a.since, "mt-0 self-center") : /* @__PURE__ */ jsx(Icon, {
 				name: a.icon,
@@ -11713,7 +11750,7 @@
 		const state = stateWith(c.state, c.timer), blocks = c.blocks && c.blocks.length > 0 ? c.blocks : null;
 		if (c.card) return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-board-card",
-			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && ["part-hover:bg-in-asks-over", NEAR$1.asksOver]] : c.title && ["part-hover:bg-in-hover", NEAR$1.over], tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
+			className: cx(CARD, ABOVE, HOLDS, ask ? ["is-asking bg-in-asks-ground text-in-ink", c.title && ["part-hover:bg-in-asks-over", NEAR$2.asksOver]] : c.title && ["part-hover:bg-in-hover", NEAR$2.over], tile ? "-mb-px gap-in-2 border-r" : "gap-in-1"),
 			children: [
 				(c.over || c.mark) && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-over",
@@ -11891,7 +11928,7 @@
 			children: [
 				one && /* @__PURE__ */ jsxs("div", {
 					"data-slot": "in-board-pick",
-					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", NEAR$1.band, timed && "flex-wrap"),
+					className: cx("in-board-pick flex items-center gap-in-2 border-b border-in-line bg-in-band py-in-2 pr-in-2 pl-in-4", NEAR$2.band, timed && "flex-wrap"),
 					children: [
 						/* @__PURE__ */ jsx(Select, {
 							className: "min-w-0 flex-1",
@@ -11934,7 +11971,7 @@
 					className: "in-board-wide flex min-w-min flex-[1_0_auto] flex-col",
 					children: [!phone && /* @__PURE__ */ jsx("div", {
 						"data-slot": "in-board-heads",
-						className: cx("in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band", NEAR$1.band),
+						className: cx("in-board-heads sticky top-0 z-2 grid border-b border-in-line bg-in-band", NEAR$2.band),
 						style: grid,
 						children: shown.map((l) => /* @__PURE__ */ jsxs("div", {
 							"data-slot": "in-board-head",
@@ -12000,7 +12037,7 @@
 						current: it.current,
 						asks: !!it.asks,
 						wraps: true
-					}), ICONS, (it.timer || it.asks) && (it.current ? NEAR$1.on : it.asks ? NEAR$1.asksOver : NEAR$1.over), it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
+					}), ICONS, (it.timer || it.asks) && (it.current ? NEAR$2.on : it.asks ? NEAR$2.asksOver : NEAR$2.over), it.asks ? "[&>:where(svg)]:text-in-asks-icon" : "[&>:where(svg)]:text-in-ink-soft"),
 					children: [
 						it.icon ? /* @__PURE__ */ jsx(Icon, {
 							name: it.icon,

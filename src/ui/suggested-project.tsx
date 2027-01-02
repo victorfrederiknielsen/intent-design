@@ -117,6 +117,29 @@ type Mode = Exclude<SuggestedProjectState, 'open'> | 'read' | 'change';
 /** What has the focus after a press, when the button that had it is gone. */
 function next(now: Mode, was: Mode) { return now === 'change' ? 'input' : now === 'creating' ? '[data-slot=in-suggested-actions]' : now === 'created' ? 'a' : now === 'refused' ? 'button' : `[data-does=${was === 'change' ? 'change' : was === 'refused' ? 'refuse' : 'create'}]`; }
 
+// Within how many milliseconds and pixels a second press is the second of a double one. A finger comes down less exactly than a mouse.
+const AGAIN = 500, NEAR = { mouse: 8, other: 40 };
+let drop: (() => void) | undefined;
+/**
+ * After a press on a button of the part, the second click of a double one does nothing, wherever it lands: something else may have come to that place, such as an artifact of the next suggestion.
+ * The page listens and not the part, as the app may take the part away at once. Only a button begins it: an artifact that is ticked moves nothing, so each click there counts.
+ * The time and the place say so, as a tap is not counted everywhere. Where clicks are counted, a slower double one is known too. A key has no `detail` and always counts.
+ */
+function once(e: Press) {
+  if (!e.detail) return;
+  drop?.();
+  const { timeStamp, clientX, clientY } = e, on = ['pointerdown', 'mousedown', 'click'] as const;
+  let again = false;
+  function hear(n: MouseEvent) {
+    if (n.type === 'pointerdown') again = n.timeStamp - timeStamp < AGAIN && Math.hypot(n.clientX - clientX, n.clientY - clientY) < ((n as PointerEvent).pointerType === 'mouse' ? NEAR.mouse : NEAR.other);
+    else if (!n.detail) return;
+    else if (n.type === 'mousedown' && n.detail > 1) again = true;
+    if (again) { n.stopPropagation(); if (n.type !== 'pointerdown') n.preventDefault(); } else if (n.type !== 'pointerdown') drop?.();
+  }
+  for (const k of on) document.addEventListener(k, hear, true);
+  drop = () => { for (const k of on) document.removeEventListener(k, hear, true); drop = undefined; };
+}
+
 /** A project that an agent suggests, in the conversation. Nothing is created until you press the button. */
 export function SuggestedProject<Id extends string | number>({ title, text, children, artifacts, picked = [], onPick, summary, state = 'open', since, why, off, href, onOpen, onCreate, onRefuse, onTakeBack, draft, onDraft, onWords, words, className }: SuggestedProjectProps<Id>) {
   const w = { ...WORDS, ...words }, id = useId(), box = useRef<HTMLDivElement>(null), inside = useRef(false);
@@ -131,8 +154,7 @@ export function SuggestedProject<Id extends string | number>({ title, text, chil
   }, [mode]);
   // Safari gives no focus to a button that is pressed, so the press counts too. And the window can lose the focus while what had it keeps it.
   function blur(e: FocusEvent) { if (document.activeElement !== e.target) inside.current = false; }
-  // The second click of a double one would press what came to that place, such as a button of the next suggestion.
-  const press = (does?: () => void) => (e: Press) => { if (e.detail > 1) return; inside.current = true; does?.(); };
+  const press = (does?: () => void) => (e: Press) => { once(e); inside.current = true; does?.(); };
   const about = { 'aria-describedby': off ? `${id}t ${id}o` : `${id}t` };
 
   // Each state is drawn in the same element, or the focus could not be followed.
@@ -142,7 +164,7 @@ export function SuggestedProject<Id extends string | number>({ title, text, chil
       <span id={`${id}t`} role={mode === 'created' ? 'status' : undefined} data-slot="in-suggested-left" className="min-w-0">{mode === 'created' ? w.created(<a {...follow({ href }, onOpen)} data-slot="in-suggested-link" className="text-in-ink underline underline-offset-3 part-hover:decoration-2">{title}</a>, picked.length) : w.refused(title)}</span>
       {mode === 'refused' && onTakeBack && !off && <TextButton {...about} className={HIT} onClick={press(onTakeBack)}>{w.takeBack}</TextButton>}
     </> : <>
-      <div key="words" data-slot="in-suggested-words">
+      <div key="words" data-slot="in-suggested-words" onClickCapture={mode === 'change' ? (e) => { if ((e.target as Element).closest('button')) once(e); } : undefined}>
         <h2 id={`${id}t`} data-slot="in-suggested-title" className={mode === 'change' ? 'sr-only' : 'text-in-text font-semibold'}>{title}</h2>
         {mode === 'change' ? <Form label={w.change} submit={w.use} cancel={w.back} busy={draft!.busy} error={draft!.error} disabled={!!off || !draft!.title.trim() || !draft!.text.trim()} onCancel={() => onDraft?.(null)} onSubmit={() => { inside.current = true; onWords?.({ title: draft!.title.trim(), text: draft!.text.trim() }); }}>
           <Field label={w.title} value={draft!.title} readOnly={!!off || draft!.busy} className={cx(FIELD, FINGER)} onChange={(e: { target: { value: string } }) => onDraft?.({ title: e.target.value, text: draft!.text })} />
