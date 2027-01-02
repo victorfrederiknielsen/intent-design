@@ -1,7 +1,8 @@
-import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useId, useRef, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { follow, type Follow } from '../lib/follow';
 import type { IconName } from '../lib/icons';
+import { useKept } from '../lib/kept';
 import { thousands } from '../lib/thousands';
 import { momentOf, type Moment } from '../lib/time';
 import type { RunsOn } from './agent-link';
@@ -125,19 +126,26 @@ export type TeamBarProps = TeamProps & {
   maker?: TeamItem['maker'];
   /** Actions beside it in the same bar, such as New session. */
   right?: ReactNode;
-  /** Start with the team open. */
+  /** Start with the team open. Without `remember` or `open` it starts closed. */
   defaultOpen?: boolean;
+  /** A name under which the browser keeps whether the team is open. It starts closed, and stays as the person left it. */
+  remember?: string;
+  /** The team open now, from the app. With it the part is told what to show. */
+  open?: boolean;
+  /** Told whenever the person opens or closes the team: a press, Escape, or choosing an agent. */
+  onToggle?: (open: boolean) => void;
 };
 
 /** The current conversation opens the team. The actions beside it stay in the same bar. */
-export function TeamBar({ name, maker, right, defaultOpen, ...team }: TeamBarProps) {
-  const [open, set] = useState(!!defaultOpen), id = useId(), button = useRef<HTMLButtonElement>(null);
-  function close() { set(false); button.current?.focus(); }
+export function TeamBar({ name, maker, right, defaultOpen, remember, open: given, onToggle, ...team }: TeamBarProps) {
+  const [kept, keep] = useKept(remember, !!defaultOpen), open = given === undefined ? kept : given, id = useId(), button = useRef<HTMLButtonElement>(null);
+  function turn(v: boolean) { if (v !== kept) keep(v); onToggle?.(v); }
+  function close() { turn(false); button.current?.focus(); }
   function escape(e: React.KeyboardEvent) {
     if (open && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
   }
   const trigger = <button ref={button} type="button" aria-label={`Choose an agent: ${name}`} aria-expanded={open} aria-controls={open ? id : undefined}
-    onClick={() => set(!open)} onKeyDown={escape} data-slot="in-team-switch"
+    onClick={() => turn(!open)} onKeyDown={escape} data-slot="in-team-switch"
     className="flex min-h-in-control-sm max-w-full min-w-0 items-center gap-in-1 part-focus-visible:-outline-offset-2 part-hover:underline">
     {maker && <Maker of={maker} size={14} company />}
     <span data-slot="in-team-current" className="min-w-0 truncate">{name}</span>

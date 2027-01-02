@@ -1915,6 +1915,39 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       const q = await open(`h('div', { style: { width: 320 } }, h(Intent.TeamBar, { defaultOpen: true, name: 'Lead', maker: 'deepseek', groups: ${groups} }))`, 320);
       is('TeamBar: defaultOpen opens the team from the start', [await q.locator('.in-team').count(), await q.locator('[data-slot=in-team-switch]').getAttribute('aria-expanded'), await q.locator('[data-slot=in-team-switch]').getAttribute('aria-label'), await q.locator('[data-slot=in-team-switch] [data-slot=in-maker]').getAttribute('aria-label'), await q.locator('.in-team').getAttribute('aria-label')], [1, 'true', 'Choose an agent: Lead', 'DeepSeek', 'Agents']);
       await q.context().close();
+      // A remembered team starts closed and stays as the person left it, on a wide window and on a phone.
+      const rem = `h('div', { style: { width: 320 } }, h(Intent.TeamBar, { label: 'Agents', name: 'Lead', maker: 'claude', remember: 'team', groups: ${groups} }))`;
+      for (const width of [1200, 390]) {
+        const r = await open(rem, width), rt = r.locator('[data-slot=in-team-switch]'), rn = r.locator('.in-team'), kept = () => r.evaluate(() => localStorage.getItem('intent:team'));
+        is(`TeamBar at ${width}: remembered, it starts closed`, [await rn.count(), await rt.getAttribute('aria-expanded'), await rt.getAttribute('aria-controls'), await kept()], [0, 'false', null, null]);
+        await rt.click(); await r.waitForSelector('.in-team');
+        is(`TeamBar at ${width}: opening it keeps it open`, [await rn.count(), await rt.getAttribute('aria-expanded'), await kept()], [1, 'true', 'yes']);
+        await r.draw();
+        is(`TeamBar at ${width}: it is open again on the next visit`, [await rn.count(), await rt.getAttribute('aria-expanded'), await kept()], [1, 'true', 'yes']);
+        await rt.focus(); await r.keyboard.press('Escape');
+        is(`TeamBar at ${width}: Escape closes it and keeps it closed`, [await rn.count(), await kept(), await r.evaluate(() => document.activeElement.matches('[data-slot=in-team-switch]'))], [0, 'no', true]);
+        await r.draw();
+        is(`TeamBar at ${width}: it is still closed on the next visit`, [await rn.count(), await rt.getAttribute('aria-expanded'), await kept()], [0, 'false', 'no']);
+        await rt.click(); await r.waitForSelector('.in-team'); await r.locator('.in-team a', { hasText: 'Review stack layout' }).click();
+        is(`TeamBar at ${width}: choosing an agent closes it and keeps it closed`, [await rn.count(), await kept(), await r.evaluate(() => document.activeElement.matches('[data-slot=in-team-switch]'))], [0, 'no', true]);
+        await r.draw();
+        is(`TeamBar at ${width}: it stays closed after choosing an agent`, [await rn.count(), await rt.getAttribute('aria-expanded'), await kept()], [0, 'false', 'no']);
+        await r.context().close();
+      }
+      // With open and onToggle the app keeps it, and the part tells it every way the person chooses.
+      const ctl = `h(() => { const [open, set] = React.useState(false); window.TOLD = window.TOLD || []; return h('div', { style: { width: 320 } }, h(Intent.TeamBar, { label: 'Agents', name: 'Lead', maker: 'claude', open, onToggle: (v) => { window.TOLD.push(v); set(v); }, groups: ${groups} })); })`;
+      const c = await open(ctl, 320), ct = c.locator('[data-slot=in-team-switch]'), cn = c.locator('.in-team');
+      is('TeamBar: controlled, it starts as the app says', [await cn.count(), await ct.getAttribute('aria-expanded')], [0, 'false']);
+      await ct.click(); await c.waitForSelector('.in-team');
+      is('TeamBar: controlled, pressing tells the app and opens', [await cn.count(), await ct.getAttribute('aria-expanded'), await c.evaluate(() => window.TOLD)], [1, 'true', [true]]);
+      await c.keyboard.press('Escape');
+      is('TeamBar: controlled, Escape tells the app and closes', [await cn.count(), await ct.getAttribute('aria-expanded'), await c.evaluate(() => window.TOLD)], [0, 'false', [true, false]]);
+      await ct.click(); await c.waitForSelector('.in-team'); await c.locator('.in-team a', { hasText: 'Review stack layout' }).click();
+      is('TeamBar: controlled, choosing an agent tells the app and closes', [await cn.count(), await c.evaluate(() => window.TOLD), await c.evaluate(() => document.activeElement.matches('[data-slot=in-team-switch]')), await c.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('intent:')))], [0, [true, false, true, false], true, []]);
+      await c.context().close();
+      const fixed = await open(`h('div', { style: { width: 320 } }, h(Intent.TeamBar, { label: 'Agents', name: 'Lead', open: true, groups: ${groups} }))`, 320);
+      is('TeamBar: with open it shows the team from the start', [await fixed.locator('.in-team').count(), await fixed.locator('[data-slot=in-team-switch]').getAttribute('aria-expanded'), await fixed.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('intent:'))), await fixed.locator('.in-team').getAttribute('aria-label')], [1, 'true', [], 'Agents']);
+      await fixed.context().close();
       const n = await open(`h('div', { style: { width: 320 } }, h(Intent.TeamBar, { label: 'Agents', name: 'Lead of the whole project with a very long name', maker: 'claude', right: h(React.Fragment, null, h(Intent.ContextSize, { tokens: 196000 }), h(Intent.IconButton, { icon: 'plus', label: 'New session' })), groups: ${groups} }))`, 320);
       const narrow = await n.evaluate(() => { const c = document.querySelector('[data-slot=in-team-current]'), t = document.querySelector('[data-slot=in-team-switch]'), r = document.querySelector('.in-bar-right').getBoundingClientRect(), b = document.querySelector('[data-slot=in-bar]').getBoundingClientRect(); return [c.scrollWidth > c.clientWidth, t.getBoundingClientRect().right <= r.left + .5, r.right <= b.right + .5, r.right <= innerWidth, document.documentElement.scrollWidth - innerWidth]; });
       is('TeamBar: in a narrow bar the name is cut first and the actions stay in the row', narrow, [true, true, true, true, 0]);
