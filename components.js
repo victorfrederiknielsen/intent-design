@@ -9935,14 +9935,19 @@
 			children: size
 		}) : null;
 	}
-	var TEAM = {
+	var ICON$2 = {
 		idle: "circle",
 		talk: "message-square",
 		done: "check",
-		stopped: "square",
+		stopped: null,
 		failed: "circle-alert"
 	};
-	/** What a timer does not say by itself, read out behind it. */
+	var TONE = {
+		done: "done",
+		stopped: "rests",
+		failed: "stuck"
+	};
+	/** What a timer or a mark does not say by itself, read out with it. */
 	var SAID$1 = {
 		done: "Finished",
 		stopped: "Stopped",
@@ -9964,9 +9969,14 @@
 		return [x.current ? "bg-in-fill text-in-ink" : OTHER, near];
 	}
 	function one(x, within) {
-		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || "idle", icon = TEAM[state] || "circle";
-		const works = x.timer ? x.timer.state === "works" : x.works, held = !!x.timer && !works && (state === "stopped" || state === "failed");
-		const runs = x.maker ? runsOn(x).join(", ") : "", title = [typeof x.title === "string" && x.title, runs].filter(Boolean).join(": "), hasRuns = !!(x.maker || x.model || x.account);
+		const under = x.items && x.items.length > 0, sides = within ? SIDES_UNDER : SIDES, state = x.state || "idle", icon = ICON$2[state] ?? null;
+		const timer = x.timer ? {
+			...x.timer,
+			state: TONE[state] || x.timer.state
+		} : null;
+		const works = timer ? timer.state === "works" : x.works, failed = state === "failed", model = x.model || "", line = !!(x.note || model);
+		const said = SAID$1[state] || "", title = [typeof x.title === "string" && x.title, model].filter(Boolean).join(": ");
+		const sign = state === "stopped" || state === "failed" ? "square" : icon || "circle", markColor = x.asks ? "text-in-asks-icon" : state === "failed" ? "text-in-failed-ink" : "text-in-ink-soft";
 		return /* @__PURE__ */ jsxs("li", {
 			"data-slot": "in-team-item",
 			children: [/* @__PURE__ */ jsxs("a", {
@@ -9975,49 +9985,47 @@
 				"data-slot": "in-team-line",
 				className: cx(LINE$2, sides, look(x), x.lead && "is-lead"),
 				children: [
-					x.timer ? mark([icon, SAID$1[state] || ""], null, "self-center", x.timer, works || !SAID$1[state]) : works ? /* @__PURE__ */ jsx(Working, {
+					timer ? mark([sign, said], null, "self-center", timer, works || !said) : works ? /* @__PURE__ */ jsx(Working, {
 						label: "Works",
 						since: x.since
+					}) : state === "stopped" ? /* @__PURE__ */ jsx("span", {
+						"data-slot": "in-path-mark",
+						className: cx("in-path-mark grid shrink-0 place-items-center self-center", NAV.icon),
+						children: /* @__PURE__ */ jsx("span", {
+							"data-slot": "in-heard",
+							className: "in-heard sr-only",
+							children: "Stopped"
+						})
 					}) : /* @__PURE__ */ jsx(Icon, {
-						name: icon,
+						name: icon || "circle",
 						size: 14,
-						className: cx(NAV.icon, x.asks && "text-in-asks-icon")
+						label: said || void 0,
+						className: cx(NAV.icon, markColor)
 					}),
 					/* @__PURE__ */ jsxs("span", {
 						"data-slot": "in-team-title",
-						className: cx("in-team-title relative min-w-0 flex-1", x.profile ? "wrap-anywhere" : "truncate", x.lead && "font-semibold text-in-ink"),
+						className: cx("in-team-title relative min-w-0 flex-1", line ? "wrap-anywhere" : "truncate", x.lead && "font-semibold text-in-ink"),
 						title: title || void 0,
 						children: [
-							held && /* @__PURE__ */ jsx(Icon, {
-								name: icon,
+							failed && timer && /* @__PURE__ */ jsx(Icon, {
+								name: "circle-alert",
 								size: 14,
-								className: cx("mr-in-1 inline align-middle", state === "failed" ? "text-in-failed-ink" : "text-in-ink-soft")
-							}),
-							!x.profile && x.maker && /* @__PURE__ */ jsx(Maker, {
-								of: x.maker,
-								size: 14,
-								quiet: true,
-								className: "mr-in-1 inline align-middle"
+								className: "mr-in-1 inline align-middle text-in-failed-ink"
 							}),
 							x.title,
-							x.profile ? /* @__PURE__ */ jsxs("span", {
+							line && /* @__PURE__ */ jsxs("span", {
 								"data-slot": "in-team-profile",
 								className: "block text-in-tiny font-normal text-in-ink-soft",
-								children: [x.profile, hasRuns && /* @__PURE__ */ jsxs(react.Fragment, { children: [
-									" · ",
-									x.maker && /* @__PURE__ */ jsx(Maker, {
+								children: [
+									x.note,
+									x.note && model && " · ",
+									model && /* @__PURE__ */ jsxs(react.Fragment, { children: [x.maker && /* @__PURE__ */ jsx(Maker, {
 										of: x.maker,
 										size: 14,
 										company: true,
 										className: "inline align-middle"
-									}),
-									x.model && `${x.maker ? " " : ""}${x.model}`,
-									x.account && ` · ${x.account}`
-								] })]
-							}) : runs && /* @__PURE__ */ jsx("span", {
-								"data-slot": "in-heard",
-								className: "in-heard sr-only",
-								children: `, ${runs}`
+									}), `${x.maker ? " " : ""}${model}`] })
+								]
 							})
 						]
 					}),
@@ -10025,7 +10033,7 @@
 						"data-slot": "in-nav-asks",
 						className: NAV.asks,
 						children: x.asks
-					}) : !(works && (x.timer || momentOf(x.since) !== null)) && x.end && /* @__PURE__ */ jsx("span", {
+					}) : !(works && (timer || momentOf(x.since) !== null)) && x.end && /* @__PURE__ */ jsx("span", {
 						"data-slot": "in-row-meta",
 						className: cx("in-row-meta text-in-tiny font-normal text-in-ink-soft", "shrink-0"),
 						children: x.end
