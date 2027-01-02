@@ -10632,10 +10632,14 @@
 		});
 	}
 	/** The current conversation opens the team. The actions beside it stay in the same bar. */
-	function TeamBar({ name, maker, right, defaultOpen, ...team }) {
-		const [open, set] = (0, react.useState)(!!defaultOpen), id = (0, react.useId)(), button = (0, react.useRef)(null);
+	function TeamBar({ name, maker, right, defaultOpen, remember, open: given, onToggle, ...team }) {
+		const [kept, keep] = useKept(remember, !!defaultOpen), open = given === void 0 ? kept : given, id = (0, react.useId)(), button = (0, react.useRef)(null);
+		function turn(v) {
+			if (v !== kept) keep(v);
+			onToggle?.(v);
+		}
 		function close() {
-			set(false);
+			turn(false);
 			button.current?.focus();
 		}
 		function escape(e) {
@@ -10651,7 +10655,7 @@
 			"aria-label": `Choose an agent: ${name}`,
 			"aria-expanded": open,
 			"aria-controls": open ? id : void 0,
-			onClick: () => set(!open),
+			onClick: () => turn(!open),
 			onKeyDown: escape,
 			"data-slot": "in-team-switch",
 			className: "flex min-h-in-control-sm max-w-full min-w-0 items-center gap-in-1 part-focus-visible:-outline-offset-2 part-hover:underline",
