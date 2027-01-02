@@ -7764,7 +7764,13 @@
 			return () => button.removeEventListener("pointerdown", press);
 		});
 		function key(e) {
-			if (composing(e.nativeEvent)) return;
+			if (composing(e.nativeEvent)) {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+				return;
+			}
 			if (e.key === "Tab") {
 				if (!e.target.closest("a, button") && (e.shiftKey || !ref.current.querySelector("[data-slot=in-pick-menu-none] :is(a, button)"))) {
 					button?.focus();

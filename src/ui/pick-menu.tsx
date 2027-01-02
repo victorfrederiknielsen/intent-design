@@ -166,7 +166,8 @@ function Beside<Id extends string | number>({ id, button, own, align, close, cla
     button.addEventListener('pointerdown', press); return () => button.removeEventListener('pointerdown', press);
   });
   function key(e: KeyboardEvent) {
-    if (composing(e.nativeEvent)) return;
+    // The Escape that drops a word is not for what is around the list either, such as a form.
+    if (composing(e.nativeEvent)) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } return; }
     // Tab goes on from the button, unless there is something to press in the words of the app.
     if (e.key === 'Tab') { if (!(e.target as Element).closest('a, button') && (e.shiftKey || !ref.current!.querySelector('[data-slot=in-pick-menu-none] :is(a, button)'))) { button?.focus(); close(); } return; }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); button?.focus(); close(); }
