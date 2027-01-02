@@ -208,6 +208,9 @@
   .top-\[calc\(var\(--tall\)\+var\(--space-1\)\)\] {
     top: calc(var(--tall) + var(--space-1));
   }
+  .top-auto {
+    top: auto;
+  }
   .top-in-1 {
     top: var(--space-1);
   }
@@ -225,6 +228,9 @@
   }
   .bottom-0 {
     bottom: 0px;
+  }
+  .bottom-auto {
+    bottom: auto;
   }
   .bottom-full {
     bottom: 100%;
@@ -605,6 +611,9 @@
   .max-h-\[min\(calc\(var\(--unit\)\*72\)\,50vh\)\] {
     max-height: min(calc(var(--unit) * 72), 50vh);
   }
+  .max-h-\[min\(calc\(var\(--unit\)\*100\)\,calc\(100vh-2\*var\(--space-1\)-2px\)\)\] {
+    max-height: min(calc(var(--unit) * 100), calc(100vh - 2 * var(--space-1) - 2px));
+  }
   .max-h-full {
     max-height: 100%;
   }
@@ -622,6 +631,9 @@
   }
   .min-h-\[calc\(var\(--unit\)\*24\)\] {
     min-height: calc(var(--unit) * 24);
+  }
+  .min-h-\[calc\(var\(--unit\)\*36\)\] {
+    min-height: calc(var(--unit) * 36);
   }
   .min-h-\[var\(--bar-height\)\] {
     min-height: var(--bar-height);
@@ -694,6 +706,9 @@
   }
   .w-\[calc\(var\(--unit\)\*64\)\] {
     width: calc(var(--unit) * 64);
+  }
+  .w-\[calc\(var\(--unit\)\*90\)\] {
+    width: calc(var(--unit) * 90);
   }
   .w-\[calc\(var\(--unit\)\*95\)\] {
     width: calc(var(--unit) * 95);
@@ -1189,6 +1204,10 @@
   .rounded-none {
     border-radius: 0;
   }
+  .rounded-t-in-md {
+    border-top-left-radius: var(--radius-md);
+    border-top-right-radius: var(--radius-md);
+  }
   .border {
     border-style: var(--tw-border-style);
     border-width: 1px;
@@ -1228,6 +1247,10 @@
   .border-b {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
+  }
+  .border-b-0 {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 0px;
   }
   .border-b-2 {
     border-bottom-style: var(--tw-border-style);
@@ -2650,6 +2673,9 @@
     .max-md\:border-in-line {
       border-color: var(--line);
     }
+    .max-md\:px-in-3 {
+      padding-inline: var(--space-3);
+    }
     .max-md\:px-in-4 {
       padding-inline: var(--space-4);
     }
@@ -3742,6 +3768,12 @@
   @media (pointer:coarse) {
     .\[\@media\(pointer\:coarse\)\]\:h-\[calc\(var\(--unit\)\*14\)\] {
       height: calc(var(--unit) * 14);
+    }
+    .\[\@media\(pointer\:coarse\)\]\:h-in-12 {
+      height: var(--space-12);
+    }
+    .\[\@media\(pointer\:coarse\)\]\:text-in-prose {
+      font-size: var(--prose);
     }
   }
 }

@@ -27,13 +27,13 @@ const PAGE = fs.readFileSync(path.join(root, 'check-install.jsx'), 'utf8').trim(
 const TRY = `function Try() {
   const [open, set] = useState(''), [at, go] = useState<string | number | null>(null), out = () => set(''), [text, write] = useState('Words');
   return <><Button onClick={() => set('dialog')}>Dialog</Button><Button onClick={() => set('palette')}>Palette</Button><Button onClick={() => go(1)}>Picture</Button>
-    <Menu label="Menu" trigger={<Button>Menu</Button>} items={[{ label: 'One' }, { label: 'Two' }]} /><Popover label="Popover" trigger={<Button>Popover</Button>}><Button>In it</Button></Popover>
+    <Menu label="Menu" trigger={<Button>Menu</Button>} items={[{ label: 'One' }, { label: 'Two' }]} /><Popover label="Popover" trigger={<Button>Popover</Button>}><Button>In it</Button></Popover><PickMenu label="Pick" trigger={<Button>Pick</Button>} groups={[{ items: [{ id: 1, title: 'One' }] }]} picked={[]} onPick={() => {}} />
     <Dialog open={open === 'dialog'} onClose={out} title="Sure?">Words</Dialog><Palette open={open === 'palette'} onClose={out} groups={[]} /><LargePicture at={at} onAt={go} items={[{ id: 1 }]} />
     <Document label="Text" edits text={text} onChange={write} read={(t) => t.split('\\n').map((x, i) => ({ text: x, view: <p key={i}>{x}</p> }))} write={(e) => e.textContent || ''} join={(_, l) => l.map((x) => x.text).join('\\n')} /><output>{text}</output></>;
 }
 `;
 const tries = async (page) => {
-  for (const [name, box] of [['Dialog', 'dialog.in-dialog'], ['Palette', 'dialog.in-palette'], ['Picture', 'dialog.in-large'], ['Menu', '[role=menu]'], ['Popover', '[role=dialog].in-popover']]) {
+  for (const [name, box] of [['Dialog', 'dialog.in-dialog'], ['Palette', 'dialog.in-palette'], ['Picture', 'dialog.in-large'], ['Menu', '[role=menu]'], ['Popover', '[role=dialog].in-popover'], ['Pick', '[role=dialog].in-pick-menu']]) {
     const button = page.getByRole('button', { name, exact: true }); await button.click(); await page.waitForTimeout(150);
     const seen = await page.evaluate((s) => { const e = document.querySelector(s); return e ? [e.matches(':modal, :popover-open'), e.contains(document.activeElement)].join() : 'closed'; }, box);
     if (seen !== 'true,true') bad.push(`strict mode, ${name}: over the page and with the focus is ${seen}`);

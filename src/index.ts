@@ -45,6 +45,7 @@ export * from './ui/table';
 export * from './ui/row';
 export * from './ui/pick-rows';
 export * from './ui/pick-bar';
+export * from './ui/pick-menu';
 export * from './ui/facts';
 export * from './ui/key';
 export * from './ui/trend';

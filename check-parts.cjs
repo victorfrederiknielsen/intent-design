@@ -2013,6 +2013,46 @@ const server = http.createServer((q, s) => { const f = path.join(__dirname, path
       is('A checkbox says that only some are chosen, and has its name', [await p.getByRole('checkbox', { name: 'Some' }).evaluate((e) => e.indeterminate), await p.getByRole('checkbox', { name: 'Fixed' }).isDisabled()], [true, true]);
       await p.click('text=Words'); is('Its words choose it too', [await p.getByRole('checkbox', { name: 'Words' }).isChecked(), await p.evaluate(() => window.ON)], [true, true]);
     },
+    async () => {
+      // A list to search and tick: rows of one height that stay where they are, and on a phone never under the keyboard.
+      const places = `[{ items: Array.from({ length: 300 }, (_, i) => ({ id: i, title: i === 2 ? ${JSON.stringify('A name that goes on and on '.repeat(12))} : 'Place ' + i, meta: 'Project' })) }]`;
+      const list = `h(() => { const [on, set] = React.useState([7, 250]); return h('div', { style: { padding: 20 } }, h(Intent.PickMenu, { label: 'Link to', trigger: h('button', { id: 'b' }, 'Link'), groups: ${places}, picked: on, onPick: (id, yes) => id === 4 ? Promise.reject(new Error('It is closed.')) : id === 5 ? new Promise(() => {}) : void set((l) => yes ? [...l, id] : l.filter((x) => x !== id)) })); })`;
+      // The keyboard of a phone makes only what you see smaller, and not the window.
+      const keyboard = () => { let now = null; const v = new EventTarget(); Object.defineProperties(v, { scale: { value: 1 }, offsetTop: { get: () => now ? now[1] : 0 }, height: { get: () => now ? now[0] : innerHeight } }); Object.defineProperty(window, 'visualViewport', { value: v }); window.keyboard = (...to) => { now = to.length ? to : null; v.dispatchEvent(new Event('resize')); }; };
+      for (const [width, high, more] of [[1200, 36], [390, 36], [390, 48, { hasTouch: true, isMobile: true }], [1024, 48, { hasTouch: true, isMobile: true }]]) {
+        const what = `${width}${more ? ', touch' : ''}`, sheet = !!more || width < 768, p = await open(list, width, keyboard, more), D = sheet ? 'dialog.in-pick-menu' : '[role=dialog].in-pick-menu', row = p.locator('.in-pick-menu-item'), frame = () => p.$eval(D, (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); });
+        const press = (l) => more ? l.tap() : l.click(), tops = () => row.evaluateAll((l) => l.slice(0, 8).map((e) => e.getBoundingClientRect().top)), frames = () => p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        await press(p.locator('#b')); await frames(); is(`${what}: the field has the focus, unless that brings a keyboard up`, await p.evaluate(() => document.activeElement.tagName), more ? 'DIV' : 'INPUT');
+        is(`${what}: every row has the same height, and nothing goes past the side`, [await row.evaluateAll((l) => [...new Set(l.map((e) => e.getBoundingClientRect().height))]), await p.$eval('.in-pick-menu-list', (e) => e.scrollWidth <= e.clientWidth), await p.$eval(D, (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + .5; })], [[high], true, true]);
+        is(`${what}: the chosen ones come first`, await row.evaluateAll((l) => l.slice(0, 3).map((e) => `${e.textContent} ${e.ariaSelected}`)), ['Place 7 Project true', 'Place 250 Project true', 'Place 0 Project false']);
+        const before = await tops(), was = await frame(); for (const i of [0, 2, 6, 7]) await press(row.nth(i)); await p.waitForSelector('[role=alert]'); await frames();
+        is(`${what}: no row moves for a tick, a wait or a refusal, and the whole keeps its size`, [await tops(), await frame()], [before, was]); is(`${what}: they stand as they should`, await row.evaluateAll((l) => [0, 2, 6, 7].map((i) => l[i].ariaSelected)), ['false', 'true', 'false', 'true']);
+        await p.waitForSelector('.in-pick-menu-item >> text=Saving'); is(`${what}: after a second it says that it still saves`, [await row.nth(7).innerText().then((t) => t.includes('Saving')), await tops()], [true, before]);
+        await p.fill(D + ' input', '299'); await frames(); is(`${what}: it finds the last one, and keeps its size`, [await row.count(), await frame()], [1, was]); await p.fill(D + ' input', 'place PROJ 29'); is(`${what}: all the words count, in any case`, await row.count(), 13);
+        if (sheet) {
+          await p.evaluate(() => window.keyboard(420, 60)); await frames(); const [top, bottom] = await frame(); is(`${what}: it stands right above the keyboard, with the field in sight`, [bottom, top >= 60, await p.$eval(D + ' input', (e) => e.getBoundingClientRect().top >= 60), await p.$eval('.in-pick-menu-list', (e) => e.clientHeight >= 100)], [480, true, true, true]);
+          await p.evaluate(() => window.keyboard()); await frames(); is(`${what}: and comes down again`, await frame(), was);
+          await press(p.getByRole('button', { name: 'Done' }));
+        } else await p.keyboard.press('Escape');
+        is(`${what}: it closes, and the focus is back`, [await p.locator(D).count(), await p.evaluate(() => document.activeElement.id)], [0, 'b']); await p.context().close();
+      }
+    },
+    async () => {
+      // While it loads nothing is settled: what is chosen comes first once the list is there.
+      const p = await open(`h(() => { const [l, set] = React.useState(null); window.come = set; return h(Intent.PickMenu, { label: 'a', trigger: h('button', null, 'a'), loading: !l, groups: l ? [{ label: 'Kind', items: l.map((t) => ({ id: t, title: t })) }] : [], picked: l && l.length ? ['c'] : [], onPick: () => {}, note: 'None yet' }); })`), S = '[role=dialog] [role=option]', names = () => p.$$eval(S, (l) => l.map((e) => e.textContent.trim()));
+      await p.click('button'); await p.waitForSelector('.in-loading >> text=Loading'); await p.evaluate(() => window.come(['a', 'b', 'c'])); await p.waitForSelector(S); is('What comes later stands in its order, with the chosen one first and its heading beside it', await names(), ['c Kind', 'a', 'b']);
+      await p.evaluate(() => window.come(['b', 'd', 'a', 'c'])); await p.waitForFunction(() => document.querySelectorAll('[role=option]').length === 4); is('Another order changes nothing, and a new one comes last', await names(), ['c Kind', 'a', 'b', 'd']);
+      await p.keyboard.press('Escape'); await p.evaluate(() => window.come([])); await p.click('button'); is('Without any it says so, and not that it loads', await p.innerText('.in-pick-menu-none'), 'None yet'); await p.context().close();
+    },
+    async () => {
+      // An app opens it itself, at an element that it gives, also when something else had the focus. On a touch screen it is the sheet.
+      for (const more of [null, { hasTouch: true, isMobile: true }]) {
+        const what = more ? 'touch' : 'mouse', p = await open(`h(() => { const at = React.useRef(null), [on, set] = React.useState(false); return h('div', { style: { padding: 60 } }, h('button', { ref: at, id: 'at' }, 'At'), h('button', { id: 'go', onClick: () => set(true) }, 'Go'), h(Intent.PickMenu, { label: 'a', open: on, onClose: () => set(false), button: at, groups: [{ items: [{ id: 1, title: 'One' }] }], picked: [], onPick: () => {} })); })`, more ? 390 : 1200, null, more);
+        is(`${what}: closed it draws nothing`, await p.locator('.in-pick-menu').count(), 0); await (more ? p.tap('#go') : p.click('#go'));
+        is(`${what}: it opens where the app says`, await p.evaluate(() => { const e = document.querySelector('.in-pick-menu'), b = document.querySelector('#at').getBoundingClientRect(), r = e.getBoundingClientRect(); return e.tagName === 'DIALOG' ? 'sheet' : [Math.round(r.left - b.left), Math.round(r.top - b.bottom)]; }), more ? 'sheet' : [0, 4]);
+        await p.keyboard.press('Escape'); is(`${what}: and gives the focus to that`, [await p.locator('.in-pick-menu').count(), await p.evaluate(() => document.activeElement.id)], [0, 'at']); await p.context().close();
+      }
+    },
   ];
   await Promise.all(tests.map((t, i) => t().catch((e) => bad.push(`test ${i + 1}: ${e.message.split('\n')[0]}`))));
   console.log(n, 'promises tried;', bad.length, 'broken'); bad.forEach((x) => console.log(x));

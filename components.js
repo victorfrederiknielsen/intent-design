@@ -4414,13 +4414,13 @@
 	// src/ui/select.tsx
 	var RAISED = "border-in-raised-edge bg-in-raised shadow-in-raise transition-[background-color,box-shadow,transform] duration-in-fast ease-[ease] [&:where(:has(:disabled))]:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-hover:bg-[light-dark(var(--raised),var(--raised-over))] part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:shadow-in-lift part-can-hover:[&:where(:not(:has(:disabled)))]:part-hover:transform-[translateY(calc(-1*var(--lift)))] [&:where(:not(:has(:disabled)))]:part-active:[box-shadow:none] [&:where(:not(:has(:disabled)))]:part-active:transform-[translateY(var(--lift))]";
 	var QUIET$1 = "border-transparent bg-transparent [&:where(:not(:has(:disabled)))]:part-hover:bg-in-hover";
-	var WIDE$2 = "min-w-[calc(var(--unit)*36)]";
+	var WIDE$3 = "min-w-[calc(var(--unit)*36)]";
 	function Select({ options, label, size, quiet, className, ...rest }) {
 		const thin = size === "xs", sized = thin || size === "sm", small = sized || quiet;
 		return /* @__PURE__ */ jsxs("span", {
 			"data-slot": "in-select",
 			"data-size": sized ? size : void 0,
-			className: cx("in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50", small ? cx("min-w-0", thin ? "h-in-control-xs" : "h-in-control-sm") : cx("h-in-control", WIDE$2), sized && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
+			className: cx("in-select relative inline-flex items-center rounded-in-md border has-part-disabled:opacity-50", small ? cx("min-w-0", thin ? "h-in-control-xs" : "h-in-control-sm") : cx("h-in-control", WIDE$3), sized && "max-w-full shrink-0", quiet ? QUIET$1 : RAISED, className),
 			children: [/* @__PURE__ */ jsx("select", {
 				...rest,
 				"data-slot": "in-select-box",
@@ -4463,12 +4463,13 @@
 		});
 	}
 	// src/ui/checkbox.tsx
-	/** The classes of the box and of the check in it, for a part that draws one itself. Around both stands an element with `relative flex items-center`. */
+	/** The classes of the box and of the check in it, for a part that draws one itself. Around both stands an element with `relative flex items-center`. What is no input has no :checked: it gets `data-on`, and `on` and `onMark` beside the other two. */
 	var CHECKBOX = {
 		box: "peer/tick m-0 size-in-4 cursor-[inherit] appearance-none rounded-in-sm border border-in-sunk-edge bg-in-sunk shadow-in-sink part-checked:border-transparent part-checked:bg-[light-dark(var(--ink),var(--turned))] part-checked:[box-shadow:none]",
-		mark: "pointer-events-none absolute left-in-0.5 hidden text-[light-dark(var(--ground),var(--ink))] peer-part-checked/tick:block"
+		mark: "pointer-events-none absolute left-in-0.5 hidden text-[light-dark(var(--ground),var(--ink))] peer-part-checked/tick:block",
+		on: "part-data-on:border-transparent part-data-on:bg-[light-dark(var(--ink),var(--turned))] part-data-on:[box-shadow:none]",
+		onMark: "peer-part-data-on/tick:block"
 	};
-	var SOME = "part-data-on:border-transparent part-data-on:bg-[light-dark(var(--ink),var(--turned))] part-data-on:[box-shadow:none]";
 	var REACH$1 = "relative before:absolute before:-inset-in-3 before:content-[\"\"]";
 	function Checkbox({ checked, defaultChecked = false, some, disabled, label, onChange, className, children }) {
 		const [own, setOwn] = (0, react.useState)(defaultChecked), box = (0, react.useRef)(null), on = checked === void 0 ? own : checked, words = children !== void 0 && children !== null;
@@ -4494,11 +4495,11 @@
 					setOwn(e.target.checked);
 					onChange?.(e.target.checked, e);
 				},
-				className: cx(CHECKBOX.box, SOME, !words && REACH$1, !on && !some && !disabled && "group-part-hover/checkbox:border-in-sunk-edge-over")
+				className: cx(CHECKBOX.box, CHECKBOX.on, !words && REACH$1, !on && !some && !disabled && "group-part-hover/checkbox:border-in-sunk-edge-over")
 			}), /* @__PURE__ */ jsx(Icon, {
 				name: some ? "minus" : "check",
 				size: 12,
-				className: cx(CHECKBOX.mark, "peer-part-data-on/tick:block")
+				className: cx(CHECKBOX.mark, CHECKBOX.onMark)
 			})]
 		});
 		if (!words) return drawn;
@@ -4819,7 +4820,7 @@
 		});
 	}
 	// src/ui/choices.tsx
-	var ROW$8 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
+	var ROW$9 = "in-choice group/choice flex items-start gap-in-3 border-b border-in-line px-in-6 py-in-3 text-in-small max-md:px-in-4 has-part-focus-visible:outline-2 has-part-focus-visible:-outline-offset-2 has-part-focus-visible:outline-in-edge";
 	var MARK$5 = "m-0 mt-in-0.5 grid size-in-4 shrink-0 cursor-[inherit] appearance-none place-items-center rounded-in-full border border-in-sunk-edge bg-in-sunk shadow-[shadow:var(--shadow-well)] part-disabled:opacity-50 part-checked:border-in-sunk-edge-over part-focus-visible:outline-none part-not-disabled:group-part-hover/choice:border-in-sunk-edge-over part-not-disabled:group-part-hover/choice:shadow-[shadow:var(--shadow-well-over)] part-checked:before:rounded-in-full part-checked:before:border-[length:calc(var(--unit)*1.25)] part-checked:before:border-[color:light-dark(var(--ink),var(--ink-soft))] part-checked:before:content-['']";
 	var WORDS$8 = "min-w-0 flex-[0_1_var(--measure)] wrap-anywhere";
 	var STEP$3 = {
@@ -4864,7 +4865,7 @@
 			className: cx("in-choices", className),
 			children: all.map((o, i) => /* @__PURE__ */ jsxs("label", {
 				"data-slot": "in-choice",
-				className: cx(ROW$8, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
+				className: cx(ROW$9, disabled ? "cursor-default" : "cursor-pointer", now === o.value ? "bg-in-band" : !disabled && "part-hover:bg-in-hover"),
 				children: [/* @__PURE__ */ jsx("input", {
 					type: "radio",
 					"data-slot": "in-choice-mark",
@@ -6478,7 +6479,7 @@
 	}
 	// src/ui/several.tsx
 	var LOOK$13 = "in-several inline-flex h-in-control-sm min-w-0 items-center gap-in-2 rounded-in-md px-in-2 text-in-small text-in-ink part-aria-expanded:bg-in-hover part-hover:bg-in-hover";
-	var LIST$7 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
+	var LIST$8 = "in-several-list -m-in-1 grid max-h-[40vh] overflow-y-auto p-in-1";
 	/** One, several or all of something, where a select would let you choose only one. It says what is chosen. */
 	function Several({ label, options, value, onChange, all, many, action, className }) {
 		const list = options.map((o) => choice(o)), named = list.filter((o) => value.includes(o.value)).map((o) => o.label);
@@ -6505,7 +6506,7 @@
 			}),
 			children: [/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-several-list",
-				className: LIST$7,
+				className: LIST$8,
 				onKeyDown: key,
 				children: [/* @__PURE__ */ jsx(Switch, {
 					className: "wrap-anywhere",
@@ -6597,7 +6598,7 @@
 	// src/ui/palette.tsx
 	var OPEN$1 = "w-[calc(var(--unit)*140)] mt-[12vh] overflow-hidden";
 	var IN_PLACE = "w-full max-w-[calc(var(--unit)*140)]";
-	var SEARCH = "in-palette-search relative -mx-in-1 -mt-in-1 mb-in-1 flex h-[var(--bar-height)] items-center gap-in-2 border-b border-in-line px-in-3 text-in-ink-soft";
+	var SEARCH$1 = "in-palette-search relative -mx-in-1 -mt-in-1 mb-in-1 flex h-[var(--bar-height)] items-center gap-in-2 border-b border-in-line px-in-3 text-in-ink-soft";
 	var FRONT$1 = "w-[var(--mark)] shrink-0";
 	function PaletteBox({ groups: given, label, placeholder, onSelect, onClose, onQuery, filter, busy, since, note, over }) {
 		const [words, setWords] = (0, react.useState)(""), [want, setOn] = (0, react.useState)(0), id = (0, react.useId)(), list = (0, react.useRef)(null), moved = (0, react.useRef)(false), q = words.trim().toLowerCase();
@@ -6632,7 +6633,7 @@
 		return /* @__PURE__ */ jsxs(react.Fragment, { children: [
 			/* @__PURE__ */ jsxs("div", {
 				"data-slot": "in-palette-search",
-				className: SEARCH,
+				className: SEARCH$1,
 				children: [late ? /* @__PURE__ */ jsx(Working, { since }) : /* @__PURE__ */ jsx(Icon, {
 					name: "search",
 					className: FRONT$1
@@ -7086,14 +7087,14 @@
 	/** Quiet words beside a name. The place says how much room is between them, as ml-in-2 in a line. */
 	var ROW_META = "in-row-meta text-in-tiny font-normal text-in-ink-soft";
 	var Listed = (0, react.createContext)(false);
-	var ROW$7 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
+	var ROW$8 = "in-row grid items-center gap-x-in-4 gap-y-in-1 border-b border-in-line py-in-2 text-in-small transition-[background-color] duration-in-fast ease-[ease] part-focus-visible:-outline-offset-2";
 	var ALONE = "px-in-6 max-md:px-in-4 grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.6fr)_calc(var(--unit)*14)] max-md:grid-cols-[minmax(0,1fr)_auto]";
 	var IN_LIST = "col-span-full grid-cols-subgrid px-[var(--side)]";
 	var CURRENT = "bg-in-fill [--resting:var(--ground)] [--done-ground:var(--done-fill)] [--failed-ground:var(--failed-fill)] [--asks-ground:var(--asks-fill)] [--active-ground:var(--active-fill)] [--timer-waits:var(--ground)]";
 	var OTHER$1 = "part-hover:bg-in-hover part-hover:[--resting:var(--ground)] part-hover:[--timer-works:var(--active-fill)] part-hover:[--timer-done:var(--done-fill)] part-hover:[--timer-stuck:var(--failed-fill)]";
 	/** The classes of a Row, for an element that cannot be one, such as the link of a router or a row with other columns. Give that element data-slot="in-row" too. `current` is the one you look at, and any other can be pressed. Its sides and its columns are not in it: a Row that stands alone has px-in-6 max-md:px-in-4. */
 	function rowLook({ current } = {}) {
-		return cx(ROW$7, current ? CURRENT : OTHER$1);
+		return cx(ROW$8, current ? CURRENT : OTHER$1);
 	}
 	var SOURCED = "has-source relative isolate [&_:where(a,button):where(:not([data-slot=in-row-link]))]:relative [&_:where(a,button):where(:not([data-slot=in-row-link]))]:z-1";
 	var LINK$3 = "in-row-link outline-none after:absolute after:inset-0 after:content-[\"\"] part-focus-visible:after:outline-2 part-focus-visible:after:outline-in-edge part-focus-visible:after:-outline-offset-2";
@@ -7163,7 +7164,7 @@
 			}), rest]
 		});
 	}
-	var LIST$6 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
+	var LIST$7 = "in-rows-list grid gap-x-in-4 grid-cols-[minmax(0,2.2fr)_max-content_fit-content(30%)_minmax(0,1.8fr)_max-content] @max-in-wide:grid-cols-[fit-content(50%)_minmax(0,1fr)_max-content_max-content] @max-in-narrow:grid-cols-[minmax(0,1fr)_max-content_max-content]";
 	/** A list of rows that share their columns. How it is laid out follows from its own width. */
 	function Rows({ label, className, children }) {
 		const items = react.Children.toArray(children).map((row, i) => /* @__PURE__ */ jsx("li", {
@@ -7174,7 +7175,7 @@
 		return /* @__PURE__ */ jsx(Room, { children: /* @__PURE__ */ jsx("ul", {
 			"aria-label": label,
 			"data-slot": "in-rows-list",
-			className: cx(LIST$6, className),
+			className: cx(LIST$7, className),
 			children: /* @__PURE__ */ jsx(Listed.Provider, {
 				value: true,
 				children: items
@@ -7182,16 +7183,16 @@
 		}) });
 	}
 	// src/ui/pick-rows.tsx
-	var LIST$5 = "in-pick-rows grid grid-cols-[max-content_minmax(0,1.5fr)_max-content_minmax(0,1.5fr)_max-content_max-content] @max-in-middle:grid-cols-[max-content_minmax(0,1fr)_max-content_max-content]";
+	var LIST$6 = "in-pick-rows grid grid-cols-[max-content_minmax(0,1.5fr)_max-content_minmax(0,1.5fr)_max-content_max-content] @max-in-middle:grid-cols-[max-content_minmax(0,1fr)_max-content_max-content]";
 	var LINE$9 = "in-pick-item relative col-span-full grid grid-cols-subgrid items-center border-b border-in-line text-in-small transition-[background-color] duration-in-fast ease-[ease]";
-	var HIGH$2 = "h-[calc(var(--unit)*10)] @max-in-middle:h-[calc(var(--unit)*14)] [@media(pointer:coarse)]:h-[calc(var(--unit)*14)]";
+	var HIGH$3 = "h-[calc(var(--unit)*10)] @max-in-middle:h-[calc(var(--unit)*14)] [@media(pointer:coarse)]:h-[calc(var(--unit)*14)]";
 	var LINK$2 = "in-pick-link grid h-full grid-cols-subgrid content-center items-center part-focus-visible:-outline-offset-2";
 	var MARK$4 = "in-pick-mark col-start-1 pr-in-3 pl-[var(--side)] @max-in-middle:row-span-2";
 	var TITLE$3 = "in-pick-title col-start-2 truncate font-medium";
 	var KIND$1 = "in-pick-kind col-start-3 pl-in-4 whitespace-nowrap text-in-tiny text-in-ink-soft @max-in-middle:sr-only";
 	var PLACES = "in-pick-places col-start-4 flex min-w-0 items-center gap-in-2 pl-in-4 @max-in-middle:col-span-2 @max-in-middle:col-start-2 @max-in-middle:row-start-2 @max-in-middle:pl-0 @max-in-middle:text-in-tiny @max-in-middle:text-in-ink-soft";
 	var AGE = "in-pick-age col-start-5 pl-in-4 text-right whitespace-nowrap text-in-tiny text-in-ink-soft @max-in-middle:col-start-3 @max-in-middle:row-start-1";
-	var END$1 = "pr-[var(--side)]";
+	var END$2 = "pr-[var(--side)]";
 	var END_NARROW = "@max-in-middle:pr-[var(--side)]";
 	var BOX$5 = "in-pick-box absolute inset-y-0 left-[var(--side)] my-auto";
 	function Places({ of, nowhere, on, ends }) {
@@ -7245,7 +7246,7 @@
 			"aria-label": label,
 			"data-slot": "in-pick-rows",
 			"data-picks": onPick ? picked.length ? "some" : "none" : void 0,
-			className: cx(LIST$5, className),
+			className: cx(LIST$6, className),
 			children: items.map((item) => {
 				const { id, title, icon, kind, places, age, menu, action } = item, on = picked.includes(id);
 				const does = [
@@ -7265,7 +7266,7 @@
 				return /* @__PURE__ */ jsxs("li", {
 					"data-slot": "in-pick-item",
 					"data-on": on || void 0,
-					className: cx(LINE$9, HIGH$2, on ? "bg-in-fill" : "part-hover:bg-in-hover"),
+					className: cx(LINE$9, HIGH$3, on ? "bg-in-fill" : "part-hover:bg-in-hover"),
 					children: [
 						onPick && /* @__PURE__ */ jsx(Checkbox, {
 							label: `Choose ${title}`,
@@ -7303,14 +7304,14 @@
 								}),
 								age && /* @__PURE__ */ jsx("span", {
 									"data-slot": "in-pick-age",
-									className: cx(AGE, !ends && END$1),
+									className: cx(AGE, !ends && END$2),
 									children: age
 								})
 							]
 						}),
 						ends && /* @__PURE__ */ jsxs("span", {
 							"data-slot": "in-pick-end",
-							className: cx("in-pick-end -col-start-2 flex items-center justify-end gap-in-1 pl-in-2", END$1),
+							className: cx("in-pick-end -col-start-2 flex items-center justify-end gap-in-1 pl-in-2", END$2),
 							children: [action, does.length > 0 && /* @__PURE__ */ jsx(Menu, {
 								label: title,
 								align: "end",
@@ -7390,6 +7391,491 @@
 					children
 				})
 			]
+		});
+	}
+	// src/lib/phone.ts
+	var media = (query) => ({
+		hear: (f) => {
+			const m = matchMedia(query);
+			m.addEventListener("change", f);
+			return () => m.removeEventListener("change", f);
+		},
+		is: () => matchMedia(query).matches
+	});
+	var PHONE = media("(max-width: 767px)"), TOUCH = media("(pointer: coarse)"), no = () => false;
+	/** A server does not know, so there it is no phone. */
+	var usePhone = () => (0, react.useSyncExternalStore)(PHONE.hear, PHONE.is, no);
+	/** You use it with a finger, so a field that gets the focus brings up a keyboard over the page. */
+	var useTouch = () => (0, react.useSyncExternalStore)(TOUCH.hear, TOUCH.is, no);
+	/** Keeps a dialog at the bottom of what you see: of the window, or right above the on-screen keyboard. `ref` is what is in it, and gets the height that there is room for. */
+	function useLow(ref) {
+		(0, react.useLayoutEffect)(() => {
+			const el = ref.current, box = el.closest("dialog"), view = window.visualViewport;
+			function place() {
+				if (view && view.scale > 1.01) return;
+				const top = view ? view.offsetTop : 0, high = view ? view.height : window.innerHeight;
+				el.style.maxHeight = `${Math.min(high - 8, document.documentElement.clientHeight * .8)}px`;
+				box.style.top = `${top + high - box.offsetHeight}px`;
+			}
+			place();
+			const sizes = new ResizeObserver(place);
+			sizes.observe(box);
+			for (const on of ["resize", "scroll"]) view?.addEventListener(on, place);
+			window.addEventListener("resize", place);
+			return () => {
+				sizes.disconnect();
+				for (const on of ["resize", "scroll"]) view?.removeEventListener(on, place);
+				window.removeEventListener("resize", place);
+			};
+		}, []);
+	}
+	// src/ui/pick-menu.tsx
+	var WIDE$2 = "p-0 w-[calc(var(--unit)*90)] max-w-full";
+	var HIGH$2 = "max-h-[min(calc(var(--unit)*100),calc(100vh-2*var(--space-1)-2px))]";
+	var SEARCH = "in-pick-menu-search flex h-[var(--bar-height)] shrink-0 items-center gap-in-3 border-b border-in-line px-in-3 text-in-ink-soft [@media(pointer:coarse)]:h-in-12";
+	var FIELD = "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-in-text text-in-ink outline-none placeholder:text-in-ink-faint placeholder:opacity-100 [@media(pointer:coarse)]:text-in-prose";
+	var ROOM = "flex min-h-[calc(var(--unit)*36)] flex-col";
+	var LIST$5 = "in-pick-menu-list min-h-0 flex-1 overflow-y-auto overscroll-contain p-in-1 outline-none";
+	var ROW$7 = "in-pick-menu-item flex h-in-control w-full items-center gap-in-3 rounded-in-sm px-in-2 text-in-text [@media(pointer:coarse)]:h-in-12";
+	var END$1 = "flex max-w-1/2 shrink-0 items-center gap-in-2 text-in-tiny";
+	var SHEET = "p-0 top-auto bottom-auto mx-auto my-0 w-full max-w-[calc(var(--unit)*140)] overflow-hidden rounded-t-in-md border border-b-0 border-in-line bg-in-ground shadow-in-lg";
+	/** The second words of a row, or how its change goes. */
+	function End({ meta, change }) {
+		const late = useLate(!!change && !change.why);
+		if (change?.why) return /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-pick-menu-end",
+			className: cx(END$1, "text-in-failed-ink"),
+			children: [/* @__PURE__ */ jsx(Icon, {
+				name: "circle-alert",
+				size: 14
+			}), /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-pick-menu-word",
+				children: "Not changed"
+			})]
+		});
+		if (late) return /* @__PURE__ */ jsxs("span", {
+			"data-slot": "in-pick-menu-end",
+			className: cx(END$1, "text-in-ink-soft"),
+			children: [/* @__PURE__ */ jsx(Working, {}), /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-pick-menu-word",
+				children: "Saving"
+			})]
+		});
+		return meta ? /* @__PURE__ */ jsx("span", {
+			"data-slot": "in-pick-menu-end",
+			className: cx(END$1, "text-in-ink-soft"),
+			children: /* @__PURE__ */ jsx("span", {
+				"data-slot": "in-pick-menu-word",
+				className: "truncate",
+				children: meta
+			})
+		}) : null;
+	}
+	/** The order of the rows is that of the moment it opened, so none moves while you tick: what was chosen then comes first. What comes later goes to the end of its group. */
+	function useOrder(groups, isOn, loading) {
+		const kept = (0, react.useRef)(null), all = groups.flatMap((g) => g.items.map((x) => ({
+			...x,
+			from: g.label
+		})));
+		if (!kept.current && !loading && all.length) kept.current = {
+			first: new Set(all.filter((x) => isOn(x.id)).map((x) => x.id)),
+			at: /* @__PURE__ */ new Map()
+		};
+		const order = kept.current;
+		if (!order) return null;
+		for (const x of all) if (!order.at.has(x.id)) order.at.set(x.id, order.at.size);
+		const sorted = (items) => [...items].sort((a, b) => order.at.get(a.id) - order.at.get(b.id));
+		return [{
+			key: "first",
+			label: void 0,
+			items: sorted(all.filter((x) => order.first.has(x.id)).map((x) => ({
+				...x,
+				meta: x.meta || x.from
+			})))
+		}, ...groups.map((g, i) => ({
+			key: g.label || i,
+			label: g.label,
+			items: sorted(g.items.filter((x) => !order.first.has(x.id)).map((x) => ({
+				...x,
+				from: g.label
+			})))
+		}))];
+	}
+	function PickBox({ label, groups, placeholder = "Search", loading, note, picks, onDone, box, className }) {
+		const [words, setWords] = (0, react.useState)(""), [at, setAt] = (0, react.useState)(null), id = (0, react.useId)(), room = (0, react.useRef)(null), list = (0, react.useRef)(null), input = (0, react.useRef)(null);
+		const [moved, setMoved] = (0, react.useState)(false), high = (0, react.useRef)(0);
+		const given = useOrder(groups, picks.isOn, loading), want = words.toLowerCase().split(/\s+/).filter(Boolean), q = want.length > 0;
+		const shown = (given || []).map((g) => ({
+			...g,
+			items: q ? g.items.filter((x) => {
+				const t = `${x.title} ${x.meta || ""} ${x.from || ""}`.toLowerCase();
+				return want.every((w) => t.includes(w));
+			}) : g.items
+		})).filter((g) => g.items.length);
+		const all = shown.flatMap((g) => g.items), found = all.findIndex((x) => x.id === at), on = found < 0 && q && all.length ? 0 : found;
+		(0, react.useLayoutEffect)(() => {
+			const el = list.current, keep = () => {
+				if (el.scrollHeight > high.current) {
+					high.current = el.scrollHeight;
+					room.current.style.flexBasis = `${high.current}px`;
+				}
+			};
+			keep();
+			const sizes = new ResizeObserver(keep);
+			sizes.observe(el);
+			return () => sizes.disconnect();
+		}, [given === null, groups]);
+		const refused = picks.shown === null ? void 0 : picks.changes.get(picks.shown)?.why, of = groups.flatMap((g) => g.items).find((x) => x.id === picks.shown);
+		function go(i) {
+			const to = all[(i + all.length) % all.length], n = all.indexOf(to);
+			setAt(to.id);
+			setMoved(true);
+			picks.show(to.id);
+			if (n) document.getElementById(id + n)?.scrollIntoView({ block: "nearest" });
+			else list.current.scrollTop = 0;
+		}
+		function type(text) {
+			setWords(text);
+			setAt(null);
+			setMoved(false);
+			list.current.scrollTop = 0;
+		}
+		function key(e) {
+			if (e.nativeEvent.isComposing) return;
+			const k = e.key, inside = e.target === input.current;
+			if (!inside && e.target !== e.currentTarget) return;
+			if (!inside && (k.startsWith("Arrow") || k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey)) input.current.focus();
+			if (k === "ArrowDown" && all.length) go(on + 1);
+			else if (k === "ArrowUp" && all.length) go(on < 0 ? -1 : on - 1);
+			else if ((k === "Enter" || k === " " && moved) && all[on]) {
+				if (!e.repeat) picks.pick(all[on].id);
+			} else {
+				if (k === "ArrowLeft" || k === "ArrowRight") setMoved(false);
+				return;
+			}
+			e.preventDefault();
+		}
+		const none = given === null ? loading ? null : note || "There is nothing to choose from." : all.length ? null : q ? `Nothing matches “${words.trim()}”.` : note || "There is nothing to choose from.";
+		let n = 0;
+		return /* @__PURE__ */ jsxs("div", {
+			ref: box,
+			"data-slot": "in-pick-menu-box",
+			tabIndex: onDone && -1,
+			className: cx("flex flex-col outline-none", className),
+			onKeyDown: key,
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					"data-slot": "in-pick-menu-search",
+					className: SEARCH,
+					children: [
+						/* @__PURE__ */ jsx(Icon, { name: "search" }),
+						/* @__PURE__ */ jsx("input", {
+							ref: input,
+							role: "combobox",
+							"aria-label": placeholder,
+							"aria-expanded": all.length > 0,
+							"aria-controls": id,
+							"aria-autocomplete": "list",
+							"aria-activedescendant": on >= 0 ? id + on : void 0,
+							autoComplete: "off",
+							autoCapitalize: "off",
+							spellCheck: false,
+							placeholder,
+							value: words,
+							onChange: (e) => type(e.target.value),
+							onClick: () => setMoved(false),
+							"data-slot": "in-pick-menu-input",
+							className: FIELD
+						}),
+						onDone && /* @__PURE__ */ jsx(Button, {
+							size: "sm",
+							variant: "outline",
+							onClick: onDone,
+							children: "Done"
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					ref: room,
+					"data-slot": "in-pick-menu-room",
+					className: ROOM,
+					children: [
+						/* @__PURE__ */ jsx("div", {
+							ref: list,
+							id,
+							role: "listbox",
+							"aria-label": label,
+							"aria-multiselectable": true,
+							tabIndex: -1,
+							"data-slot": "in-pick-menu-list",
+							className: cx(LIST$5, !all.length && "hidden"),
+							children: shown.map((g, i) => /* @__PURE__ */ jsxs("div", {
+								role: "group",
+								"aria-label": g.label || (g.key === "first" ? "Chosen when it opened" : void 0),
+								"data-slot": "in-pick-menu-group",
+								className: cx(i > 0 && "mt-in-1 border-t border-in-line pt-in-1"),
+								children: [g.label && /* @__PURE__ */ jsx("div", {
+									"aria-hidden": true,
+									"data-slot": "in-menu-label",
+									className: MENU$1.label,
+									children: g.label
+								}), g.items.map((x) => {
+									const i = n++, change = picks.changes.get(x.id), ticked = picks.isOn(x.id), busy = !!change && !change.why;
+									return /* @__PURE__ */ jsxs("button", {
+										id: id + i,
+										type: "button",
+										role: "option",
+										"aria-selected": ticked,
+										"aria-busy": busy || void 0,
+										tabIndex: -1,
+										title: x.title,
+										"data-slot": "in-pick-menu-item",
+										"data-at": i === on || void 0,
+										className: cx(ROW$7, i === on && MENU$1.on),
+										onMouseDown: (e) => e.preventDefault(),
+										onMouseMove: (e) => {
+											if (i !== on && (e.movementX || e.movementY)) {
+												setAt(x.id);
+												picks.show(x.id);
+											}
+										},
+										onClick: () => {
+											setAt(x.id);
+											picks.pick(x.id);
+										},
+										children: [
+											/* @__PURE__ */ jsxs("span", {
+												"data-slot": "in-pick-menu-tick",
+												className: cx("relative flex size-in-4 shrink-0 items-center", busy && "opacity-50"),
+												children: [/* @__PURE__ */ jsx("span", {
+													"data-slot": "in-pick-menu-well",
+													"data-on": ticked || void 0,
+													className: cx(CHECKBOX.box, CHECKBOX.on)
+												}), /* @__PURE__ */ jsx(Icon, {
+													name: "check",
+													size: 12,
+													className: cx(CHECKBOX.mark, CHECKBOX.onMark)
+												})]
+											}),
+											/* @__PURE__ */ jsx("span", {
+												"data-slot": "in-pick-menu-title",
+												className: "min-w-0 flex-1 truncate",
+												children: x.title
+											}),
+											" ",
+											/* @__PURE__ */ jsx(End, {
+												meta: x.meta,
+												change
+											})
+										]
+									}, x.id);
+								})]
+							}, g.key))
+						}),
+						!all.length && /* @__PURE__ */ jsx("div", {
+							"data-slot": "in-pick-menu-none",
+							className: "in-pick-menu-none flex-1 p-in-3 text-in-small wrap-anywhere text-in-ink-soft",
+							children: none || /* @__PURE__ */ jsx(Loading, {})
+						}),
+						refused && of && /* @__PURE__ */ jsxs(LineNote, {
+							tone: "fail",
+							className: "shrink-0 border-t border-b-0 px-in-3 max-md:px-in-3 [&>*]:min-w-0",
+							children: [/* @__PURE__ */ jsx("strong", {
+								"data-slot": "in-pick-menu-of",
+								className: "block truncate font-medium",
+								children: of.title
+							}), /* @__PURE__ */ jsx("span", {
+								"data-slot": "in-pick-menu-why",
+								className: "wrap-anywhere",
+								children: refused
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ jsx("span", {
+					role: "status",
+					"data-slot": "in-heard",
+					className: "in-heard sr-only",
+					children: !all.length && given ? none : q ? `${all.length}${all.length === 1 ? " result" : " results"}` : ""
+				})
+			]
+		});
+	}
+	/** Beside its button. */
+	function Beside({ id, button, own, align, close, className, ...rest }) {
+		const ref = (0, react.useRef)(null), field = () => ref.current.querySelector("input");
+		usePlaced(ref, {
+			button,
+			align,
+			close,
+			grows: true
+		}, () => field().focus());
+		(0, react.useEffect)(() => {
+			if (own) return;
+			button.addEventListener("pointerdown", close);
+			return () => button.removeEventListener("pointerdown", close);
+		});
+		function key(e) {
+			if (e.key === "Tab") {
+				if (e.target === field() && (e.shiftKey || !ref.current.querySelector("[data-slot=in-pick-menu-none] :is(a, button)"))) {
+					button.focus();
+					close();
+				}
+				return;
+			}
+			if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+				e.preventDefault();
+				e.stopPropagation();
+				button.focus();
+				close();
+			}
+		}
+		function leave(e) {
+			if (e.relatedTarget && !ref.current.contains(e.relatedTarget) && e.relatedTarget !== button) close();
+		}
+		return /* @__PURE__ */ jsx("div", {
+			ref,
+			id,
+			role: "dialog",
+			"aria-label": rest.label,
+			...TOP$1,
+			"data-slot": "in-pick-menu",
+			className: cx(MENU$1.box, OVER$1, "in-pick-menu", WIDE$2, className),
+			onKeyDown: key,
+			onBlur: leave,
+			children: /* @__PURE__ */ jsx(PickBox, {
+				...rest,
+				className: HIGH$2
+			})
+		});
+	}
+	/** At the bottom of a phone, where the thumb is, over a page that waits. */
+	function Sheet$1({ button, close, touch, className, ...rest }) {
+		const box = (0, react.useRef)(null);
+		useLow(box);
+		(0, react.useLayoutEffect)(() => {
+			(touch ? box.current : box.current.querySelector("input")).focus({ preventScroll: true });
+		}, []);
+		return /* @__PURE__ */ jsx(Modal, {
+			label: rest.label,
+			onClose: close,
+			back: () => button,
+			loose: true,
+			"data-slot": "in-pick-menu",
+			className: cx("in-pick-menu", SHEET, className),
+			children: /* @__PURE__ */ jsx(PickBox, {
+				...rest,
+				box,
+				onDone: close
+			})
+		});
+	}
+	function Opened({ button: of, id, own, align, ...rest }) {
+		const phone = usePhone(), touch = useTouch(), [button] = (0, react.useState)(() => (of && "current" in of ? of.current : of) || (typeof document === "undefined" ? null : document.activeElement));
+		if (!button) return null;
+		return phone || touch ? /* @__PURE__ */ jsx(Sheet$1, {
+			...rest,
+			button,
+			touch
+		}) : /* @__PURE__ */ jsx(Beside, {
+			...rest,
+			button,
+			id,
+			own,
+			align
+		});
+	}
+	/** A list to search and tick. Each tick counts at once, and the list stays open for the next. */
+	function PickMenu({ picked, onPick, trigger, open: asked, onClose, button, align, className, ...rest }) {
+		const [open, set] = (0, react.useState)(false), id = (0, react.useId)(), wrap = (0, react.useRef)(null), phone = usePhone(), touch = useTouch();
+		const [changes, setChanges] = (0, react.useState)(/* @__PURE__ */ new Map()), [shown, show] = (0, react.useState)(null);
+		const put = (key, change) => setChanges((old) => {
+			const now = new Map(old);
+			if (change) now.set(key, change);
+			else now.delete(key);
+			return now;
+		});
+		const now = (0, react.useRef)(changes);
+		now.current = changes;
+		function pick(key) {
+			const before = now.current.get(key);
+			if (before && !before.why) return;
+			const on = !picked.includes(key), answer = onPick(key, on);
+			if (!answer) {
+				if (before) put(key);
+				return;
+			}
+			put(key, { on });
+			answer.then(() => put(key), (e) => {
+				put(key, {
+					on,
+					why: (e instanceof Error ? e.message : typeof e === "string" ? e : "") || "That did not work. Try again."
+				});
+				show(key);
+			});
+		}
+		const picks = {
+			changes,
+			shown,
+			pick,
+			isOn: (key) => {
+				const c = changes.get(key);
+				return c && !c.why ? c.on : picked.includes(key);
+			},
+			show: (key) => {
+				if (changes.get(key)?.why) show(key);
+			}
+		};
+		function close() {
+			set(false);
+			onClose?.();
+			setChanges((old) => new Map([...old].filter(([, c]) => !c.why)));
+		}
+		const opened = {
+			...rest,
+			picks,
+			id,
+			align,
+			className,
+			close
+		};
+		if (!trigger && asked !== void 0) return asked ? /* @__PURE__ */ jsx(Opened, {
+			...opened,
+			button,
+			own: false
+		}) : null;
+		if (!trigger) return /* @__PURE__ */ jsx("div", {
+			role: "group",
+			"aria-label": rest.label,
+			"data-slot": "in-pick-menu",
+			className: cx(MENU$1.box, "in-pick-menu", WIDE$2, className),
+			children: /* @__PURE__ */ jsx(PickBox, {
+				...rest,
+				picks,
+				className: HIGH$2
+			})
+		});
+		function press(e) {
+			trigger.props.onClick?.(e);
+			if (open) {
+				e.currentTarget.focus();
+				close();
+			} else set(true);
+		}
+		return /* @__PURE__ */ jsxs("span", {
+			ref: wrap,
+			"data-slot": "in-menu-anchor",
+			className: ANCHOR,
+			children: [(0, react.cloneElement)(trigger, {
+				"aria-haspopup": "dialog",
+				"aria-expanded": open,
+				"aria-controls": open && !phone && !touch ? id : void 0,
+				onClick: press
+			}), open && /* @__PURE__ */ jsx(Opened, {
+				...opened,
+				button: wrap.current.querySelector("button, a"),
+				own: true
+			})]
 		});
 	}
 	// src/ui/facts.tsx
@@ -10872,15 +11358,6 @@
 			]
 		});
 	}
-	// src/lib/phone.ts
-	var PHONE = "(max-width: 767px)";
-	var hear = (f) => {
-		const m = matchMedia(PHONE);
-		m.addEventListener("change", f);
-		return () => m.removeEventListener("change", f);
-	};
-	/** A server does not know, so there it is no phone. */
-	var usePhone = () => (0, react.useSyncExternalStore)(hear, () => matchMedia(PHONE).matches, () => false);
 	// src/ui/board.tsx
 	var LOOK$3 = "in-board relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto [--gutter:var(--space-4)] [--lane:calc(var(--unit)*72)] max-md:overflow-visible";
 	var HEAD$2 = "in-board-head flex min-h-[var(--bar-height)] min-w-0 border-r border-in-line pl-in-4";
@@ -14116,6 +14593,7 @@
 		Palette: () => Palette,
 		Path: () => Path,
 		PickBar: () => PickBar,
+		PickMenu: () => PickMenu,
 		PickRows: () => PickRows,
 		Pictures: () => Pictures,
 		Place: () => Place,

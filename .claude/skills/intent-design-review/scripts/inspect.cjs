@@ -73,11 +73,11 @@ function measure() {
     if (r.width && (r.width < 24 || r.height < 24) && getComputedStyle(el).display !== 'inline') add('small', el, `${Math.round(r.width)}x${Math.round(r.height)}, under 24`);
   }
   // Rounded, raised and clear is for the hand; square and flat is for reading.
-  const HAND = 'button,select,textarea,a.in-btn,input:not([type=range],[type=color])', GROUPS = '[role=dialog],[role=menu],.in-palette,.in-composer,.in-seg,.in-select,.in-switch';
+  const HAND = 'button,select,textarea,a.in-btn,input:not([type=range],[type=color])', GROUPS = '[role=dialog],[role=menu],.in-palette,.in-pick-menu,.in-composer,.in-seg,.in-select,.in-switch';
   for (const el of document.querySelectorAll('body *')) {
     if (skip(el) || el.closest('svg') || (document.querySelector('.s-app') && !/(^|\s)in-/.test(el.getAttribute('class') ?? '') && !el.matches(HAND)) || el.matches('.s-app [class^="s-"]')) continue;
     const st = getComputedStyle(el), round = parseFloat(st.borderTopLeftRadius) > 0, high = st.boxShadow !== 'none', r = el.getBoundingClientRect();
-    if (el.closest('.in-menu-item,.in-palette-search,.in-day') || (el.closest('.s-app') && el.closest('.s-val,.s-rail,.s-list'))) continue;
+    if (el.closest('.in-menu-item,.in-palette-search,.in-pick-menu-item,.in-pick-menu-search,.in-day') || (el.closest('.s-app') && el.closest('.s-val,.s-rail,.s-list'))) continue;
     if (el.matches(HAND)) {
       if (el.disabled || st.textDecorationLine.includes('underline') || el.matches('.in-seg button:not([aria-pressed=true]), .in-composer textarea')) continue;
       const box = el.closest('.in-select') ?? el;
